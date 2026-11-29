@@ -60,6 +60,33 @@ miss2=$(P -tA -c "select count(*) from (select sig from tests.base2_defs except 
 if [ "$chg2" = "0" ] && [ "$miss2" = "0" ] && [ "$(P -tA -c "select to_regclass('public.order_logistics') is null")" = "t" ]; then echo "OK    : retour arrière de la phase 2 rejoué deux fois, create_order identique à l'état de départ"; else echo "ÉCHEC : retour arrière de la phase 2 incomplet (modifiées $chg2, manquantes $miss2)"; fi
 P -f $SQL/fournisseurs-2-collecte.sql >/dev/null
 echo "OK    : phase 2 réappliquée après retour arrière"
+echo "== Phase 3 : demandes aux fournisseurs et alertes, appliquée deux fois"
+P -f 11-prerequis-phase3.sql >/dev/null
+P -f $SQL/fournisseurs-3-demandes.sql >/dev/null
+P -f $SQL/fournisseurs-3-demandes.sql >/dev/null
+for t in tests3/*.sql; do T "$t"; done
+out=$(P -f $SQL/fournisseurs-3-demandes-retour.sql || true)
+if grep -q "Retour arrière refusé" <<<"$out" && [ "$(P -tA -c "select to_regclass('public.supplier_requests') is not null")" = "t" ]; then echo "OK    : retour arrière de la phase 3 refusé tant que des messages ou alertes existent"; else echo "ÉCHEC : retour arrière de la phase 3 non refusé"; fi
+P -c "delete from public.admin_alerts; delete from public.supplier_messages; update public.supplier_requests set status = 'to_send'" >/dev/null
+P -f $SQL/fournisseurs-3-demandes-retour.sql >/dev/null
+P -f $SQL/fournisseurs-3-demandes-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.supplier_requests') is null and to_regclass('public.admin_alerts') is null and not exists (select 1 from pg_trigger where tgname = 'z_supplier_request_from_line')")" = "t" ]; then echo "OK    : retour arrière de la phase 3 rejoué deux fois, rien ne reste"; else echo "ÉCHEC : retour arrière de la phase 3 incomplet"; fi
+P -f $SQL/fournisseurs-3-demandes.sql >/dev/null
+echo "OK    : phase 3 réappliquée après retour arrière"
+echo "== Phase 4 : missions anticipées et arrêts fournisseur, appliquée deux fois"
+P -f $SQL/fournisseurs-4-missions.sql >/dev/null
+P -c "do \$\$ begin execute replace(pg_get_functiondef('tests.reset()'::regprocedure), 'public.delivery_missions, public.delivery_stops;', 'public.delivery_missions, public.delivery_stops cascade;'); end \$\$" >/dev/null
+P -f $SQL/fournisseurs-4-missions.sql >/dev/null
+P -f $SQL/fournisseurs-4-missions.sql >/dev/null
+for t in tests4/*.sql; do T "$t"; done
+out=$(P -f $SQL/fournisseurs-4-missions-retour.sql || true)
+if grep -q "Retour arrière refusé" <<<"$out" && [ "$(P -tA -c "select to_regclass('public.supplier_pickup_stops') is not null")" = "t" ]; then echo "OK    : retour arrière de la phase 4 refusé tant que des arrêts sont traités"; else echo "ÉCHEC : retour arrière de la phase 4 non refusé"; fi
+P -c "update public.supplier_pickup_stops set status = 'pending'" >/dev/null
+P -f $SQL/fournisseurs-4-missions-retour.sql >/dev/null
+P -f $SQL/fournisseurs-4-missions-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.supplier_pickup_stops') is null and not exists (select 1 from pg_trigger where tgname in ('a_guard_supplier_mission_departure', 'z_supplier_request_confirmed'))")" = "t" ]; then echo "OK    : retour arrière de la phase 4 rejoué deux fois, rien ne reste"; else echo "ÉCHEC : retour arrière de la phase 4 incomplet"; fi
+P -f $SQL/fournisseurs-4-missions.sql >/dev/null
+echo "OK    : phase 4 réappliquée après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
