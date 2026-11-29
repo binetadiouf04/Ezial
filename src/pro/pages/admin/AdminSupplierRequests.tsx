@@ -225,7 +225,6 @@ function RequestCard({ r, onChanged }: { r: SupplierRequest; onChanged: () => vo
           <div className="flex flex-wrap items-center gap-3 text-xs text-ink/55">
             {r.phone && <span>{r.phone}</span>}
             <CallButton phone={r.phone} />
-            {r.contact_mode && <span>Contact : {r.contact_mode === 'whatsapp' ? 'WhatsApp' : 'manuel'}</span>}
           </div>
           <div className="space-y-0.5 text-xs text-ink/45">
             {r.first_sent_at && <p>Premier envoi : {formatDateTime(r.first_sent_at)}</p>}
@@ -263,7 +262,7 @@ function RequestCard({ r, onChanged }: { r: SupplierRequest; onChanged: () => vo
 
           {!closed && (
             <div className="space-y-3">
-              <button className="btn-outline" onClick={() => void run(() => markSupplierRequestContacted(r.id))} disabled={busy}>J’ai contacté le fournisseur</button>
+              <button className="btn-outline" onClick={() => void run(() => markSupplierRequestContacted(r.id))} disabled={busy}>J’ai contacté le fournisseur (démarre le suivi des 4 h)</button>
               <div className="space-y-3 rounded-lg bg-ink/5 p-3">
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-ink/60">Créneau de retrait</label>
@@ -305,7 +304,6 @@ export default function AdminSupplierRequests() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-2xl font-semibold text-ink">Demandes aux fournisseurs</h1>
       <p className="text-sm text-ink/55">Les demandes de disponibilité envoyées aux fournisseurs d’Ezial Boutique pour les commandes en cours. Ces informations ne sont jamais visibles par les clients.</p>
 
       {loading ? (

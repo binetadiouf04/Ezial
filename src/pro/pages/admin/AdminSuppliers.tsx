@@ -14,16 +14,8 @@ import {
 import { Search, Loader2, AlertCircle, Plus, ArrowLeft, Phone, MessageCircle, MapPin, BadgeCheck, CheckCircle2 } from 'lucide-react';
 
 // Fournisseurs d'Ezial Boutique : fiches, prix fournisseur et commandes à passer. Réservé à l'administration.
-// Les onglets WhatsApp, collectes, paiements et incidents attendent l'automatisation (aucune donnée affichée).
 
-const FUTURE_TABS = [
-  { id: 'whatsapp', label: 'Réponses WhatsApp', text: 'Disponible avec l’automatisation WhatsApp (non encore activée). Les réponses des fournisseurs apparaîtront ici.' },
-  { id: 'collects', label: 'Collectes', text: 'Disponible avec l’automatisation WhatsApp (non encore activée). Les collectes de produits chez le fournisseur apparaîtront ici.' },
-  { id: 'payments', label: 'Paiements', text: 'Disponible avec les versements aux fournisseurs (non encore activés). L’historique des paiements apparaîtra ici.' },
-  { id: 'incidents', label: 'Incidents', text: 'Disponible avec l’automatisation WhatsApp et les versements (non encore activés). Les incidents signalés apparaîtront ici.' },
-] as const;
-
-type TabId = 'fiche' | 'products' | 'orders' | (typeof FUTURE_TABS)[number]['id'];
+type TabId = 'fiche' | 'products' | 'orders';
 
 function paymentSummary(s: SupplierRow): string {
   if (!s.preferredPaymentProvider) return 'Paiement non renseigné';
@@ -86,7 +78,7 @@ function SuppliersList() {
         <>
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/30" />
-            <input className="input-field pl-9" placeholder="Rechercher un fournisseur, une zone" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input className="input-field pl-9" placeholder="Rechercher un fournisseur" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <div className="space-y-3">
             {filtered.length === 0 ? (
@@ -227,7 +219,9 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
     return () => { cancelled = true; };
   }, [supplierId, isNew]);
 
-  const set = <K extends keyof SupplierForm>(key: K, value: SupplierForm[K]) => setForm((f) => ({ ...f, [key]: value }));
+  const set = <K extends keyof SupplierForm>(key: K, value: SupplierForm[K]) => setForm((f) => (
+    // Un seul numéro par fournisseur : le même pour l'appel, WhatsApp, Wave et Orange Money.
+    key === 'phone' ? { ...f, phone: value as string, whatsappPhone: value as string, paymentPhone: value as string } : { ...f, [key]: value }));
 
   // La vérification ne vaut que pour les coordonnées de paiement enregistrées : toute modification les rend « à revérifier ».
   const paymentChanged = row !== null && (
@@ -297,9 +291,8 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
 
   const tabs: { id: TabId; label: string }[] = [
     { id: 'fiche', label: 'Fiche' },
-    ...(isNew ? [] : [{ id: 'products' as TabId, label: 'Produits' }, { id: 'orders' as TabId, label: 'Commandes' }, ...FUTURE_TABS.map((t) => ({ id: t.id as TabId, label: t.label }))]),
+    ...(isNew ? [] : [{ id: 'products' as TabId, label: 'Produits' }, { id: 'orders' as TabId, label: 'Commandes' }]),
   ];
-  const future = FUTURE_TABS.find((t) => t.id === tab);
 
   return (
     <div className="space-y-5">
@@ -323,7 +316,6 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
 
       {tab === 'products' && row && <ProductsTab supplierId={row.id} />}
       {tab === 'orders' && row && <OrdersTab supplierId={row.id} />}
-      {future && <div className="card p-8 text-center"><p className="text-sm text-ink/55">{future.text}</p></div>}
 
       {tab === 'fiche' && (
         <div className="space-y-5">
@@ -332,13 +324,9 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
             <Field label="Nom du fournisseur" error={errors.name} hint="Nom affiché aux clients sur la fiche produit : jamais de téléphone, d’e-mail ni de lien.">
               <input className="input-field" maxLength={80} value={form.name} onChange={(e) => set('name', e.target.value)} />
             </Field>
-            <Field label="Téléphone" error={errors.phone} hint="9 chiffres commençant par 7 (+221 accepté).">
+            <Field label="Téléphone (appel, WhatsApp, Wave et Orange Money)" error={errors.phone || errors.paymentPhone} hint="9 chiffres commençant par 7 (+221 accepté). Le même numéro sert pour tout.">
               <input className="input-field" inputMode="tel" placeholder="77 123 45 67" value={form.phone} onChange={(e) => set('phone', e.target.value)} />
               {form.phone && <div className="mt-2"><ContactButtons phone={form.phone} /></div>}
-            </Field>
-            <Field label="Numéro WhatsApp" error={errors.whatsappPhone}>
-              <input className="input-field" inputMode="tel" placeholder="77 123 45 67" value={form.whatsappPhone} onChange={(e) => set('whatsappPhone', e.target.value)} />
-              {form.whatsappPhone && <div className="mt-2"><ContactButtons phone={form.whatsappPhone} /></div>}
             </Field>
           </section>
 
@@ -347,10 +335,6 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
             <Field label="Adresse réelle de collecte" hint="Là où le livreur récupère les produits : indépendante de l’adresse d’Ezial.">
               <textarea className="input-field" rows={2} value={form.addressText} onChange={(e) => set('addressText', e.target.value)} />
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Zone"><input className="input-field" placeholder="Ex. Dakar" value={form.zone} onChange={(e) => set('zone', e.target.value)} /></Field>
-              <Field label="Quartier"><input className="input-field" value={form.neighborhood} onChange={(e) => set('neighborhood', e.target.value)} /></Field>
-            </div>
             <div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Latitude"><input className="input-field" inputMode="decimal" placeholder="14.716700" value={form.latitude} onChange={(e) => set('latitude', e.target.value)} /></Field>
@@ -369,15 +353,12 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
 
           <section className="card space-y-4 p-4">
             <h2 className="font-display text-lg font-semibold text-ink">Paiement du fournisseur</h2>
-            <Field label="Moyen de paiement préféré" error={errors.preferredPaymentProvider}>
+            <Field label="Se fait payer par" error={errors.preferredPaymentProvider}>
               <select className="input-field" value={form.preferredPaymentProvider} onChange={(e) => set('preferredPaymentProvider', e.target.value as SupplierForm['preferredPaymentProvider'])}>
                 <option value="">Non renseigné</option>
                 <option value="wave">Wave</option>
                 <option value="orange_money">Orange Money</option>
               </select>
-            </Field>
-            <Field label="Numéro du compte de paiement" error={errors.paymentPhone}>
-              <input className="input-field" inputMode="tel" placeholder="77 123 45 67" value={form.paymentPhone} onChange={(e) => set('paymentPhone', e.target.value)} />
             </Field>
             <Field label="Nom du bénéficiaire">
               <input className="input-field" value={form.paymentBeneficiaryName} onChange={(e) => set('paymentBeneficiaryName', e.target.value)} />
@@ -397,24 +378,15 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
               </div>
             )}
 
-            <div>
-              <label className={`flex items-center justify-between gap-3 ${autoAllowed ? '' : 'opacity-60'}`}>
-                <span className="text-sm font-medium text-ink">Paiements automatiques</span>
-                <input type="checkbox" className="h-5 w-5 accent-burgundy" checked={form.autoPaymentsEnabled && autoAllowed} disabled={!autoAllowed} onChange={(e) => set('autoPaymentsEnabled', e.target.checked)} />
-              </label>
-              {!autoAllowed && <p className="mt-1 text-xs text-ink/55">Indisponible tant que la fiche est incomplète : {blockers.join(' ; ')}.</p>}
-              {errors.autoPaymentsEnabled && <p className="mt-1 text-xs text-burgundy">{errors.autoPaymentsEnabled}</p>}
-            </div>
           </section>
 
           <section className="card space-y-4 p-4">
-            <h2 className="font-display text-lg font-semibold text-ink">Statut et notes</h2>
+            <h2 className="font-display text-lg font-semibold text-ink">Statut</h2>
             <label className="flex items-center justify-between gap-3">
               <span className="text-sm font-medium text-ink">Fournisseur actif</span>
               <input type="checkbox" className="h-5 w-5 accent-burgundy" checked={form.isActive} onChange={(e) => set('isActive', e.target.checked)} />
             </label>
-            <p className="text-xs text-ink/45">Un fournisseur inactif n’est plus proposé sur les fiches produit et ne peut plus recevoir de paiement automatique. Il n’est jamais supprimé : l’historique des commandes le référence.</p>
-            <Field label="Notes internes"><textarea className="input-field" rows={3} value={form.notes} onChange={(e) => set('notes', e.target.value)} /></Field>
+            <p className="text-xs text-ink/45">Un fournisseur inactif n’est plus proposé sur les fiches produit. Il n’est jamais supprimé : l’historique le garde.</p>
           </section>
 
           <div className="flex flex-wrap gap-3">

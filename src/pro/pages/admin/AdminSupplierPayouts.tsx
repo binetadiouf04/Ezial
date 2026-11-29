@@ -426,7 +426,6 @@ export default function AdminSupplierPayouts() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-2xl font-semibold text-ink">Versements aux fournisseurs</h1>
       <p className="text-sm text-ink/55">Les sommes à verser aux fournisseurs d’Ezial Boutique après chaque commande. Ces informations ne sont jamais visibles par les clients.</p>
 
       <SwitchesBlock switches={switches} supported={switchesSupported} loading={switchesLoading} error={switchesError} onChanged={loadSwitches} />
