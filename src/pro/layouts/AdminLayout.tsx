@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { getStaffSpace, publicSiteOrigin } from '@/lib/staffSpace';
 import { usePro } from '../ProContext';
 import { navigateTo } from '@/store/AppContext';
-import { LayoutDashboard, ShoppingBag, Package, Store, Wallet, LogOut, ArrowLeft, Layers, Truck, AlertTriangle, Star, Megaphone, MessageCircle, Menu, X, Landmark, ShieldCheck, Undo2, Crown } from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, Package, Store, Wallet, LogOut, ArrowLeft, Layers, Truck, AlertTriangle, Star, Megaphone, MessageCircle, Menu, X, Landmark, ShieldCheck, Undo2, Crown, PackageSearch } from 'lucide-react';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import AdminContent from '../pages/admin/AdminContent';
 import AdminOrders from '../pages/admin/AdminOrders';
@@ -13,6 +13,7 @@ import AdminReviews from '../pages/admin/AdminReviews';
 import AdminPushCampaigns from '../pages/admin/AdminPushCampaigns';
 import AdminWhatsApp from '../pages/admin/AdminWhatsApp';
 import AdminProducts from '../pages/admin/AdminProducts';
+import AdminSuppliers from '../pages/admin/AdminSuppliers';
 import AdminShops from '../pages/admin/AdminShops';
 import AdminShopDetail from '../pages/admin/AdminShopDetail';
 import AdminDeliveries from '../pages/admin/AdminDeliveries';
@@ -40,6 +41,7 @@ const navItems = [
   { route: '/admin/notifications-promo', label: 'Promo', icon: Megaphone },
   { route: '/admin/whatsapp', label: 'WhatsApp', icon: MessageCircle },
   { route: '/admin/boutiques', label: 'Boutiques', icon: Store },
+  { route: '/admin/fournisseurs', label: 'Fournisseurs', icon: PackageSearch },
   { route: '/admin/livreurs', label: 'Livreurs', icon: Truck },
   { route: '/admin/contenu', label: 'Contenu', icon: Layers },
   { route: '/admin/finances', label: 'Finances', icon: Wallet },
@@ -63,6 +65,7 @@ export default function AdminLayout() {
   const claimDetailMatch = clean.match(/^\/admin\/reclamations\/(.+)$/);
   const shopDetailMatch = clean.match(/^\/admin\/boutiques\/(.+)$/);
   const deliveryDetailMatch = clean.match(/^\/admin\/livraisons\/(.+)$/);
+  const supplierDetailMatch = clean.match(/^\/admin\/fournisseurs\/(.+)$/);
   const driverDetailMatch = clean.match(/^\/admin\/livreurs\/(.+)$/);
   const financeDetailMatch = clean.match(/^\/admin\/finances\/(.+)$/);
   const blogEditMatch = clean.match(/^\/admin\/blog\/modifier\/(.+)$/);
@@ -81,6 +84,8 @@ export default function AdminLayout() {
     if (clean === '/admin/whatsapp') return <AdminWhatsApp />;
     if (clean === '/admin/boutiques') return <AdminShops />;
     if (shopDetailMatch) return <AdminShopDetail shopId={shopDetailMatch[1]} />;
+    if (clean === '/admin/fournisseurs') return <AdminSuppliers />;
+    if (supplierDetailMatch) return <AdminSuppliers supplierId={supplierDetailMatch[1]} />;
     if (clean === '/admin/contenu') return <AdminContent />;
     if (clean === '/admin/blog') return <AdminBlog />;
     if (clean === '/admin/blog/categories') return <AdminBlogCategories />;

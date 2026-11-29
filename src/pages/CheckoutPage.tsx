@@ -274,7 +274,10 @@ export default function CheckoutPage() {
   const earlyDeliveryShopIds = [...new Set(
     cart.filter((i) => (shopFulfillments[i.shopId] ?? 'delivery') === 'delivery').map((i) => i.shopId),
   )];
-  const earlyDeliveryShopIdsKey = earlyDeliveryShopIds.slice().sort().join(',');
+  const earlyDeliveryProductIds = [...new Set(
+    cart.filter((i) => (shopFulfillments[i.shopId] ?? 'delivery') === 'delivery' && isRealCatalogId(i.productId)).map((i) => i.productId),
+  )];
+  const earlyDeliveryShopIdsKey = `${earlyDeliveryShopIds.slice().sort().join(',')}|${earlyDeliveryProductIds.slice().sort().join(',')}`;
 
   useEffect(() => {
     if (earlyDeliveryShopIds.length === 0 || !location) { setDeliveryQuote(null); return; }
@@ -282,7 +285,7 @@ export default function CheckoutPage() {
     // Debounced — a map drag or quartier change fires many updates in a
     // row; only the one the customer settles on should spend a Google call.
     const timer = setTimeout(() => {
-      void fetchDeliveryFeeQuote(earlyDeliveryShopIds, location.lat, location.lng).then((quote) => {
+      void fetchDeliveryFeeQuote(earlyDeliveryShopIds, location.lat, location.lng, earlyDeliveryProductIds).then((quote) => {
         if (!cancelled) setDeliveryQuote(quote);
       });
     }, 500);

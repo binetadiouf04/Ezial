@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
   // service : sinon aucun calcul n'est lancé.
   const parsed = parseDeliveryFeeRequest(raw, MAX_SHOPS);
   if ('error' in parsed) return json({ error: parsed.error }, 400);
-  const { shopIds, clientLat, clientLng } = parsed;
+  const { shopIds, productIds, clientLat, clientLng } = parsed;
 
   if (!GOOGLE_MAPS_SERVER_API_KEY) return json({ error: 'Service de livraison indisponible.' }, 500);
 
@@ -125,16 +125,53 @@ Deno.serve(async (req) => {
   if (shopsError) return json({ error: 'Boutiques introuvables.' }, 500);
 
   const byId = new Map((shopRows ?? []).map((r) => [r.id as string, r]));
-  const shopPoints: ShopPoint[] = [];
   for (const id of shopIds) {
     const row = byId.get(id);
     if (!row || row.latitude == null || row.longitude == null) {
       return json({ error: 'Position de boutique manquante.' }, 422);
     }
-    shopPoints.push({ lat: row.latitude as number, lng: row.longitude as number });
   }
 
-  const key = cacheKey(shopIds, clientLat, clientLng);
+  // Points de collecte réels (même règle que ezial_private.order_collection_points) :
+  // la boutique si au moins un article est en stock chez elle, puis chaque fournisseur
+  // une seule fois (par nom). Un fournisseur sans GPS retombe sur la boutique.
+  // Sans liste de produits, ou en cas d'erreur de lecture : une étape par boutique (comportement d'avant).
+  const supplierByProduct = new Map<string, { id: string; name: string; lat: number | null; lng: number | null }>();
+  const shopByProduct = new Map<string, string>();
+  if (productIds.length > 0) {
+    const { data: prodRows } = await admin.from('products').select('id, shop_id').in('id', productIds);
+    for (const p of prodRows ?? []) shopByProduct.set(p.id as string, p.shop_id as string);
+    const { data: linkRows } = await admin
+      .from('product_suppliers')
+      .select('product_id, suppliers(id, name, latitude, longitude)')
+      .in('product_id', productIds);
+    for (const l of linkRows ?? []) {
+      const s = (Array.isArray(l.suppliers) ? l.suppliers[0] : l.suppliers) as { id: string; name: string; latitude: number | null; longitude: number | null } | null;
+      if (s) supplierByProduct.set(l.product_id as string, { id: s.id, name: s.name, lat: s.latitude, lng: s.longitude });
+    }
+  }
+  const shopPoints: ShopPoint[] = [];
+  const keyParts: string[] = [];
+  for (const id of shopIds) {
+    const row = byId.get(id)!;
+    const shopPt = { lat: row.latitude as number, lng: row.longitude as number };
+    const cartProducts = productIds.filter((pid) => shopByProduct.get(pid) === id);
+    const hasStock = productIds.length === 0 || cartProducts.length === 0 || cartProducts.some((pid) => !supplierByProduct.has(pid));
+    const suppliers = new Map<string, { name: string; lat: number | null; lng: number | null }>();
+    for (const pid of cartProducts) {
+      const s = supplierByProduct.get(pid);
+      if (s) suppliers.set(s.id, s);
+    }
+    if (hasStock) { shopPoints.push(shopPt); keyParts.push(`s:${id}`); }
+    const ordered = [...suppliers.entries()].sort((a, b) => a[1].name.toLowerCase().localeCompare(b[1].name.toLowerCase()) || a[0].localeCompare(b[0]));
+    for (const [sid, s] of ordered) {
+      const hasGps = s.lat != null && s.lng != null;
+      shopPoints.push(hasGps ? { lat: s.lat as number, lng: s.lng as number } : shopPt);
+      keyParts.push(`u:${sid}:${hasGps ? `${round3(s.lat as number)},${round3(s.lng as number)}` : 'shop'}`);
+    }
+  }
+
+  const key = cacheKey(keyParts, clientLat, clientLng);
   const { data: cached } = await admin
     .from('delivery_fee_cache')
     .select('distance_km, computed_at')
@@ -168,5 +205,10 @@ Deno.serve(async (req) => {
   const { data: feeData, error: feeError } = await admin.rpc('calculate_delivery_fee', { distance_km: distanceKm });
   if (feeError || typeof feeData !== 'number') return json({ error: 'Calcul du tarif indisponible.' }, 500);
 
-  return json({ distanceKm, feeFcfa: feeData });
+  // Frais de collecte supplémentaires (0 tant qu'aucune grille n'est validée) : même fonction que create_order.
+  let extraFee = 0;
+  const { data: extraData, error: extraError } = await admin.rpc('collection_extra_fee', { p_points: shopPoints.length });
+  if (!extraError && typeof extraData === 'number') extraFee = extraData;
+
+  return json({ distanceKm, feeFcfa: feeData + extraFee });
 });
