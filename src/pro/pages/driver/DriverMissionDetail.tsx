@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import DriverSupplierStops from './DriverSupplierStops';
+import { fetchSupplierStops, markSupplierStopEnRoute, markSupplierStopPickedUp } from '@/lib/supabaseDriverSupplierStops';
+import { canStartDeliveryWithSuppliers, SUPPLIERS_FIRST_MESSAGE, type SupplierStop } from '@/lib/driverSupplierStopsCore';
 import UrgentBadge from '@/components/UrgentBadge';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
 import { usePro, type Incident } from '../../ProContext';
@@ -56,18 +59,51 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
 
   const isAssigned = Boolean(mission?.driverId);
   const isDelivered = mission?.step === 'delivered';
-  const allCollected = Boolean(mission && mission.collections.length > 0 && mission.collections.every((c) => c.collected));
+  const shopsCollected = Boolean(mission && mission.collections.length > 0 && mission.collections.every((c) => c.collected));
+
+  // Arrêts fournisseur (avant les boutiques) : chargés pour une mission
+  // acceptée. Sans arrêt fournisseur, rien ne change.
+  const [supplierStops, setSupplierStops] = useState<SupplierStop[]>([]);
+  const [suppliersLoaded, setSuppliersLoaded] = useState(false);
+  const [supplierBusyId, setSupplierBusyId] = useState<string | null>(null);
+  const [supplierError, setSupplierError] = useState('');
+  const suppliersReady = canStartDeliveryWithSuppliers(supplierStops);
+  const allCollected = shopsCollected && suppliersReady;
+
+  const reloadSupplierStops = useCallback(async (id: string) => {
+    const result = await fetchSupplierStops(id);
+    setSupplierStops(result.stops);
+    if (result.error) setSupplierError(result.error);
+    setSuppliersLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isAssigned || isDelivered) return;
+    void reloadSupplierStops(missionId);
+  }, [missionId, isAssigned, isDelivered, reloadSupplierStops]);
+
+  const handleSupplierAction = async (stop: SupplierStop) => {
+    setSupplierBusyId(stop.stopId);
+    setSupplierError('');
+    const { error } = stop.status === 'pending'
+      ? await markSupplierStopEnRoute(stop.stopId)
+      : await markSupplierStopPickedUp(stop.stopId);
+    if (error) setSupplierError(error);
+    await reloadSupplierStops(missionId);
+    setSupplierBusyId(null);
+  };
 
   // Rattrapage : une mission restée « colis récupérés » (coupure réseau
   // juste après le dernier colis) passe en livraison automatiquement,
-  // une seule fois, sans bouton.
+  // une seule fois, sans bouton. Jamais tant que des fournisseurs attendent.
   const autoStartedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!mission || !isAssigned || mission.step !== 'all_collected') return;
+    if (!suppliersLoaded || !suppliersReady) return;
     if (autoStartedRef.current === mission.id) return;
     autoStartedRef.current = mission.id;
     void startDelivery(mission.id);
-  }, [mission, isAssigned, startDelivery]);
+  }, [mission, isAssigned, startDelivery, suppliersLoaded, suppliersReady]);
 
   // Quand le dernier colis est récupéré, l'étape « Livrer au client »
   // s'ouvre et vient à l'écran toute seule.
@@ -325,6 +361,14 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
         </div>
       </div>
 
+      <DriverSupplierStops
+        stops={supplierStops}
+        busyStopId={supplierBusyId}
+        error={supplierError}
+        onAction={(s) => void handleSupplierAction(s)}
+        onNavigate={(lat, lng, label) => openNav(lat, lng, label)}
+      />
+
       <ol className="space-y-3">
         {mission.collections.map((c, i) => {
           if (c.collected) {
@@ -382,13 +426,22 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
                   Signaler un problème
                 </button>
               </div>
-              <button
-                onClick={() => void handleCollect(c.shopId)}
-                disabled={busy !== null}
-                className="btn-primary mt-2 min-h-[52px] w-full text-base"
-              >
-                <Package size={18} /> {busy === 'collect' ? 'Enregistrement…' : 'Colis récupéré'}
-              </button>
+              {/* La dernière boutique déclenche le départ en livraison : bloquée tant que des fournisseurs attendent. */}
+              {(() => {
+                const blockedBySuppliers = !suppliersReady && mission.collections.every((x) => x.collected || x.shopId === c.shopId);
+                return (
+                  <>
+                    <button
+                      onClick={() => void handleCollect(c.shopId)}
+                      disabled={busy !== null || blockedBySuppliers}
+                      className="btn-primary mt-2 min-h-[52px] w-full text-base disabled:cursor-not-allowed"
+                    >
+                      <Package size={18} /> {busy === 'collect' ? 'Enregistrement…' : 'Colis récupéré'}
+                    </button>
+                    {blockedBySuppliers && <p className="mt-2 text-center text-xs text-ink/55" role="status">{SUPPLIERS_FIRST_MESSAGE}</p>}
+                  </>
+                );
+              })()}
             </li>
           );
         })}
@@ -407,7 +460,9 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
             <span className="min-w-0 flex-1">
               <span className={`block text-sm font-semibold ${allCollected ? 'text-ink' : 'text-ink/50'}`}>Dernière étape : livrer au client</span>
               <span className="block truncate text-xs text-ink/50">
-                {allCollected ? (mission.destination || 'Adresse ci-dessous') : 'Après la récupération de tous les colis'}
+                {allCollected
+                  ? (mission.destination || 'Adresse ci-dessous')
+                  : shopsCollected && !suppliersReady ? SUPPLIERS_FIRST_MESSAGE : 'Après la récupération de tous les colis'}
               </span>
             </span>
             {allCollected && <ChevronDown size={18} className={`flex-shrink-0 text-ink/40 transition-transform ${deliveryOpen ? 'rotate-180' : ''}`} />}
