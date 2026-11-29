@@ -73,6 +73,20 @@ P -f $SQL/fournisseurs-3-demandes-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regclass('public.supplier_requests') is null and to_regclass('public.admin_alerts') is null and not exists (select 1 from pg_trigger where tgname = 'z_supplier_request_from_line')")" = "t" ]; then echo "OK    : retour arrière de la phase 3 rejoué deux fois, rien ne reste"; else echo "ÉCHEC : retour arrière de la phase 3 incomplet"; fi
 P -f $SQL/fournisseurs-3-demandes.sql >/dev/null
 echo "OK    : phase 3 réappliquée après retour arrière"
+echo "== Phase 4 : missions anticipées et arrêts fournisseur, appliquée deux fois"
+P -f $SQL/fournisseurs-4-missions.sql >/dev/null
+P -c "do \$\$ begin execute replace(pg_get_functiondef('tests.reset()'::regprocedure), 'public.delivery_missions, public.delivery_stops;', 'public.delivery_missions, public.delivery_stops cascade;'); end \$\$" >/dev/null
+P -f $SQL/fournisseurs-4-missions.sql >/dev/null
+P -f $SQL/fournisseurs-4-missions.sql >/dev/null
+for t in tests4/*.sql; do T "$t"; done
+out=$(P -f $SQL/fournisseurs-4-missions-retour.sql || true)
+if grep -q "Retour arrière refusé" <<<"$out" && [ "$(P -tA -c "select to_regclass('public.supplier_pickup_stops') is not null")" = "t" ]; then echo "OK    : retour arrière de la phase 4 refusé tant que des arrêts sont traités"; else echo "ÉCHEC : retour arrière de la phase 4 non refusé"; fi
+P -c "update public.supplier_pickup_stops set status = 'pending'" >/dev/null
+P -f $SQL/fournisseurs-4-missions-retour.sql >/dev/null
+P -f $SQL/fournisseurs-4-missions-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.supplier_pickup_stops') is null and not exists (select 1 from pg_trigger where tgname in ('a_guard_supplier_mission_departure', 'z_supplier_request_confirmed'))")" = "t" ]; then echo "OK    : retour arrière de la phase 4 rejoué deux fois, rien ne reste"; else echo "ÉCHEC : retour arrière de la phase 4 incomplet"; fi
+P -f $SQL/fournisseurs-4-missions.sql >/dev/null
+echo "OK    : phase 4 réappliquée après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
