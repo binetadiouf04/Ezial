@@ -65,8 +65,11 @@ test('frais de livraison : zone de service', () => {
 });
 
 test('frais de livraison : demande validée', () => {
-  assert.deepEqual(parseDeliveryFeeRequest({ shopIds: [UID], clientLat: 14.7, clientLng: -17.4 }, 6), { shopIds: [UID], clientLat: 14.7, clientLng: -17.4 });
+  assert.deepEqual(parseDeliveryFeeRequest({ shopIds: [UID], clientLat: 14.7, clientLng: -17.4 }, 6), { shopIds: [UID], productIds: [], clientLat: 14.7, clientLng: -17.4 });
+  assert.deepEqual(parseDeliveryFeeRequest({ shopIds: [UID], productIds: [UID, UID], clientLat: 14.7, clientLng: -17.4 }, 6).productIds, [UID]);
   const bad = [
+    { shopIds: [UID], productIds: ['x'], clientLat: 14.7, clientLng: -17.4 },
+    { shopIds: [UID], productIds: 'x', clientLat: 14.7, clientLng: -17.4 },
     null, 'x', {},
     { shopIds: [], clientLat: 14.7, clientLng: -17.4 },
     { shopIds: ['abc'], clientLat: 14.7, clientLng: -17.4 },

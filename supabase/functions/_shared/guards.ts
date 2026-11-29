@@ -72,18 +72,28 @@ export function isWithinServiceArea(lat: unknown, lng: unknown): boolean {
     && lng >= SERVICE_AREA.minLng && lng <= SERVICE_AREA.maxLng;
 }
 
-export interface DeliveryFeeRequest { shopIds: string[]; clientLat: number; clientLng: number }
+export interface DeliveryFeeRequest { shopIds: string[]; productIds: string[]; clientLat: number; clientLng: number }
+
+const MAX_FEE_PRODUCTS = 100;
 
 /** Valide la demande de frais de livraison. Renvoie un message d'erreur en français sinon. */
 export function parseDeliveryFeeRequest(input: unknown, maxShops: number): DeliveryFeeRequest | { error: string } {
   if (!input || typeof input !== 'object') return { error: 'Requête invalide.' };
-  const { shopIds, clientLat, clientLng } = input as Record<string, unknown>;
+  const { shopIds, clientLat, clientLng, productIds } = input as Record<string, unknown>;
   if (!Array.isArray(shopIds) || shopIds.length === 0 || shopIds.length > maxShops || !shopIds.every(isUuid)) {
     return { error: 'Nombre de boutiques invalide.' };
   }
   if (new Set(shopIds).size !== shopIds.length) return { error: 'Nombre de boutiques invalide.' };
   if (!isWithinServiceArea(clientLat, clientLng)) return { error: 'Adresse hors de la zone de livraison.' };
-  return { shopIds: shopIds as string[], clientLat: clientLat as number, clientLng: clientLng as number };
+  // Produits du panier (facultatif) : permettent de retrouver les points de collecte réels des fournisseurs.
+  let products: string[] = [];
+  if (productIds !== undefined && productIds !== null) {
+    if (!Array.isArray(productIds) || productIds.length > MAX_FEE_PRODUCTS || !productIds.every(isUuid)) {
+      return { error: 'Liste de produits invalide.' };
+    }
+    products = [...new Set(productIds as string[])];
+  }
+  return { shopIds: shopIds as string[], productIds: products, clientLat: clientLat as number, clientLng: clientLng as number };
 }
 
 // ── Double authentification administrateur ───────────────────────────────────
