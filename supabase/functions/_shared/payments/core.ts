@@ -1,6 +1,7 @@
 import { OrangeMoneyCollection } from './orange-money.ts';
 import type { FetchLike } from './orange-money.ts';
 import { WaveCollection } from './wave.ts';
+import { OrangeMoneyDisbursement } from './orange-money-payout.ts';
 
 // Ezial — cœur des paiements Wave / Orange Money (encaissements et
 // décaissements vendeurs).
@@ -223,16 +224,8 @@ export class WaveDisbursement extends NotConfiguredDisbursement {
 // Orange Money — encaissement « QR CODE – OM » : voir ./orange-money.ts.
 export { OrangeMoneyCollection, WaveCollection };
 
-/**
- * Orange Money — décaissement.
- * // À IMPLÉMENTER à réception de la documentation officielle :
- * //   status(), getBalance(), sendPayout(), getPayoutStatus().
- */
-export class OrangeMoneyDisbursement extends NotConfiguredDisbursement {
-  constructor(environment: PaymentsEnvironment) {
-    super('orange_money', environment);
-  }
-}
+// Orange Money — décaissement « Cash-In » : voir ./orange-money-payout.ts (éteint tant que ses secrets ne sont pas saisis).
+export { OrangeMoneyDisbursement };
 
 export interface Adapters {
   environment: PaymentsEnvironment;
@@ -243,7 +236,8 @@ export interface Adapters {
 /**
  * Construit les quatre adaptateurs. PAYMENTS_ENVIRONMENT : 'sandbox' (défaut) ou
  * 'production'. Les encaissements Orange Money (ORANGE_MONEY_*) et Wave (WAVE_*)
- * lisent leurs secrets ; les deux décaissements restent « non configurés ».
+ * lisent leurs secrets ; le décaissement Orange Money (Cash-In) lit les siens et reste éteint tant que
+ * ORANGE_MONEY_PAYOUT_ENABLED n'est pas « true » ; celui de Wave reste « non configuré ».
  */
 export function createAdapters(env: Record<string, string | undefined>, fetchImpl?: FetchLike): Adapters {
   const environment: PaymentsEnvironment = env.PAYMENTS_ENVIRONMENT === 'production' ? 'production' : 'sandbox';
@@ -255,7 +249,7 @@ export function createAdapters(env: Record<string, string | undefined>, fetchImp
     },
     disbursement: {
       wave: new WaveDisbursement(environment),
-      orange_money: new OrangeMoneyDisbursement(environment),
+      orange_money: new OrangeMoneyDisbursement(environment, env, fetchImpl),
     },
   };
 }
