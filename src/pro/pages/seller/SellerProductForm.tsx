@@ -1,7 +1,12 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { isRealGoldJewelry, GOLD_JEWELRY_MESSAGE, GOLD_JEWELRY_HINT } from '@/lib/goldJewelry';
 import { allowsCustomColorCombos, addCustomColor, CUSTOM_COLOR_MAX_LENGTH } from '@/lib/variantValues';
-import { supplierNameError, SUPPLIER_NAME_MAX_LENGTH } from '@/lib/supplierName';
+import { SUPPLIER_NAME_MAX_LENGTH } from '@/lib/supplierName';
+import { parseUnitCost, grossMargin, formatFcfa, formatMargin } from '@/lib/supplierCore';
+import {
+  fetchSupplierChoices, createSupplierStub, fetchProductSupplierCosts, saveProductSupplierData, variantKey,
+  type SupplierChoice,
+} from '@/lib/supabaseProductSuppliers';
 import { isWaistMeasureSupported } from '@/lib/waistSupport';
 import { usePro } from '../../ProContext';
 import {
@@ -24,8 +29,6 @@ import {
   deleteProductImage,
   addProductMedia,
   reorderProductMedia,
-  fetchProductSupplier,
-  saveProductSupplier,
   MAX_PRODUCT_MEDIA_ITEMS,
   MAX_PRODUCT_VIDEOS,
   ACCEPTED_VIDEO_MIME_TYPES,
@@ -474,7 +477,25 @@ export default function SellerProductForm({ productId }: { productId?: string })
   // shops.is_official — never the shop's displayed name). Free text, stored
   // in its own RLS-protected table (product_suppliers), never shown to
   // customers or other shops. See fetchProductSupplier/saveProductSupplier.
-  const [supplier, setSupplier] = useState('');
+  // Désormais une fiche fournisseur (liste déroulante) + prix fournisseur obligatoire quand un fournisseur est choisi.
+  const [supplierId, setSupplierId] = useState('');
+  const [initialSupplierId, setInitialSupplierId] = useState('');
+  const [supplierChoices, setSupplierChoices] = useState<SupplierChoice[]>([]);
+  const [suppliersLoaded, setSuppliersLoaded] = useState(false);
+  const [supplierCost, setSupplierCost] = useState('');
+  const [costPerVariant, setCostPerVariant] = useState(false);
+  const [variantCosts, setVariantCosts] = useState<Record<string, string>>({});
+  const [newSupplierOpen, setNewSupplierOpen] = useState(false);
+  const [newSupplierName, setNewSupplierName] = useState('');
+  const [newSupplierBusy, setNewSupplierBusy] = useState(false);
+  const [newSupplierError, setNewSupplierError] = useState('');
+
+  useEffect(() => {
+    if (!sellerShopIsOfficial) return;
+    let cancelled = false;
+    void fetchSupplierChoices().then((r) => { if (!cancelled) { setSupplierChoices(r.choices); setSuppliersLoaded(r.supported); } });
+    return () => { cancelled = true; };
+  }, [sellerShopIsOfficial]);
 
   // Baya : proposée seulement quand la base enregistre le tour de taille (voir waistSupport.ts).
   const [waistSupported, setWaistSupported] = useState(false);
@@ -536,7 +557,20 @@ export default function SellerProductForm({ productId }: { productId?: string })
 
       setExistingProductId(data.id);
       if (sellerShopIsOfficial) {
-        fetchProductSupplier(data.id).then((s) => { if (!cancelled) setSupplier(s ?? ''); });
+        const loadedProductId = data.id;
+        void (async () => {
+          const [costs, list] = await Promise.all([fetchProductSupplierCosts(loadedProductId), fetchSupplierChoices()]);
+          if (cancelled || !costs) return;
+          // Fiche d'avant la migration sans rattachement : rapprochée par son nom.
+          const matched = costs.supplierId ?? (costs.supplierName ? list.choices.find((c) => c.name.trim().toLowerCase() === costs.supplierName!.trim().toLowerCase())?.id ?? null : null);
+          setSupplierId(matched ?? '');
+          setInitialSupplierId(costs.supplierId ?? '');
+          setSupplierCost(costs.productCost === null ? '' : String(costs.productCost));
+          const perVariant: Record<string, string> = {};
+          for (const v of costs.variants) if (v.cost !== null) perVariant[variantKey(v.attributes)] = String(v.cost);
+          setVariantCosts(perVariant);
+          setCostPerVariant(Object.keys(perVariant).length > 0);
+        })();
       }
       setExistingReference(data.reference);
       setExistingStatus(data.status);
@@ -1153,8 +1187,17 @@ export default function SellerProductForm({ productId }: { productId?: string })
       if (!availabilityStatus) e.availabilityStatus = 'La disponibilité est obligatoire';
     }
     if (sellerShopIsOfficial) {
-      const supplierMsg = supplierNameError(supplier);
-      if (supplierMsg) e.supplier = supplierMsg;
+      if (supplierId) {
+        const parsed = parseUnitCost(supplierCost);
+        if (parsed.error) e.supplierCost = parsed.error;
+        else if (parsed.value === null) e.supplierCost = 'Le prix fournisseur est obligatoire quand un fournisseur est choisi.';
+        if (costPerVariant) {
+          for (const raw of Object.values(variantCosts)) {
+            const pv = parseUnitCost(raw);
+            if (pv.error) { e.supplierCost = pv.error; break; }
+          }
+        }
+      }
     }
     setErrors(e);
     return e;
@@ -1201,6 +1244,26 @@ export default function SellerProductForm({ productId }: { productId?: string })
         stock: isTissus ? fabricStock : (comboData[key]?.stock ?? 0),
       };
     });
+  };
+
+  // Prix fournisseur à enregistrer : le prix par variante n'est envoyé que si l'option est active.
+  const buildSupplierInput = () => {
+    const perVariant: Record<string, number | null> = {};
+    if (costPerVariant) for (const [k, raw] of Object.entries(variantCosts)) perVariant[k] = parseUnitCost(raw).value;
+    return { supplierId: supplierId || null, previousSupplierId: initialSupplierId || null, productCost: parseUnitCost(supplierCost).value, variantCosts: perVariant };
+  };
+
+  const addNewSupplier = async () => {
+    setNewSupplierError('');
+    setNewSupplierBusy(true);
+    const res = await createSupplierStub(newSupplierName);
+    if (res.error || !res.id) { setNewSupplierBusy(false); setNewSupplierError(res.error ?? 'Création impossible.'); return; }
+    const refreshed = await fetchSupplierChoices();
+    setNewSupplierBusy(false);
+    setSupplierChoices(refreshed.choices);
+    setSupplierId(res.id);
+    setNewSupplierName('');
+    setNewSupplierOpen(false);
   };
 
   // Descriptive-only groups (style, type, matière, texture...) — saved for
@@ -1311,8 +1374,8 @@ export default function SellerProductForm({ productId }: { productId?: string })
           }
         }
 
-        if (sellerShopIsOfficial) {
-          const supplierResult = await saveProductSupplier(existingProductId, supplier);
+        if (sellerShopIsOfficial && suppliersLoaded) {
+          const supplierResult = await saveProductSupplierData(existingProductId, buildSupplierInput());
           if (supplierResult.error) {
             setSubmitError(supplierResult.error);
             return;
@@ -1339,8 +1402,8 @@ export default function SellerProductForm({ productId }: { productId?: string })
           return;
         }
 
-        if (sellerShopIsOfficial) {
-          const supplierResult = await saveProductSupplier(supabaseResult.productId, supplier);
+        if (sellerShopIsOfficial && suppliersLoaded) {
+          const supplierResult = await saveProductSupplierData(supabaseResult.productId, buildSupplierInput());
           if (supplierResult.error) {
             setSubmitError(supplierResult.error);
             return;
@@ -1738,21 +1801,81 @@ export default function SellerProductForm({ productId }: { productId?: string })
           <p className="mt-1 text-xs text-ink/45">Les retours à la ligne et les paragraphes sont conservés sur la fiche produit.</p>
           {errors.description && <p className="mt-1 text-xs text-burgundy">{errors.description}</p>}
         </div>
-        {sellerShopIsOfficial && (
-          <div>
-            <label htmlFor="product-supplier" className="block text-xs font-medium text-ink/60 mb-1.5">Fournisseur</label>
-            <input
-              id="product-supplier"
-              className="input-field"
-              placeholder="Ex. Diwaanu Wakana"
-              maxLength={SUPPLIER_NAME_MAX_LENGTH}
-              value={supplier}
-              onChange={(e) => setSupplier(e.target.value)}
-            />
-            {errors.supplier && <p className="mt-1 text-xs text-burgundy">{errors.supplier}</p>}
-            <p className="mt-1 text-xs text-ink/45">Nom seulement, affiché aux clients (sans téléphone, e-mail ni lien).</p>
-          </div>
-        )}
+        {sellerShopIsOfficial && suppliersLoaded && (() => {
+          const salePrice = parseInt(price) || 0;
+          const parsedCost = parseUnitCost(supplierCost).value;
+          const margin = grossMargin(salePrice, parsedCost);
+          const variantRows = costPerVariant || buildVariantRows().some((r) => r.price !== salePrice) ? buildVariantRows() : [];
+          const canPerVariant = stockDimensions.length > 0 && variantRows.length > 0;
+          return (
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="product-supplier" className="block text-xs font-medium text-ink/60 mb-1.5">Fournisseur</label>
+                <select id="product-supplier" className="input-field" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+                  <option value="">Aucun fournisseur</option>
+                  {supplierChoices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                {errors.supplier && <p className="mt-1 text-xs text-burgundy">{errors.supplier}</p>}
+                <p className="mt-1 text-xs text-ink/45">Son nom est affiché aux clients ; ses coordonnées et votre prix d’achat restent privés.</p>
+                {!newSupplierOpen ? (
+                  <button type="button" className="mt-1 text-xs font-medium text-burgundy underline" onClick={() => setNewSupplierOpen(true)}>Nouveau fournisseur</button>
+                ) : (
+                  <div className="mt-2 rounded-xl bg-cream/60 p-3 space-y-2">
+                    <input className="input-field" placeholder="Nom du nouveau fournisseur" maxLength={SUPPLIER_NAME_MAX_LENGTH} value={newSupplierName} onChange={(e) => setNewSupplierName(e.target.value)} />
+                    {newSupplierError && <p className="text-xs text-burgundy">{newSupplierError}</p>}
+                    <p className="text-xs text-ink/45">Nom seulement (sans téléphone, e-mail ni lien) : l’administration complétera la fiche.</p>
+                    <div className="flex gap-2">
+                      <button type="button" className="btn-primary !px-4 !py-2" disabled={newSupplierBusy} onClick={() => void addNewSupplier()}>Créer</button>
+                      <button type="button" className="btn-ghost" onClick={() => { setNewSupplierOpen(false); setNewSupplierError(''); }}>Annuler</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+              {supplierId && (
+                <div className="space-y-3">
+                  <div>
+                    <label htmlFor="product-supplier-cost" className="block text-xs font-medium text-ink/60 mb-1.5">Prix fournisseur (FCFA par unité)</label>
+                    <input id="product-supplier-cost" className="input-field" inputMode="numeric" placeholder="Ex. 7500" value={supplierCost} onChange={(e) => setSupplierCost(e.target.value)} />
+                    {errors.supplierCost && <p className="mt-1 text-xs text-burgundy">{errors.supplierCost}</p>}
+                    {margin !== null && (
+                      <p className={`mt-1 text-xs font-medium ${margin <= 0 ? 'text-red-700' : 'text-green-700'}`}>
+                        Marge brute avant frais : {formatMargin(salePrice, parsedCost)}{margin <= 0 ? ' — le prix de vente ne couvre pas le prix fournisseur.' : ''}
+                      </p>
+                    )}
+                    <p className="mt-1 text-xs text-ink/45">Privé : jamais visible par les clients.</p>
+                  </div>
+                  {canPerVariant && (
+                    <div>
+                      <label className="flex items-center gap-2 text-xs font-medium text-ink/70">
+                        <input type="checkbox" className="h-4 w-4 accent-burgundy" checked={costPerVariant} onChange={(e) => setCostPerVariant(e.target.checked)} />
+                        Prix fournisseur par variante
+                      </label>
+                      {costPerVariant && (
+                        <div className="mt-2 space-y-2">
+                          <p className="text-xs text-ink/45">Une variante laissée vide prend le prix fournisseur du produit.</p>
+                          {variantRows.map((r) => {
+                            const key = variantKey(r.attributes);
+                            const own = parseUnitCost(variantCosts[key] ?? '').value;
+                            const m = grossMargin(r.price, own ?? parsedCost);
+                            return (
+                              <div key={key} className="flex items-center gap-3">
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-xs font-medium text-ink">{Object.values(r.attributes).join(' / ')}</p>
+                                  <p className="text-xs text-ink/45">Vente {formatFcfa(r.price)}{m !== null && <span className={m <= 0 ? ' text-red-700' : ''}> · marge {formatFcfa(m)}</span>}</p>
+                                </div>
+                                <input className="input-field !w-32" inputMode="numeric" aria-label={`Prix fournisseur ${Object.values(r.attributes).join(' / ')}`} placeholder={parsedCost === null ? 'FCFA' : String(parsedCost)} value={variantCosts[key] ?? ''} onChange={(e) => setVariantCosts((prev) => ({ ...prev, [key]: e.target.value }))} />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* 4bis. Fait à la main — a product-wide characteristic, independent of
