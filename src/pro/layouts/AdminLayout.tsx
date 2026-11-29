@@ -15,6 +15,8 @@ import AdminWhatsApp from '../pages/admin/AdminWhatsApp';
 import AdminProducts from '../pages/admin/AdminProducts';
 import AdminSuppliers from '../pages/admin/AdminSuppliers';
 import AdminSupplierRequests from '../pages/admin/AdminSupplierRequests';
+import AdminSupplierPayouts from '../pages/admin/AdminSupplierPayouts';
+import AdminSupplierFinance from '../pages/admin/AdminSupplierFinance';
 import AdminShops from '../pages/admin/AdminShops';
 import AdminShopDetail from '../pages/admin/AdminShopDetail';
 import AdminDeliveries from '../pages/admin/AdminDeliveries';
@@ -44,6 +46,8 @@ const navItems = [
   { route: '/admin/boutiques', label: 'Boutiques', icon: Store },
   { route: '/admin/fournisseurs', label: 'Fournisseurs', icon: PackageSearch },
   { route: '/admin/demandes-fournisseurs', label: 'Demandes fournisseurs', icon: MessageCircle },
+  { route: '/admin/versements-fournisseurs', label: 'Versements fournisseurs', icon: Wallet },
+  { route: '/admin/finance-fournisseurs', label: 'Finance fournisseurs', icon: Landmark },
   { route: '/admin/livreurs', label: 'Livreurs', icon: Truck },
   { route: '/admin/contenu', label: 'Contenu', icon: Layers },
   { route: '/admin/finances', label: 'Finances', icon: Wallet },
@@ -87,6 +91,8 @@ export default function AdminLayout() {
     if (clean === '/admin/boutiques') return <AdminShops />;
     if (shopDetailMatch) return <AdminShopDetail shopId={shopDetailMatch[1]} />;
     if (clean === '/admin/demandes-fournisseurs') return <AdminSupplierRequests />;
+    if (clean === '/admin/versements-fournisseurs') return <AdminSupplierPayouts />;
+    if (clean === '/admin/finance-fournisseurs') return <AdminSupplierFinance />;
     if (clean === '/admin/fournisseurs') return <AdminSuppliers />;
     if (supplierDetailMatch) return <AdminSuppliers supplierId={supplierDetailMatch[1]} />;
     if (clean === '/admin/contenu') return <AdminContent />;

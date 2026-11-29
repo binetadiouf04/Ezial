@@ -1,0 +1,52 @@
+// Tests des arrêts fournisseur de la mission livreur (code pur).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  normalizeSupplierStops, supplierStopStatusLabel, supplierStopActionLabel, supplierStopPlace,
+  canStartDeliveryWithSuppliers, supplierStopsProgress, SUPPLIERS_FIRST_MESSAGE,
+} from './driverSupplierStopsCore.ts';
+
+const raw = [
+  { stopId: 'b', order: 2, status: 'en_route', supplierName: 'Grossiste B', address: 'Rue 2', neighborhood: 'Médina', latitude: '14.68', longitude: -17.44, phone: '+221770000002', slotText: '10h', items: [{ name: 'Robe', quantity: 2, options: { taille: 'M', couleur: 'Rouge' }, imagePath: 'a/b.webp' }], price: 9999, amountDue: 5000 },
+  { stopId: 'a', order: 1, status: 'pending', supplierName: 'Grossiste A', zone: 'Dakar', items: [] },
+  { stopId: 'c', order: 3, status: 'bizarre', items: [{ name: 'X', quantity: 0 }] },
+  null,
+  { order: 4 },
+];
+
+test('arrêts triés par ordre, lignes invalides ignorées', () => {
+  const s = normalizeSupplierStops(raw);
+  assert.deepEqual(s.map((x) => x.stopId), ['a', 'b', 'c']);
+  assert.equal(s[2].status, 'pending');
+  assert.equal(s[2].items[0].quantity, 1);
+  assert.deepEqual(normalizeSupplierStops(null), []);
+});
+
+test('variantes, coordonnées et aucun champ financier', () => {
+  const s = normalizeSupplierStops(raw);
+  const b = s[1];
+  assert.equal(b.items[0].options, 'M · Rouge');
+  assert.equal(b.latitude, 14.68);
+  assert.equal(s[0].latitude, null);
+  assert.ok(!('price' in b) && !('amountDue' in b));
+  assert.ok(!JSON.stringify(b).includes('9999'));
+});
+
+test('libellés de statut et d\'action', () => {
+  assert.equal(supplierStopStatusLabel('pending'), 'À collecter');
+  assert.equal(supplierStopStatusLabel('en_route'), 'En route vers le fournisseur');
+  assert.equal(supplierStopStatusLabel('picked_up'), 'Collecté');
+  assert.equal(supplierStopActionLabel('pending'), 'En route vers le fournisseur');
+  assert.equal(supplierStopActionLabel('en_route'), 'Marchandise collectée');
+  assert.equal(supplierStopActionLabel('picked_up'), null);
+  assert.equal(supplierStopPlace({ neighborhood: 'Médina', zone: 'Dakar', address: 'Rue 2' }), 'Médina · Rue 2');
+});
+
+test('départ en livraison : débloqué sans arrêt, bloqué tant qu\'un arrêt n\'est pas collecté', () => {
+  assert.equal(canStartDeliveryWithSuppliers([]), true);
+  assert.equal(canStartDeliveryWithSuppliers([{ status: 'picked_up' }, { status: 'en_route' }]), false);
+  assert.equal(canStartDeliveryWithSuppliers([{ status: 'pending' }]), false);
+  assert.equal(canStartDeliveryWithSuppliers([{ status: 'picked_up' }, { status: 'picked_up' }]), true);
+  assert.deepEqual(supplierStopsProgress([{ status: 'picked_up' }, { status: 'pending' }]), { collected: 1, total: 2 });
+  assert.equal(SUPPLIERS_FIRST_MESSAGE, 'Collectez d\'abord tous les fournisseurs.');
+});

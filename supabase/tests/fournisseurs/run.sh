@@ -87,6 +87,29 @@ P -f $SQL/fournisseurs-4-missions-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regclass('public.supplier_pickup_stops') is null and not exists (select 1 from pg_trigger where tgname in ('a_guard_supplier_mission_departure', 'z_supplier_request_confirmed'))")" = "t" ]; then echo "OK    : retour arrière de la phase 4 rejoué deux fois, rien ne reste"; else echo "ÉCHEC : retour arrière de la phase 4 incomplet"; fi
 P -f $SQL/fournisseurs-4-missions.sql >/dev/null
 echo "OK    : phase 4 réappliquée après retour arrière"
+echo "== Phase 5 : versements fournisseurs (interrupteurs éteints), appliquée deux fois"
+P -f $SQL/fournisseurs-5-versements.sql >/dev/null
+P -f $SQL/fournisseurs-5-versements.sql >/dev/null
+P -c "do \$\$ begin execute replace(pg_get_functiondef('tests.reset()'::regprocedure), 'truncate public.orders cascade;', 'truncate public.orders, public.supplier_payouts cascade;'); end \$\$" >/dev/null 2>&1 || true
+for t in tests5/*.sql; do T "$t"; done
+echo "== Phase 6 : suivi financier, appliquée deux fois"
+P -f $SQL/fournisseurs-6-finance.sql >/dev/null
+P -f $SQL/fournisseurs-6-finance.sql >/dev/null
+for t in tests6/*.sql; do T "$t"; done
+P -c "delete from public.order_finance_entries" >/dev/null
+P -f $SQL/fournisseurs-6-finance-retour.sql >/dev/null
+P -f $SQL/fournisseurs-6-finance-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.order_finance_entries') is null and to_regprocedure('public.admin_supplier_finance(timestamptz,timestamptz)') is null")" = "t" ]; then echo "OK    : retour arrière de la phase 6 rejoué deux fois, rien ne reste"; else echo "ÉCHEC : retour arrière de la phase 6 incomplet"; fi
+P -f $SQL/fournisseurs-6-finance.sql >/dev/null
+echo "OK    : phase 6 réappliquée après retour arrière"
+out=$(P -f $SQL/fournisseurs-5-versements-retour.sql || true)
+if grep -q "Retour arrière refusé" <<<"$out" && [ "$(P -tA -c "select to_regclass('public.supplier_payouts') is not null")" = "t" ]; then echo "OK    : retour arrière de la phase 5 refusé tant que des versements existent"; else echo "ÉCHEC : retour arrière de la phase 5 non refusé"; fi
+P -c "alter table public.supplier_payouts disable trigger a_supplier_payouts_guard; delete from public.supplier_payout_events; delete from public.supplier_payouts; delete from public.supplier_incidents; alter table public.supplier_payouts enable trigger a_supplier_payouts_guard" >/dev/null
+P -f $SQL/fournisseurs-5-versements-retour.sql >/dev/null
+P -f $SQL/fournisseurs-5-versements-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.supplier_payouts') is null and not exists (select 1 from pg_trigger where tgname = 'z_supplier_stop_en_route')")" = "t" ]; then echo "OK    : retour arrière de la phase 5 rejoué deux fois, rien ne reste"; else echo "ÉCHEC : retour arrière de la phase 5 incomplet"; fi
+P -f $SQL/fournisseurs-5-versements.sql >/dev/null
+echo "OK    : phase 5 réappliquée après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

@@ -1,0 +1,31 @@
+import { supabase } from './supabaseClient';
+import { isRpcMissing } from './supabaseFeatureDetect';
+import { normalizeSupplierStops, type SupplierStop } from './driverSupplierStopsCore';
+
+export type { SupplierStop } from './driverSupplierStopsCore';
+
+// Arrêts fournisseur d'une mission acceptée (fonctions serveur réservées au
+// livreur attribué). Aucun prix ni montant dû n'est renvoyé.
+export async function fetchSupplierStops(missionId: string): Promise<{ stops: SupplierStop[]; error?: string }> {
+  const { data, error } = await supabase.rpc('driver_mission_supplier_stops', { p_mission_id: missionId });
+  if (error) {
+    // Fonction pas encore installée : la mission s'affiche comme avant.
+    if (isRpcMissing(error)) return { stops: [] };
+    return { stops: [], error: error.code === 'P0001' ? error.message : 'Impossible de charger les fournisseurs. Réessayez dans un instant.' };
+  }
+  return { stops: normalizeSupplierStops(data) };
+}
+
+async function stopAction(fn: string, stopId: string, fallback: string): Promise<{ error?: string }> {
+  const { error } = await supabase.rpc(fn, { p_stop_id: stopId });
+  if (!error) return {};
+  return { error: error.code === 'P0001' ? error.message : fallback };
+}
+
+export function markSupplierStopEnRoute(stopId: string): Promise<{ error?: string }> {
+  return stopAction('driver_supplier_stop_en_route', stopId, 'Impossible d\'enregistrer le départ vers le fournisseur. Réessayez dans un instant.');
+}
+
+export function markSupplierStopPickedUp(stopId: string): Promise<{ error?: string }> {
+  return stopAction('driver_supplier_stop_picked_up', stopId, 'Impossible de confirmer la collecte. Réessayez dans un instant.');
+}
