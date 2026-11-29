@@ -129,7 +129,6 @@ export default function AdminSupplierFinance() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-2xl font-semibold text-ink">Suivi financier des commandes fournisseurs</h1>
       <p className="text-sm text-ink/55">Seules les commandes payées par le client comptent dans ces chiffres. Les versements aux vendeurs partenaires ne sont pas inclus.</p>
 
       <div className="flex items-center gap-3">
