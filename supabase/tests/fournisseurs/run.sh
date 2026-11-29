@@ -30,7 +30,7 @@ echo "== Migration, puis seconde application (idempotence)"
 P -f $SQL/fournisseurs-1-structure.sql >/dev/null
 P -f $SQL/fournisseurs-1-structure.sql >/dev/null
 for t in tests/*.sql; do T "$t"; done
-echo "== Retour arrière : refusé tant qu'une copie de coût existe"
+echo "== Retour arrière de la phase 1 : refusé tant qu'une copie de coût existe"
 out=$(P -f $SQL/fournisseurs-1-structure-retour.sql || true)
 if grep -q "Retour arrière refusé" <<<"$out" && [ "$(P -tA -c "select to_regclass('public.suppliers') is not null")" = "t" ]; then echo "OK    : retour arrière refusé tant qu'une copie de coût existe"; else echo "ÉCHEC : retour arrière non refusé"; echo "$out" | head -4; fi
 P -c "select tests.reset()" >/dev/null
@@ -46,6 +46,20 @@ if [ "$bad" = "0" ] && [ "$chg" = "0" ] && [ "$cols" = "0" ] && [ "$extra" = "0"
 echo "== Réapplication après retour arrière"
 P -f $SQL/fournisseurs-1-structure.sql >/dev/null
 echo "OK    : migration réappliquée après retour arrière"
+echo "== Phase 2 : tarification (définitions de production) puis points de collecte, appliquée deux fois"
+P -c "drop function if exists public.haversine_km(numeric, numeric, numeric, numeric); drop function if exists public.calculate_delivery_fee(numeric); drop table if exists public.delivery_pricing_settings cascade" >/dev/null
+P -f $SQL/livraison-tarification-production.sql >/dev/null
+P -c "create table tests.base2_defs as select p.oid::regprocedure::text sig, md5(regexp_replace(pg_get_functiondef(p.oid), '\\s+', ' ', 'g')) h from pg_proc p where p.pronamespace in ('public'::regnamespace, 'ezial_private'::regnamespace)" >/dev/null
+P -f $SQL/fournisseurs-2-collecte.sql >/dev/null
+P -f $SQL/fournisseurs-2-collecte.sql >/dev/null
+for t in tests2/*.sql; do T "$t"; done
+P -f $SQL/fournisseurs-2-collecte-retour.sql >/dev/null
+P -f $SQL/fournisseurs-2-collecte-retour.sql >/dev/null
+chg2=$(P -tA -c "select count(*) from tests.base2_defs b join pg_proc p on p.oid::regprocedure::text = b.sig and p.pronamespace in ('public'::regnamespace, 'ezial_private'::regnamespace) where md5(regexp_replace(pg_get_functiondef(p.oid), '\\s+', ' ', 'g')) <> b.h")
+miss2=$(P -tA -c "select count(*) from (select sig from tests.base2_defs except select p.oid::regprocedure::text from pg_proc p where p.pronamespace in ('public'::regnamespace, 'ezial_private'::regnamespace)) x")
+if [ "$chg2" = "0" ] && [ "$miss2" = "0" ] && [ "$(P -tA -c "select to_regclass('public.order_logistics') is null")" = "t" ]; then echo "OK    : retour arrière de la phase 2 rejoué deux fois, create_order identique à l'état de départ"; else echo "ÉCHEC : retour arrière de la phase 2 incomplet (modifiées $chg2, manquantes $miss2)"; fi
+P -f $SQL/fournisseurs-2-collecte.sql >/dev/null
+echo "OK    : phase 2 réappliquée après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
