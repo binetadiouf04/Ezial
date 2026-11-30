@@ -4,7 +4,9 @@
 import { supplierNameError, normalizeSupplierName } from './supplierName.ts';
 
 export type PaymentProvider = 'wave' | 'orange_money';
-export const PAYMENT_PROVIDER_LABELS: Record<PaymentProvider, string> = { wave: 'Wave', orange_money: 'Orange Money' };
+/** Choix du fournisseur : un seul moyen, ou « les deux » (payé alors par le moyen que l'acheteur a utilisé). */
+export type PaymentChoice = PaymentProvider | 'both';
+export const PAYMENT_PROVIDER_LABELS: Record<PaymentChoice, string> = { wave: 'Wave', orange_money: 'Orange Money', both: 'Les deux (selon le paiement de l’acheteur)' };
 
 /** Marge brute avant frais = prix de vente − prix fournisseur. null si l'un des deux manque. */
 export function grossMargin(salePrice: number | null | undefined, unitCost: number | null | undefined): number | null {
@@ -72,7 +74,7 @@ export interface SupplierForm {
   latitude: string;
   longitude: string;
   pickupInstructions: string;
-  preferredPaymentProvider: PaymentProvider | '';
+  preferredPaymentProvider: PaymentChoice | '';
   paymentPhone: string;
   paymentBeneficiaryName: string;
   autoPaymentsEnabled: boolean;
@@ -98,7 +100,7 @@ function parseCoord(raw: string): number | null {
 export function autoPaymentBlockers(f: SupplierForm): string[] {
   const out: string[] = [];
   if (!f.isActive) out.push('la fiche doit être active');
-  if (!f.preferredPaymentProvider) out.push('choisissez un moyen de paiement (Wave ou Orange Money)');
+  if (!f.preferredPaymentProvider) out.push('choisissez un moyen de paiement (Wave, Orange Money ou les deux)');
   if (!normalizeSenegalPhone(f.paymentPhone)) out.push('indiquez le numéro du compte de paiement');
   if (!f.paymentBeneficiaryName.trim()) out.push('indiquez le nom du bénéficiaire');
   if (!f.paymentVerified) out.push('vérifiez les coordonnées de paiement par appel puis cliquez sur « Marquer comme vérifié »');
@@ -128,7 +130,7 @@ export function validateSupplierForm(f: SupplierForm): Record<string, string> {
     else if (lat < -90 || lat > 90) e.gps = 'La latitude doit être comprise entre -90 et 90.';
     else if (lng < -180 || lng > 180) e.gps = 'La longitude doit être comprise entre -180 et 180.';
   }
-  if (f.preferredPaymentProvider && f.preferredPaymentProvider !== 'wave' && f.preferredPaymentProvider !== 'orange_money') e.preferredPaymentProvider = 'Moyen de paiement : Wave ou Orange Money.';
+  if (f.preferredPaymentProvider && f.preferredPaymentProvider !== 'wave' && f.preferredPaymentProvider !== 'orange_money' && f.preferredPaymentProvider !== 'both') e.preferredPaymentProvider = 'Moyen de paiement : Wave, Orange Money ou les deux.';
   if (f.autoPaymentsEnabled) {
     const blockers = autoPaymentBlockers(f);
     if (blockers.length) e.autoPaymentsEnabled = `Paiement automatique impossible : ${blockers.join(' ; ')}.`;

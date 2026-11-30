@@ -356,8 +356,9 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
             <Field label="Se fait payer par" error={errors.preferredPaymentProvider}>
               <select className="input-field" value={form.preferredPaymentProvider} onChange={(e) => set('preferredPaymentProvider', e.target.value as SupplierForm['preferredPaymentProvider'])}>
                 <option value="">Non renseigné</option>
-                <option value="wave">Wave</option>
-                <option value="orange_money">Orange Money</option>
+                <option value="wave">Wave seulement</option>
+                <option value="orange_money">Orange Money seulement</option>
+                <option value="both">Les deux (payé comme l’acheteur a payé)</option>
               </select>
             </Field>
             <Field label="Nom du bénéficiaire">

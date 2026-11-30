@@ -102,6 +102,16 @@ P -f $SQL/fournisseurs-6-finance-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regclass('public.order_finance_entries') is null and to_regprocedure('public.admin_supplier_finance(timestamptz,timestamptz)') is null")" = "t" ]; then echo "OK    : retour arrière de la phase 6 rejoué deux fois, rien ne reste"; else echo "ÉCHEC : retour arrière de la phase 6 incomplet"; fi
 P -f $SQL/fournisseurs-6-finance.sql >/dev/null
 echo "OK    : phase 6 réappliquée après retour arrière"
+echo "== Moyen de paiement des fournisseurs : celui de l'acheteur, appliqué deux fois"
+P -f $SQL/fournisseurs-7-moyen-paiement.sql >/dev/null
+P -f $SQL/fournisseurs-7-moyen-paiement.sql >/dev/null
+for t in tests8/*.sql; do T "$t"; done
+P -c "update public.suppliers set preferred_payment_provider = null, auto_payments_enabled = false where preferred_payment_provider = 'both'" >/dev/null
+P -f $SQL/fournisseurs-7-moyen-paiement-retour.sql >/dev/null
+P -f $SQL/fournisseurs-7-moyen-paiement-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regprocedure('ezial_private.supplier_provider_for_order(uuid,uuid)') is null and pg_get_constraintdef((select oid from pg_constraint where conname = 'suppliers_provider_check' and conrelid = 'public.suppliers'::regclass)) not like '%both%'")" = "t" ]; then echo "OK    : retour arrière du moyen de paiement rejoué deux fois, rien ne reste"; else echo "ÉCHEC : retour arrière du moyen de paiement incomplet"; fi
+P -f $SQL/fournisseurs-7-moyen-paiement.sql >/dev/null
+echo "OK    : moyen de paiement réappliqué après retour arrière"
 out=$(P -f $SQL/fournisseurs-5-versements-retour.sql || true)
 if grep -q "Retour arrière refusé" <<<"$out" && [ "$(P -tA -c "select to_regclass('public.supplier_payouts') is not null")" = "t" ]; then echo "OK    : retour arrière de la phase 5 refusé tant que des versements existent"; else echo "ÉCHEC : retour arrière de la phase 5 non refusé"; fi
 P -c "alter table public.supplier_payouts disable trigger a_supplier_payouts_guard; delete from public.supplier_payout_events; delete from public.supplier_payouts; delete from public.supplier_incidents; alter table public.supplier_payouts enable trigger a_supplier_payouts_guard" >/dev/null

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
 import { formatFCFA } from '../../data';
 import { categoryMap, type CategoryId } from '@/data/categories';
@@ -51,6 +52,9 @@ export default function SellerProducts() {
     });
     return () => { cancelled = true; };
   }, [sellerSupabaseShopId, sellerShopIsOfficial]);
+
+  // Retour à la même place dans la liste après avoir modifié un produit (séries de modifications, promotions…).
+  const rememberBeforeLeaving = useScrollMemory('seller-produits', !isLoading);
 
   const activeCount = products.filter((p) => p.status === 'active').length;
   const productLimit = subscription?.productLimit ?? 10;
@@ -211,7 +215,7 @@ export default function SellerProducts() {
                       <Power size={15} />
                     </button>
                   )}
-                  <button onClick={() => navigate(`/seller/produits/modifier/${product.id}`)} className="rounded-lg p-1.5 text-ink/40 hover:bg-cream hover:text-ink transition-colors">
+                  <button onClick={() => { rememberBeforeLeaving(); navigate(`/seller/produits/modifier/${product.id}`); }} className="rounded-lg p-1.5 text-ink/40 hover:bg-cream hover:text-ink transition-colors">
                     <Pencil size={15} />
                   </button>
                   <button onClick={() => setProductPendingDelete(product)} title="Supprimer" className="rounded-lg p-1.5 text-ink/40 hover:bg-burgundy/5 hover:text-burgundy transition-colors">
