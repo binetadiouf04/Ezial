@@ -7,7 +7,7 @@ import { isModuleMissing } from './supabaseFeatureDetect';
 export type CustomerRefundSource = 'claim' | 'shop_cancellation' | 'manual';
 export type CustomerRefundProvider = 'orange_money' | 'wave' | 'manual';
 export type CustomerRefundStatus = 'pending_authorization' | 'authorized' | 'processing' | 'uncertain' | 'paid' | 'failed' | 'cancelled';
-export type ManualRefundMethod = 'orange_money' | 'wave' | 'especes' | 'virement' | 'autre';
+export type ManualRefundMethod = 'orange_money' | 'wave' | 'especes' | 'virement' | 'autre' | 'carte_bictorys';
 
 export interface CustomerRefundEvent { event: string; at: string; detail: string | null }
 

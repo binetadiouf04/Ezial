@@ -5,7 +5,8 @@ import { formatFCFA, isRealCatalogId, getVariantPrice } from '@/data/products';
 import { fabricSaleModeUnit, formatFabricQuantity } from '@/data/categories';
 import PriceDisplay from '@/components/PriceDisplay';
 import { getShop } from '@/data/shops';
-import { paymentMethods as paymentMethodsData } from '@/data/payments';
+import { paymentMethods as paymentMethodsData, cardPaymentMethod } from '@/data/payments';
+import { fetchCardPaymentAvailable } from '@/lib/supabaseCardPayment';
 import { createOrderInSupabase, recordOrderCgvConsent, type CreateOrderPayload, type CreateOrderShopFulfillmentInput, type CreatedOrderResult } from '@/lib/supabaseOrders';
 import { previewPromotion, type AppliedPromotion, type PromotionPreview } from '@/lib/supabasePromotions';
 import { reverseGeocode, type GeocodeResult } from '@/lib/geocoding';
@@ -16,7 +17,7 @@ import CheckoutSteps from '@/components/CheckoutSteps';
 import GoogleLocationPickerMap from '@/components/GoogleLocationPickerMap';
 import PhoneField from '@/components/PhoneField';
 import CustomerAuthPanel from '@/components/CustomerAuthPanel';
-import { Check, Truck, Store, Smartphone, Clock, Loader2, AlertCircle, AlertTriangle, MapPin, Navigation, Search, ArrowLeft, Gift, UserCheck, ChevronDown, Wallet, FileText, Lock, Zap } from 'lucide-react';
+import { Check, Truck, Store, Smartphone, Clock, Loader2, AlertCircle, AlertTriangle, MapPin, Navigation, Search, ArrowLeft, Gift, UserCheck, ChevronDown, Wallet, FileText, Lock, Zap, CreditCard } from 'lucide-react';
 import SmartImage from '@/components/SmartImage';
 import { scrollToTopNow } from '@/lib/scrollTop';
 import { placeTitle, type RecentDeliveryPlace } from '@/lib/recentDeliveryPlaces';
@@ -29,8 +30,9 @@ import { useOrderingStatus, ORDERING_CLOSED_TITLE, ORDERING_CLOSED_TEXT } from '
 
 const InfoSheet = lazy(() => import('@/components/info/InfoSheet'));
 
-const paymentIcons: Record<string, typeof Smartphone> = { wave: Smartphone, orange_money: Smartphone };
+const paymentIcons: Record<string, typeof Smartphone> = { wave: Smartphone, orange_money: Smartphone, card: CreditCard };
 const paymentMethods = paymentMethodsData.map((p) => ({ ...p, icon: paymentIcons[p.id] ?? Smartphone }));
+const cardOption = { ...cardPaymentMethod, icon: CreditCard };
 
 // Mirrors create_order()'s own fixed amount — for display only. The real
 // charge always comes back from the RPC's response.
@@ -150,6 +152,15 @@ export default function CheckoutPage() {
   const [urgentOptions, setUrgentOptions] = useState<UrgentDeliveryOptions | null>(null);
   const [urgent, setUrgent] = useState(false);
   const [payment, setPayment] = useState('wave');
+  // Carte bancaire : proposée seulement si la base l'autorise pour ce client (interrupteur Admin + API Bictorys vérifiée).
+  const [cardAvailable, setCardAvailable] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    if (!customerUser) { setCardAvailable(false); return; }
+    void fetchCardPaymentAvailable().then((ok) => { if (alive) setCardAvailable(ok); });
+    return () => { alive = false; };
+  }, [customerUser]);
+  useEffect(() => { if (!cardAvailable && payment === 'card') setPayment('wave'); }, [cardAvailable, payment]);
   const [shopFulfillments, setShopFulfillments] = useState<Record<string, 'delivery' | 'pickup'>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [processing, setProcessing] = useState(false);
@@ -1136,12 +1147,12 @@ export default function CheckoutPage() {
               <div className="space-y-3">
                 <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Wallet size={17} className="text-burgundy" aria-hidden="true" /> Mode de paiement</h3>
                 <div className="space-y-2">
-                  {paymentMethods.map((p) => {
+                  {(cardAvailable ? [...paymentMethods, cardOption] : paymentMethods).map((p) => {
                     const Icon = p.icon;
                     return (
                       <button key={p.id} onClick={() => setPayment(p.id)} className={`opt-row items-center !p-4 ${payment === p.id ? 'opt-row-active' : ''}`}>
                         <Icon size={19} className={`flex-shrink-0 ${payment === p.id ? 'text-burgundy' : 'text-ink/40'}`} />
-                        <p className="text-sm font-medium text-ink">{p.label}</p>
+                        <p className="text-sm font-medium text-ink">{p.label}{p.id === 'card' && <span className="ml-1.5 text-xs font-normal text-ink/50">{p.description}</span>}</p>
                         <Radio active={payment === p.id} />
                       </button>
                     );

@@ -5,7 +5,7 @@ import CustomerAuthPanel from '@/components/CustomerAuthPanel';
 import { rememberLaunch, RETURN_POLL_MS, RETURN_POLL_WINDOW_MS, type ReturnKind, type ReturnState } from '@/lib/paymentReturn';
 import { fetchPaymentReturnStatus } from '@/lib/supabaseOrangeMoney';
 
-// Page de retour après paiement (adresse de retour Orange Money / Wave), lisible SANS connexion.
+// Page de retour après paiement (adresse de retour Orange Money / Wave / carte Bictorys), lisible SANS connexion.
 // Sur iPhone, Max It renvoie vers Safari et non vers l'application installée : Safari n'a pas
 // la session du client. L'état vient de la fonction serveur payment_return_status (uuid de la
 // tentative « ref= », jamais le numéro de commande) ; sans elle (migration pas encore exécutée,
@@ -79,7 +79,7 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
 
   let icon = <Loader2 size={34} className="animate-spin text-burgundy" aria-hidden="true" />;
   let title = 'Paiement en cours de vérification…';
-  let text: ReactNode = 'Orange Money nous confirme le paiement en général en 1 à 2 minutes. Cette page se met à jour toute seule : inutile de payer à nouveau.';
+  let text: ReactNode = 'Le paiement est en général confirmé en 1 à 2 minutes. Cette page se met à jour toute seule : inutile de payer à nouveau.';
   if (state === 'loading') {
     title = 'Vérification du paiement…';
     text = 'Un instant, nous lisons l’état de votre paiement.';
@@ -120,7 +120,7 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
           </button>
         )}
         {(state === 'failed' || state === 'expired') && (
-          <p className="mt-3 text-sm text-ink/60">Un montant a été débité ? <button type="button" onClick={() => navigate('/info/contact')} className="font-medium text-burgundy hover:underline">Contactez-nous</button> : nous vérifions avec Orange Money.</p>
+          <p className="mt-3 text-sm text-ink/60">Un montant a été débité ? <button type="button" onClick={() => navigate('/info/contact')} className="font-medium text-burgundy hover:underline">Contactez-nous</button> : nous vérifions auprès de votre moyen de paiement.</p>
         )}
       </section>
 

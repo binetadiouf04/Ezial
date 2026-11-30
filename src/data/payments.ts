@@ -18,7 +18,13 @@ export const paymentMethods: PaymentMethod[] = [
   { id: 'orange_money', label: 'Orange Money', description: 'Paiement mobile' },
 ];
 
-export const paymentLabels: Record<string, string> = paymentMethods.reduce(
+// Carte bancaire (Visa / Mastercard) via la page de paiement sécurisée Bictorys. Proposée au checkout
+// SEULEMENT quand la base le permet (card_payment_available : interrupteur Admin allumé et API Bictorys
+// vérifiée) ; jamais dans la liste fixe ci-dessus. Accepté par create_order() depuis la migration
+// paiement-carte-bictorys.sql.
+export const cardPaymentMethod: PaymentMethod = { id: 'card', label: 'Carte bancaire', description: 'Visa, Mastercard' };
+
+export const paymentLabels: Record<string, string> = [...paymentMethods, cardPaymentMethod].reduce(
   (acc, p) => ({ ...acc, [p.id]: p.label }),
   {} as Record<string, string>,
 );

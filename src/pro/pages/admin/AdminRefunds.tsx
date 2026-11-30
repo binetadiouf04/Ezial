@@ -6,6 +6,7 @@ import {
   cancelCustomerRefund, setRefundSwitches,
   type CustomerRefund, type CustomerRefundStatus, type RefundSettings, type ManualRefundMethod,
 } from '@/lib/supabaseAdminCustomerRefunds';
+import { fetchCardOverview, refundCardViaApi } from '@/lib/supabaseAdminCardPayments';
 import { Loader2, AlertCircle } from 'lucide-react';
 
 // File unique des remboursements clients (réclamation approuvée ou annulation par la boutique).
@@ -24,8 +25,8 @@ const STATUS_LABELS: Record<CustomerRefundStatus, string> = {
 };
 const TODO_STATUSES: CustomerRefundStatus[] = ['pending_authorization', 'authorized', 'processing', 'uncertain', 'failed'];
 const SOURCE_LABELS: Record<string, string> = { claim: 'Réclamation', shop_cancellation: 'Annulation boutique', manual: 'Manuel' };
-const PROVIDER_LABELS: Record<string, string> = { orange_money: 'Orange Money', wave: 'Wave', manual: 'Manuel' };
-const METHOD_LABELS: Record<ManualRefundMethod, string> = { orange_money: 'Orange Money', wave: 'Wave', especes: 'Espèces', virement: 'Virement', autre: 'Autre' };
+const PROVIDER_LABELS: Record<string, string> = { orange_money: 'Orange Money', wave: 'Wave', card: 'Carte bancaire', manual: 'Manuel' };
+const METHOD_LABELS: Record<ManualRefundMethod, string> = { orange_money: 'Orange Money', wave: 'Wave', carte_bictorys: 'Carte (dashboard Bictorys)', especes: 'Espèces', virement: 'Virement', autre: 'Autre' };
 const METHODS = Object.keys(METHOD_LABELS) as ManualRefundMethod[];
 
 const errorBox = (msg: string) => (
@@ -102,12 +103,12 @@ function SettingsBlock({ settings, loading, error, onChanged }: {
 
 // ───────────────────────── Ligne de remboursement ─────────────────────────
 
-function RefundCard({ r, onChanged }: { r: CustomerRefund; onChanged: () => void }) {
+function RefundCard({ r, onChanged, cardRefundApi }: { r: CustomerRefund; onChanged: () => void; cardRefundApi: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [panel, setPanel] = useState<'none' | 'phone' | 'manual' | 'cancel'>('none');
   const [phone, setPhone] = useState(r.recipient_phone ?? '');
-  const [method, setMethod] = useState<ManualRefundMethod>(r.payment_method === 'wave' ? 'wave' : 'orange_money');
+  const [method, setMethod] = useState<ManualRefundMethod>(r.payment_method === 'wave' ? 'wave' : r.payment_method === 'card' ? 'carte_bictorys' : 'orange_money');
   const [reference, setReference] = useState('');
   const [reason, setReason] = useState('');
   const [formError, setFormError] = useState('');
@@ -142,6 +143,14 @@ function RefundCard({ r, onChanged }: { r: CustomerRefund; onChanged: () => void
       const res = await recordManualRefund(r.id, method, reference);
       if (!res.error) setReference('');
       return res;
+    });
+  };
+  const isCard = r.payment_method === 'card';
+  const refundByCardApi = () => {
+    if (!window.confirm(`Rembourser ${formatFCFA(r.amount)} sur la carte de ${who} par l’API Bictorys ? Le remboursement partira réellement.`)) return;
+    void run(async () => {
+      const res = await refundCardViaApi(r.id);
+      return res.info ? { error: res.info } : res;
     });
   };
   const submitCancel = () => {
@@ -183,6 +192,13 @@ function RefundCard({ r, onChanged }: { r: CustomerRefund; onChanged: () => void
         </p>
       )}
 
+      {isCard && canManual && (
+        <p className="rounded-lg bg-ink/5 p-3 text-xs text-ink/65">
+          Payé par carte : remboursez depuis le dashboard Bictorys (remboursement total ou partiel), puis « Marquer comme remboursé » avec la référence Bictorys.
+          {cardRefundApi ? ' Pour un remboursement total, vous pouvez aussi utiliser l’API Bictorys.' : ''}
+        </p>
+      )}
+
       {error && errorBox(error)}
 
       {(pending || canAuthorize || canManual || canCancel) && (
@@ -190,6 +206,7 @@ function RefundCard({ r, onChanged }: { r: CustomerRefund; onChanged: () => void
           <div className="flex flex-wrap gap-2">
             {pending && <button className="btn-outline" onClick={() => toggle('phone')} disabled={busy}>Corriger le numéro</button>}
             {canAuthorize && <button className="btn-primary" onClick={authorize} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Autoriser l’envoi automatique</button>}
+            {isCard && cardRefundApi && (pending || r.status === 'failed') && <button className="btn-primary" onClick={refundByCardApi} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Rembourser par l’API Bictorys</button>}
             {canManual && <button className="btn-outline" onClick={() => toggle('manual')} disabled={busy}>Marquer comme remboursé</button>}
             {canCancel && <button className="btn-outline" onClick={() => toggle('cancel')} disabled={busy}>Annuler</button>}
           </div>
@@ -249,6 +266,7 @@ export default function AdminRefunds() {
   const [settings, setSettings] = useState<RefundSettings | null>(null);
   const [settingsLoading, setSettingsLoading] = useState(true);
   const [settingsError, setSettingsError] = useState('');
+  const [cardRefundApi, setCardRefundApi] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -268,6 +286,12 @@ export default function AdminRefunds() {
   }, []);
 
   useEffect(() => { void load(); void loadSettings(); }, [load, loadSettings]);
+  // Remboursement par l'API Bictorys : bouton affiché seulement quand l'API de remboursement est activée et prête.
+  useEffect(() => {
+    let alive = true;
+    void fetchCardOverview().then((res) => { if (alive && res.supported && res.overview) setCardRefundApi(res.overview.apiRefund && res.overview.apiReady); });
+    return () => { alive = false; };
+  }, []);
 
   const shown = rows.filter((r) => (tab === 'todo' ? TODO_STATUSES.includes(r.status) : r.status === 'paid'));
 
@@ -297,7 +321,7 @@ export default function AdminRefunds() {
         <div className="card p-10 text-center"><p className="text-sm text-ink/45">{tab === 'todo' ? 'Aucun remboursement à effectuer.' : 'Aucun remboursement effectué pour le moment.'}</p></div>
       ) : (
         <div className="space-y-3">
-          {shown.map((r) => <RefundCard key={`${r.id}-${r.status}-${r.recipient_phone}`} r={r} onChanged={() => void load()} />)}
+          {shown.map((r) => <RefundCard key={`${r.id}-${r.status}-${r.recipient_phone}`} r={r} cardRefundApi={cardRefundApi} onChanged={() => void load()} />)}
         </div>
       ))}
     </div>

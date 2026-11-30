@@ -11,6 +11,7 @@ import {
   type PaymentProvider, type PaymentCapability, type PaymentTransactionStatus, type PaymentFilters,
 } from '@/lib/supabasePayments';
 import { PayoutStatusBadge } from '../seller/SellerPaymentsSection';
+import AdminCardPayments from './AdminCardPayments';
 import { Loader2, AlertCircle, Landmark, RefreshCw, CheckCircle2, CircleOff, Check, X } from 'lucide-react';
 
 // Paiements et décaissements — supervision en lecture seule. Les statuts
@@ -58,6 +59,9 @@ const actionLabels: Record<string, string> = {
   payout_failed: 'Versement échoué',
   payout_unknown: 'Versement à vérifier',
   payout_blocked: 'Versement en attente de fonds',
+  card_payment_enabled: 'Paiement par carte activé',
+  card_payment_disabled: 'Paiement par carte désactivé',
+  card_fees_updated: 'Frais carte modifiés',
 };
 
 const entityLabels: Record<string, string> = {
@@ -67,6 +71,7 @@ const entityLabels: Record<string, string> = {
   seller_payout_method: 'Numéro de réception',
   order_shop: 'Commande boutique',
   seller_payout: 'Versement',
+  card_payment_settings: 'Paiement par carte',
 };
 
 const paymentStatusStyles: Record<PaymentTransactionStatus, string> = {
@@ -159,7 +164,7 @@ export default function AdminPayments() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold text-ink">Paiements et décaissements</h1>
-          <p className="mt-1 text-sm text-ink/55">Encaissements Wave et Orange Money, numéros de réception des vendeurs et versements. Les statuts viennent uniquement des fournisseurs.</p>
+          <p className="mt-1 text-sm text-ink/55">Encaissements Wave, Orange Money et carte bancaire, numéros de réception des vendeurs et versements. Les statuts viennent uniquement des fournisseurs.</p>
         </div>
         {state.kind === 'ready' && (
           <button onClick={refresh} disabled={refreshing} className="btn-outline flex items-center gap-1.5">
@@ -188,6 +193,7 @@ export default function AdminPayments() {
             </p>
           )}
           <ApiStatusSection settings={state.settings} statuses={state.statuses} checkedAt={state.checkedAt} />
+          <AdminCardPayments reloadKey={reloadKey} />
           <PendingMethodsSection methods={state.pendingMethods} onReviewed={load} />
           <PickupsSection pickups={state.pickups} onConfirmed={load} />
           <TransactionsSection shops={shops} reloadKey={reloadKey} />

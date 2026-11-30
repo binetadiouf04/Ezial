@@ -18,9 +18,10 @@ export type PaymentTransactionStatus = 'initiated' | 'pending' | 'confirmed' | '
 export type SellerPayoutStatus = 'scheduled' | 'processing' | 'unknown' | 'succeeded' | 'failed' | 'blocked' | 'cancelled';
 export type PayoutMethodStatus = 'pending_review' | 'approved' | 'rejected' | 'superseded';
 
-export const PROVIDER_LABELS: Record<PaymentProvider, string> = {
+export const PROVIDER_LABELS: Record<PaymentProvider | 'card', string> = {
   wave: 'Wave',
   orange_money: 'Orange Money',
+  card: 'Carte bancaire',
 };
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentTransactionStatus, string> = {
@@ -43,7 +44,7 @@ export const PAYOUT_STATUS_LABELS: Record<SellerPayoutStatus, string> = {
 };
 
 export function providerLabel(provider: string | null | undefined): string {
-  return provider && provider in PROVIDER_LABELS ? PROVIDER_LABELS[provider as PaymentProvider] : (provider ?? '');
+  return provider && provider in PROVIDER_LABELS ? PROVIDER_LABELS[provider as PaymentProvider | 'card'] : (provider ?? '');
 }
 
 /** « 77 •• •• 45 67 » : seuls les 2 premiers et les 4 derniers chiffres du numéro local restent visibles. */
