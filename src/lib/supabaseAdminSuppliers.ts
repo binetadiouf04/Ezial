@@ -1,7 +1,7 @@
 import { supabase } from './supabaseClient';
 import { isModuleMissing } from './supabaseFeatureDetect';
 import { normalizeSupplierName } from './supplierName';
-import { normalizeSenegalPhone, type SupplierForm, type PaymentProvider } from './supplierCore';
+import { normalizeSenegalPhone, type SupplierForm, type PaymentChoice } from './supplierCore';
 
 // Fiches fournisseurs d'Ezial Boutique (docs/sql/fournisseurs-1-structure.sql). Réservé à l'administration :
 // la base impose l'accès (RLS), cette interface n'est qu'un confort. Jamais utilisé côté client.
@@ -17,7 +17,7 @@ export interface SupplierRow {
   latitude: number | null;
   longitude: number | null;
   pickupInstructions: string | null;
-  preferredPaymentProvider: PaymentProvider | null;
+  preferredPaymentProvider: PaymentChoice | null;
   paymentPhone: string | null;
   paymentBeneficiaryName: string | null;
   paymentVerifiedAt: string | null;
@@ -56,7 +56,7 @@ function mapRow(r: Raw): SupplierRow {
     latitude: num(r.latitude),
     longitude: num(r.longitude),
     pickupInstructions: str(r.pickup_instructions),
-    preferredPaymentProvider: r.preferred_payment_provider === 'wave' || r.preferred_payment_provider === 'orange_money' ? r.preferred_payment_provider : null,
+    preferredPaymentProvider: r.preferred_payment_provider === 'wave' || r.preferred_payment_provider === 'orange_money' || r.preferred_payment_provider === 'both' ? r.preferred_payment_provider : null,
     paymentPhone: str(r.payment_phone),
     paymentBeneficiaryName: str(r.payment_beneficiary_name),
     paymentVerifiedAt: str(r.payment_verified_at),
