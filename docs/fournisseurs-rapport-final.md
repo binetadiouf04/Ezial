@@ -34,3 +34,9 @@ Un versement automatique exige : paiements automatiques ON + fournisseur de paie
 - Saisir dans Admin > Fournisseurs : adresse de collecte + GPS, WhatsApp, prix fournisseur de chaque produit (sinon le prix manquant bloque le versement et alerte), puis passer une commande de test (testeurs de paiement) pour valider un parcours complet.
 - Régénérer la clé secrète Orange, Supabase Pro, activer Orange Money pour tous au lancement (une ligne SQL).
 - Interface non faite : réglage des frais de collecte supplémentaires et lecture du journal `order_logistics` dans l'Admin (données disponibles, lecture SQL).
+
+## Compléments du 30 nov. 2026
+- **Remboursements clients** (`docs/sql/remboursements-clients.sql`) : une file unique (réclamations approuvées et annulations de part payée), moyen de paiement initial, envoi automatique éteint ; fonction `refunds-dispatch` non déployée (Cash-In).
+- **Moyen de paiement des fournisseurs** (`docs/sql/fournisseurs-7-moyen-paiement.sql`) : « Wave », « Orange Money » ou « Les deux » ; avec « Les deux », le fournisseur est payé par le moyen que l'acheteur a utilisé (Wave par défaut). Les vendeurs partenaires fonctionnaient déjà ainsi.
+- **Vendeurs payés dès que la part est « prête »** (`docs/sql/vendeur-versement-a-la-preparation.sql`) : une part de livraison devient versable quand elle est marquée prête (paiement client confirmé, aucune réclamation ouverte), au lieu d'attendre la livraison. Inchangé : retrait en boutique, interrupteur de versement éteint, rythme des versements (une passe par jour et par boutique : une seconde commande prête le même jour part à la passe suivante).
+- **Mémoire de position** des listes (admin, vendeur, livreur, acheteur) : retour à la même place après ouverture d'une fiche.
