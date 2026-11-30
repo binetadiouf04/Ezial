@@ -2,6 +2,7 @@ import { normalizeStoredWaist, sameCartLine } from '@/lib/waistMeasure';
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 import { getStaffSpace } from '@/lib/staffSpace';
 import { scrollToTopNow } from '@/lib/scrollTop';
+import { rememberBeforePush, startHistoryScroll, syncAfterPush } from '@/lib/historyScroll';
 import { type Product } from '@/data/products';
 import { registerSupabaseShops, type Shop } from '@/data/shops';
 import { fetchActiveCatalogFromSupabase } from '@/lib/supabaseCatalog';
@@ -258,7 +259,9 @@ function currentHistoryIndex(): number {
 // Back/Forward buttons do, which the popstate listener above (and
 // ProContext's own) already picks up, so `route` state stays in sync.
 export function navigateTo(route: string): void {
+  rememberBeforePush();
   window.history.pushState({ ezialIdx: currentHistoryIndex() + 1 }, '', route);
+  syncAfterPush();
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
@@ -472,6 +475,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [customerUser, setCustomerUser] = useState<CustomerProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
+  // Défilement mémorisé par page : un retour (bouton de l'application ou du navigateur) retrouve la même place.
+  useEffect(() => { startHistoryScroll(); }, []);
+
   useEffect(() => {
     const onPop = () => setRoute((window.location.pathname.replace(/\/+$/, '') || '/') + window.location.search);
     window.addEventListener('popstate', onPop);
@@ -591,7 +597,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [catalogLoading, catalogFresh, catalogProducts]);
 
   const navigate = useCallback((r: string) => {
+    rememberBeforePush();
     window.history.pushState({ ezialIdx: currentHistoryIndex() + 1 }, '', r);
+    syncAfterPush();
     setRoute(r);
     setCategoryDrawerOpen(false);
     scrollToTopNow();
