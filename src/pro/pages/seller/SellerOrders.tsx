@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useScrollMemory } from '@/lib/useScrollMemory';
 import UrgentBadge from '@/components/UrgentBadge';
 import { usePro } from '../../ProContext';
 import { fetchSellerOrders, type SellerOrderSummary } from '@/lib/supabaseSellerOrders';
@@ -29,6 +30,7 @@ export default function SellerOrders() {
   const [search, setSearch] = useState('');
   const [orders, setOrders] = useState<SellerOrderSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const rememberBeforeLeaving = useScrollMemory('seller-commandes', !loading);
   const [loadError, setLoadError] = useState('');
 
   const load = useCallback(async () => {
@@ -107,7 +109,7 @@ export default function SellerOrders() {
                 </div>
               ) : (
                 filtered.map((order) => (
-                  <button key={order.orderShopId} onClick={() => navigate(`/seller/commandes/${order.orderShopId}`)} className="card w-full p-4 text-left transition-all hover:border-ink/20 hover:card-shadow">
+                  <button key={order.orderShopId} onClick={() => { rememberBeforeLeaving(); navigate(`/seller/commandes/${order.orderShopId}`); }} className="card w-full p-4 text-left transition-all hover:border-ink/20 hover:card-shadow">
                     <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">

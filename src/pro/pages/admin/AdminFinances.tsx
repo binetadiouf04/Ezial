@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
 import { fetchAdminFinanceOverview, type AdminFinanceOverview } from '@/lib/supabaseAdminFinances';
 import { formatFCFA } from '../../data';
@@ -24,6 +25,7 @@ export default function AdminFinances() {
   const [tab, setTab] = useState<Tab>('overview');
   const [overview, setOverview] = useState<AdminFinanceOverview | null>(null);
   const [loading, setLoading] = useState(true);
+  const rememberBeforeLeaving = useScrollMemory('admin-finances', !loading);
   const [loadError, setLoadError] = useState('');
 
   const load = useCallback(async () => {
@@ -94,7 +96,7 @@ export default function AdminFinances() {
                 {overview.shops.map((shop) => (
                   <button
                     key={shop.shopId}
-                    onClick={() => navigate(`/admin/finances/${shop.shopId}`)}
+                    onClick={() => { rememberBeforeLeaving(); navigate(`/admin/finances/${shop.shopId}`); }}
                     className="card w-full p-4 text-left hover:card-shadow transition-all"
                   >
                     <div className="flex items-center gap-3 mb-3">

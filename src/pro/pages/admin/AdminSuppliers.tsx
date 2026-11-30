@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
 import { StatusChip } from '../../components/StatusChip';
 import { formatDateTime } from '../../data';
@@ -41,6 +42,7 @@ function SuppliersList() {
   const { navigate } = usePro();
   const [rows, setRows] = useState<SupplierListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const rememberBeforeLeaving = useScrollMemory('admin-fournisseurs', !loading);
   const [supported, setSupported] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -84,7 +86,7 @@ function SuppliersList() {
             {filtered.length === 0 ? (
               <div className="card p-8 text-center"><p className="text-sm text-ink/45">Aucun fournisseur trouvé.</p></div>
             ) : filtered.map((s) => (
-              <button key={s.id} onClick={() => navigate(`/admin/fournisseurs/${s.id}`)} className="card flex w-full items-center gap-3 p-4 text-left">
+              <button key={s.id} onClick={() => { rememberBeforeLeaving(); navigate(`/admin/fournisseurs/${s.id}`); }} className="card flex w-full items-center gap-3 p-4 text-left">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">{s.name}</p>
                   <p className="mt-0.5 text-xs text-ink/45">{[s.zone, s.neighborhood].filter(Boolean).join(' · ') || 'Zone non renseignée'}</p>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useScrollMemory } from '@/lib/useScrollMemory';
 import UrgentBadge from '@/components/UrgentBadge';
 import { usePro } from '../../ProContext';
 import { fetchAdminOrders, type AdminOrderSummary } from '@/lib/supabaseAdminData';
@@ -19,6 +20,7 @@ export default function AdminOrders() {
   const { navigate } = usePro();
   const [orders, setOrders] = useState<AdminOrderSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const rememberBeforeLeaving = useScrollMemory('admin-commandes', !loading);
   const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -88,7 +90,7 @@ export default function AdminOrders() {
             <p className="p-8 text-center text-sm text-ink/45">Aucune commande trouvée</p>
           ) : (
             filtered.map((order) => (
-              <button key={order.id} onClick={() => navigate(`/admin/commandes/${order.id}`)} className="flex items-center gap-3 p-4 w-full text-left hover:bg-cream/40 transition-colors">
+              <button key={order.id} onClick={() => { rememberBeforeLeaving(); navigate(`/admin/commandes/${order.id}`); }} className="flex items-center gap-3 p-4 w-full text-left hover:bg-cream/40 transition-colors">
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-mono text-sm font-semibold text-ink">{order.orderNumber}</p>

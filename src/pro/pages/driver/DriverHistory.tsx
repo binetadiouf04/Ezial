@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
 import { formatDate } from '../../data';
 import { Search, CheckCircle2, MapPin, Package } from 'lucide-react';
@@ -11,6 +12,7 @@ export default function DriverHistory() {
   const { navigate, completedMissions } = usePro();
   const [query, setQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const rememberBeforeLeaving = useScrollMemory('driver-historique', true);
 
   const normalizedQuery = query.trim().toLowerCase();
   const filtered = normalizedQuery
@@ -45,7 +47,7 @@ export default function DriverHistory() {
           </div>
         ) : (
           visible.map((m) => (
-            <button key={m.id} onClick={() => navigate(`/driver/livraisons/${m.id}`)} className="card w-full p-4 text-left hover:card-shadow transition-all">
+            <button key={m.id} onClick={() => { rememberBeforeLeaving(); navigate(`/driver/livraisons/${m.id}`); }} className="card w-full p-4 text-left hover:card-shadow transition-all">
               <div className="flex items-center justify-between mb-2">
                 <span className="font-mono text-sm font-semibold text-ink">{m.orderId}</span>
                 <span className="text-xs font-medium text-green-600 flex items-center gap-1"><CheckCircle2 size={13} /> Livrée</span>

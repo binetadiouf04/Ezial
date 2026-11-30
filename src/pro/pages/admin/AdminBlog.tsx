@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useScrollMemory } from '@/lib/useScrollMemory';
 import { Search, Plus, Eye, Pencil, Trash2, Send, EyeOff, Loader2, AlertCircle, FolderCog, ExternalLink, ImageOff } from 'lucide-react';
 import { usePro } from '../../ProContext';
 import { StatusChip } from '../../components/StatusChip';
@@ -26,6 +27,7 @@ export default function AdminBlog() {
   const [posts, setPosts] = useState<AdminBlogPost[]>([]);
   const [categories, setCategories] = useState<AdminBlogCategory[]>([]);
   const [loading, setLoading] = useState(true);
+  const rememberBeforeLeaving = useScrollMemory('admin-blog', !loading);
   const [loadError, setLoadError] = useState('');
   const [tab, setTab] = useState<Tab>('all');
   const [search, setSearch] = useState('');
@@ -187,10 +189,10 @@ export default function AdminBlog() {
                   <div className="mt-1.5"><StatusChip status={post.status} label={BLOG_STATUS_LABELS[post.status]} /></div>
                 </div>
                 <div className="flex flex-shrink-0 flex-wrap items-center gap-1">
-                  <button onClick={() => navigate(`/admin/blog/apercu/${post.id}`)} className={`${iconButton} text-ink/50 hover:bg-cream hover:text-ink`} title="Aperçu" aria-label="Aperçu">
+                  <button onClick={() => { rememberBeforeLeaving(); navigate(`/admin/blog/apercu/${post.id}`); }} className={`${iconButton} text-ink/50 hover:bg-cream hover:text-ink`} title="Aperçu" aria-label="Aperçu">
                     <Eye size={16} /><span className="hidden md:inline">Aperçu</span>
                   </button>
-                  <button onClick={() => navigate(`/admin/blog/modifier/${post.id}`)} className={`${iconButton} text-ink/50 hover:bg-cream hover:text-ink`} title="Modifier" aria-label="Modifier">
+                  <button onClick={() => { rememberBeforeLeaving(); navigate(`/admin/blog/modifier/${post.id}`); }} className={`${iconButton} text-ink/50 hover:bg-cream hover:text-ink`} title="Modifier" aria-label="Modifier">
                     <Pencil size={16} /><span className="hidden md:inline">Modifier</span>
                   </button>
                   {post.status === 'published' && (

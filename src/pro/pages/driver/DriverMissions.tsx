@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useScrollMemory } from '@/lib/useScrollMemory';
 import UrgentBadge from '@/components/UrgentBadge';
 import { usePro } from '../../ProContext';
 import { formatDate } from '../../data';
@@ -8,6 +9,7 @@ type Tab = 'active' | 'available' | 'completed';
 
 export default function DriverMissions() {
   const { navigate, activeMissions, availableMissions, completedMissions } = usePro();
+  const rememberBeforeLeaving = useScrollMemory('driver-missions', true);
   const [tab, setTab] = useState<Tab>(activeMissions.length > 0 ? 'active' : 'available');
 
   const tabs: { id: Tab; label: string; count: number }[] = [
@@ -19,7 +21,7 @@ export default function DriverMissions() {
   const renderMissionCard = (mission: typeof availableMissions[number], isActive = false, isCompleted = false) => (
     <button
       key={mission.id}
-      onClick={() => navigate(`/driver/livraisons/${mission.id}`)}
+      onClick={() => { rememberBeforeLeaving(); navigate(`/driver/livraisons/${mission.id}`); }}
       className={`card w-full p-4 text-left transition-all hover:card-shadow ${isActive ? 'border-burgundy/30 bg-burgundy/5' : ''}`}
     >
       <div className="flex items-center justify-between mb-2">

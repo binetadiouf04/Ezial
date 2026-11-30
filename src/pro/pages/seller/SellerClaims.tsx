@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
 import { fetchSellerClaims, type SellerClaim } from '@/lib/supabaseSellerClaims';
 import { StatusChip } from '../../components/StatusChip';
@@ -15,6 +16,7 @@ export default function SellerClaims() {
   const { navigate } = usePro();
   const [claims, setClaims] = useState<SellerClaim[]>([]);
   const [loading, setLoading] = useState(true);
+  const rememberBeforeLeaving = useScrollMemory('seller-reclamations', !loading);
   const [loadError, setLoadError] = useState('');
 
   const load = useCallback(async () => {
@@ -52,7 +54,7 @@ export default function SellerClaims() {
             <p className="p-8 text-center text-sm text-ink/45">Aucune réclamation pour le moment</p>
           ) : (
             claims.map((claim) => (
-              <button key={claim.id} onClick={() => navigate(`/seller/reclamations/${claim.id}`)} className="flex items-center gap-3 p-4 w-full text-left hover:bg-cream/40 transition-colors">
+              <button key={claim.id} onClick={() => { rememberBeforeLeaving(); navigate(`/seller/reclamations/${claim.id}`); }} className="flex items-center gap-3 p-4 w-full text-left hover:bg-cream/40 transition-colors">
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-mono text-sm font-semibold text-ink">{claim.orderNumber}</p>

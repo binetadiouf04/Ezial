@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
 import { fetchAdminDeliveries } from '@/lib/supabaseAdminDeliveries';
 import {
@@ -23,6 +24,7 @@ export default function AdminDeliveries() {
   const { navigate } = usePro();
   const [deliveries, setDeliveries] = useState<AdminDelivery[]>([]);
   const [loading, setLoading] = useState(true);
+  const rememberBeforeLeaving = useScrollMemory('admin-livraisons', !loading || deliveries.length > 0);
   const [loadError, setLoadError] = useState('');
   const [filter, setFilter] = useState<DeliveryFilter>('all');
 
@@ -78,7 +80,7 @@ export default function AdminDeliveries() {
       ) : (
         <div className={`space-y-3 transition-opacity ${loading ? 'opacity-60' : ''}`}>
           {filtered.map((d) => (
-            <button key={d.id} onClick={() => navigate(`/admin/livraisons/${d.id}`)} className="card w-full p-4 text-left transition-all hover:card-shadow">
+            <button key={d.id} onClick={() => { rememberBeforeLeaving(); navigate(`/admin/livraisons/${d.id}`); }} className="card w-full p-4 text-left transition-all hover:card-shadow">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="flex min-w-0 items-center gap-2 font-mono text-sm font-semibold text-ink">{d.orderNumber || 'Commande'}{d.urgent && <UrgentBadge />}</p>
                 <span className={`rounded-full border px-2.5 py-1 text-xs font-medium ${PHASE_STYLE[d.phase]}`}>{PHASE_LABEL[d.phase]}</span>
