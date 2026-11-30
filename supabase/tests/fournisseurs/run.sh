@@ -135,6 +135,16 @@ P -f $SQL/remboursements-clients-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regclass('public.customer_refunds') is null and not exists (select 1 from pg_trigger where tgname in ('z_refund_from_claim','z_refund_from_cancellation','z_refund_legacy_done'))")" = "t" ]; then echo "OK    : retour arrière des remboursements rejoué deux fois, rien ne reste"; else echo "ÉCHEC : retour arrière des remboursements incomplet"; fi
 P -f $SQL/remboursements-clients.sql >/dev/null
 echo "OK    : remboursements réappliqués après retour arrière"
+echo "== Vendeurs : versable dès « prête », appliqué deux fois"
+P -c "create table if not exists tests.base_refresh as select pg_get_functiondef('ezial_private.refresh_order_shop_eligibility(uuid)'::regprocedure) as def" >/dev/null
+P -f $SQL/vendeur-versement-a-la-preparation.sql >/dev/null
+P -f $SQL/vendeur-versement-a-la-preparation.sql >/dev/null
+for t in tests9/*.sql; do T "$t"; done
+P -f $SQL/vendeur-versement-a-la-preparation-retour.sql >/dev/null
+P -f $SQL/vendeur-versement-a-la-preparation-retour.sql >/dev/null
+if [ "$(P -tA -c "select replace(pg_get_functiondef('ezial_private.refresh_order_shop_eligibility(uuid)'::regprocedure), chr(13), '') = replace(def, chr(13), '') from tests.base_refresh")" = "t" ]; then echo "OK    : retour arrière du versement à la préparation rejoué deux fois, fonction identique à la production d'origine"; else echo "ÉCHEC : retour arrière du versement à la préparation incomplet"; fi
+P -f $SQL/vendeur-versement-a-la-preparation.sql >/dev/null
+echo "OK    : versement à la préparation réappliqué après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

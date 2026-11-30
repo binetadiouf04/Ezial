@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
 import { fetchAdminClaims, type AdminClaim } from '@/lib/supabaseAdminClaims';
 import { claimStatusLabels, type ClaimStatus } from '@/lib/supabaseClaims';
@@ -20,6 +21,7 @@ export default function AdminClaims() {
   const { navigate } = usePro();
   const [claims, setClaims] = useState<AdminClaim[]>([]);
   const [loading, setLoading] = useState(true);
+  const rememberBeforeLeaving = useScrollMemory('admin-reclamations', !loading);
   const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('open');
@@ -85,7 +87,7 @@ export default function AdminClaims() {
             <p className="p-8 text-center text-sm text-ink/45">Aucune réclamation trouvée</p>
           ) : (
             filtered.map((claim) => (
-              <button key={claim.id} onClick={() => navigate(`/admin/reclamations/${claim.id}`)} className="flex items-center gap-3 p-4 w-full text-left hover:bg-cream/40 transition-colors">
+              <button key={claim.id} onClick={() => { rememberBeforeLeaving(); navigate(`/admin/reclamations/${claim.id}`); }} className="flex items-center gap-3 p-4 w-full text-left hover:bg-cream/40 transition-colors">
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-mono text-sm font-semibold text-ink">{claim.orderNumber}</p>

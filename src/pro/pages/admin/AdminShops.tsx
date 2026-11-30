@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
 import { fetchAdminShops, updateShopStatus, type AdminShopSummary } from '@/lib/supabaseAdminData';
 import { fetchShopCancellationStats, type ShopCancellationStats } from '@/lib/supabaseAdminRefunds';
@@ -64,6 +65,7 @@ export default function AdminShops() {
   const { navigate } = usePro();
   const [shops, setShops] = useState<AdminShopSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const rememberBeforeLeaving = useScrollMemory('admin-boutiques', !loading);
   const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
   const [planFilter, setPlanFilter] = useState<PlanFilter>('all');
@@ -149,7 +151,7 @@ export default function AdminShops() {
             ) : (
               filtered.map((shop) => (
                 <div key={shop.id} className="card w-full p-4 flex items-center gap-3">
-                  <button onClick={() => navigate(`/admin/boutiques/${shop.id}`)} className="flex flex-1 min-w-0 items-center gap-3 text-left">
+                  <button onClick={() => { rememberBeforeLeaving(); navigate(`/admin/boutiques/${shop.id}`); }} className="flex flex-1 min-w-0 items-center gap-3 text-left">
                     {shop.logoUrl && <SmartImage src={shop.logoUrl} alt="" className="h-12 w-12 rounded-lg bg-white object-contain flex-shrink-0" />}
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-ink truncate">{shop.name}</p>

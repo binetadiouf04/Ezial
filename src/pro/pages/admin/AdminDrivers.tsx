@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
 import { fetchAdminDrivers, createAdminDriver, type AdminDriverSummary } from '@/lib/supabaseAdminDrivers';
 import { Search, Plus, X, Check, User, Loader2, AlertCircle } from 'lucide-react';
@@ -16,6 +17,7 @@ export default function AdminDrivers() {
   const { navigate } = usePro();
   const [drivers, setDrivers] = useState<AdminDriverSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const rememberBeforeLeaving = useScrollMemory('admin-livreurs', !loading);
   const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
 
@@ -95,7 +97,7 @@ export default function AdminDrivers() {
       ) : (
         <div className="space-y-3">
           {filtered.map((driver) => (
-            <button key={driver.id} onClick={() => navigate(`/admin/livreurs/${driver.id}`)} className="card w-full p-4 flex items-center gap-3 text-left hover:card-shadow transition-all">
+            <button key={driver.id} onClick={() => { rememberBeforeLeaving(); navigate(`/admin/livreurs/${driver.id}`); }} className="card w-full p-4 flex items-center gap-3 text-left hover:card-shadow transition-all">
               <div className="h-12 w-12 rounded-full bg-burgundy/10 flex items-center justify-center flex-shrink-0">
                 <User size={20} className="text-burgundy" />
               </div>
