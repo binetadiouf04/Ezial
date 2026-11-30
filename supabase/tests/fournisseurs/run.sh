@@ -110,6 +110,21 @@ P -f $SQL/fournisseurs-5-versements-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regclass('public.supplier_payouts') is null and not exists (select 1 from pg_trigger where tgname = 'z_supplier_stop_en_route')")" = "t" ]; then echo "OK    : retour arrière de la phase 5 rejoué deux fois, rien ne reste"; else echo "ÉCHEC : retour arrière de la phase 5 incomplet"; fi
 P -f $SQL/fournisseurs-5-versements.sql >/dev/null
 echo "OK    : phase 5 réappliquée après retour arrière"
+echo "== Remboursements clients, appliqués deux fois"
+P -f 12-prerequis-remboursements.sql >/dev/null
+P -f $SQL/remboursements-clients.sql >/dev/null
+P -f $SQL/remboursements-clients-retour.sql >/dev/null
+P -f $SQL/remboursements-clients.sql >/dev/null
+P -f $SQL/remboursements-clients.sql >/dev/null
+for t in tests7/*.sql; do T "$t"; done
+out=$(P -f $SQL/remboursements-clients-retour.sql || true)
+if grep -q "Retour arrière refusé" <<<"$out" && [ "$(P -tA -c "select to_regclass('public.customer_refunds') is not null")" = "t" ]; then echo "OK    : retour arrière des remboursements refusé tant que des remboursements existent"; else echo "ÉCHEC : retour arrière des remboursements non refusé"; fi
+P -c "alter table public.customer_refunds disable trigger a_customer_refunds_guard; delete from public.customer_refund_events; delete from public.customer_refunds; alter table public.customer_refunds enable trigger a_customer_refunds_guard" >/dev/null
+P -f $SQL/remboursements-clients-retour.sql >/dev/null
+P -f $SQL/remboursements-clients-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.customer_refunds') is null and not exists (select 1 from pg_trigger where tgname in ('z_refund_from_claim','z_refund_from_cancellation','z_refund_legacy_done'))")" = "t" ]; then echo "OK    : retour arrière des remboursements rejoué deux fois, rien ne reste"; else echo "ÉCHEC : retour arrière des remboursements incomplet"; fi
+P -f $SQL/remboursements-clients.sql >/dev/null
+echo "OK    : remboursements réappliqués après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

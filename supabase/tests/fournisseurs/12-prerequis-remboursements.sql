@@ -1,0 +1,7 @@
+-- Tables de production que le moteur de remboursement lit (colonnes utilisées seulement).
+create table if not exists public.order_claims (id uuid primary key default gen_random_uuid(), order_id uuid, order_item_id uuid, status text not null default 'demande_recue', refund_amount numeric, approved_at timestamptz, resolved_at timestamptz, updated_at timestamptz default now());
+create table if not exists public.order_claim_events (id uuid primary key default gen_random_uuid(), claim_id uuid, old_status text, new_status text, note text, changed_by uuid, changed_by_role text, created_at timestamptz default now());
+create table if not exists public.order_shop_cancellations (id uuid primary key default gen_random_uuid(), order_id uuid, shop_id uuid, part_amount integer, refund_status text not null default 'none', reason text, cancelled_at timestamptz default now(), refunded_at timestamptz, refund_method text, refund_reference text);
+grant all on public.order_claims, public.order_claim_events, public.order_shop_cancellations to service_role, postgres;
+alter table public.order_claims add column if not exists order_id uuid, add column if not exists order_item_id uuid, add column if not exists refund_amount numeric, add column if not exists approved_at timestamptz, add column if not exists resolved_at timestamptz, add column if not exists updated_at timestamptz default now();
+alter table public.order_claims alter column status set default 'demande_recue';
