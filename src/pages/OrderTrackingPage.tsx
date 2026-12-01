@@ -13,6 +13,8 @@ import { DeliveryCodeCard, ShopCancellationCard } from '@/components/OrderParts'
 import { formatDeliveryWish } from '@/lib/deliveryDay';
 import UrgentBadge from '@/components/UrgentBadge';
 import PaymentStatusBadge from '@/components/PaymentStatusBadge';
+import IntlShipmentTracking from '@/components/international/IntlShipmentTracking';
+import { useMyShipment } from '@/components/international/useMyShipment';
 
 const shopPrepLabels: Record<string, string> = { preparing: 'En préparation', ready: 'Prête', collected: 'Prête' };
 const shopPrepColors: Record<string, string> = { preparing: 'bg-amber-50 text-amber-700', ready: 'bg-green-50 text-green-700', collected: 'bg-green-50 text-green-700' };
@@ -22,6 +24,8 @@ export default function OrderTrackingPage({ orderId }: { orderId: string }) {
   const order = orders.find((o) => o.id === orderId);
   const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
   const [missionStatus, setMissionStatus] = useState<string | null>(null);
+  // Retrait GP : suivi d'expédition à la place de la livraison Dakar (null pour une commande locale).
+  const shipment = useMyShipment(order?.supabaseOrderId);
 
   // Generated right at order confirmation (like Uber's ride PIN) — shown
   // immediately, never gated on delivery progress. orders.status is never
@@ -39,7 +43,7 @@ export default function OrderTrackingPage({ orderId }: { orderId: string }) {
     return <div className="container-pro py-20 text-center"><Package size={42} className="mx-auto text-ink/20" /><p className="mt-4 text-sm text-ink/60">Commande introuvable.</p><button onClick={() => navigate('/profil')} className="btn-outline mt-6">Mes commandes</button></div>;
   }
 
-  const hasDelivery = order.shopFulfillments.some((f) => f.type === 'delivery' && !f.cancelled);
+  const hasDelivery = !shipment && order.shopFulfillments.some((f) => f.type === 'delivery' && !f.cancelled);
   const pickupFulfillments = order.shopFulfillments.filter((f) => f.type === 'pickup' && !f.cancelled);
   const effectiveStatus = computeDeliveryStepStatus(order, missionStatus);
 
@@ -53,6 +57,8 @@ export default function OrderTrackingPage({ orderId }: { orderId: string }) {
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         <div className="space-y-5">
           {(order.cancellations ?? []).map((c) => <ShopCancellationCard key={c.orderShopId} cancellation={c} />)}
+
+          {shipment && order.orderStatus !== 'cancelled' && <IntlShipmentTracking shipment={shipment} showSteps={!noCode} />}
 
           {/* Overall delivery timeline (if any delivery) */}
           {hasDelivery && deliveryCode && <DeliveryCodeCard code={deliveryCode} />}
@@ -153,7 +159,7 @@ export default function OrderTrackingPage({ orderId }: { orderId: string }) {
             <div className="border-t border-line mt-3 pt-3 space-y-1.5 text-sm">
               <div className="flex justify-between"><span className="text-ink/60">Produits</span><span className="font-medium">{formatFCFA(order.subtotal)}</span></div>
               {order.discount > 0 && <div className="flex justify-between text-green-700"><span>Réduction</span><span className="font-medium">-{formatFCFA(order.discount)}</span></div>}
-              <div className="flex justify-between"><span className="text-ink/60">Livraison Ezial</span><span className="font-medium">{order.delivery > 0 ? formatFCFA(order.delivery) : 'Gratuit'}</span></div>
+              <div className="flex justify-between"><span className="text-ink/60">{shipment ? 'Expédition Retrait GP' : 'Livraison Ezial'}</span><span className="font-medium">{order.delivery > 0 ? formatFCFA(order.delivery) : 'Gratuit'}</span></div>
               {(order.deliveryDiscount ?? 0) > 0 && <div className="flex justify-between text-green-700"><span>Livraison offerte</span><span className="font-medium">-{formatFCFA(order.deliveryDiscount ?? 0)}</span></div>}
               {(order.urgentFee ?? 0) > 0 && <div className="flex justify-between"><span className="text-ink/60">Livraison urgente</span><span className="font-medium">{formatFCFA(order.urgentFee ?? 0)}</span></div>}
               <div className="border-t border-line pt-1.5 flex justify-between"><span className="font-medium text-ink">Total</span><span className="font-semibold text-ink">{formatFCFA(order.total)}</span></div>

@@ -13,6 +13,9 @@ import { DeliveryCodeCard, PickupPlace, ShopCancellationCard } from '@/component
 import RateOrderItems from '@/components/RateOrderItems';
 import PaymentReturnStatus from '@/components/PaymentReturnStatus';
 import { parseReturnParams, readLaunch } from '@/lib/paymentReturn';
+import IntlShipmentTracking from '@/components/international/IntlShipmentTracking';
+import { useMyShipment } from '@/components/international/useMyShipment';
+import { CUSTOMER_STEPS } from '@/lib/supabaseInternational';
 
 const deliveryStatusColors: Record<DeliveryStepStatus, string> = {
   confirmed: 'bg-blue-50 text-blue-700', preparing: 'bg-amber-50 text-amber-700', ready: 'bg-green-50 text-green-700',
@@ -44,6 +47,8 @@ export default function OrderDetailPage({ orderId }: { orderId: string }) {
   const [claimModal, setClaimModal] = useState<'retour_echange' | 'probleme' | null>(null);
   // Arrivée par l'adresse de retour du paiement (souvent dans Safari, sans la session de l'application).
   const [paymentReturn] = useState(() => (typeof window === 'undefined' ? { kind: null, ref: null } : parseReturnParams(window.location.search)));
+  // Retrait GP : suivi d'expédition (null pour une commande livrée à Dakar ou retirée en boutique).
+  const shipment = useMyShipment(order?.supabaseOrderId);
 
   // Commande Orange Money pas encore payée, ou annulée : ni code de livraison ni facture.
   const awaitingOnlinePayment = !!order?.paymentRequired && order.paymentStatus !== 'paid';
@@ -70,14 +75,19 @@ export default function OrderDetailPage({ orderId }: { orderId: string }) {
     );
   }
 
-  const hasDelivery = order.shopFulfillments.some((f) => f.type === 'delivery' && !f.cancelled);
+  // Commande Retrait GP : ni livreur, ni code de livraison Dakar ; le bloc « Retrait GP » les remplace.
+  const hasDelivery = !shipment && order.shopFulfillments.some((f) => f.type === 'delivery' && !f.cancelled);
   const pickupFulfillments = order.shopFulfillments.filter((f) => f.type === 'pickup' && !f.cancelled);
   const effectiveStatus = computeDeliveryStepStatus(order, missionStatus);
   const confirmed = !awaitingOnlinePayment && !cancelled;
   // Reçue (livrée, ou retirée en boutique) : le client peut noter ses articles.
   const received = confirmed && ((hasDelivery && effectiveStatus === 'delivered')
-    || pickupFulfillments.some((f) => f.pickupStatus === 'picked_up'));
-  const status = getOrderStatus(order, effectiveStatus);
+    || pickupFulfillments.some((f) => f.pickupStatus === 'picked_up')
+    || shipment?.status === 'picked_up');
+  const intlStep = shipment ? CUSTOMER_STEPS.find((s) => s.key === shipment.status) : undefined;
+  const status = intlStep
+    ? { label: intlStep.label, color: shipment?.status === 'picked_up' ? deliveryStatusColors.delivered : deliveryStatusColors.preparing }
+    : getOrderStatus(order, effectiveStatus);
   const date = new Date(order.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
   return (
@@ -104,6 +114,8 @@ export default function OrderDetailPage({ orderId }: { orderId: string }) {
           {(order.cancellations ?? []).map((c) => <ShopCancellationCard key={c.orderShopId} cancellation={c} />)}
 
           {received && customerUser && <RateOrderItems order={order} customerId={customerUser.id} />}
+
+          {shipment && !cancelled && <IntlShipmentTracking shipment={shipment} showSteps={confirmed} />}
 
           {confirmed && hasDelivery && deliveryCode && effectiveStatus !== 'delivered' && <DeliveryCodeCard code={deliveryCode} />}
 

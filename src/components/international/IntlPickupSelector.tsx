@@ -1,0 +1,193 @@
+import { useState, type ReactNode } from 'react';
+import { AlertCircle, AlertTriangle, ChevronDown, Clock, CreditCard, Globe2, Loader2, MapPin, Package, Phone, Truck, User } from 'lucide-react';
+import PhoneField from '@/components/PhoneField';
+import { formatFCFA } from '@/data/products';
+import { formatDays, formatMoney } from '@/lib/supabaseInternational';
+import { intlPhoneError, UNSERVED_CITY_MESSAGE } from '@/lib/intlCheckoutCore';
+import type { IntlCheckoutState, ReceptionMode } from './useIntlCheckout';
+
+// Pastille de sélection, identique à celle du checkout.
+function Radio({ active }: { active: boolean }) {
+  return (
+    <span aria-hidden="true" className={`ml-auto flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-full border ${active ? 'border-burgundy' : 'border-ink/30'}`}>
+      {active && <span className="h-2.5 w-2.5 rounded-full bg-burgundy" />}
+    </span>
+  );
+}
+
+/** Choix « Livraison à Dakar » / « Retrait GP », affiché seulement quand l'offre existe. */
+export function ReceptionModeChoice({ mode, onChange }: { mode: ReceptionMode; onChange: (m: ReceptionMode) => void }) {
+  return (
+    <div className="space-y-2" role="radiogroup" aria-label="Mode de réception">
+      <button type="button" role="radio" aria-checked={mode === 'dakar'} onClick={() => onChange('dakar')} className={`opt-row items-center ${mode === 'dakar' ? 'opt-row-active' : ''}`}>
+        <Truck size={17} className={`flex-shrink-0 ${mode === 'dakar' ? 'text-burgundy' : 'text-ink/40'}`} aria-hidden="true" />
+        <span className="text-left">
+          <span className="block text-sm font-medium text-ink">Livraison à Dakar</span>
+          <span className="block text-xs text-ink/55">Livraison Ezial ou retrait en boutique</span>
+        </span>
+        <Radio active={mode === 'dakar'} />
+      </button>
+      <button type="button" role="radio" aria-checked={mode === 'gp'} onClick={() => onChange('gp')} className={`opt-row items-center ${mode === 'gp' ? 'opt-row-active' : ''}`}>
+        <Globe2 size={17} className={`flex-shrink-0 ${mode === 'gp' ? 'text-burgundy' : 'text-ink/40'}`} aria-hidden="true" />
+        <span className="text-left">
+          <span className="block text-sm font-medium text-ink">Retrait GP</span>
+          <span className="block text-xs text-ink/55">France, Canada · retrait dans un point partenaire</span>
+        </span>
+        <Radio active={mode === 'gp'} />
+      </button>
+    </div>
+  );
+}
+
+function Select({ label, value, onChange, placeholder, children }: { label: string; value: string; onChange: (v: string) => void; placeholder: string; children: ReactNode }) {
+  return (
+    <div>
+      <label className="co-label">{label}</label>
+      <div className="relative">
+        <select className="co-input appearance-none pr-10" value={value} onChange={(e) => onChange(e.target.value)}>
+          {!value && <option value="">{placeholder}</option>}
+          {children}
+        </select>
+        <ChevronDown size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink/45" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
+export interface IntlCartLine { key: string; productId: string; name: string }
+
+/** Récapitulatif de l'expédition (étapes Livraison et Paiement) : uniquement des données du serveur. */
+export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total: number }) {
+  const { country, city, point, quote, quoteLoading } = intl;
+  if (!country || !city) return null;
+  const delay = formatDays(quote?.minDays ?? city.minDays ?? country.minDays, quote?.maxDays ?? city.maxDays ?? country.maxDays);
+  return (
+    <div className="space-y-2.5 rounded-lg border border-ink/15 bg-cream/40 p-4 text-sm">
+      <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Package size={17} className="text-burgundy" aria-hidden="true" /> Votre expédition</h3>
+      <div className="flex justify-between gap-3"><span className="text-ink/60">Destination</span><span className="text-right font-medium text-ink">{city.name}, {country.name}</span></div>
+      {point && (
+        <div className="flex justify-between gap-3">
+          <span className="text-ink/60">Point de retrait</span>
+          <span className="text-right font-medium text-ink">{point.name}{point.address && <span className="block text-xs font-normal text-ink/60">{[point.address, point.postalCode].filter(Boolean).join(', ')}</span>}</span>
+        </div>
+      )}
+      {delay && <div className="flex justify-between gap-3"><span className="text-ink/60">Délai estimé</span><span className="font-medium text-ink">{delay}</span></div>}
+      <div className="flex justify-between gap-3">
+        <span className="text-ink/60">Frais d’expédition</span>
+        <span className="text-right font-medium text-ink">
+          {quoteLoading ? <Loader2 size={14} className="inline animate-spin text-ink/40" aria-label="Calcul en cours" /> : quote ? `${formatMoney(quote.priceDisplay, quote.currency)} · ${formatFCFA(quote.priceXof)}` : '—'}
+        </span>
+      </div>
+      <p className="text-xs text-ink/50">Calculés selon le poids estimé du colis.</p>
+      <div className="flex items-baseline justify-between rounded-lg bg-burgundy/[0.06] px-3 py-3">
+        <span className="text-sm font-semibold text-ink">Total de la commande</span>
+        <span className="text-lg font-bold leading-none text-burgundy">{quote ? formatFCFA(total) : '—'}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Étape Livraison en mode « Retrait GP » : destination, point de retrait, personne qui récupère, prix. */
+export default function IntlPickupSelector({ intl, lines, total, showErrors, onGoToCart }: {
+  intl: IntlCheckoutState;
+  lines: IntlCartLine[];
+  total: number;
+  showErrors: boolean;
+  onGoToCart: () => void;
+}) {
+  const { offer, country, city, point, quote } = intl;
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  if (!offer) return null;
+  const phoneError = intlPhoneError(intl.recipientPhone);
+  const nameError = intl.recipientName.trim().length < 2 ? 'Indiquez le nom de la personne qui récupère la commande.' : '';
+  const badIds = new Set(quote?.ineligibleProductIds ?? []);
+  const badLines = lines.filter((l) => badIds.has(l.productId));
+
+  return (
+    <div className="fade-in space-y-5">
+      {/* Destination */}
+      <div className="space-y-3 rounded-lg border border-ink/15 p-4">
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Globe2 size={16} className="text-burgundy" aria-hidden="true" /> Où récupérer votre commande ?</h3>
+        <div>
+          <label className="co-label">Votre ville de résidence <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
+          <input className="co-input" placeholder="Ex. : Paris, Montréal" value={intl.residenceCity} onChange={(e) => intl.setResidenceCity(e.target.value)} autoComplete="address-level2" />
+          {intl.unserved && <p className="mt-1.5 flex items-start gap-1.5 text-xs text-amber-700"><AlertTriangle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {UNSERVED_CITY_MESSAGE}</p>}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Select label="Pays" value={intl.countryCode} onChange={intl.chooseCountry} placeholder="Choisir un pays">
+            {offer.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+          </Select>
+          {country && (
+            <Select label="Ville" value={intl.cityId} onChange={intl.chooseCity} placeholder="Choisir une ville">
+              {country.cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          )}
+        </div>
+        {showErrors && !intl.cityId && <p className="text-xs text-burgundy">Choisissez la ville où récupérer votre commande.</p>}
+      </div>
+
+      {/* Point de retrait */}
+      {city && (
+        <div className="space-y-3 rounded-lg border border-ink/15 p-4">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={16} className="text-burgundy" aria-hidden="true" /> Point de retrait</h3>
+          {city.pickupPoints.length === 0 ? (
+            <p className="text-sm text-ink/60">Aucun point de retrait n’est ouvert dans cette ville pour le moment.</p>
+          ) : (
+            <div className="space-y-2">
+              {city.pickupPoints.map((p) => (
+                <button key={p.id} type="button" onClick={() => intl.setPickupPointId(p.id)} className={`opt-row ${intl.pickupPointId === p.id ? 'opt-row-active' : ''}`}>
+                  <MapPin size={16} className={`mt-px flex-shrink-0 ${intl.pickupPointId === p.id ? 'text-burgundy' : 'text-ink/40'}`} aria-hidden="true" />
+                  <span className="min-w-0 text-left">
+                    <span className="block text-sm font-medium text-ink">{p.name}</span>
+                    {(p.address || p.postalCode) && <span className="block text-xs text-ink/60">{[p.address, p.postalCode].filter(Boolean).join(', ')}</span>}
+                    {p.phone && <span className="mt-0.5 flex items-center gap-1 text-xs text-ink/60"><Phone size={11} aria-hidden="true" /> {p.phone}</span>}
+                    {p.hours && <span className="mt-0.5 flex items-center gap-1 text-xs text-ink/50"><Clock size={11} aria-hidden="true" /> {p.hours}</span>}
+                  </span>
+                  <Radio active={intl.pickupPointId === p.id} />
+                </button>
+              ))}
+            </div>
+          )}
+          {showErrors && city.pickupPoints.length > 0 && !point && <p className="text-xs text-burgundy">Choisissez un point de retrait.</p>}
+        </div>
+      )}
+
+      {/* Personne qui récupère */}
+      <div className="space-y-3 rounded-lg border border-ink/15 p-4">
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><User size={16} className="text-burgundy" aria-hidden="true" /> Personne qui récupère la commande</h3>
+        <div>
+          <label className="co-label">Nom et prénom</label>
+          <input className="co-input" value={intl.recipientName} onChange={(e) => intl.setRecipientName(e.target.value)} autoComplete="name" />
+          {showErrors && nameError && <p className="mt-1 text-xs text-burgundy">{nameError}</p>}
+        </div>
+        <div>
+          <label className="co-label">Téléphone</label>
+          <div className="co-phone" onBlur={() => setPhoneTouched(true)}><PhoneField className="co-input" value={intl.recipientPhone} onChange={intl.setRecipientPhone} /></div>
+          {(showErrors || phoneTouched) && phoneError
+            ? <p className="mt-1 text-xs text-burgundy">{phoneError}</p>
+            : <p className="mt-1 text-xs text-ink/50">Numéro joignable sur place, par exemple +33… ou +1….</p>}
+        </div>
+      </div>
+
+      {/* Articles non expédiables : signalés, jamais retirés du panier. */}
+      {badLines.length > 0 && (
+        <div role="alert" className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm">
+          <p className="flex items-start gap-1.5 font-medium text-red-700"><AlertCircle size={15} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> Non expédiable vers ce pays</p>
+          <ul className="list-disc space-y-0.5 pl-6 text-ink/75">
+            {badLines.map((l) => <li key={l.key}>{l.name}</li>)}
+          </ul>
+          <p className="text-xs text-ink/60">Retirez ces articles de votre panier ou choisissez une autre destination pour continuer.</p>
+          <button type="button" onClick={onGoToCart} className="text-xs font-medium text-burgundy underline underline-offset-2">Modifier mon panier</button>
+        </div>
+      )}
+
+      {intl.cityId && !intl.quoteLoading && !quote && (
+        <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> L’expédition vers cette ville est momentanément indisponible.</p>
+      )}
+
+      <IntlOrderRecap intl={intl} total={total} />
+
+      <p className="flex items-center gap-1.5 text-xs text-ink/55"><CreditCard size={13} className="text-ink/40" aria-hidden="true" /> Paiement par carte bancaire uniquement pour le Retrait GP.</p>
+    </div>
+  );
+}
