@@ -3,6 +3,7 @@
 alter table public.orders add column if not exists promotion_id uuid, add column if not exists promo_discount numeric not null default 0,
   add column if not exists delivery_discount numeric not null default 0;
 alter table public.order_shops add column if not exists promo_allocation integer not null default 0;
+alter table public.products add column if not exists descriptive_attributes jsonb not null default '{}'::jsonb;
 create or replace function ezial_private.promotion_apply_to_order(p_order uuid, p_code text, p_delivery_fee integer) returns jsonb
 language sql as $$ select jsonb_build_object('product_discount', 0, 'delivery_discount', 0, 'code', null, 'promotion_id', null) $$;
 

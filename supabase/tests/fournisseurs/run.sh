@@ -189,6 +189,21 @@ P -f $SQL/international-1-retrait-gp-retour.sql >/dev/null
 if [ "$(co)" = "$PROD_CO" ] && [ "$(P -tA -c "select pg_get_functiondef('ezial_private.ensure_delivery_mission(uuid)'::regprocedure) = dm and pg_get_functiondef('ezial_private.ensure_supplier_mission(uuid)'::regprocedure) = sm and to_regclass('public.international_shipments') is null from tests.base_intl")" = "t" ]; then echo "OK    : retour arrière de l'international rejoué deux fois, create_order et missions identiques à la production"; else echo "ÉCHEC : retour arrière de l'international incomplet"; fi
 P -f $SQL/international-1-retrait-gp.sql >/dev/null
 echo "OK    : international réappliqué après retour arrière"
+echo "== International v2 (tarif au poids, Canada, groupages, simulateur) : migration appliquée deux fois sur la v1"
+CO_V1=$(co)
+P -f $SQL/international-2-tarification-poids.sql >/dev/null
+P -f $SQL/international-2-tarification-poids.sql >/dev/null
+if [ "$(co)" = "$CO_V1" ] && [ "$CO_V1" = "69c33686de99c94d468234d04d04cc86" ]; then echo "OK    : la v2 ne modifie pas create_order (empreinte v1 de production)"; else echo "ÉCHEC : la v2 modifie create_order"; fi
+for t in tests10/*.sql tests7/*.sql tests9/*.sql tests12/*.sql; do T "$t"; done
+out=$(P -f $SQL/international-2-tarification-poids-retour.sql || true)
+if grep -q "Retour arrière refusé" <<<"$out"; then echo "OK    : retour arrière de la v2 refusé tant que des commandes Retrait GP existent"; else echo "ÉCHEC : retour arrière de la v2 non refusé"; fi
+P -c "delete from public.intl_shipment_events; delete from public.international_shipments; delete from public.intl_batches" >/dev/null
+P -f $SQL/international-2-tarification-poids-retour.sql >/dev/null
+P -f $SQL/international-2-tarification-poids-retour.sql >/dev/null
+if [ "$(co)" = "$PROD_CO" ] && [ "$(P -tA -c "select pg_get_functiondef('ezial_private.ensure_delivery_mission(uuid)'::regprocedure) = dm and pg_get_functiondef('ezial_private.ensure_supplier_mission(uuid)'::regprocedure) = sm and to_regclass('public.international_shipments') is null and to_regclass('public.intl_partners') is null and to_regclass('public.intl_fx_rates') is null from tests.base_intl")" = "t" ]; then echo "OK    : retour arrière de la v2 rejoué deux fois, create_order et missions identiques à la production"; else echo "ÉCHEC : retour arrière de la v2 incomplet"; fi
+P -f $SQL/international-1-retrait-gp.sql >/dev/null
+P -f $SQL/international-2-tarification-poids.sql >/dev/null
+echo "OK    : international v1 + v2 réappliqué après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
