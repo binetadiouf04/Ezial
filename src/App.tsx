@@ -42,6 +42,7 @@ const SubscriptionReturnPage = lazy(() => import('@/pages/SubscriptionReturnPage
 const ProEntryPage = lazy(() => import('@/pro/pages/ProEntryPage'));
 const InfoPage = lazy(() => import('@/pages/InfoPage'));
 const BecomeSellerPage = lazy(() => import('@/pages/BecomeSellerPage'));
+const InternationalPage = lazy(() => import('@/pages/InternationalPage'));
 const PromoPage = lazy(() => import('@/pages/PromoPage'));
 const TrendingPage = lazy(() => import('@/pages/TrendingPage'));
 const ForYouPage = lazy(() => import('@/pages/ForYouPage'));
@@ -104,6 +105,10 @@ function RouteView() {
 
   // « Devenir vendeur »: public presentation of selling on Ezial
   if (clean === '/devenir-vendeur') return <BecomeSellerPage />;
+
+  // « Ezial International » : contenu seulement si l'offre est activée en base,
+  // sinon une page « bientôt disponible » non indexée (InternationalPage).
+  if (clean === '/international') return <InternationalPage />;
 
   // Promos: /promos
   if (clean === '/promos') return <PromoPage />;
@@ -272,8 +277,9 @@ function headTagsFor(route: string, { catalogProducts, catalogShops }: CatalogFo
   }
 
   // Info pages set their own tags (InfoPage), like the blog — their texts
-  // stay out of the main bundle. Same for « Devenir vendeur ».
-  if (parts[1] === 'info' || clean === '/devenir-vendeur') return null;
+  // stay out of the main bundle. Same for « Devenir vendeur » and
+  // « Ezial International ».
+  if (parts[1] === 'info' || clean === '/devenir-vendeur' || clean === '/international') return null;
 
   if (clean === '/panier') return plainTags(`Panier — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.panier);
   if (clean === '/checkout') return plainTags(`Commande — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.commande);
