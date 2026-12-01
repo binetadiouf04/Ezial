@@ -32,6 +32,9 @@ export interface CardOverview {
   apiCheckedAt: string | null;
   stats: { confirmedCount: number; confirmedAmount: number; pendingCount: number; failedCount: number; actualFees: number };
   transactions: CardTransactionRow[];
+  /** Fonds carte : encaissés chez Bictorys, JAMAIS de la trésorerie disponible avant reversement (available toujours 0). */
+  funds: { collected: number; fees: number; feesEstimatedCount: number; settled: number; pendingSettlement: number } | null;
+  settlements: { id: string; amount: number; receivedOn: string; reference: string }[];
 }
 
 const num = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -69,6 +72,11 @@ export async function fetchCardOverview(): Promise<{ supported: false } | { supp
       apiError: typeof v.apiError === 'string' ? v.apiError : null,
       apiCheckedAt: typeof v.apiCheckedAt === 'string' ? v.apiCheckedAt : null,
       stats: { confirmedCount: num(s.confirmedCount), confirmedAmount: num(s.confirmedAmount), pendingCount: num(s.pendingCount), failedCount: num(s.failedCount), actualFees: num(s.actualFees) },
+      funds: v.funds && typeof v.funds === 'object' ? (() => {
+        const f = v.funds as Record<string, unknown>;
+        return { collected: num(f.collected), fees: num(f.fees), feesEstimatedCount: num(f.feesEstimatedCount), settled: num(f.settled), pendingSettlement: num(f.pendingSettlement) };
+      })() : null,
+      settlements: ((v.settlements ?? []) as Record<string, unknown>[]).map((x) => ({ id: String(x.id), amount: num(x.amount), receivedOn: String(x.receivedOn), reference: String(x.reference) })),
       transactions: ((v.transactions ?? []) as Record<string, unknown>[]).map((t) => ({
         id: String(t.id), orderId: String(t.orderId), orderNumber: (t.orderNumber as string | null) ?? null, amount: num(t.amount),
         status: String(t.status), verifiedStatus: (t.verifiedStatus as string | null) ?? null, bictorysId: (t.bictorysId as string | null) ?? null,
@@ -81,6 +89,12 @@ export async function fetchCardOverview(): Promise<{ supported: false } | { supp
 export async function setCardEnabled(enabled: boolean): Promise<{ error?: string }> {
   const { error } = await supabase.rpc('admin_set_card_payment', { p_enabled: enabled });
   return error ? { error: friendly(error, 'Impossible de modifier l’interrupteur.') } : {};
+}
+
+/** Reversement Bictorys REÇU sur le compte d'Ezial (montant net, date, référence du virement). */
+export async function recordCardSettlement(amount: number, receivedOn: string, reference: string): Promise<{ error?: string }> {
+  const { error } = await supabase.rpc('admin_record_card_settlement', { p_amount: amount, p_received_on: receivedOn, p_reference: reference.trim() });
+  return error ? { error: friendly(error, 'Impossible d’enregistrer le reversement.') } : {};
 }
 
 export async function setCardFees(percent: number | null, fixed: number | null): Promise<{ error?: string }> {

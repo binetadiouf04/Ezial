@@ -176,3 +176,24 @@ begin
   perform tests.check(res = 'paid' and (select status = 'paid' and manual_method = 'carte_bictorys' from public.customer_refunds where id = rf.id), 'Remboursement accepté par Bictorys : payé');
   perform tests.check(public.card_refund_complete(rf.id, 'accepted', admin, null) = 'ignored', 'Réponse rejouée : aucun double traitement');
 end $$;
+-- FONDS CARTE : encaissés chez Bictorys, jamais disponibles avant reversement
+do $$
+declare admin uuid := '00000000-0000-4000-8000-0000000000a1'; f jsonb; ov jsonb; e text; collected bigint;
+begin
+  if to_regprocedure('ezial_private.card_funds()') is null then return; end if;
+  f := ezial_private.card_funds();
+  collected := (select coalesce(sum(amount), 0) from public.payment_transactions where provider = 'card' and status in ('confirmed', 'duplicate'));
+  perform tests.check((f->>'available')::int = 0 and (f->>'collected')::bigint = collected and collected > 0, 'Fonds carte encaissés comptés « chez Bictorys », jamais disponibles');
+  perform tests.check((f->>'pendingSettlement')::bigint = collected - (f->>'fees')::bigint, 'Avant tout reversement : tout le net reste en attente (non disponible)');
+  perform tests.as_user(admin);
+  e := tests.err('select public.admin_record_card_settlement(0, current_date, ''VIR-1'')'); perform tests.check(e like '%Montant invalide%', 'Reversement : montant nul refusé');
+  e := tests.err('select public.admin_record_card_settlement(100, current_date + 1, ''VIR-1'')'); perform tests.check(e like '%Date%', 'Reversement : date future refusée');
+  perform public.admin_record_card_settlement(1000, current_date, 'VIR-1');
+  e := tests.err('select public.admin_record_card_settlement(1000, current_date, ''vir-1'')'); perform tests.check(e like '%déjà enregistré%', 'Reversement : jamais enregistré deux fois');
+  ov := public.admin_card_payment_overview();
+  perform tests.check((ov->'funds'->>'settled')::int = 1000 and (ov->'funds'->>'pendingSettlement')::bigint = greatest(collected - (f->>'fees')::bigint - 1000, 0)
+    and jsonb_array_length(ov->'settlements') = 1, 'Reversement reçu : déduit du montant en attente, visible dans Ezial Admin');
+  perform tests.as_user('00000000-0000-4000-8000-0000000000c1');
+  e := tests.err('select public.admin_record_card_settlement(10, current_date, ''X'')'); perform tests.check(e like '%Accès refusé%', 'Un client ne peut pas enregistrer de reversement');
+  perform tests.as_system();
+end $$;

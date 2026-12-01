@@ -149,15 +149,21 @@ echo "== Paiement par carte (Bictorys), appliqué deux fois"
 P -c "create table if not exists tests.base_carte as select pg_get_functiondef('public.create_order(jsonb)'::regprocedure) as co, pg_get_functiondef('public.admin_record_manual_refund(uuid,text,text)'::regprocedure) as mr, (select md5(string_agg(md5(pg_get_functiondef(p.oid)), '' order by p.proname)) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('payments_confirm','payments_fail','payments_create_transaction','payments_record_verification','orders_finalize_unpaid','payments_set_pending','payments_record_event')) as pay" >/dev/null
 P -f $SQL/paiement-carte-bictorys.sql >/dev/null
 P -f $SQL/paiement-carte-bictorys.sql >/dev/null
+P -f $SQL/paiement-carte-bictorys-2-reversements.sql >/dev/null
+P -f $SQL/paiement-carte-bictorys-2-reversements.sql >/dev/null
 if [ "$(P -tA -c "select (select md5(string_agg(md5(pg_get_functiondef(p.oid)), '' order by p.proname)) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('payments_confirm','payments_fail','payments_create_transaction','payments_record_verification','orders_finalize_unpaid','payments_set_pending','payments_record_event')) = pay from tests.base_carte")" = "t" ]; then echo "OK    : règles de paiement Wave / Orange Money inchangées par la migration carte"; else echo "ÉCHEC : une fonction de paiement existante a été modifiée"; fi
 for t in tests10/*.sql; do T "$t"; done
 echo "== Non-régression après la migration carte : bancs remboursements et vendeurs rejoués"
 for t in tests7/*.sql tests9/*.sql; do T "$t"; done
 P -c "select tests.reset()" -c "truncate public.order_shop_cancellations" -c "alter table public.customer_refunds disable trigger a_customer_refunds_guard; delete from public.customer_refund_events; delete from public.customer_refunds; alter table public.customer_refunds enable trigger a_customer_refunds_guard" >/dev/null
+P -c "truncate public.card_settlements" >/dev/null
+P -f $SQL/paiement-carte-bictorys-2-reversements-retour.sql >/dev/null
+P -f $SQL/paiement-carte-bictorys-2-reversements-retour.sql >/dev/null
 P -f $SQL/paiement-carte-bictorys-retour.sql >/dev/null
 P -f $SQL/paiement-carte-bictorys-retour.sql >/dev/null
 if [ "$(P -tA -c "select replace(pg_get_functiondef('public.create_order(jsonb)'::regprocedure), chr(13), '') = replace(co, chr(13), '') and replace(pg_get_functiondef('public.admin_record_manual_refund(uuid,text,text)'::regprocedure), chr(13), '') = replace(mr, chr(13), '') and to_regclass('public.card_payment_settings') is null and not exists (select 1 from pg_trigger where tgname = 'trg_a_set_card_payment') from tests.base_carte")" = "t" ]; then echo "OK    : retour arrière de la carte rejoué deux fois, fonctions identiques à l'état de départ"; else echo "ÉCHEC : retour arrière de la carte incomplet"; fi
 P -f $SQL/paiement-carte-bictorys.sql >/dev/null
+P -f $SQL/paiement-carte-bictorys-2-reversements.sql >/dev/null
 echo "OK    : paiement par carte réappliqué après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)

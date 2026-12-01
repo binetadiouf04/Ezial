@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatFCFA } from '../../data';
 import {
-  estimateCardFee, fetchCardOverview, setCardEnabled, setCardFees, type CardOverview,
+  estimateCardFee, fetchCardOverview, recordCardSettlement, setCardEnabled, setCardFees, type CardOverview,
 } from '@/lib/supabaseAdminCardPayments';
 import { AlertCircle, CheckCircle2, CircleOff, CreditCard, Loader2 } from 'lucide-react';
 
@@ -32,6 +32,9 @@ export default function AdminCardPayments({ reloadKey = 0 }: { reloadKey?: numbe
   const [busy, setBusy] = useState(false);
   const [percent, setPercent] = useState('');
   const [fixed, setFixed] = useState('');
+  const [settleAmount, setSettleAmount] = useState('');
+  const [settleDate, setSettleDate] = useState('');
+  const [settleRef, setSettleRef] = useState('');
 
   const load = useCallback(async () => {
     const res = await fetchCardOverview();
@@ -64,6 +67,19 @@ export default function AdminCardPayments({ reloadKey = 0 }: { reloadKey?: numbe
     setBusy(true); setError('');
     const res = await setCardFees(p, f);
     if (res.error) setError(res.error);
+    await load();
+    setBusy(false);
+  };
+
+  const saveSettlement = async () => {
+    const amount = Number(settleAmount.replace(/\s/g, ''));
+    if (!Number.isInteger(amount) || amount <= 0) { setError('Montant du reversement invalide.'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(settleDate)) { setError('Date de réception obligatoire.'); return; }
+    if (!settleRef.trim()) { setError('La référence du virement est obligatoire.'); return; }
+    if (!window.confirm(`Confirmez-vous avoir reçu ${formatFCFA(amount)} de Bictorys sur le compte d’Ezial ?`)) return;
+    setBusy(true); setError('');
+    const res = await recordCardSettlement(amount, settleDate, settleRef);
+    if (res.error) setError(res.error); else { setSettleAmount(''); setSettleDate(''); setSettleRef(''); }
     await load();
     setBusy(false);
   };
@@ -126,6 +142,40 @@ export default function AdminCardPayments({ reloadKey = 0 }: { reloadKey?: numbe
               <button className="btn-outline" onClick={() => void saveFees()} disabled={busy}>{busy && <Loader2 size={15} className="animate-spin" />} Enregistrer</button>
             </div>
           </div>
+
+          {o.funds && (
+            <div className="card space-y-3 p-4 text-sm">
+              <p className="font-medium text-ink">Fonds carte chez Bictorys</p>
+              <p className="text-xs text-ink/50">Ces fonds ne font pas partie de la trésorerie disponible tant que Bictorys ne les a pas reversés sur le compte d’Ezial. Les versements aux vendeurs et fournisseurs et les remboursements ne partent que du solde réel des comptes Wave et Orange Money.</p>
+              <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  ['Encaissé par carte', formatFCFA(o.funds.collected)],
+                  [o.funds.feesEstimatedCount > 0 ? 'Frais Bictorys (dont estimés)' : 'Frais Bictorys', formatFCFA(o.funds.fees)],
+                  ['Reversé à Ezial', formatFCFA(o.funds.settled)],
+                  ['En attente de reversement (non disponible)', formatFCFA(o.funds.pendingSettlement)],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-lg bg-ink/5 p-2.5"><dt className="text-xs text-ink/50">{label}</dt><dd className="mt-0.5 font-semibold text-ink">{value}</dd></div>
+                ))}
+              </dl>
+              <div className="flex flex-wrap items-end gap-3 border-t border-line pt-3">
+                <label className="text-xs text-ink/60">Reversement reçu (FCFA)
+                  <input className="input-field mt-1 w-36" inputMode="numeric" value={settleAmount} onChange={(e) => setSettleAmount(e.target.value)} />
+                </label>
+                <label className="text-xs text-ink/60">Date de réception
+                  <input className="input-field mt-1" type="date" value={settleDate} onChange={(e) => setSettleDate(e.target.value)} />
+                </label>
+                <label className="text-xs text-ink/60">Référence du virement
+                  <input className="input-field mt-1 w-44" value={settleRef} onChange={(e) => setSettleRef(e.target.value)} />
+                </label>
+                <button className="btn-outline" onClick={() => void saveSettlement()} disabled={busy}>Enregistrer le reversement</button>
+              </div>
+              {o.settlements.length > 0 && (
+                <ul className="space-y-1 text-xs text-ink/55">
+                  {o.settlements.slice(0, 10).map((x) => <li key={x.id}>{x.receivedOn} · {formatFCFA(x.amount)} · réf. {x.reference}</li>)}
+                </ul>
+              )}
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
