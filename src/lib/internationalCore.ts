@@ -1,0 +1,30 @@
+// Ezial International — calculs purs (testés par internationalCore.test.mjs).
+
+/** Parité fixe franc CFA / euro (1 € = 655,957 FCFA). Le client paie en FCFA (XOF) ; l'euro n'est qu'un affichage. */
+export const XOF_PER_EUR = 655.957;
+
+export function xofToEur(xof: number): number {
+  return Math.round((xof / XOF_PER_EUR) * 100) / 100;
+}
+
+export function formatEur(eur: number): string {
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(eur) ? 0 : 2, maximumFractionDigits: 2 }).format(eur);
+}
+
+export function formatDays(min: number | null, max: number | null): string | null {
+  if (min && max) return min === max ? `${min} jours` : `${min} à ${max} jours`;
+  if (max) return `${max} jours maximum`;
+  return null;
+}
+
+/** Retire les accents et met en minuscules, pour comparer une ville saisie à une ville desservie. */
+export function normalizeCity(value: string): string {
+  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+}
+
+/** Ville desservie correspondant à la ville de résidence saisie (accents, casse et tirets ignorés), sinon null. */
+export function matchServedCity<T extends { name: string }>(residenceCity: string | null | undefined, cities: T[]): T | null {
+  const key = normalizeCity(residenceCity ?? '');
+  if (!key) return null;
+  return cities.find((c) => normalizeCity(c.name) === key) ?? null;
+}
