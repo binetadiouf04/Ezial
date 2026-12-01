@@ -25,3 +25,11 @@ test('ville de résidence : présélection seulement si elle est desservie', () 
   assert.equal(matchServedCity('Lille', cities), null);
   assert.equal(matchServedCity('', cities), null);
 });
+
+test('formatMoney : euro et dollar canadien, sans décimales inutiles', async () => {
+  const { formatMoney } = await import('./internationalCore.ts');
+  assert.equal(formatMoney(13, 'EUR').replace(/\s/g, ' '), '13 €');
+  assert.equal(formatMoney(18.4, 'EUR').replace(/\s/g, ' '), '18,40 €');
+  assert.match(formatMoney(16, 'CAD'), /16/);
+  assert.match(formatMoney(16, 'CAD'), /\$/);
+});
