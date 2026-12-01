@@ -1,0 +1,249 @@
+import { useState } from 'react';
+import { ChevronDown, Loader2, MapPin, Plus, Trash2 } from 'lucide-react';
+import type { AdminCity, AdminCountry, AdminOverview, AdminPoint } from '@/lib/supabaseInternational';
+import { cityState, formatXof, numToField, parseNumberField } from '@/lib/adminInternationalCore';
+import { Badge, ErrorNote, Field, SuccessNote, btnSm, btnSmPrimary, inputSm } from './ui';
+import { useIntlSave } from './useIntlSave';
+
+// Réglages › Destinations : pays (activation, devise, délais), villes (tarifs, partenaire, délais) et points de retrait.
+
+type Reload = () => Promise<void>;
+const DAYS = { min: 1, max: 90, integer: true } as const;
+
+function CountryForm({ country, reload }: { country: AdminCountry; reload: Reload }) {
+  const s = useIntlSave(reload);
+  const [f, setF] = useState({ name: country.name, enabled: country.enabled, currency: country.currency, minDays: numToField(country.minDays), maxDays: numToField(country.maxDays) });
+  const submit = () => {
+    if (!/^[A-Za-z]{3}$/.test(f.currency.trim())) return s.fail('Devise invalide (code à 3 lettres, ex. EUR, CAD).');
+    const min = parseNumberField(f.minDays, { label: 'Délai minimum', ...DAYS });
+    if (!min.ok) return s.fail(min.error);
+    const max = parseNumberField(f.maxDays, { label: 'Délai maximum', ...DAYS });
+    if (!max.ok) return s.fail(max.error);
+    if (min.value !== null && max.value !== null && min.value > max.value) return s.fail('Le délai minimum dépasse le délai maximum.');
+    if (f.enabled && !country.enabled && !window.confirm(`Activer ${country.name} ? Les villes actives et complètes seront proposées aux clients (si l’offre générale est activée).`)) return;
+    void s.save('country', { code: country.code, name: f.name.trim() || country.name, enabled: f.enabled, currency: f.currency.trim().toUpperCase(), minDays: min.value ?? '', maxDays: max.value ?? '' }, `${country.name} enregistré.`);
+  };
+  return (
+    <div className="space-y-3 rounded-lg bg-cream/60 p-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <Field label="Nom affiché"><input className={inputSm} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+        <Field label="Devise affichée"><input className={`${inputSm} uppercase`} maxLength={3} value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })} /></Field>
+        <Field label="Délai min. (jours)"><input className={inputSm} inputMode="numeric" value={f.minDays} onChange={(e) => setF({ ...f, minDays: e.target.value })} /></Field>
+        <Field label="Délai max. (jours)"><input className={inputSm} inputMode="numeric" value={f.maxDays} onChange={(e) => setF({ ...f, maxDays: e.target.value })} /></Field>
+        <label className="col-span-2 flex items-center gap-2 self-end pb-2 text-sm text-ink sm:col-span-1">
+          <input type="checkbox" className="h-4 w-4 accent-burgundy" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} /> Pays actif
+        </label>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button className={btnSmPrimary} disabled={s.busy} onClick={submit}>{s.busy && <Loader2 size={14} className="animate-spin" />} Enregistrer le pays</button>
+        <span className="text-[11px] text-ink/45">Les délais d’une ville, s’ils sont renseignés, remplacent ceux du pays.</span>
+      </div>
+      <ErrorNote message={s.error} /><SuccessNote message={s.done} />
+    </div>
+  );
+}
+
+function CityForm({ city, country, overview, reload }: { city: AdminCity; country: AdminCountry; overview: AdminOverview; reload: Reload }) {
+  const s = useIntlSave(reload);
+  const [f, setF] = useState({
+    name: city.name, enabled: city.enabled, partnerId: city.partnerId ?? '',
+    customerRatePerKg: numToField(city.customerRatePerKg), customerFixed: numToField(city.customerFixed), customerFixedXof: numToField(city.customerFixedXof),
+    minBillableKg: numToField(city.minBillableKg), supplierRatePerKg: numToField(city.supplierRatePerKg), internalCostXof: numToField(city.internalCostXof),
+    minDays: numToField(city.minDays), maxDays: numToField(city.maxDays),
+  });
+  const bind = (k: keyof typeof f) => ({ value: f[k] as string, onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
+  const partner = overview.partners.find((p) => p.id === f.partnerId);
+  const partnerCurrency = partner?.currency ?? country.currency;
+  const partners = overview.partners.filter((p) => p.active || p.id === city.partnerId);
+
+  const submit = () => {
+    const rules: [keyof typeof f, Parameters<typeof parseNumberField>[1]][] = [
+      ['customerRatePerKg', { label: 'Tarif client / kg', min: 0, max: 100000 }],
+      ['customerFixed', { label: 'Forfait client (devise)', min: 0, max: 100000 }],
+      ['customerFixedXof', { label: 'Forfait client (FCFA)', min: 0, max: 10000000, integer: true }],
+      ['minBillableKg', { label: 'Minimum facturable', min: 0, max: 1000 }],
+      ['supplierRatePerKg', { label: 'Tarif fournisseur / kg', min: 0, max: 100000 }],
+      ['internalCostXof', { label: 'Coût interne', min: 0, max: 10000000, integer: true }],
+      ['minDays', { label: 'Délai minimum', ...DAYS }],
+      ['maxDays', { label: 'Délai maximum', ...DAYS }],
+    ];
+    const data: Record<string, unknown> = { id: city.id, name: f.name.trim(), enabled: f.enabled, partnerId: f.partnerId };
+    for (const [k, rule] of rules) {
+      const r = parseNumberField(f[k] as string, rule);
+      if (!r.ok) return s.fail(r.error);
+      data[k] = r.value ?? '';
+    }
+    if (typeof data.minDays === 'number' && typeof data.maxDays === 'number' && data.minDays > data.maxDays) return s.fail('Le délai minimum dépasse le délai maximum.');
+    if (!f.name.trim()) return s.fail('Le nom de la ville est obligatoire.');
+    if (f.enabled && !city.enabled && !window.confirm(`Activer ${city.name} ? La ville sera proposée aux clients dès qu’elle est complète (tarif, taux de change, point de retrait actif).`)) return;
+    void s.save('city', data, `${f.name.trim()} enregistrée.`);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Field label="Nom"><input className={inputSm} {...bind('name')} /></Field>
+        <Field label="Partenaire GP" className="col-span-1 sm:col-span-2">
+          <select className={inputSm} value={f.partnerId} onChange={(e) => setF({ ...f, partnerId: e.target.value })}>
+            <option value="">— Aucun —</option>
+            {partners.map((p) => <option key={p.id} value={p.id}>{p.name}{p.active ? '' : ' (inactif)'}</option>)}
+          </select>
+        </Field>
+        <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink">
+          <input type="checkbox" className="h-4 w-4 accent-burgundy" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} /> Ville active
+        </label>
+        <Field label={`Tarif client / kg (${country.currency})`}><input className={inputSm} inputMode="decimal" {...bind('customerRatePerKg')} /></Field>
+        <Field label={`Forfait client (${country.currency})`}><input className={inputSm} inputMode="decimal" {...bind('customerFixed')} /></Field>
+        <Field label="Forfait client (FCFA)" hint="Frais logistiques, non détaillés au client"><input className={inputSm} inputMode="numeric" {...bind('customerFixedXof')} /></Field>
+        <Field label="Minimum facturable (kg)"><input className={inputSm} inputMode="decimal" {...bind('minBillableKg')} /></Field>
+        <Field label={`Tarif fournisseur / kg (${partnerCurrency})`} hint="Interne, jamais montré"><input className={inputSm} inputMode="decimal" {...bind('supplierRatePerKg')} /></Field>
+        <Field label="Coût interne / commande (FCFA)" hint="Collecte, sac, étiquette"><input className={inputSm} inputMode="numeric" {...bind('internalCostXof')} /></Field>
+        <Field label="Délai min. (jours)"><input className={inputSm} inputMode="numeric" {...bind('minDays')} placeholder={numToField(country.minDays)} /></Field>
+        <Field label="Délai max. (jours)"><input className={inputSm} inputMode="numeric" {...bind('maxDays')} placeholder={numToField(country.maxDays)} /></Field>
+      </div>
+      <p className="text-[11px] text-ink/45">Prix client = max(minimum facturable, poids estimé) × tarif/kg + forfait, converti en FCFA, + forfait FCFA. Le prix « à partir de » est recalculé par le serveur après l’enregistrement.</p>
+      <button className={btnSmPrimary} disabled={s.busy} onClick={submit}>{s.busy && <Loader2 size={14} className="animate-spin" />} Enregistrer la ville</button>
+      <ErrorNote message={s.error} /><SuccessNote message={s.done} />
+    </div>
+  );
+}
+
+const emptyPoint = { name: '', address: '', postalCode: '', phone: '', hours: '', instructions: '', note: '', enabled: false };
+
+function PointForm({ point, cityId, countryCode, reload, onDone }: { point?: AdminPoint; cityId: string; countryCode: string; reload: Reload; onDone?: () => void }) {
+  const s = useIntlSave(reload);
+  const [f, setF] = useState(point ? {
+    name: point.name, address: point.address ?? '', postalCode: point.postalCode ?? '', phone: point.phone ?? '', hours: point.hours ?? '',
+    instructions: point.instructions ?? '', note: point.note ?? '', enabled: point.enabled,
+  } : emptyPoint);
+  const bind = (k: keyof typeof emptyPoint) => ({ value: f[k] as string, onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
+
+  const submit = async () => {
+    if (f.name.trim().length < 2) return s.fail('Le nom du point est obligatoire.');
+    if (f.enabled && !point?.enabled) {
+      const extra = countryCode === 'CA' ? ' Au Canada, vérifiez d’abord l’adresse et les horaires avec le partenaire.' : '';
+      if (!window.confirm(`Valider « ${f.name.trim()} » ? Il sera proposé aux clients dès que la ville est active.${extra}`)) return;
+    }
+    const ok = await s.save('point', { id: point?.id ?? '', cityId, ...f, name: f.name.trim() }, point ? 'Point enregistré.' : 'Point ajouté.');
+    if (ok && !point) { setF(emptyPoint); onDone?.(); }
+  };
+  const remove = async () => {
+    if (!point || !window.confirm(`Supprimer « ${point.name} » ? S’il a déjà servi à une commande, il est seulement désactivé.`)) return;
+    await s.save('point', { id: point.id, delete: true }, 'Point supprimé ou désactivé.');
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Field label="Nom du point"><input className={inputSm} {...bind('name')} /></Field>
+        <Field label="Adresse" className="sm:col-span-2"><input className={inputSm} {...bind('address')} /></Field>
+        <Field label="Code postal"><input className={inputSm} {...bind('postalCode')} /></Field>
+        <Field label="Téléphone"><input className={inputSm} type="tel" inputMode="tel" {...bind('phone')} /></Field>
+        <Field label="Horaires"><input className={inputSm} {...bind('hours')} /></Field>
+        <Field label="Instructions pour le client" className="col-span-2 sm:col-span-3"><input className={inputSm} {...bind('instructions')} /></Field>
+        <Field label="Note interne (jamais montrée au client)" className="col-span-2 sm:col-span-3"><input className={inputSm} {...bind('note')} placeholder="ex. adresse à confirmer" /></Field>
+      </div>
+      <label className="flex items-start gap-2 text-sm text-ink">
+        <input type="checkbox" className="mt-0.5 h-4 w-4 accent-burgundy" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} />
+        <span>Point validé et actif<span className="block text-[11px] text-ink/45">Proposé aux clients seulement s’il est coché. À ne cocher qu’après vérification avec le partenaire.</span></span>
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button className={btnSmPrimary} disabled={s.busy} onClick={() => void submit()}>{s.busy && <Loader2 size={14} className="animate-spin" />} {point ? 'Enregistrer le point' : 'Ajouter le point'}</button>
+        {point && <button className={btnSm} disabled={s.busy} onClick={() => void remove()}><Trash2 size={14} /> Supprimer</button>}
+      </div>
+      <ErrorNote message={s.error} /><SuccessNote message={s.done} />
+    </div>
+  );
+}
+
+function CityBlock({ city, country, overview, reload }: { city: AdminCity; country: AdminCountry; overview: AdminOverview; reload: Reload }) {
+  const [open, setOpen] = useState(false);
+  const [openPoint, setOpenPoint] = useState<string | null>(null);
+  const state = cityState(city);
+  const partner = overview.partners.find((p) => p.id === city.partnerId);
+  const activePoints = city.points.filter((p) => p.enabled).length;
+  return (
+    <div className="rounded-lg border border-line">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 p-3 text-left">
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+            {city.name}
+            {state === 'incomplete' ? <Badge tone="amber">Incomplète</Badge> : state === 'active' ? <Badge tone="green">Active</Badge> : <Badge>Désactivée</Badge>}
+            {activePoints === 0 && <Badge tone="amber">Aucun point actif</Badge>}
+          </span>
+          <span className="mt-0.5 block text-xs text-ink/50">
+            {city.fromXof === null ? 'Prix non calculable (tarif client ou taux de change manquant)' : `À partir de ${formatXof(city.fromXof)}`} · GP : {partner?.name ?? 'aucun'} · {city.points.length} point{city.points.length > 1 ? 's' : ''}
+          </span>
+        </span>
+        <ChevronDown size={16} className={`flex-shrink-0 text-ink/35 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="space-y-4 border-t border-line p-3">
+          <CityForm city={city} country={country} overview={overview} reload={reload} />
+          <div className="space-y-2">
+            <h4 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={14} className="text-burgundy" /> Points de retrait</h4>
+            {city.points.map((p) => (
+              <div key={p.id} className="rounded-lg border border-line">
+                <button type="button" onClick={() => setOpenPoint(openPoint === p.id ? null : p.id)} aria-expanded={openPoint === p.id} className="flex w-full items-center justify-between gap-2 p-2.5 text-left">
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
+                      {p.name}
+                      {p.enabled ? <Badge tone="green">Validé</Badge> : <Badge tone="amber">{country.code === 'CA' ? 'À valider' : 'Désactivé'}</Badge>}
+                    </span>
+                    <span className="block truncate text-xs text-ink/50">{[p.address, p.postalCode].filter(Boolean).join(', ') || 'Adresse non renseignée'}</span>
+                    {p.note && <span className="block text-xs text-amber-800">Note interne : {p.note}</span>}
+                  </span>
+                  <ChevronDown size={14} className={`flex-shrink-0 text-ink/35 transition-transform ${openPoint === p.id ? 'rotate-180' : ''}`} />
+                </button>
+                {openPoint === p.id && <div className="border-t border-line p-2.5"><PointForm point={p} cityId={city.id} countryCode={country.code} reload={reload} /></div>}
+              </div>
+            ))}
+            <details className="rounded-lg border border-dashed border-line">
+              <summary className="flex cursor-pointer items-center gap-1.5 p-2.5 text-sm font-medium text-burgundy"><Plus size={14} /> Ajouter un point de retrait</summary>
+              <div className="border-t border-line p-2.5"><PointForm cityId={city.id} countryCode={country.code} reload={reload} /></div>
+            </details>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AddCity({ country, reload }: { country: AdminCountry; reload: Reload }) {
+  const s = useIntlSave(reload);
+  const [name, setName] = useState('');
+  const submit = async () => {
+    if (name.trim().length < 2) return s.fail('Nom de ville obligatoire.');
+    if (await s.save('city', { countryCode: country.code, name: name.trim() }, `${name.trim()} ajoutée (désactivée, à compléter).`)) setName('');
+  };
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        <input className={inputSm} value={name} onChange={(e) => setName(e.target.value)} placeholder={`Nouvelle ville (${country.name})`} aria-label="Nouvelle ville" />
+        <button className={btnSm} disabled={s.busy} onClick={() => void submit()}><Plus size={14} /> Ajouter</button>
+      </div>
+      <ErrorNote message={s.error} /><SuccessNote message={s.done} />
+    </div>
+  );
+}
+
+export default function SettingsDestinations({ overview, reload }: { overview: AdminOverview; reload: Reload }) {
+  return (
+    <div className="space-y-5">
+      {overview.countries.map((c) => (
+        <div key={c.code} className="space-y-3">
+          <h4 className="flex flex-wrap items-center gap-2 text-base font-semibold text-ink">
+            {c.name} <span className="text-xs font-normal text-ink/45">{c.code} · {c.currency}</span>
+            {c.enabled ? <Badge tone="green">Actif</Badge> : <Badge>Désactivé</Badge>}
+          </h4>
+          <CountryForm country={c} reload={reload} />
+          <div className="space-y-2">
+            {c.cities.map((ci) => <CityBlock key={ci.id} city={ci} country={c} overview={overview} reload={reload} />)}
+          </div>
+          <AddCity country={c} reload={reload} />
+        </div>
+      ))}
+      {overview.countries.length === 0 && <p className="text-sm text-ink/50">Aucun pays configuré (voir la migration SQL international).</p>}
+    </div>
+  );
+}

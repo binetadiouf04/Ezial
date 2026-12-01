@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
 import { fetchAdminDeliveries } from '@/lib/supabaseAdminDeliveries';
@@ -11,6 +11,10 @@ import UrgentBadge from '@/components/UrgentBadge';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
 import UrgentDeliverySettingsCard from '../../components/UrgentDeliverySettingsCard';
 import { ChevronRight, Loader2, AlertCircle, Camera, RefreshCw } from 'lucide-react';
+import { fetchAdminInternational, type AdminOverview } from '@/lib/supabaseInternational';
+
+// Onglet « International » (Retrait GP) : chargé à la demande, visible seulement si le module est installé.
+const AdminInternational = lazy(() => import('./AdminInternational'));
 
 const PHASE_STYLE: Record<DeliveryPhase, string> = {
   available: 'bg-green-50 text-green-700 border-green-100',
@@ -20,7 +24,7 @@ const PHASE_STYLE: Record<DeliveryPhase, string> = {
   cancelled: 'bg-red-50 text-red-700 border-red-100',
 };
 
-export default function AdminDeliveries() {
+function DakarDeliveries() {
   const { navigate } = usePro();
   const [deliveries, setDeliveries] = useState<AdminDelivery[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,6 +108,60 @@ export default function AdminDeliveries() {
             </button>
           ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+type DeliveriesTab = 'dakar' | 'international';
+const DELIVERIES_TAB_KEY = 'ezial-admin-livraisons-onglet';
+
+function readDeliveriesTab(): DeliveriesTab {
+  try {
+    return sessionStorage.getItem(DELIVERIES_TAB_KEY) === 'international' ? 'international' : 'dakar';
+  } catch {
+    return 'dakar';
+  }
+}
+
+export default function AdminDeliveries() {
+  const [tab, setTab] = useState<DeliveriesTab>(readDeliveriesTab);
+  // undefined = vérification en cours ; null = module International non installé (onglet masqué).
+  const [intl, setIntl] = useState<{ overview?: AdminOverview; error?: string } | null | undefined>(undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchAdminInternational()
+      .then((res) => { if (!cancelled) setIntl(res.supported ? { overview: res.overview, error: res.error } : null); })
+      .catch(() => { if (!cancelled) setIntl(null); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const choose = (t: DeliveriesTab) => {
+    setTab(t);
+    try { sessionStorage.setItem(DELIVERIES_TAB_KEY, t); } catch { /* navigation privée : sans conséquence */ }
+  };
+
+  const showIntl = !!intl && tab === 'international';
+
+  return (
+    <div className="space-y-4">
+      {intl && (
+        <div className="inline-flex rounded-full border border-line bg-white p-1" role="tablist" aria-label="Type de livraisons">
+          {([['dakar', 'Dakar'], ['international', 'International']] as const).map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={(id === 'international') === showIntl} onClick={() => choose(id)}
+              className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${(id === 'international') === showIntl ? 'bg-burgundy text-white' : 'text-ink/60 hover:text-ink'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {showIntl ? (
+        <Suspense fallback={<div className="card p-10 text-center"><Loader2 size={20} className="mx-auto animate-spin text-ink/30" /></div>}>
+          <AdminInternational initial={intl} />
+        </Suspense>
+      ) : (
+        <DakarDeliveries />
       )}
     </div>
   );
