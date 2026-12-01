@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useApp } from '@/store/AppContext';
 import { shopPath } from '@/lib/shopUrl';
 import type { Product } from '@/data/products';
@@ -9,6 +10,8 @@ import SmartImage from './SmartImage';
 import { productPath, productPublicPath } from '@/lib/productUrl';
 import { discountPercent } from '@/data/products';
 import { stockBadge } from '@/lib/stockBadge';
+import { cardSlides } from '@/lib/cardAutoSwipeCore';
+import { useCardAutoSwipe } from '@/lib/useCardAutoSwipe';
 
 export default function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   const { navigate } = useApp();
@@ -20,6 +23,16 @@ export default function ProductCard({ product, priority = false }: { product: Pr
   const outOfStock = badge?.kind === 'out';
   // Promo réelle (ancien prix supérieur au prix) : pourcentage bien visible sur la photo.
   const disc = discountPercent(product.price, product.oldPrice);
+  // Plusieurs photos : elles défilent seules, chaque carte à son rythme et
+  // avec son propre décalage (jamais toutes en même temps) — voir
+  // src/lib/cardAutoSwipeCore.ts et src/lib/useCardAutoSwipe.ts. Une carte à
+  // une seule photo reste strictement identique.
+  const slides = useMemo(() => cardSlides(product), [product]);
+  const swipe = useCardAutoSwipe(product.id, slides);
+  // Seule la couche qui change réellement (photo qui arrive, ou photo qui
+  // s'efface au retour vers une précédente) a un fondu ; celles qu'elle
+  // recouvre changent sans transition, à l'abri derrière elle.
+  const fadingLayer = Math.max(swipe.index, swipe.prevIndex ?? 0);
 
   return (
     // A real href (not just an onClick) so Google's own rendering pass can
@@ -27,7 +40,7 @@ export default function ProductCard({ product, priority = false }: { product: Pr
     // (scripts/prerender-seo.mjs) — preventDefault keeps the click itself
     // on the existing in-app (hash) navigation, unchanged for visitors.
     <a href={productPublicPath(product)} onClick={(e) => { e.preventDefault(); navigate(productPath(product)); }} className="group block cursor-pointer">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-cream">
+      <div ref={swipe.containerRef} {...swipe.handlers} className="relative aspect-[4/5] overflow-hidden rounded-xl bg-cream">
         {/* The dedicated small crop when one exists (every photo uploaded
            since the thumbnail feature shipped) — never the full-size
            gallery image just to shrink it down in a small card. Falls back
@@ -45,6 +58,20 @@ export default function ProductCard({ product, priority = false }: { product: Pr
           // whatever space that leaves around it.
           className="h-full w-full object-contain transition-transform duration-700 group-hover:scale-105"
         />
+        {/* Photos suivantes, empilées au-dessus de la première avec le même
+           cadrage ; chacune n'est montée qu'une fois téléchargée et décodée
+           (jamais d'image vide), sur fond crème opaque pour un vrai fondu
+           enchaîné même quand les proportions diffèrent. */}
+        {swipe.enabled && slides.map((src, i) => (i === 0 || !swipe.ready.has(i) ? null : (
+          <div key={src} aria-hidden="true" className={`pointer-events-none absolute inset-0 ${i <= swipe.index ? 'opacity-100' : 'opacity-0'} ${i === fadingLayer ? 'transition-opacity duration-700 ease-in-out' : ''}`}>
+            <SmartImage
+              src={src}
+              alt=""
+              loading="eager"
+              className="h-full w-full bg-cream object-contain transition-transform duration-700 group-hover:scale-105"
+            />
+          </div>
+        )))}
         <div className="absolute right-2.5 top-2.5"><FavoriteButton productId={product.id} /></div>
         {disc && !outOfStock && (
           <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-burgundy-ruby px-2.5 py-1 text-xs font-bold leading-none text-white shadow-sm">-{disc} %</span>
@@ -55,6 +82,15 @@ export default function ProductCard({ product, priority = false }: { product: Pr
           <span className={`pointer-events-none absolute bottom-2 left-2 rounded-full px-2.5 py-1 text-[10px] font-semibold leading-none shadow-sm ${badge.kind === 'out' ? 'bg-ink text-white' : 'bg-burgundy text-white'}`}>
             {badge.label}
           </span>
+        )}
+        {/* Points discrets en bas à droite : le badge de stock occupe le bas
+           à gauche, le cœur le haut à droite. */}
+        {swipe.enabled && (
+          <div aria-hidden="true" className="pointer-events-none absolute bottom-2.5 right-2.5 flex gap-1">
+            {slides.map((src, i) => (swipe.failed.has(i) ? null : (
+              <span key={src} className={`h-1.5 w-1.5 rounded-full shadow-sm transition-colors duration-500 ${i === swipe.index ? 'bg-white' : 'bg-white/50'}`} />
+            )))}
+          </div>
         )}
       </div>
       <div className="mt-2.5 space-y-1">
