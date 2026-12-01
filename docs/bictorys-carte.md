@@ -74,3 +74,14 @@ référence. Le remboursement total par API (`PUT /pay/v1/transactions/{id}/refu
 
 `docs/sql/paiement-carte-bictorys-retour.sql` (uniquement si aucune commande « card » n'existe), puis supprimer la fonction
 Edge `card-payments`.
+
+## Fonds carte et trésorerie (décision du 1er déc. 2026)
+
+Les paiements carte confirmés restent chez Bictorys jusqu'au reversement : ils ne sont **jamais** comptés comme trésorerie
+disponible. Les versements vendeurs / fournisseurs et les remboursements ne partent que du solde réel des comptes Wave et
+Orange Money. Ezial Admin → Paiements → Carte bancaire affiche : encaissé, frais (réels, sinon estimés), reversé à Ezial,
+en attente de reversement (non disponible). Chaque virement reçu de Bictorys s'y enregistre (montant, date, référence).
+Migration : `docs/sql/paiement-carte-bictorys-2-reversements.sql` (exécutée en production le 1er déc. 2026).
+
+Décisions confirmées : Wave reste le moyen par défaut des fournisseurs « les deux » ; les remboursements carte restent
+manuels en attendant la documentation officielle Bictorys ; la carte est destinée surtout à la diaspora.
