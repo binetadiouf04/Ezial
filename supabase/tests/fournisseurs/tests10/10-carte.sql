@@ -181,6 +181,7 @@ do $$
 declare admin uuid := '00000000-0000-4000-8000-0000000000a1'; f jsonb; ov jsonb; e text; collected bigint;
 begin
   if to_regprocedure('ezial_private.card_funds()') is null then return; end if;
+  delete from public.card_settlements;
   f := ezial_private.card_funds();
   collected := (select coalesce(sum(amount), 0) from public.payment_transactions where provider = 'card' and status in ('confirmed', 'duplicate'));
   perform tests.check((f->>'available')::int = 0 and (f->>'collected')::bigint = collected and collected > 0, 'Fonds carte encaissés comptés « chez Bictorys », jamais disponibles');
