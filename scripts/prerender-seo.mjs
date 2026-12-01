@@ -29,6 +29,7 @@ import { createClient } from '@supabase/supabase-js';
 import { buildInfoPages } from './seo/info.mjs';
 import { buildBlogPages } from './seo/blog.mjs';
 import { buildBecomeSellerPage } from './seo/become-seller.mjs';
+import { buildInternationalPage } from './seo/international.mjs';
 import { isSafeSegment, isSafeFilePath, describeValue } from './seo/safe-segment.mjs';
 import { COMPANY, CONTACT, SEO } from '../src/shared/siteInfo.js';
 import { categoryDescriptionFor, categoryHeading, categoryPageTitle, oneLineDescription, textParagraphs, productFallbackDescription, shopFallbackDescription, SHOPS_INDEX_DESCRIPTION } from '../src/shared/seoText.js';
@@ -500,6 +501,9 @@ const seoContext = {
 await buildInfoPages(seoContext);
 await buildBecomeSellerPage(seoContext);
 await buildBlogPages(seoContext);
+// Ezial International: only while the offer is enabled in the database;
+// skipped (never fatal) when disabled or unreachable.
+await buildInternationalPage(seoContext);
 
 // --- Organization + WebSite JSON-LD on the homepage itself --------------
 {

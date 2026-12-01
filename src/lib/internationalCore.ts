@@ -11,6 +11,11 @@ export function formatEur(eur: number): string {
   return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(eur) ? 0 : 2, maximumFractionDigits: 2 }).format(eur);
 }
 
+/** Montant dans la devise d'affichage de la destination (EUR, CAD…), sans décimales inutiles. */
+export function formatMoney(amount: number, currency: string): string {
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency, minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 }).format(amount);
+}
+
 export function formatDays(min: number | null, max: number | null): string | null {
   if (min && max) return min === max ? `${min} jours` : `${min} à ${max} jours`;
   if (max) return `${max} jours maximum`;

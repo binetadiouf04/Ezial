@@ -1,0 +1,79 @@
+// Retrait GP au checkout : présélection, total affiché, téléphone, blocage des articles non expédiables.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  isValidIntlPhone, intlPhoneError, countryFromPhone, defaultPickupPointId, initialSelection,
+  intlOrderTotal, ineligibleLines, intlBlockReason, UNSERVED_CITY_MESSAGE,
+} from './intlCheckoutCore.ts';
+
+const countries = [
+  { code: 'FR', cities: [
+    { id: 'paris', name: 'Paris', pickupPoints: [{ id: 'p1' }] },
+    { id: 'lyon', name: 'Lyon', pickupPoints: [{ id: 'l1' }, { id: 'l2' }] },
+    { id: 'se', name: 'Saint-Étienne', pickupPoints: [] },
+  ] },
+  { code: 'CA', cities: [{ id: 'mtl', name: 'Montréal', pickupPoints: [{ id: 'm1' }] }] },
+];
+
+test('ville de résidence desservie : pays, ville et point unique présélectionnés', () => {
+  assert.deepEqual(initialSelection(countries, 'paris'), { countryCode: 'FR', cityId: 'paris', pickupPointId: 'p1', unserved: false });
+  assert.deepEqual(initialSelection(countries, 'Montreal'), { countryCode: 'CA', cityId: 'mtl', pickupPointId: 'm1', unserved: false });
+  // Plusieurs points : aucun n'est choisi à la place du client.
+  assert.deepEqual(initialSelection(countries, 'LYON'), { countryCode: 'FR', cityId: 'lyon', pickupPointId: '', unserved: false });
+  assert.equal(initialSelection(countries, 'saint etienne').cityId, 'se');
+});
+
+test('ville de résidence non desservie : signalée, la destination reste au choix du client', () => {
+  const sel = initialSelection(countries, 'Lille', '+33612345678');
+  assert.equal(sel.unserved, true);
+  assert.equal(sel.countryCode, 'FR');
+  assert.equal(sel.cityId, '');
+  assert.match(UNSERVED_CITY_MESSAGE, /^Votre ville n’est pas encore desservie\. Vous pouvez sélectionner une autre ville pour récupérer votre commande\.$/);
+});
+
+test('sans ville de résidence : pays d’après l’indicatif, ville seulement si elle est unique', () => {
+  assert.deepEqual(initialSelection(countries, '', '+15145550123'), { countryCode: 'CA', cityId: 'mtl', pickupPointId: 'm1', unserved: false });
+  assert.deepEqual(initialSelection(countries, null, '+221771234567'), { countryCode: '', cityId: '', pickupPointId: '', unserved: false });
+  assert.deepEqual(initialSelection([countries[1]], null, null), { countryCode: 'CA', cityId: 'mtl', pickupPointId: 'm1', unserved: false });
+  assert.deepEqual(initialSelection([], 'Paris'), { countryCode: '', cityId: '', pickupPointId: '', unserved: false });
+  assert.equal(countryFromPhone('+33612345678', [{ code: 'CA' }]), null);
+  assert.equal(defaultPickupPointId(null), '');
+});
+
+test('téléphone de la personne qui récupère : même règle que le serveur', () => {
+  assert.equal(isValidIntlPhone('+33612345678'), true);
+  assert.equal(isValidIntlPhone('+15145550123'), true);
+  assert.equal(isValidIntlPhone(' +33612345678 '), true);
+  assert.equal(isValidIntlPhone('0612345678'), false);
+  assert.equal(isValidIntlPhone('+0612345678'), false);
+  assert.equal(isValidIntlPhone('+33 6 12 34 56 78'), false);
+  assert.equal(isValidIntlPhone('+123456'), false);
+  assert.equal(isValidIntlPhone('+1234567890123456'), false);
+  assert.equal(intlPhoneError('+33612345678'), '');
+  assert.match(intlPhoneError(''), /Indiquez/);
+  assert.match(intlPhoneError('0612'), /format international/);
+});
+
+test('total affiché : produits − remises + frais d’expédition, comme le serveur', () => {
+  assert.equal(intlOrderTotal(20000, 0, 8527), 28527);
+  assert.equal(intlOrderTotal(20000, 2000, 8527), 26527);
+  assert.equal(intlOrderTotal(1000, 5000, 8527), 8527);
+  assert.equal(intlOrderTotal(20000, 0, null), 20000);
+});
+
+test('articles non expédiables : listés, jamais retirés, et la validation est bloquée', () => {
+  const lines = [{ productId: 'a' }, { productId: 'b' }, { productId: 'a' }];
+  assert.deepEqual(ineligibleLines(lines, []), []);
+  assert.deepEqual(ineligibleLines(lines, ['a']), [{ productId: 'a' }, { productId: 'a' }]);
+  assert.equal(lines.length, 3);
+
+  const ready = { cityId: 'paris', pickupPointId: 'p1', recipientName: 'Awa Diop', recipientPhone: '+33612345678', quoteLoading: false, quotePriceXof: 8527, ineligibleCount: 0 };
+  assert.equal(intlBlockReason(ready), null);
+  assert.match(intlBlockReason({ ...ready, ineligibleCount: 1 }), /ne peuvent pas être expédiés/);
+  assert.match(intlBlockReason({ ...ready, cityId: '' }), /ville/);
+  assert.match(intlBlockReason({ ...ready, pickupPointId: '' }), /point de retrait/);
+  assert.match(intlBlockReason({ ...ready, recipientName: ' ' }), /nom/);
+  assert.match(intlBlockReason({ ...ready, recipientPhone: '0612' }), /format international/);
+  assert.match(intlBlockReason({ ...ready, quoteLoading: true, quotePriceXof: null }), /en cours/);
+  assert.match(intlBlockReason({ ...ready, quotePriceXof: null }), /indisponible/);
+});

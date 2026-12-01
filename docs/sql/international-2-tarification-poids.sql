@@ -166,7 +166,7 @@ begin
   -- Contenance (variante, sinon caractéristiques) : « 100 ml », « 1 L ».
   v_ml := coalesce(
     (select case when m[2] ilike 'l' then replace(m[1], ',', '.')::numeric * 1000 else replace(m[1], ',', '.')::numeric end
-       from regexp_match(coalesce(v.attributes->>'Volume', v.attributes->>'Contenance', p.descriptive_attributes->>'Volume', p.descriptive_attributes->>'Contenance', ''), '([0-9]+(?:[.,][0-9]+)?)\s*(ml|l)\b', 'i') m),
+       from regexp_match(coalesce(v.attributes->>'Volume', v.attributes->>'Contenance', p.descriptive_attributes->>'Volume', p.descriptive_attributes->>'Contenance', ''), '([0-9]+(?:[.,][0-9]+)?)\s*(ml|l)\y', 'i') m),
     null);
   if v_ml is not null and v_ml > 0 and exists (select 1 from public.intl_volume_rules r where r.category = p.category) then
     select coalesce((select r.keyword from public.intl_volume_rules r where r.category = p.category and r.keyword <> '' and position(r.keyword in v_text) > 0
@@ -995,6 +995,9 @@ end $$;
 revoke all on function public.intl_fx_record(text, numeric, text) from public, anon, authenticated;
 grant execute on function public.intl_fx_record(text, numeric, text) to service_role;
 
+-- Frais de paiement par carte (Bictorys) : 2,75 % HT selon le contrat, utilisés dans la rentabilité.
+update public.card_payment_settings set fee_percent = 2.75 where id;
+
 commit;
 
 -- Contrôles (chaque ligne « ok » à true) :
@@ -1004,4 +1007,5 @@ union all select 'France : 1,25 kg = 16 €', (ezial_private.intl_quote((select 
 union all select 'Canada : 6 villes, inactives', (select count(*) from public.intl_cities where country_code = 'CA' and not enabled) = 6
 union all select 'Canada : aucun prix sans taux de change', ezial_private.intl_fx('CAD') is not null or ezial_private.intl_quote((select id from public.intl_cities where country_code = 'CA' and name = 'Montréal'), 500) is null
 union all select 'points du Canada non publiés', not exists (select 1 from public.intl_pickup_points pp join public.intl_cities ci on ci.id = pp.city_id where ci.country_code = 'CA' and pp.enabled)
+union all select 'frais de carte 2,75 %', (select fee_percent = 2.75 from public.card_payment_settings where id)
 union all select 'aucun coût interne exposé aux clients', not has_function_privilege('authenticated', 'ezial_private.intl_batch_budget(uuid)', 'execute');

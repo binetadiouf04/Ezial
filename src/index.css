@@ -165,3 +165,34 @@
     animation: none !important;
   }
 }
+
+/* Étiquettes Retrait GP (src/pro/pages/admin/international/IntlLabels.tsx) — 4 × 6 pouces, une par page.
+   Le bloc d'impression n'existe que pendant l'ouverture de la fenêtre d'étiquettes ; seul lui est imprimé.
+   Le format de page (@page 4in 6in, marge 0) est ajouté par le composant pendant ce temps uniquement. */
+#intl-label-print-root {
+  display: none;
+}
+@media print {
+  body.intl-label-printing > *:not(#intl-label-print-root) {
+    display: none !important;
+  }
+  body.intl-label-printing {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  body.intl-label-printing #intl-label-print-root {
+    display: block;
+  }
+  #intl-label-print-root .intl-label-page {
+    overflow: hidden;
+    break-after: page;
+    page-break-after: always;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  #intl-label-print-root .intl-label-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

@@ -27,6 +27,10 @@ import { firstUrgentChoice, isUrgentChoiceOffered, urgentFeeOfRow, type UrgentDe
 import { formatDeliveryDay } from '@/lib/deliveryDay';
 import { lineStockIssue } from '@/lib/cartStock';
 import { useOrderingStatus, ORDERING_CLOSED_TITLE, ORDERING_CLOSED_TEXT } from '@/lib/orderingStatus';
+import { createInternationalOrder } from '@/lib/supabaseInternational';
+import { intlBlockReason, intlOrderTotal } from '@/lib/intlCheckoutCore';
+import { useIntlCheckout } from '@/components/international/useIntlCheckout';
+import IntlPickupSelector, { IntlOrderRecap, ReceptionModeChoice } from '@/components/international/IntlPickupSelector';
 
 const InfoSheet = lazy(() => import('@/components/info/InfoSheet'));
 
@@ -218,6 +222,10 @@ export default function CheckoutPage() {
 
   useEffect(() => { persistDraftForm(form); }, [form]);
 
+  // Retrait GP (expédition internationale) : invisible tant que la base ne propose pas l'offre.
+  const intl = useIntlCheckout({ enabled: !!customerUser, cart, buyerName: `${form.firstName} ${form.lastName}`.trim(), buyerPhone: form.phone });
+  const [intlShowErrors, setIntlShowErrors] = useState(false);
+
   // Adresses déjà utilisées (comme sur Uber) : reprises des commandes passées du client.
   // La plus récente est proposée d'office ; le client peut toujours en changer.
   const [recentPlaces, setRecentPlaces] = useState<RecentDeliveryPlace[]>([]);
@@ -358,9 +366,12 @@ export default function CheckoutPage() {
   const shopIdsInCart = [...new Set(cart.map((i) => i.shopId))];
   const shopsInCart = shopIdsInCart.map((id) => getShop(id)).filter((s): s is NonNullable<typeof s> => Boolean(s));
 
-  const getShopFulfillment = (shopId: string): 'delivery' | 'pickup' => shopFulfillments[shopId] ?? 'delivery';
+  // Retrait GP : toutes les boutiques sont collectées par Ezial (le serveur fixe lui-même la réception) ;
+  // aucun élément de la livraison à Dakar (position, créneau, urgence, cadeau) ne s'applique.
+  const isGp = intl.active;
+  const getShopFulfillment = (shopId: string): 'delivery' | 'pickup' => (isGp ? 'delivery' : shopFulfillments[shopId] ?? 'delivery');
 
-  const hasDeliveryShops = shopsInCart.some((s) => getShopFulfillment(s.id) === 'delivery');
+  const hasDeliveryShops = !isGp && shopsInCart.some((s) => getShopFulfillment(s.id) === 'delivery');
 
   // Whether there's an actual choice to show at all — a shop with no pickup
   // option is always delivery, so a per-shop card with one single,
@@ -404,6 +415,24 @@ export default function CheckoutPage() {
   const urgentActive = urgent && hasDeliveryShops && urgentOptions !== null;
   const estimatedUrgentFee = urgentActive && urgentOptions ? urgentOptions.fee : 0;
   const estimatedTotal = Math.max(0, cartSubtotal + estimatedDeliveryFee + estimatedGiftWrapFee + estimatedUrgentFee - promoDiscount - deliveryDiscount);
+  // Retrait GP : produits − remises + frais d'expédition calculés par le serveur (jamais de frais Dakar).
+  const intlTotal = intlOrderTotal(cartSubtotal, promoDiscount, intl.quote?.priceXof ?? null);
+  const intlLines = cart.map((item, i) => ({
+    key: `${item.productId}-${item.variantId ?? ''}-${i}`,
+    productId: item.productId,
+    name: catalogProducts.find((cp) => cp.id === item.productId)?.name ?? item.productName ?? 'Article',
+  }));
+  const intlBlock = isGp
+    ? intlBlockReason({
+      cityId: intl.cityId,
+      pickupPointId: intl.point ? intl.pickupPointId : '',
+      recipientName: intl.recipientName,
+      recipientPhone: intl.recipientPhone,
+      quoteLoading: intl.quoteLoading,
+      quotePriceXof: intl.quote?.priceXof ?? null,
+      ineligibleCount: intl.quote?.ineligibleProductIds.length ?? 0,
+    })
+    : null;
   const todayDakar = new Date().toISOString().slice(0, 10); // Dakar = UTC toute l'année
   const urgentDayLabel = (date: string) => (date === todayDakar ? `Aujourd'hui (${formatDeliveryDay(date)})` : formatDeliveryDay(date));
   const urgentDay = urgentOptions?.days.find((d) => d.date === preference.date) ?? null;
@@ -579,6 +608,7 @@ export default function CheckoutPage() {
       setSubmitError('Le tour de taille de votre baya est manquant ou invalide. Renseignez-le dans votre panier avant de payer.');
       return;
     }
+    if (isGp && intlBlock) { setSubmitError(intlBlock); return; }
     if (hasDeliveryShops && !location) {
       setSubmitError('Position de livraison manquante. Autorisez la géolocalisation ou choisissez le retrait en boutique.');
       return;
@@ -628,7 +658,8 @@ export default function CheckoutPage() {
         routeDistanceKm: hasDeliveryShops ? deliveryQuote?.distanceKm : undefined,
         preferredDeliveryDate: hasDeliveryShops && preference.type === 'preferred' ? preference.date ?? null : null,
         preferredDeliverySlot: hasDeliveryShops && preference.type === 'preferred' ? preference.window ?? null : null,
-        paymentMethod: payment,
+        // Retrait GP : carte bancaire imposée (le serveur la force aussi).
+        paymentMethod: isGp ? 'card' : payment,
         isGift,
         giftRecipientName: isGift ? giftRecipientName.trim() : undefined,
         giftRecipientPhone: isGift ? giftRecipientPhone.trim() : undefined,
@@ -648,13 +679,24 @@ export default function CheckoutPage() {
         })),
       };
 
-      const outcome = await createOrderInSupabase(payload);
+      // Retrait GP : même payload ; la base ignore les champs de Dakar, impose la carte et recalcule le prix.
+      const outcome = isGp
+        ? await createInternationalOrder(payload as unknown as Record<string, unknown>, {
+          cityId: intl.cityId,
+          pickupPointId: intl.pickupPointId,
+          recipientName: intl.recipientName.trim(),
+          recipientPhone: intl.recipientPhone.trim(),
+          ...(intl.residenceCity.trim() ? { buyerResidence: { city: intl.residenceCity.trim() } } : {}),
+        }) as { result: CreatedOrderResult } | { error: string }
+        : await createOrderInSupabase(payload);
       if ('error' in outcome) {
         setSubmitError(outcome.error);
         return;
       }
 
-      const order = mapToLocalOrder(outcome.result);
+      const order = isGp
+        ? { ...mapToLocalOrder(outcome.result), payment: 'card', preference: undefined }
+        : mapToLocalOrder(outcome.result);
       // Best-effort: the order itself is already placed by this point, so a
       // failure here is never shown as a checkout error — it would just
       // mean cgv_accepted_at stays null for this order, visible to an admin
@@ -705,7 +747,20 @@ export default function CheckoutPage() {
     );
   });
 
-  const summaryTotals = (
+  const summaryTotals = isGp ? (
+    <div className="space-y-2 text-sm">
+      <div className="flex justify-between"><span className="text-ink/60">Produits</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal)}</span></div>
+      <div className="flex justify-between gap-3">
+        <span className="text-ink/60">Expédition Retrait GP</span>
+        <span className="text-right font-medium text-ink">{intl.quote ? formatFCFA(intl.quote.priceXof) : intl.quoteLoading ? <Loader2 size={14} className="inline animate-spin text-ink/40" aria-label="Calcul en cours" /> : intl.cityId ? 'Indisponible' : 'Choisissez une ville'}</span>
+      </div>
+      {promoDiscount > 0 && <div className="flex justify-between gap-3 text-green-700"><span>{promoLabel}</span><span className="font-medium">-{formatFCFA(promoDiscount)}</span></div>}
+      <div className="flex items-baseline justify-between rounded-lg bg-burgundy/[0.06] px-3 py-3">
+        <span className="text-sm font-semibold text-ink">Total</span>
+        <span className="text-lg font-bold leading-none text-burgundy">{intl.quote ? formatFCFA(intlTotal) : '—'}</span>
+      </div>
+    </div>
+  ) : (
     <div className="space-y-2 text-sm">
       <div className="flex justify-between"><span className="text-ink/60">Produits</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal)}</span></div>
       <div className="flex justify-between gap-3"><span className="text-ink/60">{hasDeliveryShops && deliveryFeeKnown ? 'Livraison Ezial (estimation)' : 'Livraison Ezial'}</span><span className="text-right font-medium text-ink">{!hasDeliveryShops ? 'Gratuit' : deliveryFeeKnown ? formatFCFA(effectiveDeliveryFeeEstimate) : `À partir de ${formatFCFA(DELIVERY_FEE_FLOOR)}`}</span></div>
@@ -795,6 +850,14 @@ export default function CheckoutPage() {
             <div className="space-y-6 fade-in">
               <h2 className="font-display text-[28px] font-medium leading-tight text-ink">Livraison</h2>
 
+              {/* Choix Dakar / Retrait GP : seulement si la base propose l'offre internationale. */}
+              {intl.offer && <ReceptionModeChoice mode={intl.mode} onChange={(m) => { setIntlShowErrors(false); intl.setMode(m); }} />}
+
+              {isGp && (
+                <IntlPickupSelector intl={intl} lines={intlLines} total={intlTotal} showErrors={intlShowErrors} onGoToCart={() => navigate('/panier')} />
+              )}
+
+              {!isGp && (<>
               <div className="space-y-3">
                 <label className="flex cursor-pointer items-center gap-2.5">
                   <input type="checkbox" className="h-4 w-4 rounded-[2px] border-ink/30 text-burgundy focus:ring-burgundy/30" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} />
@@ -1099,10 +1162,19 @@ export default function CheckoutPage() {
                   <button type="button" onClick={() => setInfoSheet('livraison')} className="underline underline-offset-2">Délais et frais</button>
                 </p>
               )}
+              </>)}
+
+              {isGp && intlShowErrors && intlBlock && (
+                <p role="alert" className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {intlBlock}</p>
+              )}
 
               <div className="grid grid-cols-[auto_1fr] gap-3 pt-1">
                 <button onClick={() => setStep(0)} className="btn-shop-line">Retour</button>
-                <button onClick={() => { if (validateDeliveryInfo()) setStep(2); }} disabled={hasDeliveryShops && !location} className="btn-shop">Continuer</button>
+                {isGp ? (
+                  <button onClick={() => { setIntlShowErrors(true); if (!intlBlock) setStep(2); }} disabled={intl.quoteLoading || (intl.quote?.ineligibleProductIds.length ?? 0) > 0} className="btn-shop">Continuer</button>
+                ) : (
+                  <button onClick={() => { if (validateDeliveryInfo()) setStep(2); }} disabled={hasDeliveryShops && !location} className="btn-shop">Continuer</button>
+                )}
               </div>
             </div>
           )}
@@ -1144,8 +1216,17 @@ export default function CheckoutPage() {
                 )}
               </div>
 
+              {isGp && <IntlOrderRecap intl={intl} total={intlTotal} />}
+
               <div className="space-y-3">
                 <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Wallet size={17} className="text-burgundy" aria-hidden="true" /> Mode de paiement</h3>
+                {isGp ? (
+                  <div className="opt-row opt-row-active items-center !p-4">
+                    <CreditCard size={19} className="flex-shrink-0 text-burgundy" aria-hidden="true" />
+                    <p className="text-sm font-medium text-ink">{cardOption.label}<span className="block text-xs font-normal text-ink/55">Le Retrait GP se paie uniquement par carte bancaire.</span></p>
+                    <Radio active />
+                  </div>
+                ) : (
                 <div className="space-y-2">
                   {(cardAvailable ? [...paymentMethods, cardOption] : paymentMethods).map((p) => {
                     const Icon = p.icon;
@@ -1158,6 +1239,7 @@ export default function CheckoutPage() {
                     );
                   })}
                 </div>
+                )}
               </div>
 
 
@@ -1173,6 +1255,12 @@ export default function CheckoutPage() {
                   En cliquant sur « Payer », vous acceptez les{' '}
                   <button type="button" onClick={() => setInfoSheet('conditions-generales')} className="font-medium text-burgundy underline underline-offset-2">conditions générales de vente</button>.
                 </p>
+                {isGp && intlBlock && (
+                  <p role="alert" className="mb-2.5 flex items-start justify-center gap-1.5 text-center text-xs font-medium text-red-700">
+                    <AlertTriangle size={14} className="mt-px flex-shrink-0" aria-hidden="true" />
+                    {intlBlock}
+                  </p>
+                )}
                 {hasStockIssue && (
                   <p role="alert" className="mb-2.5 flex items-start justify-center gap-1.5 text-center text-xs font-medium text-red-700">
                     <AlertTriangle size={14} className="mt-px flex-shrink-0" aria-hidden="true" />
@@ -1181,8 +1269,8 @@ export default function CheckoutPage() {
                 )}
                 <div className="grid grid-cols-[auto_1fr] gap-3">
                   <button onClick={() => setStep(1)} className="btn-shop-line" disabled={processing}>Retour</button>
-                  <button onClick={placeOrder} className="btn-shop" disabled={processing || hasStockIssue || orderingClosed}>
-                    {processing ? <><Loader2 size={17} className="animate-spin" /> Traitement...</> : <><Lock size={16} aria-hidden="true" /> {`Payer ${formatFCFA(estimatedTotal)} ${hasDeliveryShops && !deliveryFeeKnown ? '(à partir de)' : '(estimé)'}`}</>}
+                  <button onClick={placeOrder} className="btn-shop" disabled={processing || hasStockIssue || orderingClosed || (isGp && !!intlBlock)}>
+                    {processing ? <><Loader2 size={17} className="animate-spin" /> Traitement...</> : <><Lock size={16} aria-hidden="true" /> {isGp ? `Payer ${formatFCFA(intlTotal)} par carte` : `Payer ${formatFCFA(estimatedTotal)} ${hasDeliveryShops && !deliveryFeeKnown ? '(à partir de)' : '(estimé)'}`}</>}
                   </button>
                 </div>
               </div>

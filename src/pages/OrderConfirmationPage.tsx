@@ -6,6 +6,8 @@ import InvoiceCard from '@/components/InvoiceCard';
 import OnlinePayment from '@/components/OnlinePayment';
 import { DeliveryCodeCard } from '@/components/OrderParts';
 import { paymentPhase } from '@/lib/orderPayment';
+import IntlShipmentTracking from '@/components/international/IntlShipmentTracking';
+import { useMyShipment } from '@/components/international/useMyShipment';
 
 // Page affichée juste après la commande (et au retour de Max It), volontairement courte :
 // « Commande validée » + numéro, le code de livraison, la facture (avec l'adresse de livraison).
@@ -14,6 +16,8 @@ export default function OrderConfirmationPage({ orderId }: { orderId: string }) 
   const { orders, navigate } = useApp();
   const order = orders.find((o) => o.id === orderId);
   const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
+  // Retrait GP : point de retrait et destination (null pour une commande locale).
+  const shipment = useMyShipment(order?.supabaseOrderId);
 
   const awaitingOnlinePayment = !!order?.paymentRequired && order.paymentStatus !== 'paid';
   const cancelled = order?.orderStatus === 'cancelled';
@@ -33,7 +37,7 @@ export default function OrderConfirmationPage({ orderId }: { orderId: string }) 
   }
 
   const phase = paymentPhase(order, Date.now());
-  const hasDelivery = order.shopFulfillments.some((f) => f.type === 'delivery');
+  const hasDelivery = !shipment && order.shopFulfillments.some((f) => f.type === 'delivery');
   const confirmed = !awaitingOnlinePayment && !cancelled;
 
   const hero = cancelled
@@ -56,6 +60,8 @@ export default function OrderConfirmationPage({ orderId }: { orderId: string }) 
         {order.paymentRequired && <OnlinePayment order={order} autoStart autoOpen />}
 
         {confirmed && hasDelivery && deliveryCode && <DeliveryCodeCard code={deliveryCode} />}
+
+        {shipment && !cancelled && <IntlShipmentTracking shipment={shipment} showSteps={confirmed} />}
 
         <InvoiceCard order={order} draft={awaitingOnlinePayment || cancelled} showDelivery={confirmed && hasDelivery} />
 
