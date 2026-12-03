@@ -612,7 +612,7 @@ export default function ProductPage({ productId }: { productId: string }) {
         <section className="mt-16">
           <div className="mb-5 flex items-center justify-between">
             <h2 className="section-title">Vous aimerez aussi</h2>
-            <button onClick={() => navigate(`${productPath(product)}/similaires`)} className="flex items-center gap-1 text-sm font-medium text-burgundy hover:underline whitespace-nowrap">Voir tout <ChevronRight size={15} /></button>
+            <button onClick={() => navigate(`${productPath(product)}/similaires`)} className="btn-see-all">Voir tout <ChevronRight size={15} aria-hidden="true" /></button>
           </div>
           <ProductCarousel products={similarProducts} />
         </section>
