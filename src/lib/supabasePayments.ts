@@ -254,7 +254,7 @@ export async function fetchShopOptions(): Promise<ShopOption[]> {
 export interface PaymentSettings {
   collectionsEnabled: boolean;
   payoutsEnabled: boolean;
-  payoutFrequency: 'daily' | 'weekly';
+  payoutFrequency: 'daily' | 'weekly' | 'instant';
   payoutWeekday: number;
   updatedAt: string | null;
 }
@@ -271,7 +271,7 @@ export async function fetchPaymentSettings(): Promise<FeatureResult<{ settings: 
     settings: {
       collectionsEnabled: Boolean(data.collections_enabled),
       payoutsEnabled: Boolean(data.payouts_enabled),
-      payoutFrequency: data.payout_frequency === 'weekly' ? 'weekly' : 'daily',
+      payoutFrequency: data.payout_frequency === 'weekly' ? 'weekly' : data.payout_frequency === 'instant' ? 'instant' : 'daily',
       payoutWeekday: num(data.payout_weekday) || 1,
       updatedAt: str(data.updated_at),
     },

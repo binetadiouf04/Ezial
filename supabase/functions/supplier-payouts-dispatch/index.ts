@@ -4,6 +4,7 @@
 // Secrets : SUPPLIER_PAYOUTS_DISPATCH_SECRET (en-tête x-webhook-secret), PAYMENTS_ENVIRONMENT, secrets Orange Cash-In (voir docs/orange-money/cash-in.md).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createAdapters } from '../_shared/payments/core.ts';
+import { reconcileSecret } from '../_shared/payments/vault.ts';
 import { runSupplierPayouts } from '../_shared/supplierPayouts.ts';
 import type { SupplierPayoutDb, SupplierPayoutRow } from '../_shared/supplierPayouts.ts';
 
@@ -43,8 +44,10 @@ const db: SupplierPayoutDb = {
 };
 
 Deno.serve(async (req) => {
-  if (!SECRET) return json({ error: 'Service non configuré.' }, 503);
-  if (!safeEqual(req.headers.get('x-webhook-secret') ?? '', SECRET)) return json({ error: 'Unauthorized' }, 401);
+  // Secret propre si saisi ; sinon le secret partagé des tâches de paiement du coffre (payments_reconcile_secret).
+  const expected = SECRET || await reconcileSecret(supabase, Deno.env.get('PAYMENTS_RECONCILE_SECRET'));
+  if (expected.length < 24) return json({ error: 'Service non configuré.' }, 503);
+  if (!safeEqual(req.headers.get('x-webhook-secret') ?? '', expected)) return json({ error: 'Unauthorized' }, 401);
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée.' }, 405);
   try {
     const adapters = createAdapters(Deno.env.toObject());

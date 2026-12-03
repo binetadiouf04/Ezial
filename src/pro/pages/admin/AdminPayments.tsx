@@ -227,9 +227,11 @@ function ApiStatusSection({ settings, statuses, checkedAt }: { settings: Payment
     { provider: 'orange_money', capability: 'collection' },
     { provider: 'orange_money', capability: 'disbursement' },
   ];
-  const frequency = settings?.payoutFrequency === 'weekly'
-    ? `hebdomadaire, le ${WEEKDAYS[settings.payoutWeekday] ?? 'lundi'}`
-    : 'quotidien';
+  const frequency = settings?.payoutFrequency === 'instant'
+    ? 'instantané, dès que la commande est prête (livraison ou retrait)'
+    : settings?.payoutFrequency === 'weekly'
+      ? `hebdomadaire, le ${WEEKDAYS[settings.payoutWeekday] ?? 'lundi'}`
+      : 'quotidien';
 
   return (
     <section>
