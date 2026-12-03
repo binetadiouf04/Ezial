@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { nextSlideIndex, shouldAutoSwipe, spacingDelay, swipeTiming } from './cardAutoSwipeCore';
+import { nextSlideIndex, shouldAutoSwipe, shouldStopAfter, spacingDelay, swipeTiming } from './cardAutoSwipeCore';
 
 // Défilement automatique des photos d'une carte produit (ProductCard).
 // Règles pures (rythme, décalage, ordre, plafond de 4 photos) :
@@ -45,6 +45,8 @@ export function useCardAutoSwipe(productId: string, slides: string[]) {
   const [touching, setTouching] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
   const startedRef = useRef(false);
+  // Changements déjà faits : un seul tour des photos, puis la carte reste sur la principale.
+  const swapsRef = useRef(0);
   const readyRef = useRef(ready);
   readyRef.current = ready;
   const failedRef = useRef(failed);
@@ -62,6 +64,7 @@ export function useCardAutoSwipe(productId: string, slides: string[]) {
     setIndex(0); setPrevIndex(null);
     setReady(new Set([0])); setFailed(new Set());
     startedRef.current = false;
+    swapsRef.current = 0;
   }, [slidesKey]);
 
   // Préférence « réduire les animations », suivie en direct.
@@ -117,7 +120,7 @@ export function useCardAutoSwipe(productId: string, slides: string[]) {
 
   // Un seul minuteur par carte, recréé après chaque changement de photo.
   useEffect(() => {
-    if (!active) return;
+    if (!active || shouldStopAfter(swapsRef.current, index, count)) return;
     let timer: number | undefined;
     const tick = () => {
       const target = nextSlideIndex(index, count, failedRef.current);
@@ -127,6 +130,7 @@ export function useCardAutoSwipe(productId: string, slides: string[]) {
       const wait = spacingDelay(Date.now(), lastSwapAt);
       if (wait > 0) { timer = window.setTimeout(tick, wait); return; }
       lastSwapAt = Date.now();
+      swapsRef.current += 1;
       setPrevIndex(index);
       setIndex(target);
     };
