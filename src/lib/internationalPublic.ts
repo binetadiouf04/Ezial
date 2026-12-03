@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchPublicInternationalInfo, type PublicInternationalInfo } from './supabaseInternational';
+import type { PublicInternationalInfo } from './supabaseInternational';
 
 // Données publiques d'Ezial International, partagées par le pied de page
 // (lien affiché seulement si l'offre est activée) et la page /international.
@@ -14,7 +14,8 @@ export function loadPublicInternationalInfo(): Promise<PublicInternationalInfo> 
   if (cache) return Promise.resolve(cache);
   if (Date.now() < disabledUntil) return Promise.resolve({ enabled: false, countries: [], categories: [] });
   if (!inFlight) {
-    inFlight = fetchPublicInternationalInfo()
+    // Chargé à la demande : le code de l'international n'alourdit pas le premier affichage.
+    inFlight = import('./supabaseInternational').then((m) => m.fetchPublicInternationalInfo())
       .then((info) => {
         if (info.enabled) cache = info;
         else disabledUntil = Date.now() + DISABLED_TTL_MS;
