@@ -71,6 +71,7 @@ function HomeProductPreview({
   title,
   products,
   seeAllRoute,
+  seeAllLabel = 'Voir tout',
   onNavigate,
   priority = false,
   keepOrder = false,
@@ -79,6 +80,8 @@ function HomeProductPreview({
   title: string;
   products: Product[];
   seeAllRoute: string;
+  /** Texte court du bouton en bas de section (téléphone). */
+  seeAllLabel?: string;
   onNavigate: (route: string) => void;
   /** Only the first section actually rendered on the page (closest to the
    * fold) should skip lazy loading — marking every section priority would
@@ -109,11 +112,11 @@ function HomeProductPreview({
             : <div key={p.id} className="hidden sm:block"><ProductCard product={p} /></div>)}
         </div>
       )}
-      {/* Sur téléphone, la liste est longue : un second « Voir tout » en bas de la section. */}
+      {/* Sur téléphone, la liste est longue : un rappel court et centré en bas de la section. */}
       {preview.length > 0 && (
-        <button onClick={() => onNavigate(seeAllRoute)} className="btn-shop-line mt-6 w-full border-burgundy/40 text-burgundy sm:hidden">
-          Voir tout · {title} <ChevronRight size={16} aria-hidden="true" />
-        </button>
+        <div className="mt-6 flex justify-center sm:hidden">
+          <button onClick={() => onNavigate(seeAllRoute)} className="btn-see-all">{seeAllLabel} <ChevronRight size={15} aria-hidden="true" /></button>
+        </div>
       )}
     </>
   );
@@ -264,17 +267,17 @@ export default function HomePage() {
         ) : (
           <>
             <section>
-              <HomeProductPreview eyebrow="Selon vos envies" title="Vous aimerez" products={vousAimerez} seeAllRoute="/pour-vous" onNavigate={navigate} priority keepOrder />
+              <HomeProductPreview eyebrow="Selon vos envies" title="Vous aimerez" products={vousAimerez} seeAllRoute="/pour-vous" seeAllLabel="Voir toute la sélection" onNavigate={navigate} priority keepOrder />
             </section>
 
             {promos.length > 0 && (
               <section className="rounded-2xl bg-burgundy/5 p-6 sm:p-10">
-                <HomeProductPreview eyebrow="Promotions" title="Offres à ne pas manquer" products={promos} seeAllRoute="/promos" onNavigate={navigate} />
+                <HomeProductPreview eyebrow="Promotions" title="Offres à ne pas manquer" products={promos} seeAllRoute="/promos" seeAllLabel="Voir toutes les offres" onNavigate={navigate} />
               </section>
             )}
 
             <section>
-              <HomeProductPreview eyebrow="Les plus aimés" title="Tendances" products={trending} seeAllRoute="/tendances" onNavigate={navigate} keepOrder />
+              <HomeProductPreview eyebrow="Les plus aimés" title="Tendances" products={trending} seeAllRoute="/tendances" seeAllLabel="Voir toutes les tendances" onNavigate={navigate} keepOrder />
             </section>
           </>
         )}
