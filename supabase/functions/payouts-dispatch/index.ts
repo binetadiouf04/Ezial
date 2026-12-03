@@ -12,13 +12,14 @@
 //
 // Déploiement : supabase functions deploy payouts-dispatch --no-verify-jwt
 // Secrets :
-//   PAYOUTS_DISPATCH_SECRET — secret partagé, vérifié ci-dessous ; même valeur
+//   PAYOUTS_DISPATCH_SECRET — facultatif ; à défaut, le secret « payments_reconcile_secret » du coffre ; même valeur
 //                             que le secret Vault « payouts_dispatch_secret »
 //                             lu par la tâche planifiée
 //   PAYMENTS_ENVIRONMENT    — « sandbox » (défaut) ou « production »
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY — fournis automatiquement.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createAdapters, runPayouts } from '../_shared/payments/core.ts';
+import { reconcileSecret } from '../_shared/payments/vault.ts';
 import type { Capability, PaymentSettings, PayoutDb, PayoutOutcome, PayoutRow, Provider } from '../_shared/payments/core.ts';
 
 const DISPATCH_SECRET = Deno.env.get('PAYOUTS_DISPATCH_SECRET') ?? '';
@@ -85,8 +86,10 @@ const db: PayoutDb = {
 
 Deno.serve(async (req) => {
   // Sans secret configuré, on refuse tout : la fonction n'est pas prête.
-  if (!DISPATCH_SECRET) return json({ error: 'Service de versement non configuré.' }, 503);
-  if (!safeEqual(req.headers.get('x-webhook-secret') ?? '', DISPATCH_SECRET)) {
+  // Secret propre si saisi ; sinon le secret partagé des tâches de paiement du coffre (payments_reconcile_secret).
+  const expected = DISPATCH_SECRET || await reconcileSecret(supabase, Deno.env.get('PAYMENTS_RECONCILE_SECRET'));
+  if (expected.length < 24) return json({ error: 'Service de versement non configuré.' }, 503);
+  if (!safeEqual(req.headers.get('x-webhook-secret') ?? '', expected)) {
     return json({ error: 'Unauthorized' }, 401);
   }
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée.' }, 405);
