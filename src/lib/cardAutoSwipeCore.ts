@@ -12,13 +12,19 @@
 // après une courte pause. Chaque carte ne fait qu'un tour : une fois toutes les
 // cartes visibles passées, plus rien ne bouge jusqu'à ce que de nouvelles
 // cartes arrivent à l'écran.
+// Puis (même jour) « ça prend trop de temps, ça peut être rapide, mais une à la
+// fois » : 1,3 s par photo, 0,4 s de passage de main, fondu court. Et « on doit
+// pouvoir swiper sans cliquer sur la fiche » : un glissement horizontal du doigt
+// (ou de la souris) sur la photo change de photo sans ouvrir le produit.
 // - 4 photos au plus, des photos seulement (jamais de vidéo).
 
 export const MAX_CARD_SLIDES = 4;
 /** Temps d'affichage de chaque photo de la carte qui a la main. */
-export const SPOTLIGHT_SWAP_MS = 2200;
+export const SPOTLIGHT_SWAP_MS = 1300;
 /** Pause avant que la carte suivante prenne la main (et au premier affichage). */
-export const HANDOVER_PAUSE_MS = 1500;
+export const HANDOVER_PAUSE_MS = 400;
+/** Glissement minimal (px) pour changer de photo à la main. */
+export const SWIPE_MIN_PX = 30;
 
 type MediaItem = { url?: string | null; type?: string | null; thumbnailUrl?: string | null };
 
@@ -62,6 +68,25 @@ export function nextSlideIndex(current: number, count: number, failed: ReadonlyS
     if (!failed.has(i)) return i;
   }
   return from;
+}
+
+/** Index précédent dans le cycle (glissement vers la droite), photos en échec sautées. */
+export function prevSlideIndex(current: number, count: number, failed: ReadonlySet<number> = new Set()): number {
+  if (!Number.isInteger(count) || count < 2) return 0;
+  const from = Number.isInteger(current) && current >= 0 && current < count ? current : 0;
+  for (let step = 1; step < count; step++) {
+    const i = (from - step + count * step) % count;
+    if (!failed.has(i)) return i;
+  }
+  return from;
+}
+
+/** Geste de glissement : « next » vers la gauche, « prev » vers la droite, null
+ * si le geste est trop court ou surtout vertical (défilement de la page). */
+export function swipeDirection(dx: number, dy: number, minPx: number = SWIPE_MIN_PX): 'next' | 'prev' | null {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return null;
+  if (Math.abs(dx) < minPx || Math.abs(dx) <= Math.abs(dy) * 1.2) return null;
+  return dx < 0 ? 'next' : 'prev';
 }
 
 /** Le défilement ne tourne que si tout est réuni. */

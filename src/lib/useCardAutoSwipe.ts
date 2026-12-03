@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { HANDOVER_PAUSE_MS, SPOTLIGHT_SWAP_MS, nextSlideIndex, pickNextCard, shouldAutoSwipe, shouldStopAfter } from './cardAutoSwipeCore';
+import { HANDOVER_PAUSE_MS, SPOTLIGHT_SWAP_MS, nextSlideIndex, pickNextCard, prevSlideIndex, shouldAutoSwipe, shouldStopAfter, swipeDirection } from './cardAutoSwipeCore';
 
 // Défilement automatique des photos d'une carte produit (ProductCard).
 // Règles pures (rythme, décalage, ordre, plafond de 4 photos) :
@@ -84,7 +84,9 @@ export function useCardAutoSwipe(productId: string, slides: string[]) {
   const failedRef = useRef(failed);
   failedRef.current = failed;
 
-  const enabled = count >= 2 && !reducedMotion;
+  // Plusieurs photos : couches, points et glissement à la main (même avec « réduire
+  // les animations ») ; le défilement automatique, lui, suit `active`.
+  const enabled = count >= 2;
   const active = shouldAutoSwipe({ slideCount: count, visible, pageVisible, paused: hovered || touching, reducedMotion });
 
   // Autre produit ou autres photos : on repart de la première (rien à faire
@@ -180,14 +182,46 @@ export function useCardAutoSwipe(productId: string, slides: string[]) {
     return () => window.clearTimeout(timer);
   }, [hasTurn, candidate, index, count]);
 
-  // Souris : pause au survol. Doigt : pause pendant le toucher (un défilement
-  // de la page annule le toucher : pointercancel). Le clic garde son effet.
+  // Glissement à la main (doigt ou souris) sur la photo : photo suivante vers la
+  // gauche, précédente vers la droite, sans ouvrir la fiche ; la carte ne défile
+  // plus seule ensuite (l'utilisateur a pris la main). Un simple appui ouvre la
+  // fiche comme avant ; un geste vertical fait défiler la page (touch-action: pan-y).
+  const startRef = useRef<{ x: number; y: number } | null>(null);
+  const swipedRef = useRef(false);
+  const goTo = (target: number) => {
+    if (target === index) return;
+    setReady((s) => (s.has(target) ? s : new Set(s).add(target)));
+    setPrevIndex(index);
+    setIndex(target);
+    setFinished(true);
+  };
   const handlers = enabled ? {
     onPointerEnter: (e: PointerEvent) => { if (e.pointerType === 'mouse') setHovered(true); },
-    onPointerLeave: (e: PointerEvent) => { if (e.pointerType === 'mouse') setHovered(false); },
-    onPointerDown: (e: PointerEvent) => { if (e.pointerType !== 'mouse') setTouching(true); },
-    onPointerUp: () => setTouching(false),
-    onPointerCancel: () => setTouching(false),
+    onPointerLeave: (e: PointerEvent) => { if (e.pointerType === 'mouse') setHovered(false); startRef.current = null; },
+    onPointerDown: (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') setTouching(true);
+      startRef.current = { x: e.clientX, y: e.clientY };
+      swipedRef.current = false;
+    },
+    onPointerUp: (e: PointerEvent) => {
+      setTouching(false);
+      const start = startRef.current;
+      startRef.current = null;
+      if (!start) return;
+      const dir = swipeDirection(e.clientX - start.x, e.clientY - start.y);
+      if (!dir) return;
+      swipedRef.current = true;
+      goTo(dir === 'next' ? nextSlideIndex(index, count, failed) : prevSlideIndex(index, count, failed));
+    },
+    onPointerCancel: () => { setTouching(false); startRef.current = null; },
+    // Le clic qui suit un glissement ne doit pas ouvrir la fiche.
+    onClickCapture: (e: { preventDefault: () => void; stopPropagation: () => void }) => {
+      if (!swipedRef.current) return;
+      swipedRef.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    onDragStart: (e: { preventDefault: () => void }) => e.preventDefault(),
   } : {};
 
   return { containerRef, index, prevIndex, ready, failed, enabled, handlers };
