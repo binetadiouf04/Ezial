@@ -1,30 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  hashId, swipeTiming, cardSlides, nextSlideIndex, spacingDelay, shouldAutoSwipe,
-  MAX_CARD_SLIDES, MIN_INTERVAL_MS, MAX_INTERVAL_MS, MAX_START_OFFSET_MS, MIN_GLOBAL_GAP_MS, shouldStopAfter,
+  cardSlides, nextSlideIndex, shouldAutoSwipe, pickNextCard,
+  MAX_CARD_SLIDES, SPOTLIGHT_SWAP_MS, HANDOVER_PAUSE_MS, shouldStopAfter,
 } from './cardAutoSwipeCore.ts';
-
-test('rythme et décalage : stables pour un même produit, dans les bornes', () => {
-  const a = swipeTiming('3f1c2e7a-0000-4000-8000-000000000001');
-  assert.deepEqual(swipeTiming('3f1c2e7a-0000-4000-8000-000000000001'), a, 'déterministe');
-  for (let i = 0; i < 500; i++) {
-    const { intervalMs, startDelayMs } = swipeTiming(`produit-${i}`);
-    assert.ok(intervalMs >= MIN_INTERVAL_MS && intervalMs <= MAX_INTERVAL_MS, `intervalle ${intervalMs}`);
-    assert.ok(startDelayMs >= intervalMs && startDelayMs < intervalMs + MAX_START_OFFSET_MS, `départ ${startDelayMs}`);
-    assert.ok(Number.isInteger(intervalMs) && Number.isInteger(startDelayMs));
-  }
-  assert.equal(hashId(''), hashId(''));
-  assert.doesNotThrow(() => swipeTiming(undefined));
-});
-
-test('des cartes voisines ne changent pas de photo en bloc', () => {
-  // 12 cartes d'une grille : premiers changements tous différents.
-  const starts = Array.from({ length: 12 }, (_, i) => swipeTiming(`p${i + 1}`).startDelayMs);
-  assert.equal(new Set(starts).size, starts.length);
-  const intervals = Array.from({ length: 12 }, (_, i) => swipeTiming(`p${i + 1}`).intervalMs);
-  assert.ok(new Set(intervals).size > 6, 'rythmes variés');
-});
 
 test('photos de la carte : première = photo affichée aujourd\'hui, vidéos exclues, 4 au plus', () => {
   const product = {
@@ -68,13 +47,6 @@ test('index suivant : cycle, photos en échec sautées', () => {
   assert.equal(nextSlideIndex(7, 3), 1, 'index hors bornes ramené à 0');
 });
 
-test('écart minimal entre deux changements, toutes cartes confondues', () => {
-  assert.equal(spacingDelay(1000, null, 450), 0);
-  assert.equal(spacingDelay(1000, 900, 450), 350);
-  assert.equal(spacingDelay(1000, 500, 450), 0);
-  assert.equal(spacingDelay(1000, 2000, 450), 0, 'horloge en arrière : jamais bloqué');
-});
-
 test('conditions : visible, onglet visible, pas de pause, pas de mouvement réduit', () => {
   const ok = { slideCount: 3, visible: true, pageVisible: true, paused: false, reducedMotion: false };
   assert.equal(shouldAutoSwipe(ok), true);
@@ -85,14 +57,24 @@ test('conditions : visible, onglet visible, pas de pause, pas de mouvement rédu
   assert.equal(shouldAutoSwipe({ ...ok, reducedMotion: true }), false);
 });
 
-test('rythme calme : 9 à 13 s par carte, 3 s au moins entre deux changements sur tout l écran', () => {
-  assert.ok(MIN_INTERVAL_MS >= 9000 && MAX_INTERVAL_MS <= 13000);
-  assert.ok(MIN_GLOBAL_GAP_MS >= 3000);
-});
-
 test('un seul tour des photos, puis la carte reste sur la photo principale', () => {
   assert.equal(shouldStopAfter(0, 0, 3), false, 'pas encore commencé');
   assert.equal(shouldStopAfter(2, 2, 3), false, 'en cours de tour');
   assert.equal(shouldStopAfter(3, 0, 3), true, 'revenue à la principale après un tour');
   assert.equal(shouldStopAfter(5, 0, 1), false, 'une seule photo : rien à faire');
+});
+
+test('une seule carte à la fois : la plus haute, puis la plus à gauche de sa rangée', () => {
+  assert.equal(pickNextCard([]), null);
+  assert.equal(pickNextCard([
+    { key: 'bas', top: 600, left: 10 },
+    { key: 'haut-droite', top: 100, left: 200 },
+    { key: 'haut-gauche', top: 110, left: 10 },
+  ]), 'haut-gauche', 'même rangée (10 px d écart) : la plus à gauche');
+  assert.equal(pickNextCard([{ key: 'a', top: Number.NaN, left: 0 }, { key: 'b', top: 50, left: 0 }]), 'b');
+});
+
+test('rythme : photo toutes les 2,2 s environ, courte pause entre deux cartes', () => {
+  assert.ok(SPOTLIGHT_SWAP_MS >= 1800 && SPOTLIGHT_SWAP_MS <= 3000);
+  assert.ok(HANDOVER_PAUSE_MS >= 1000 && HANDOVER_PAUSE_MS <= 2500);
 });

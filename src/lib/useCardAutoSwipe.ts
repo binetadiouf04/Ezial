@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { nextSlideIndex, shouldAutoSwipe, shouldStopAfter, spacingDelay, swipeTiming } from './cardAutoSwipeCore';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { HANDOVER_PAUSE_MS, SPOTLIGHT_SWAP_MS, nextSlideIndex, pickNextCard, shouldAutoSwipe, shouldStopAfter } from './cardAutoSwipeCore';
 
 // Défilement automatique des photos d'une carte produit (ProductCard).
 // Règles pures (rythme, décalage, ordre, plafond de 4 photos) :
@@ -11,11 +11,41 @@ import { nextSlideIndex, shouldAutoSwipe, shouldStopAfter, spacingDelay, swipeTi
 //   (prefers-reduced-motion) ;
 // - la photo suivante est téléchargée et décodée AVANT d'être montrée : jamais
 //   d'image vide ni de flash ; une photo qui ne se charge pas est sautée ;
-// - un seul minuteur par carte, et seulement tant que la carte défile.
+// - une seule carte anime ses photos à la fois sur tout l écran (coordinateur ci-dessous).
 
-// Dernier changement de photo, toutes cartes confondues : deux cartes ne
-// changent jamais de photo au même instant (écart minimal, voir spacingDelay).
-let lastSwapAt: number | null = null;
+// Coordinateur commun à toutes les cartes : UNE SEULE carte a la main à la fois.
+// Une carte candidate (visible, plusieurs photos, pas en pause, tour pas encore
+// fait) s'inscrit ; la plus haute à l'écran (puis la plus à gauche) prend la
+// main après une courte pause, montre ses photos, puis la rend.
+type Candidate = { el: HTMLElement; grant: (on: boolean) => void };
+const candidates = new Map<symbol, Candidate>();
+let owner: symbol | null = null;
+let pickTimer: number | undefined;
+
+function schedulePick() {
+  if (owner || pickTimer !== undefined || typeof window === 'undefined') return;
+  pickTimer = window.setTimeout(() => {
+    pickTimer = undefined;
+    if (owner) return;
+    const next = pickNextCard([...candidates].map(([key, c]) => {
+      const r = c.el.getBoundingClientRect();
+      return { key, top: r.top, left: r.left };
+    }));
+    if (!next) return;
+    owner = next;
+    candidates.get(next)?.grant(true);
+  }, HANDOVER_PAUSE_MS);
+}
+
+function joinSpotlight(key: symbol, el: HTMLElement, grant: (on: boolean) => void) {
+  candidates.set(key, { el, grant });
+  schedulePick();
+}
+
+function leaveSpotlight(key: symbol) {
+  candidates.delete(key);
+  if (owner === key) { owner = null; schedulePick(); }
+}
 
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -29,7 +59,10 @@ function pageIsVisible(): boolean {
 export function useCardAutoSwipe(productId: string, slides: string[]) {
   const count = slides.length;
   const slidesKey = slides.join('\n');
-  const { intervalMs, startDelayMs } = useMemo(() => swipeTiming(productId), [productId]);
+  const keyRef = useRef<symbol>(Symbol(productId));
+  const [hasTurn, setHasTurn] = useState(false);
+  // Tour terminé : la carte reste sur sa photo principale et ne redemande pas la main.
+  const [finished, setFinished] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -44,7 +77,6 @@ export function useCardAutoSwipe(productId: string, slides: string[]) {
   const [hovered, setHovered] = useState(false);
   const [touching, setTouching] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
-  const startedRef = useRef(false);
   // Changements déjà faits : un seul tour des photos, puis la carte reste sur la principale.
   const swapsRef = useRef(0);
   const readyRef = useRef(ready);
@@ -57,15 +89,26 @@ export function useCardAutoSwipe(productId: string, slides: string[]) {
 
   // Autre produit ou autres photos : on repart de la première (rien à faire
   // au montage : aucun rendu supplémentaire pour les cartes).
-  const keyRef = useRef(slidesKey);
+  const slidesKeyRef = useRef(slidesKey);
   useEffect(() => {
-    if (keyRef.current === slidesKey) return;
-    keyRef.current = slidesKey;
+    if (slidesKeyRef.current === slidesKey) return;
+    slidesKeyRef.current = slidesKey;
     setIndex(0); setPrevIndex(null);
     setReady(new Set([0])); setFailed(new Set());
-    startedRef.current = false;
     swapsRef.current = 0;
+    setFinished(false);
   }, [slidesKey]);
+
+  // Candidate tant que tout est réuni et que son tour n'est pas fait ; sinon elle
+  // se retire (et rend la main si elle l'avait : la carte suivante prend le relais).
+  const candidate = active && !finished;
+  useEffect(() => {
+    const el = containerRef.current;
+    const key = keyRef.current;
+    if (!candidate || !el) return;
+    joinSpotlight(key, el, setHasTurn);
+    return () => { leaveSpotlight(key); setHasTurn(false); };
+  }, [candidate]);
 
   // Préférence « réduire les animations », suivie en direct.
   useEffect(() => {
@@ -118,26 +161,24 @@ export function useCardAutoSwipe(productId: string, slides: string[]) {
     return () => { cancelled = true; img.onload = null; img.onerror = null; };
   }, [enabled, visible, upcoming, upcomingSrc, index, ready, failed]);
 
-  // Un seul minuteur par carte, recréé après chaque changement de photo.
+  // Carte qui a la main : une photo toutes les SPOTLIGHT_SWAP_MS ; une fois revenue
+  // à sa photo principale, son tour est fini et elle rend la main.
   useEffect(() => {
-    if (!active || shouldStopAfter(swapsRef.current, index, count)) return;
+    if (!hasTurn || !candidate) return;
+    if (shouldStopAfter(swapsRef.current, index, count)) { setFinished(true); return; }
     let timer: number | undefined;
     const tick = () => {
       const target = nextSlideIndex(index, count, failedRef.current);
-      // Photo suivante pas encore prête (connexion lente) : on retente au
-      // prochain battement, sans jamais afficher d'image vide.
-      if (target === index || !readyRef.current.has(target)) { timer = window.setTimeout(tick, intervalMs); return; }
-      const wait = spacingDelay(Date.now(), lastSwapAt);
-      if (wait > 0) { timer = window.setTimeout(tick, wait); return; }
-      lastSwapAt = Date.now();
+      if (target === index) { setFinished(true); return; }
+      // Photo suivante pas encore prête (connexion lente) : on retente un peu plus tard.
+      if (!readyRef.current.has(target)) { timer = window.setTimeout(tick, 600); return; }
       swapsRef.current += 1;
       setPrevIndex(index);
       setIndex(target);
     };
-    timer = window.setTimeout(tick, startedRef.current ? intervalMs : startDelayMs);
-    startedRef.current = true;
+    timer = window.setTimeout(tick, SPOTLIGHT_SWAP_MS);
     return () => window.clearTimeout(timer);
-  }, [active, index, count, intervalMs, startDelayMs]);
+  }, [hasTurn, candidate, index, count]);
 
   // Souris : pause au survol. Doigt : pause pendant le toucher (un défilement
   // de la page annule le toucher : pointercancel). Le clic garde son effet.
