@@ -204,6 +204,17 @@ if [ "$(co)" = "$PROD_CO" ] && [ "$(P -tA -c "select pg_get_functiondef('ezial_p
 P -f $SQL/international-1-retrait-gp.sql >/dev/null
 P -f $SQL/international-2-tarification-poids.sql >/dev/null
 echo "OK    : international v1 + v2 réappliqué après retour arrière"
+echo "== Vendeurs : versement instantané dès « prête » (livraison et retrait), appliqué deux fois"
+P -f 15-prerequis-versements-vendeurs.sql >/dev/null
+P -f $SQL/vendeur-versement-instantane.sql >/dev/null
+P -f $SQL/vendeur-versement-instantane.sql >/dev/null
+for t in tests10/*.sql tests7/*.sql tests12/*.sql tests13/*.sql; do T "$t"; done
+P -f $SQL/vendeur-versement-instantane-retour.sql >/dev/null
+P -f $SQL/vendeur-versement-instantane-retour.sql >/dev/null
+for t in tests9/*.sql; do T "$t"; done
+if [ "$(P -tA -c "select position('vendeur-versement-instantane' in pg_get_functiondef('ezial_private.refresh_order_shop_eligibility(uuid)'::regprocedure)) = 0 and not exists (select 1 from pg_trigger where tgname = 'trg_z_dispatch_instant_payouts') and (select payout_frequency = 'daily' from public.payment_settings where id)")" = "t" ]; then echo "OK    : retour arrière du versement instantané rejoué deux fois (règle « prête » d'origine rétablie)"; else echo "ÉCHEC : retour arrière du versement instantané incomplet"; fi
+P -f $SQL/vendeur-versement-instantane.sql >/dev/null
+echo "OK    : versement instantané réappliqué après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
