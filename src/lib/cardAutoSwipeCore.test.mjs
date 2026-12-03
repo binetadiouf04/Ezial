@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  cardSlides, nextSlideIndex, shouldAutoSwipe, pickNextCard,
+  cardSlides, nextSlideIndex, prevSlideIndex, swipeDirection, shouldAutoSwipe, pickNextCard,
   MAX_CARD_SLIDES, SPOTLIGHT_SWAP_MS, HANDOVER_PAUSE_MS, shouldStopAfter,
 } from './cardAutoSwipeCore.ts';
 
@@ -74,7 +74,22 @@ test('une seule carte à la fois : la plus haute, puis la plus à gauche de sa r
   assert.equal(pickNextCard([{ key: 'a', top: Number.NaN, left: 0 }, { key: 'b', top: 50, left: 0 }]), 'b');
 });
 
-test('rythme : photo toutes les 2,2 s environ, courte pause entre deux cartes', () => {
-  assert.ok(SPOTLIGHT_SWAP_MS >= 1800 && SPOTLIGHT_SWAP_MS <= 3000);
-  assert.ok(HANDOVER_PAUSE_MS >= 1000 && HANDOVER_PAUSE_MS <= 2500);
+test('rythme rapide mais une carte à la fois : 1,3 s par photo, passage de main court', () => {
+  assert.ok(SPOTLIGHT_SWAP_MS >= 1000 && SPOTLIGHT_SWAP_MS <= 1600);
+  assert.ok(HANDOVER_PAUSE_MS >= 200 && HANDOVER_PAUSE_MS <= 800);
+});
+
+test('glissement à la main : horizontal seulement, sens correct', () => {
+  assert.equal(swipeDirection(-60, 5), 'next', 'vers la gauche : photo suivante');
+  assert.equal(swipeDirection(60, -8), 'prev', 'vers la droite : photo précédente');
+  assert.equal(swipeDirection(-20, 0), null, 'trop court : simple appui (ouvre la fiche)');
+  assert.equal(swipeDirection(-50, 80), null, 'surtout vertical : défilement de la page');
+  assert.equal(swipeDirection(Number.NaN, 0), null);
+});
+
+test('photo précédente : cycle à l envers, photos en échec sautées', () => {
+  assert.equal(prevSlideIndex(0, 3), 2);
+  assert.equal(prevSlideIndex(2, 3), 1);
+  assert.equal(prevSlideIndex(0, 4, new Set([3])), 2);
+  assert.equal(prevSlideIndex(0, 1), 0);
 });

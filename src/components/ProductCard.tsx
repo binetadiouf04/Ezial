@@ -23,8 +23,8 @@ export default function ProductCard({ product, priority = false }: { product: Pr
   const outOfStock = badge?.kind === 'out';
   // Promo réelle (ancien prix supérieur au prix) : pourcentage bien visible sur la photo.
   const disc = discountPercent(product.price, product.oldPrice);
-  // Plusieurs photos : elles défilent seules, chaque carte à son rythme et
-  // avec son propre décalage (jamais toutes en même temps) — voir
+  // Plusieurs photos : une seule carte à la fois les fait défiler (rapide), et on
+  // peut les faire glisser du doigt sans ouvrir la fiche — voir
   // src/lib/cardAutoSwipeCore.ts et src/lib/useCardAutoSwipe.ts. Une carte à
   // une seule photo reste strictement identique.
   const slides = useMemo(() => cardSlides(product), [product]);
@@ -40,7 +40,7 @@ export default function ProductCard({ product, priority = false }: { product: Pr
     // (scripts/prerender-seo.mjs) — preventDefault keeps the click itself
     // on the existing in-app (hash) navigation, unchanged for visitors.
     <a href={productPublicPath(product)} onClick={(e) => { e.preventDefault(); navigate(productPath(product)); }} className="group block cursor-pointer">
-      <div ref={swipe.containerRef} {...swipe.handlers} className="relative aspect-[4/5] overflow-hidden rounded-xl bg-cream">
+      <div ref={swipe.containerRef} {...swipe.handlers} className={`relative aspect-[4/5] overflow-hidden rounded-xl bg-cream ${swipe.enabled ? 'touch-pan-y select-none' : ''}`}>
         {/* The dedicated small crop when one exists (every photo uploaded
            since the thumbnail feature shipped) — never the full-size
            gallery image just to shrink it down in a small card. Falls back
@@ -63,7 +63,7 @@ export default function ProductCard({ product, priority = false }: { product: Pr
            (jamais d'image vide), sur fond crème opaque pour un vrai fondu
            enchaîné même quand les proportions diffèrent. */}
         {swipe.enabled && slides.map((src, i) => (i === 0 || !swipe.ready.has(i) ? null : (
-          <div key={src} aria-hidden="true" className={`pointer-events-none absolute inset-0 ${i <= swipe.index ? 'opacity-100' : 'opacity-0'} ${i === fadingLayer ? 'transition-opacity duration-1000 ease-in-out' : ''}`}>
+          <div key={src} aria-hidden="true" className={`pointer-events-none absolute inset-0 ${i <= swipe.index ? 'opacity-100' : 'opacity-0'} ${i === fadingLayer ? 'transition-opacity duration-500 ease-in-out' : ''}`}>
             <SmartImage
               src={src}
               alt=""
