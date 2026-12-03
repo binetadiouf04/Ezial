@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   hashId, swipeTiming, cardSlides, nextSlideIndex, spacingDelay, shouldAutoSwipe,
-  MAX_CARD_SLIDES, MIN_INTERVAL_MS, MAX_INTERVAL_MS, MAX_START_OFFSET_MS,
+  MAX_CARD_SLIDES, MIN_INTERVAL_MS, MAX_INTERVAL_MS, MAX_START_OFFSET_MS, MIN_GLOBAL_GAP_MS, shouldStopAfter,
 } from './cardAutoSwipeCore.ts';
 
 test('rythme et décalage : stables pour un même produit, dans les bornes', () => {
@@ -83,4 +83,16 @@ test('conditions : visible, onglet visible, pas de pause, pas de mouvement rédu
   assert.equal(shouldAutoSwipe({ ...ok, pageVisible: false }), false);
   assert.equal(shouldAutoSwipe({ ...ok, paused: true }), false);
   assert.equal(shouldAutoSwipe({ ...ok, reducedMotion: true }), false);
+});
+
+test('rythme calme : 9 à 13 s par carte, 3 s au moins entre deux changements sur tout l écran', () => {
+  assert.ok(MIN_INTERVAL_MS >= 9000 && MAX_INTERVAL_MS <= 13000);
+  assert.ok(MIN_GLOBAL_GAP_MS >= 3000);
+});
+
+test('un seul tour des photos, puis la carte reste sur la photo principale', () => {
+  assert.equal(shouldStopAfter(0, 0, 3), false, 'pas encore commencé');
+  assert.equal(shouldStopAfter(2, 2, 3), false, 'en cours de tour');
+  assert.equal(shouldStopAfter(3, 0, 3), true, 'revenue à la principale après un tour');
+  assert.equal(shouldStopAfter(5, 0, 1), false, 'une seule photo : rien à faire');
 });

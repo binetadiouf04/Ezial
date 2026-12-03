@@ -63,7 +63,7 @@ export default function ProductCard({ product, priority = false }: { product: Pr
            (jamais d'image vide), sur fond crème opaque pour un vrai fondu
            enchaîné même quand les proportions diffèrent. */}
         {swipe.enabled && slides.map((src, i) => (i === 0 || !swipe.ready.has(i) ? null : (
-          <div key={src} aria-hidden="true" className={`pointer-events-none absolute inset-0 ${i <= swipe.index ? 'opacity-100' : 'opacity-0'} ${i === fadingLayer ? 'transition-opacity duration-700 ease-in-out' : ''}`}>
+          <div key={src} aria-hidden="true" className={`pointer-events-none absolute inset-0 ${i <= swipe.index ? 'opacity-100' : 'opacity-0'} ${i === fadingLayer ? 'transition-opacity duration-1000 ease-in-out' : ''}`}>
             <SmartImage
               src={src}
               alt=""

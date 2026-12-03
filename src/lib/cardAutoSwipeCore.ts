@@ -5,7 +5,11 @@
 // Demande du 1er déc. 2026 : quand un produit a plusieurs photos, elles
 // défilent toutes seules sur sa carte, « de façon cohérente, pas tout en même
 // temps ». D'où :
-// - un rythme propre à chaque carte (3,5 à 5 s), stable d'une visite à
+// Retour du 2 déc. 2026 (« ça fait mal aux yeux ») : rythme ralenti (9 à 13 s),
+// une seule photo qui change à la fois sur tout l'écran (3 s d'écart au moins),
+// fondu plus doux, et un seul tour des photos par carte avant de revenir à la
+// photo principale et de s'arrêter (`shouldStopAfter`).
+// - un rythme propre à chaque carte, stable d'une visite à
 //   l'autre car dérivé de l'identifiant du produit (jamais du hasard) ;
 // - un décalage de départ propre à chaque carte, pour que des cartes qui
 //   apparaissent ensemble à l'écran ne changent pas de photo en bloc ;
@@ -15,12 +19,12 @@
 // - 4 photos au plus, des photos seulement (jamais de vidéo).
 
 export const MAX_CARD_SLIDES = 4;
-export const MIN_INTERVAL_MS = 3500;
-export const MAX_INTERVAL_MS = 5000;
+export const MIN_INTERVAL_MS = 9000;
+export const MAX_INTERVAL_MS = 13000;
 /** Décalage supplémentaire du premier changement, en plus du rythme. */
-export const MAX_START_OFFSET_MS = 2500;
+export const MAX_START_OFFSET_MS = 6000;
 /** Écart minimal entre deux changements de photo, toutes cartes confondues. */
-export const MIN_GLOBAL_GAP_MS = 450;
+export const MIN_GLOBAL_GAP_MS = 3000;
 
 type MediaItem = { url?: string | null; type?: string | null; thumbnailUrl?: string | null };
 
@@ -99,4 +103,10 @@ export function spacingDelay(now: number, lastSwapAt: number | null, minGap: num
 /** Le défilement ne tourne que si tout est réuni. */
 export function shouldAutoSwipe(s: { slideCount: number; visible: boolean; pageVisible: boolean; paused: boolean; reducedMotion: boolean }): boolean {
   return s.slideCount >= 2 && s.visible && s.pageVisible && !s.paused && !s.reducedMotion;
+}
+
+/** Un seul tour : la carte s'arrête dès qu'elle est revenue à sa photo
+ * principale après avoir montré les autres. */
+export function shouldStopAfter(swapsDone: number, index: number, count: number): boolean {
+  return count >= 2 && swapsDone >= count && index === 0;
 }
