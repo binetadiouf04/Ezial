@@ -49,11 +49,9 @@ function CityForm({ city, country, overview, reload }: { city: AdminCity; countr
     name: city.name, enabled: city.enabled, partnerId: city.partnerId ?? '',
     customerRatePerKg: numToField(city.customerRatePerKg), customerFixed: numToField(city.customerFixed), customerFixedXof: numToField(city.customerFixedXof),
     minBillableKg: numToField(city.minBillableKg), supplierRatePerKg: numToField(city.supplierRatePerKg), internalCostXof: numToField(city.internalCostXof),
-    minDays: numToField(city.minDays), maxDays: numToField(city.maxDays),
+    minDays: numToField(city.minDays), maxDays: numToField(city.maxDays), note: city.note ?? '',
   });
   const bind = (k: keyof typeof f) => ({ value: f[k] as string, onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
-  const partner = overview.partners.find((p) => p.id === f.partnerId);
-  const partnerCurrency = partner?.currency ?? country.currency;
   const partners = overview.partners.filter((p) => p.active || p.id === city.partnerId);
 
   const submit = () => {
@@ -67,7 +65,7 @@ function CityForm({ city, country, overview, reload }: { city: AdminCity; countr
       ['minDays', { label: 'Délai minimum', ...DAYS }],
       ['maxDays', { label: 'Délai maximum', ...DAYS }],
     ];
-    const data: Record<string, unknown> = { id: city.id, name: f.name.trim(), enabled: f.enabled, partnerId: f.partnerId };
+    const data: Record<string, unknown> = { id: city.id, name: f.name.trim(), enabled: f.enabled, partnerId: f.partnerId, note: f.note.trim() };
     for (const [k, rule] of rules) {
       const r = parseNumberField(f[k] as string, rule);
       if (!r.ok) return s.fail(r.error);
@@ -75,7 +73,7 @@ function CityForm({ city, country, overview, reload }: { city: AdminCity; countr
     }
     if (typeof data.minDays === 'number' && typeof data.maxDays === 'number' && data.minDays > data.maxDays) return s.fail('Le délai minimum dépasse le délai maximum.');
     if (!f.name.trim()) return s.fail('Le nom de la ville est obligatoire.');
-    if (f.enabled && !city.enabled && !window.confirm(`Activer ${city.name} ? La ville sera proposée aux clients dès qu’elle est complète (tarif, taux de change, point de retrait actif).`)) return;
+    if (f.enabled && !city.enabled && !window.confirm(`Activer ${city.name} ? La ville ne sera proposée aux clients qu’une fois complète${city.missing.length ? ` (il manque : ${city.missing.join(', ')})` : ''}.`)) return;
     void s.save('city', data, `${f.name.trim()} enregistrée.`);
   };
 
@@ -96,12 +94,20 @@ function CityForm({ city, country, overview, reload }: { city: AdminCity; countr
         <Field label={`Forfait client (${country.currency})`}><input className={inputSm} inputMode="decimal" {...bind('customerFixed')} /></Field>
         <Field label="Forfait client (FCFA)" hint="Frais logistiques, non détaillés au client"><input className={inputSm} inputMode="numeric" {...bind('customerFixedXof')} /></Field>
         <Field label="Minimum facturable (kg)"><input className={inputSm} inputMode="decimal" {...bind('minBillableKg')} /></Field>
-        <Field label={`Tarif fournisseur / kg (${partnerCurrency})`} hint="Interne, jamais montré"><input className={inputSm} inputMode="decimal" {...bind('supplierRatePerKg')} /></Field>
+        <Field label={`Coût GP / kg (${country.currency})`} hint="Coût facturé par le partenaire, interne"><input className={inputSm} inputMode="decimal" {...bind('supplierRatePerKg')} /></Field>
         <Field label="Coût interne / commande (FCFA)" hint="Collecte, sac, étiquette"><input className={inputSm} inputMode="numeric" {...bind('internalCostXof')} /></Field>
         <Field label="Délai min. (jours)"><input className={inputSm} inputMode="numeric" {...bind('minDays')} placeholder={numToField(country.minDays)} /></Field>
         <Field label="Délai max. (jours)"><input className={inputSm} inputMode="numeric" {...bind('maxDays')} placeholder={numToField(country.maxDays)} /></Field>
       </div>
-      <p className="text-[11px] text-ink/45">Prix client = max(minimum facturable, poids estimé) × tarif/kg + forfait, converti en FCFA, + forfait FCFA. Le prix « à partir de » est recalculé par le serveur après l’enregistrement.</p>
+      <Field label="Note interne" hint="Jamais montrée aux clients (ex. tarif à confirmer)">
+        <textarea className={`${inputSm} min-h-[56px]`} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} maxLength={500} />
+      </Field>
+      {city.missing.length > 0 ? (
+        <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800">Non proposée aux clients tant qu’il manque : {city.missing.join(', ')}.</p>
+      ) : (
+        <p className="rounded-lg bg-green-50 p-2.5 text-xs text-green-800">Configuration complète{city.enabled && country.enabled ? ' : proposée aux clients.' : ' : activez la ville et le pays pour la proposer.'}</p>
+      )}
+      <p className="text-[11px] text-ink/45">Prix client = max(minimum facturable, poids estimé) × tarif client/kg + forfait (devise), converti en FCFA, + forfait FCFA (frais logistiques). Le coût GP sert au budget et à la marge, jamais au prix client.</p>
       <button className={btnSmPrimary} disabled={s.busy} onClick={submit}>{s.busy && <Loader2 size={14} className="animate-spin" />} Enregistrer la ville</button>
       <ErrorNote message={s.error} /><SuccessNote message={s.done} />
     </div>
@@ -227,6 +233,30 @@ function AddCity({ country, reload }: { country: AdminCountry; reload: Reload })
   );
 }
 
+function AddCountry({ reload }: { reload: Reload }) {
+  const s = useIntlSave(reload);
+  const [f, setF] = useState({ code: '', name: '', currency: '' });
+  const submit = async () => {
+    const code = f.code.trim().toUpperCase(); const currency = f.currency.trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code)) return s.fail('Code pays : 2 lettres (ex. US, MA).');
+    if (f.name.trim().length < 2) return s.fail('Nom du pays obligatoire.');
+    if (!/^[A-Z]{3}$/.test(currency)) return s.fail('Devise : 3 lettres (ex. USD, MAD).');
+    if (await s.save('country', { code, name: f.name.trim(), currency, enabled: false }, `${f.name.trim()} ajouté (désactivé, à compléter).`)) setF({ code: '', name: '', currency: '' });
+  };
+  return (
+    <div className="space-y-2 rounded-xl border border-dashed border-line p-3">
+      <p className="text-sm font-medium text-ink">Ajouter un pays</p>
+      <div className="grid grid-cols-3 gap-2">
+        <input className={`${inputSm} uppercase`} maxLength={2} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder="Code (US)" aria-label="Code pays" />
+        <input className={inputSm} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Nom" aria-label="Nom du pays" />
+        <input className={`${inputSm} uppercase`} maxLength={3} value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })} placeholder="Devise (USD)" aria-label="Devise" />
+      </div>
+      <button className={btnSm} disabled={s.busy} onClick={() => void submit()}><Plus size={14} /> Ajouter le pays</button>
+      <ErrorNote message={s.error} /><SuccessNote message={s.done} />
+    </div>
+  );
+}
+
 export default function SettingsDestinations({ overview, reload }: { overview: AdminOverview; reload: Reload }) {
   return (
     <div className="space-y-5">
@@ -243,7 +273,8 @@ export default function SettingsDestinations({ overview, reload }: { overview: A
           <AddCity country={c} reload={reload} />
         </div>
       ))}
-      {overview.countries.length === 0 && <p className="text-sm text-ink/50">Aucun pays configuré (voir la migration SQL international).</p>}
+      {overview.countries.length === 0 && <p className="text-sm text-ink/50">Aucun pays configuré.</p>}
+      <AddCountry reload={reload} />
     </div>
   );
 }

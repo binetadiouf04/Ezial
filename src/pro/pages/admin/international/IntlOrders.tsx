@@ -6,7 +6,7 @@ import {
 } from '@/lib/supabaseInternational';
 import {
   INTL_ORDER_FILTERS, SHIPMENT_FLOW, checkBatchSelection, checkStatusChange, countIntlOrders, destinationOptions, filterIntlOrders,
-  formatGrams, nextWeightTargetId, parseGramsInput, shopStatusLabel, summarizeSelection, weightGap, type IntlOrderFilter,
+  formatGrams, formatSignedXof, marginTone, nextWeightTargetId, parseGramsInput, shopStatusLabel, summarizeSelection, weightGap, type IntlOrderFilter,
 } from '@/lib/adminInternationalCore';
 import { formatDateTime } from '../../../data';
 import LabelPrintDialog from './IntlLabels';
@@ -223,6 +223,14 @@ export default function IntlOrders({
                         </p>
                       )}
                       <p className="text-[11px] text-ink/40">{formatDateTime(o.createdAt)} · {o.itemsCount} article{o.itemsCount > 1 ? 's' : ''}{o.batchReference ? ` · groupage ${o.batchReference}` : ''}</p>
+                      {o.margin && (
+                        <p className="text-[11px] text-ink/55">
+                          Marge {o.margin.provisional ? 'estimée' : 'réelle'} :{' '}
+                          {o.margin.marginXof === null
+                            ? <span className="text-ink/45">coût GP inconnu</span>
+                            : <Badge tone={({ positive: 'green', negative: 'red', neutral: 'neutral' } as const)[marginTone(o.margin.marginXof)]}>{formatSignedXof(o.margin.marginXof)}</Badge>}
+                        </p>
+                      )}
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1">
                         <span className="text-xs text-ink/55">Estimé : <span className="font-medium text-ink/80">{formatGrams(o.estimatedWeightG)}</span></span>
                         <label className="flex items-center gap-1.5 text-xs text-ink/55">

@@ -77,3 +77,11 @@ test('articles non expédiables : listés, jamais retirés, et la validation est
   assert.match(intlBlockReason({ ...ready, quoteLoading: true, quotePriceXof: null }), /en cours/);
   assert.match(intlBlockReason({ ...ready, quotePriceXof: null }), /indisponible/);
 });
+
+test('indicatif : Maroc, États-Unis, et +1 ambigu entre Canada et États-Unis', () => {
+  assert.equal(countryFromPhone('+212612345678', [{ code: 'MA' }, { code: 'FR' }]), 'MA');
+  assert.equal(countryFromPhone('+12125550000', [{ code: 'US' }]), 'US');
+  assert.equal(countryFromPhone('+15145550000', [{ code: 'CA' }]), 'CA');
+  assert.equal(countryFromPhone('+15145550000', [{ code: 'CA' }, { code: 'US' }]), null, '+1 : pas de présélection si les deux sont proposés');
+  assert.equal(countryFromPhone('+33 6 12 34 56 78', [{ code: 'FR' }]), 'FR');
+});
