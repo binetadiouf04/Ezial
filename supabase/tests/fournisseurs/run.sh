@@ -215,6 +215,17 @@ for t in tests9/*.sql; do T "$t"; done
 if [ "$(P -tA -c "select position('vendeur-versement-instantane' in pg_get_functiondef('ezial_private.refresh_order_shop_eligibility(uuid)'::regprocedure)) = 0 and not exists (select 1 from pg_trigger where tgname = 'trg_z_dispatch_instant_payouts') and (select payout_frequency = 'daily' from public.payment_settings where id)")" = "t" ]; then echo "OK    : retour arrière du versement instantané rejoué deux fois (règle « prête » d'origine rétablie)"; else echo "ÉCHEC : retour arrière du versement instantané incomplet"; fi
 P -f $SQL/vendeur-versement-instantane.sql >/dev/null
 echo "OK    : versement instantané réappliqué après retour arrière"
+echo "== International v4 : États-Unis, Maroc, complétude, marge par expédition, appliqué deux fois"
+P -f $SQL/international-4-destinations.sql >/dev/null
+P -f $SQL/international-4-destinations.sql >/dev/null
+for t in tests12/*.sql tests14/*.sql; do T "$t"; done
+P -c "delete from public.intl_shipment_events; delete from public.international_shipments where country_code in ('US', 'MA'); delete from public.intl_batches where country_code in ('US', 'MA')" >/dev/null
+P -f $SQL/international-4-destinations-retour.sql >/dev/null
+P -f $SQL/international-4-destinations-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regprocedure('ezial_private.intl_city_missing(uuid)') is null and not exists (select 1 from public.intl_countries where code in ('US', 'MA'))")" = "t" ]; then echo "OK    : retour arrière de la v4 rejoué deux fois"; else echo "ÉCHEC : retour arrière de la v4 incomplet"; fi
+for t in tests12/*.sql; do T "$t"; done
+P -f $SQL/international-4-destinations.sql >/dev/null
+echo "OK    : v4 réappliquée après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

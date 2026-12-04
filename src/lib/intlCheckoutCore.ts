@@ -21,15 +21,22 @@ export function isValidIntlPhone(phone: string): boolean {
 export function intlPhoneError(phone: string): string {
   const v = phone.trim();
   if (!v) return 'Indiquez le téléphone de la personne qui récupère la commande.';
-  if (!isValidIntlPhone(v)) return 'Numéro invalide : indiquez-le au format international, par exemple +33 6 12 34 56 78 ou +1 514 555 0123.';
+  if (!isValidIntlPhone(v)) return 'Numéro invalide : indiquez-le au format international, par exemple +33 6 12 34 56 78, +1 514 555 0123 ou +212 6 12 34 56 78.';
   return '';
 }
 
-/** Pays suggéré d'après l'indicatif d'un numéro (+33 → FR, +1 → CA), seulement s'il est proposé. */
+/** Pays suggéré d'après l'indicatif d'un numéro (+33 → FR, +212 → MA, +1 → CA ou US), seulement s'il est proposé.
+ * +1 est commun au Canada et aux États-Unis : aucune présélection si les deux sont proposés. */
 export function countryFromPhone(phone: string | null | undefined, countries: { code: string }[]): string | null {
-  const v = (phone ?? '').trim();
-  const code = v.startsWith('+33') ? 'FR' : v.startsWith('+1') ? 'CA' : null;
-  return code && countries.some((c) => c.code === code) ? code : null;
+  const v = (phone ?? '').replace(/\s/g, '');
+  const offered = (code: string) => countries.some((c) => c.code === code);
+  if (v.startsWith('+33')) return offered('FR') ? 'FR' : null;
+  if (v.startsWith('+212')) return offered('MA') ? 'MA' : null;
+  if (v.startsWith('+1')) {
+    const ca = offered('CA'); const us = offered('US');
+    return ca && us ? null : ca ? 'CA' : us ? 'US' : null;
+  }
+  return null;
 }
 
 /** Point de retrait présélectionné : le seul point de la ville, sinon aucun. */

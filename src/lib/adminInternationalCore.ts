@@ -375,8 +375,8 @@ export function labelQrPayload(o: { parcelCode: string | null; orderNumber: stri
 
 export type CityState = 'active' | 'disabled' | 'incomplete';
 /** Ville « incomplète » : prix non calculable (tarif client ou taux de change manquant). */
-export function cityState(c: { enabled: boolean; fromXof: number | null }): CityState {
-  if (c.fromXof === null) return 'incomplete';
+export function cityState(c: { enabled: boolean; fromXof: number | null; missing?: string[] }): CityState {
+  if (c.fromXof === null || (c.missing?.length ?? 0) > 0) return 'incomplete';
   return c.enabled ? 'active' : 'disabled';
 }
 

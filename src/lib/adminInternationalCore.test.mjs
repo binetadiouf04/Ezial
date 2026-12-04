@@ -202,3 +202,10 @@ test('rentabilité : période par défaut, dates, tri ; simulateur : comparaison
     { revenueXof: 12000, supplierCostXof: 6500, internalCostXof: 1500, marginXof: 4000 }),
   { revenueXof: 2000, supplierCostXof: 500, internalCostXof: 0, marginXof: 1500 });
 });
+
+test('état d une ville : incomplète tant qu il manque une information obligatoire', async () => {
+  const { cityState } = await import('./adminInternationalCore.ts');
+  assert.equal(cityState({ enabled: true, fromXof: 8527, missing: [] }), 'active');
+  assert.equal(cityState({ enabled: true, fromXof: 8527, missing: ['point de retrait validé (avec adresse)'] }), 'incomplete');
+  assert.equal(cityState({ enabled: false, fromXof: null, missing: ['tarif client / kg'] }), 'incomplete');
+});

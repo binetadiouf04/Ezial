@@ -268,6 +268,10 @@ export interface AdminCity {
   maxDays: number | null;
   /** Prix client minimum (FCFA) ; null si incomplet (tarif ou taux de change manquant). */
   fromXof: number | null;
+  /** Note interne (ex. « tarif à confirmer »), jamais montrée aux clients. */
+  note: string | null;
+  /** Ce qui manque pour proposer la ville au paiement (vide = complète). */
+  missing: string[];
   points: AdminPoint[];
 }
 export interface AdminCountry { code: string; name: string; enabled: boolean; currency: string; minDays: number | null; maxDays: number | null; cities: AdminCity[] }
@@ -341,6 +345,7 @@ export async function fetchAdminInternational(): Promise<{ supported: false } | 
           customerRatePerKg: numOrNull(ci.customerRatePerKg), customerFixed: num(ci.customerFixed), customerFixedXof: num(ci.customerFixedXof),
           minBillableKg: num(ci.minBillableKg), supplierRatePerKg: numOrNull(ci.supplierRatePerKg), internalCostXof: num(ci.internalCostXof),
           minDays: numOrNull(ci.minDays), maxDays: numOrNull(ci.maxDays), fromXof: numOrNull(ci.fromXof),
+          note: strOrNull(ci.note), missing: (Array.isArray(ci.missing) ? ci.missing : []).map(String),
           points: arr(ci.points).map((p) => ({ ...parsePoint(p), note: strOrNull(p.note), enabled: p.enabled === true })),
         })),
       })),
@@ -397,6 +402,8 @@ export interface AdminIntlOrder {
   shops: { name: string; status: string }[];
   readyToShip: boolean;
   itemsCount: number;
+  /** Marge de l'expédition (FCFA) : prix − coût interne − coût GP (réel si le groupage est payé, sinon estimé). */
+  margin: { marginXof: number | null; supplierCostXof: number | null; internalCostXof: number; provisional: boolean } | null;
 }
 
 export async function fetchAdminIntlOrders(includeDone = false): Promise<{ orders: AdminIntlOrder[]; error?: string }> {
@@ -414,6 +421,10 @@ export async function fetchAdminIntlOrders(includeDone = false): Promise<{ order
       buyerPhone: strOrNull(o.buyerPhone), batchId: strOrNull(o.batchId), batchReference: strOrNull(o.batchReference), batchStatus: strOrNull(o.batchStatus),
       shops: arr(o.shops).map((s) => ({ name: String(s.name), status: String(s.status) })),
       readyToShip: o.readyToShip === true, itemsCount: num(o.itemsCount),
+      margin: o.margin && typeof o.margin === 'object' ? (() => {
+        const m = o.margin as Record<string, unknown>;
+        return { marginXof: numOrNull(m.marginXof), supplierCostXof: numOrNull(m.supplierCostXof), internalCostXof: num(m.internalCostXof), provisional: m.provisional !== false };
+      })() : null,
     })),
   };
 }
