@@ -38,6 +38,19 @@ export function parseOtherValue(value: string): string | null {
 }
 
 /**
+ * Affichage client d'une valeur de caractéristique : « Autre (chantilly de
+ * karité) » devient « Chantilly de karité » (la précision suffit), « Autre »
+ * seul ne dit rien au client et disparaît (''). Les autres valeurs restent
+ * telles quelles. La valeur enregistrée, les filtres et la recherche ne
+ * changent pas.
+ */
+export function displayDetailValue(value: string): string {
+  const parsed = parseOtherValue(value);
+  if (parsed === null) return value;
+  return parsed ? parsed.charAt(0).toUpperCase() + parsed.slice(1) : '';
+}
+
+/**
  * Valeurs enregistrées → choix du formulaire : chaque « Autre (…) » redevient
  * la puce « Autre » et sa précision est rendue à part. Toute autre valeur
  * reste telle quelle (les produits déjà enregistrés ne changent pas).

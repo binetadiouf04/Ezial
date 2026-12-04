@@ -1,7 +1,7 @@
 // Option « Autre » + précision, et « Tous types de peau » exclusif.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatOtherValue, parseOtherValue, splitOtherValues, joinOtherValues, toggleSkinType, ALL_SKIN_TYPES, OTHER_DETAIL_MAX_LENGTH } from './otherOption.ts';
+import { displayDetailValue, formatOtherValue, parseOtherValue, splitOtherValues, joinOtherValues, toggleSkinType, ALL_SKIN_TYPES, OTHER_DETAIL_MAX_LENGTH } from './otherOption.ts';
 
 test('« Autre » sans précision reste « Autre » (forme déjà enregistrée par les montres)', () => {
   assert.equal(formatOtherValue(''), 'Autre');
@@ -31,6 +31,13 @@ test('aller-retour formulaire ↔ base sans perte, valeurs existantes inchangée
   assert.deepEqual(splitOtherValues(['Métal']), { values: ['Métal'], detail: '' });
   assert.deepEqual(splitOtherValues(['Autre']), { values: ['Autre'], detail: '' });
   assert.deepEqual(joinOtherValues(['Cuir'], 'ignoré'), ['Cuir']);
+});
+
+test('fiche produit : « Autre (…) » affiche la seule précision, « Autre » seul disparaît', () => {
+  assert.equal(displayDetailValue('Autre (chantilly de karité et de beurre de cacao)'), 'Chantilly de karité et de beurre de cacao');
+  assert.equal(displayDetailValue('Autre'), '');
+  assert.equal(displayDetailValue('Beurre'), 'Beurre');
+  assert.equal(displayDetailValue('Autre tissu'), 'Autre tissu');
 });
 
 test('« Tous types de peau » exclut les autres choix, dans les deux sens', () => {

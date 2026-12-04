@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { fetchAllRows, chunk, ID_BATCH } from './supabasePaging';
 import { isProductUuid } from './productUrl';
+import { displayDetailValue } from './otherOption';
 import type { Product, VariantOption, VariantPrice } from '@/data/products';
 import type { Shop } from '@/data/shops';
 import type { CategoryId } from '@/data/categories';
@@ -257,11 +258,16 @@ function isPromoActive(row: ProductRow): boolean {
 // no dedicated Product field — it maps onto the existing details list
 // (already rendered as the "Détails" tab on ProductPage), one row per
 // attribute group.
+// « Fait à la main » sert au filtre et à la vignette de l'accueil, pas à la
+// liste des caractéristiques de la fiche (demande du 4 déc. 2026).
+const HIDDEN_DETAIL_LABELS = new Set(['Fait à la main']);
+
 function detailsFromDescriptiveAttributes(attrs: Record<string, string[]> | null | undefined): { label: string; value: string }[] {
   if (!attrs) return [];
   return Object.entries(attrs)
-    .filter(([, values]) => Array.isArray(values) && values.length > 0)
-    .map(([label, values]) => ({ label, value: values.join(', ') }));
+    .filter(([label, values]) => !HIDDEN_DETAIL_LABELS.has(label) && Array.isArray(values))
+    .map(([label, values]) => ({ label, value: values.map(displayDetailValue).filter(Boolean).join(', ') }))
+    .filter((d) => d.value !== '');
 }
 
 interface ReviewStats { average: number; count: number }
