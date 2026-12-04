@@ -495,7 +495,7 @@ export default function ProductPage({ productId }: { productId: string }) {
                   {product.details.length > 0 && (
                     <div className="border-t border-ink/10 pt-5">
                       <h3 className="mb-3 text-sm font-semibold text-ink">Caractéristiques</h3>
-                      <dl className="grid grid-cols-2 gap-y-3">{product.details.map((d) => <div key={d.label}><dt className="text-xs text-ink/40">{d.label}</dt><dd className="mt-0.5 font-medium text-ink">{d.value}</dd></div>)}</dl>
+                      <dl className="divide-y divide-ink/10 border-y border-ink/10">{product.details.map((d) => <div key={d.label} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 py-2.5"><dt className="text-ink/50">{d.label}</dt><dd className="font-medium text-ink">{d.value}</dd></div>)}</dl>
                     </div>
                   )}
                 </div>
