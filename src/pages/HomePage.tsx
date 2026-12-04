@@ -96,10 +96,7 @@ function HomeProductPreview({
     : diversifyBySubcategory(products, HOME_SECTION_LIMIT);
   return (
     <>
-      <div className="mb-6 flex items-end justify-between">
-        <div><p className="eyebrow mb-1.5">{eyebrow}</p><h2 className="section-title">{title}</h2></div>
-        <button onClick={() => onNavigate(seeAllRoute)} className="btn-see-all">Voir tout <ChevronRight size={14} aria-hidden="true" /></button>
-      </div>
+      <div className="mb-6"><p className="eyebrow mb-1.5">{eyebrow}</p><h2 className="section-title">{title}</h2></div>
       {preview.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center"><p className="text-sm text-ink/50">Aucun produit trouvé.</p></div>
       ) : (
@@ -112,9 +109,9 @@ function HomeProductPreview({
             : <div key={p.id} className="hidden sm:block"><ProductCard product={p} /></div>)}
         </div>
       )}
-      {/* Sur téléphone, la liste est longue : un rappel court et centré en bas de la section. */}
+      {/* Un seul « Voir tout » par section : centré en bas, sur toutes les tailles d'écran (demande du 4 déc. 2026). */}
       {preview.length > 0 && (
-        <div className="mt-6 flex justify-center sm:hidden">
+        <div className="mt-6 flex justify-center">
           <button onClick={() => onNavigate(seeAllRoute)} className="btn-see-all-bottom">{seeAllLabel} <ChevronRight size={15} aria-hidden="true" /></button>
         </div>
       )}
