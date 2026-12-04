@@ -98,7 +98,7 @@ function HomeProductPreview({
     <>
       <div className="mb-6 flex items-end justify-between">
         <div><p className="eyebrow mb-1.5">{eyebrow}</p><h2 className="section-title">{title}</h2></div>
-        <button onClick={() => onNavigate(seeAllRoute)} className="btn-see-all">Voir tout <ChevronRight size={15} aria-hidden="true" /></button>
+        <button onClick={() => onNavigate(seeAllRoute)} className="btn-see-all">Voir tout <ChevronRight size={14} aria-hidden="true" /></button>
       </div>
       {preview.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center"><p className="text-sm text-ink/50">Aucun produit trouvé.</p></div>
@@ -115,7 +115,7 @@ function HomeProductPreview({
       {/* Sur téléphone, la liste est longue : un rappel court et centré en bas de la section. */}
       {preview.length > 0 && (
         <div className="mt-6 flex justify-center sm:hidden">
-          <button onClick={() => onNavigate(seeAllRoute)} className="btn-see-all">{seeAllLabel} <ChevronRight size={15} aria-hidden="true" /></button>
+          <button onClick={() => onNavigate(seeAllRoute)} className="btn-see-all-bottom">{seeAllLabel} <ChevronRight size={15} aria-hidden="true" /></button>
         </div>
       )}
     </>
@@ -284,11 +284,14 @@ export default function HomePage() {
 
         {featuredShops.length > 0 && (
           <section>
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+            <div className="mb-6 flex items-end justify-between gap-4">
               <div><p className="eyebrow mb-1.5">Boutiques à découvrir</p><h2 className="section-title">Les boutiques Ezial</h2></div>
-              <button onClick={() => navigate('/boutiques')} className="btn-see-all">Voir toutes les boutiques <ChevronRight size={15} aria-hidden="true" /></button>
+              <button onClick={() => navigate('/boutiques')} className="btn-see-all">Voir tout <ChevronRight size={14} aria-hidden="true" /></button>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{featuredShops.map((shop) => <ShopCard key={shop.id} shop={shop} />)}</div>
+            <div className="mt-6 flex justify-center sm:hidden">
+              <button onClick={() => navigate('/boutiques')} className="btn-see-all-bottom">Voir toutes les boutiques <ChevronRight size={15} aria-hidden="true" /></button>
+            </div>
           </section>
         )}
 
