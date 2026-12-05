@@ -10,14 +10,14 @@
 // (GEO : phrases autonomes qui nomment Ezial, Dakar, Sénégal, les pays, les
 // villes, FCFA et la devise de destination).
 //
-// Rien n'est inventé : pays, villes, prix « à partir de », délais, nombre de
-// points de retrait et catégories expédiables viennent uniquement des données
-// publiques de la base (fonction international_public_info), qui ne contient
-// QUE les destinations réellement proposées (offre active, ville complète).
-// Un pays inactif ou incomplet n'a donc ni page, ni lien, ni promesse.
-// Jamais de tarif au kilo, de coût interne, ni de nom de partenaire
-// (transporteur GP ou point de retrait) : seul le nombre de points par ville
-// est publié, leurs coordonnées étant données au moment de la commande.
+// Rien n'est inventé : pays, villes, prix « à partir de », délais, points de
+// retrait (nom, adresse, horaires, itinéraire) et catégories expédiables
+// viennent uniquement des données publiques de la base (fonction
+// international_public_info), qui ne contient QUE les destinations réellement
+// proposées (offre active, ville complète, point actif avec adresse). Un pays
+// inactif ou incomplet n'a donc ni page, ni lien, ni promesse. Jamais de tarif
+// au kilo, de coût interne ni de note interne ; le téléphone et le WhatsApp des
+// points sont donnés au client dans sa commande, pas sur les pages publiques.
 // Les admins peuvent remplacer titre, description, H1, introduction et
 // ajouter des questions (Ezial Admin › International › Pages SEO,
 // table intl_seo_pages) : sans texte saisi, tout est généré ici.
@@ -94,7 +94,10 @@ export function parsePublicInternationalInfo(raw) {
       cities: arr(c.cities).map((ci) => ({
         id: String(ci.id), name: String(ci.name), fromXof: num(ci.fromXof), fromDisplay: num(ci.fromDisplay),
         minDays: numOrNull(ci.minDays), maxDays: numOrNull(ci.maxDays),
-        pickupPoints: arr(ci.pickupPoints).map((p) => ({ id: String(p.id) })),
+        pickupPoints: arr(ci.pickupPoints).map((p) => ({
+          id: String(p.id), name: strOrNull(p.name), address: strOrNull(p.address), postalCode: strOrNull(p.postalCode), hours: strOrNull(p.hours),
+          latitude: numOrNull(p.latitude), longitude: numOrNull(p.longitude), mapsUrl: strOrNull(p.mapsUrl),
+        })),
       })),
     })),
     categories: arr(v.categories).map((r) => ({
@@ -119,6 +122,27 @@ function vers(article) {
 
 function pointsLabel(n) {
   return n === 1 ? '1 point de retrait' : `${n} points de retrait`;
+}
+
+/**
+ * Lien Google Maps d'un point : lien saisi dans l'Admin (https seulement),
+ * sinon itinéraire vers les coordonnées GPS, sinon vers l'adresse ; null sinon.
+ * Même règle que pickupDirectionsUrl (src/lib/internationalCore.ts).
+ */
+export function pointDirectionsUrl(p, cityName) {
+  if (p.mapsUrl && /^https:\/\//i.test(p.mapsUrl)) return p.mapsUrl;
+  if (typeof p.latitude === 'number' && typeof p.longitude === 'number') return `https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`;
+  if (!p.address) return null;
+  const address = [p.address, p.postalCode, cityName].filter((x) => x && String(x).trim()).join(', ');
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
+}
+
+function summarizePoint(p, cityName) {
+  const address = p.address ? [p.address, p.postalCode].filter(Boolean).join(', ') : null;
+  return {
+    name: p.name ?? `Point de retrait de ${cityName}`, address, street: p.address ?? null, postalCode: p.postalCode ?? null, hours: p.hours ?? null,
+    latitude: p.latitude ?? null, longitude: p.longitude ?? null, directionsUrl: pointDirectionsUrl(p, cityName),
+  };
 }
 
 function capitalize(s) {
@@ -165,6 +189,7 @@ function summarizeCountry(c) {
       delay: formatDays(ci.minDays, ci.maxDays),
       pickupCount: (ci.pickupPoints ?? []).length,
       pickupLabel: pointsLabel((ci.pickupPoints ?? []).length),
+      points: (ci.pickupPoints ?? []).map((p) => summarizePoint(p, ci.name)),
     })),
   };
 }
@@ -238,7 +263,7 @@ const PRODUCTS_CHECK = 'L’éligibilité de chaque article est vérifiée au mo
 // ─── Phrases communes ───
 
 const PROCESS_SENTENCE = 'Ezial collecte les articles auprès des boutiques à Dakar, prépare un colis par commande et l’expédie par groupage ; la commande se récupère dans un point de retrait partenaire de la ville choisie, sans livraison à domicile.';
-const PICKUP_DETAILS = 'L’adresse, les horaires et le téléphone de chaque point de retrait sont indiqués au moment de le choisir, pendant la commande.';
+const PICKUP_DETAILS = 'Le téléphone et le WhatsApp du point de retrait sont indiqués dans votre commande, avec l’itinéraire, dès que le colis est disponible.';
 
 function currencyPhraseFor(countries) {
   const names = [...new Set(countries.filter((c) => c.fromLabel).map((c) => c.currencyName))];
@@ -455,9 +480,13 @@ export function buildCountryContent(info, countryCode, labels) {
       ci.fromLabel ? `l’expédition coûte à partir de ${ci.fromLabel}${ci.fromXofLabel ? ` (${ci.fromXofLabel})` : ''}` : null,
       ci.delay ? `le délai indicatif d’acheminement depuis Dakar est de ${ci.delay}` : null,
     ].filter(Boolean);
+    const located = ci.points.filter((pt) => pt.address);
+    const where = located.length === 1
+      ? `le point de retrait ${located[0].name}, ${located[0].address}`
+      : ci.pickupCount > 1 ? `l’un des ${ci.pickupCount} points de retrait partenaires de ${ci.name}` : `le point de retrait partenaire de ${ci.name}`;
     faq.push({
       q: `Comment recevoir des produits sénégalais à ${ci.name} ?`,
-      a: `Pour recevoir des produits sénégalais à ${ci.name}, commandez sur Ezial et choisissez ${ci.pickupCount > 1 ? `l’un des ${ci.pickupCount} points de retrait partenaires` : 'le point de retrait partenaire'} de ${ci.name} au moment de la commande${facts.length > 0 ? ` ; ${joinFr(facts)}` : ''}.`,
+      a: `Pour recevoir des produits sénégalais à ${ci.name}, commandez sur Ezial et choisissez ${where} au moment de la commande${facts.length > 0 ? ` ; ${joinFr(facts)}` : ''}.`,
     });
   }
   if (c.delay) {
@@ -532,12 +561,22 @@ export function internationalServiceJsonLd(content, siteUrl) {
       : content.countries.map((c) => ({ '@type': 'Country', name: c.name }));
   }
   const offers = content.kind === 'country'
-    ? content.country.cities.filter((ci) => ci.fromDisplay !== null).map((ci) => ({
-      '@type': 'Offer',
-      name: `Expédition de Dakar à ${ci.name}`,
-      areaServed: { '@type': 'City', name: ci.name },
-      priceSpecification: { '@type': 'PriceSpecification', minPrice: ci.fromDisplay, priceCurrency: content.country.currency },
-    }))
+    ? content.country.cities.filter((ci) => ci.fromDisplay !== null).map((ci) => {
+      const places = ci.points.filter((pt) => pt.street).map((pt) => ({
+        '@type': 'Place', name: pt.name,
+        address: { '@type': 'PostalAddress', streetAddress: pt.street, ...(pt.postalCode ? { postalCode: pt.postalCode } : {}), addressLocality: ci.name, addressCountry: content.country.code },
+        ...(pt.latitude !== null && pt.longitude !== null ? { geo: { '@type': 'GeoCoordinates', latitude: pt.latitude, longitude: pt.longitude } } : {}),
+        ...(pt.hours ? { openingHours: pt.hours } : {}),
+        ...(pt.directionsUrl ? { hasMap: pt.directionsUrl } : {}),
+      }));
+      return {
+        '@type': 'Offer',
+        name: `Expédition de Dakar à ${ci.name}`,
+        areaServed: { '@type': 'City', name: ci.name },
+        priceSpecification: { '@type': 'PriceSpecification', minPrice: ci.fromDisplay, priceCurrency: content.country.currency },
+        ...(places.length > 0 ? { availableAtOrFrom: places } : {}),
+      };
+    })
     : content.countries.filter((c) => c.minDisplay !== null).map((c) => ({
       '@type': 'Offer',
       name: `Expédition ${vers(c.withArticle)}`,

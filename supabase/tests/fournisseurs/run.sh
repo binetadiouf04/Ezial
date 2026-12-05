@@ -237,6 +237,16 @@ if [ "$(P -tA -c "select to_regclass('public.intl_seo_pages') is null and to_reg
 for t in tests12/*.sql; do T "$t"; done
 P -f $SQL/international-5-seo.sql >/dev/null
 echo "OK    : v5 réappliquée après retour arrière"
+echo "== International v6 : points de retrait complets (WhatsApp, GPS, Google Maps), appliqué deux fois"
+P -f $SQL/international-6-points-retrait.sql >/dev/null
+P -f $SQL/international-6-points-retrait.sql >/dev/null
+for t in tests12/*.sql tests15/*.sql tests16/*.sql; do T "$t"; done
+P -f $SQL/international-6-points-retrait-retour.sql >/dev/null
+P -f $SQL/international-6-points-retrait-retour.sql >/dev/null
+if [ "$(P -tA -c "select not exists (select 1 from information_schema.columns where table_name = 'intl_pickup_points' and column_name = 'whatsapp') and position('mapsUrl' in pg_get_functiondef('ezial_private.intl_destinations(boolean)'::regprocedure)) = 0 and position('WhatsApp' in pg_get_functiondef('ezial_private.intl_set_status(uuid,text,text,boolean,uuid)'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière de la v6 rejoué deux fois"; else echo "ÉCHEC : retour arrière de la v6 incomplet"; fi
+for t in tests12/*.sql; do T "$t"; done
+P -f $SQL/international-6-points-retrait.sql >/dev/null
+echo "OK    : v6 réappliquée après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

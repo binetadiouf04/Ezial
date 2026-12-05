@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
-import { ArrowRight, ChevronDown, ChevronRight, Globe2, Loader2, MapPin } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronRight, Globe2, Loader2, MapPin, Navigation } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
 import { applyHeadTags, DEFAULT_OG_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_OG_TITLE, SITE_URL, useNoIndex } from '@/lib/seoHead';
 import { usePublicInternationalInfo } from '@/lib/internationalPublic';
@@ -241,6 +241,22 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
                         <p className="text-xs text-ink/60">
                           {[ci.fromLabel ? `À partir de ${ci.fromLabel}` : null, ci.delay, ci.pickupLabel].filter(Boolean).join(' · ')}
                         </p>
+                        {isCountry && ci.points.length > 0 ? (
+                          <ul className="mt-2 space-y-2">
+                            {ci.points.map((pt) => (
+                              <li key={`${pt.name}-${pt.address ?? ''}`} className="rounded-lg bg-cream/70 px-3 py-2 text-xs leading-relaxed text-ink/70">
+                                <p className="font-medium text-ink">{pt.name}</p>
+                                {pt.address ? <p>{pt.address}</p> : null}
+                                {pt.hours ? <p>Horaires : {pt.hours}</p> : null}
+                                {pt.directionsUrl ? (
+                                  <a href={pt.directionsUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-[32px] items-center gap-1 font-semibold text-burgundy hover:underline">
+                                    <Navigation size={13} strokeWidth={1.5} aria-hidden="true" /> Itinéraire
+                                  </a>
+                                ) : null}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
                       </div>
                     </li>
                   ))}

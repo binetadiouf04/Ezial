@@ -16,7 +16,7 @@ const RAW = {
     {
       code: 'FR', name: 'France', currency: 'EUR', minDays: 3, maxDays: 7,
       cities: [
-        { id: 'c1', name: 'Paris', fromXof: 9184, fromDisplay: 14, minDays: 3, maxDays: 7, pickupPoints: [{ id: 'p1', name: 'Yóbbal GP', address: '1 rue X', phone: '+33 6 00 00 00 00' }] },
+        { id: 'c1', name: 'Paris', fromXof: 9184, fromDisplay: 14, minDays: 3, maxDays: 7, pickupPoints: [{ id: 'p1', name: 'Yóbbal GP', address: '1 rue X', postalCode: '75001', phone: '+33 6 00 00 00 00', hours: 'Lun–Sam 10 h–19 h', note: 'note interne', whatsapp: '+33600000000', latitude: 48.85, longitude: 2.35 }] },
         { id: 'c2', name: 'Lyon', fromXof: 8527, fromDisplay: 13, minDays: 4, maxDays: 8, pickupPoints: [{ id: 'p2', name: 'Transporteur Test GP' }, { id: 'p3', name: 'Autre' }] },
       ],
     },
@@ -109,11 +109,13 @@ test('aucun prix ni délai quand aucune donnée', () => {
   assert.ok(!/€/.test(everyText(noPrice)));
 });
 
-test('aucun nom de partenaire, aucune coordonnée de point de retrait, aucun tarif au kilo', () => {
-  const html = internationalBodyHtml(content, { SITE_URL: 'https://ezial.net', esc: (s) => String(s), breadcrumbNav: () => '', breadcrumbItems: [] });
-  const all = [everyText(content), JSON.stringify(internationalJsonLd(content, 'https://ezial.net')), html].join('\n');
-  for (const name of PARTNER_NAMES) assert.ok(!all.includes(name), name);
-  assert.ok(!all.includes('1 rue X') && !all.includes('+33'));
+test('points de retrait publiés (nom, adresse, horaires, itinéraire) ; jamais téléphone, note interne ni tarif au kilo', () => {
+  const fr = buildCountryContent(info, 'FR', LABELS);
+  const html = internationalBodyHtml(fr, { SITE_URL: 'https://ezial.net', esc: (s) => String(s), breadcrumbNav: () => '', breadcrumbItems: [] });
+  assert.ok(html.includes('Yóbbal GP') && html.includes('1 rue X'), 'point de Paris publié avec son adresse');
+  const all = [everyText(content), everyText(fr), JSON.stringify(internationalJsonLd(fr, 'https://ezial.net')), html].join('\n');
+  assert.ok(!all.includes('+33'), 'téléphone jamais publié');
+  assert.ok(!all.includes('note interne'), 'note interne jamais publiée');
   assert.ok(!/\/\s?kg|par kilo|au kilo/i.test(all));
 });
 
@@ -284,4 +286,20 @@ test('textes saisis dans l’Admin : remplacent titre, description, H1, intro ; 
   assert.equal(c.faq.length, fr.faq.length + 1);
   assert.equal(buildInternationalContent(withSeo, LABELS).faq.at(-1).q, 'Question principale ?');
   assert.equal(buildCountryContent(withSeo, 'MA', LABELS), null);
+});
+
+test('points de retrait : itinéraire et données structurées Place', () => {
+  const paris = fr.country.cities.find((c) => c.name === 'Paris');
+  assert.deepEqual(paris.points.map((p) => [p.name, p.address, p.hours, p.directionsUrl]), [['Yóbbal GP', '1 rue X, 75001', 'Lun–Sam 10 h–19 h', 'https://www.google.com/maps/dir/?api=1&destination=48.85,2.35']]);
+  const lyon = fr.country.cities.find((c) => c.name === 'Lyon');
+  assert.equal(lyon.points[0].directionsUrl, null, 'sans adresse ni GPS ni lien : pas d’itinéraire');
+  const [service] = JSON.parse(JSON.stringify(internationalJsonLd(fr, 'https://ezial.net')));
+  const place = service.offers.find((o) => o.areaServed.name === 'Paris').availableAtOrFrom[0];
+  assert.equal(place['@type'], 'Place');
+  assert.deepEqual(place.address, { '@type': 'PostalAddress', streetAddress: '1 rue X', postalCode: '75001', addressLocality: 'Paris', addressCountry: 'FR' });
+  assert.deepEqual(place.geo, { '@type': 'GeoCoordinates', latitude: 48.85, longitude: 2.35 });
+  const html = htmlOf(fr);
+  assert.ok(html.includes('href="https://www.google.com/maps/dir/?api=1&destination=48.85,2.35"'));
+  const q = fr.faq.find((f) => f.q === 'Comment recevoir des produits sénégalais à Paris ?');
+  assert.ok(q.a.includes('le point de retrait Yóbbal GP, 1 rue X, 75001'), q.a);
 });

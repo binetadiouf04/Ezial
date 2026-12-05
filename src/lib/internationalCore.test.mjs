@@ -33,3 +33,16 @@ test('formatMoney : euro et dollar canadien, sans décimales inutiles', async ()
   assert.match(formatMoney(16, 'CAD'), /16/);
   assert.match(formatMoney(16, 'CAD'), /\$/);
 });
+
+test('point de retrait : itinéraire (lien saisi, puis GPS, puis adresse), appel, WhatsApp', async () => {
+  const { pickupDirectionsUrl, telUrl, whatsappUrl } = await import('./internationalCore.ts');
+  assert.equal(pickupDirectionsUrl({ mapsUrl: 'https://maps.app.goo.gl/x', latitude: 1, longitude: 2, address: 'a' }), 'https://maps.app.goo.gl/x');
+  assert.equal(pickupDirectionsUrl({ mapsUrl: 'javascript:alert(1)', latitude: 45.5, longitude: -73.6 }), 'https://www.google.com/maps/dir/?api=1&destination=45.5,-73.6');
+  assert.equal(pickupDirectionsUrl({ address: '261 boulevard Henri-Bourassa Ouest, Montréal, QC', postalCode: 'H3L 1N5' }),
+    `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent('261 boulevard Henri-Bourassa Ouest, Montréal, QC, H3L 1N5')}`);
+  assert.equal(pickupDirectionsUrl({ address: null, phone: '+1' }), null, 'sans adresse ni GPS ni lien : pas de bouton');
+  assert.equal(telUrl('+1 418 717 0636'), 'tel:+14187170636');
+  assert.equal(telUrl(''), null);
+  assert.equal(whatsappUrl('+1 (438) 988-9112'), 'https://wa.me/14389889112');
+  assert.equal(whatsappUrl(null), null);
+});
