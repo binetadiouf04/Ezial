@@ -240,7 +240,7 @@ export default function HomePage() {
   signalsRef.current = signals;
   const purchasedCount = signals.purchasedIds.length;
   const vousAimerez = useMemo(
-    () => rankForYou(products, signalsRef.current, { isOfficialShop }),
+    () => rankForYou(products, signalsRef.current),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above
     [products, purchasedCount],
   );

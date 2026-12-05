@@ -1,13 +1,10 @@
 import { useMemo, useRef } from 'react';
 import { useApp } from '@/store/AppContext';
-import { getShop } from '@/data/shops';
 import { rankForYou } from '@/lib/productRanking';
 import { useShoppingSignals } from '@/lib/useShoppingSignals';
 import ProductGrid from '@/components/ProductGrid';
 import CategorySidebar from '@/components/CategorySidebar';
 import { ChevronRight } from 'lucide-react';
-
-const isOfficialShop = (shopId: string): boolean => getShop(shopId)?.isOfficial === true;
 
 export default function ForYouPage() {
   const { navigate, catalogProducts } = useApp();
@@ -20,7 +17,7 @@ export default function ForYouPage() {
   signalsRef.current = signals;
   const purchasedCount = signals.purchasedIds.length;
   const forYouProducts = useMemo(
-    () => rankForYou(catalogProducts, signalsRef.current, { isOfficialShop }),
+    () => rankForYou(catalogProducts, signalsRef.current),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above
     [catalogProducts, purchasedCount],
   );

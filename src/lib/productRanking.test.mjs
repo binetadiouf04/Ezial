@@ -1,0 +1,38 @@
+// « Vous aimerez » : équité entre boutiques (décision du 5 déc. 2026).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { rankForYou, interleaveByShop } from './productRanking.ts';
+
+const p = (id, shopId, category = 'beaute', subcategory = 'skincare') => ({ id, shopId, category, subcategory });
+// Une grande boutique (20 fiches) et trois petites (3, 2, 1) : situation de la production.
+const catalog = [
+  ...Array.from({ length: 20 }, (_, i) => p(`big${i}`, 'officielle', 'vetements', `s${i % 4}`)),
+  p('a1', 'A'), p('a2', 'A'), p('a3', 'A'), p('b1', 'B', 'vetements', 'femme'), p('b2', 'B', 'vetements', 'femme'), p('c1', 'C', 'sacs', 'main'),
+];
+const noSignal = { purchasedIds: [], favoriteIds: [], cartIds: [], viewedIds: [] };
+
+test('alternance : un produit de chaque boutique avant un deuxième de la même', () => {
+  const out = interleaveByShop([p('x1', 'X'), p('x2', 'X'), p('x3', 'X'), p('y1', 'Y'), p('z1', 'Z'), p('y2', 'Y')]);
+  assert.deepEqual(out.map((x) => x.id), ['x1', 'y1', 'z1', 'x2', 'y2', 'x3']);
+});
+
+test('sans historique : les premières cartes viennent de toutes les boutiques, pas seulement de la plus grande', () => {
+  for (let run = 0; run < 50; run++) {
+    const out = rankForYou(catalog, noSignal);
+    assert.equal(out.length, catalog.length, 'aucun produit perdu');
+    assert.deepEqual(new Set(out.slice(0, 4).map((x) => x.shopId)), new Set(['officielle', 'A', 'B', 'C']));
+    const firstFifteen = out.slice(0, 15);
+    assert.equal(firstFifteen.filter((x) => x.shopId !== 'officielle').length, 6, 'les 6 fiches des petites boutiques sont dans les 15 premières');
+  }
+});
+
+test('avec historique : la boutique et la catégorie préférées passent en premier, l’alternance reste', () => {
+  const out = rankForYou(catalog, { ...noSignal, favoriteIds: ['a1'] });
+  assert.equal(out[0].shopId, 'A');
+  assert.deepEqual(new Set(out.slice(0, 4).map((x) => x.shopId)).size, 4);
+});
+
+test('déjà achetés ou dans le panier : toujours à la fin', () => {
+  const out = rankForYou(catalog, { ...noSignal, cartIds: ['c1'], purchasedIds: ['b1'] });
+  assert.deepEqual(out.slice(-2).map((x) => x.id).sort(), ['b1', 'c1']);
+});
