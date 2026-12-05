@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useBackToClose } from '@/lib/useBackToClose';
 import { X, ChevronDown, Check } from 'lucide-react';
 import type { FilterGroup } from '@/data/filters';
 
@@ -50,6 +51,8 @@ export function FilterPanel({ filters, selected, onChange, onClear }: { filters:
 }
 
 export function FilterDrawer({ open, onClose, filters, selected, onChange, onClear }: { open: boolean; onClose: () => void; filters: FilterGroup[]; selected: SelectedFilters; onChange: (next: SelectedFilters) => void; onClear: () => void }) {
+  // Bouton « retour » d'Android : ferme les filtres au lieu de quitter la page.
+  useBackToClose(open, onClose);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 lg:hidden">
