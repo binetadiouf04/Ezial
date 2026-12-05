@@ -8,7 +8,9 @@ import { paymentLabels } from '@/data/payments';
 import { StatusChip } from '../../components/StatusChip';
 import UrgentBadge from '@/components/UrgentBadge';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
-import { ArrowLeft, Store, CreditCard, Phone, Loader2, Truck, Clock, Gift } from 'lucide-react';
+import { ArrowLeft, Store, CreditCard, Phone, Loader2, Truck, Clock, Gift, Printer } from 'lucide-react';
+import { fetchTicket, type TicketDetail } from '@/lib/supabaseOps';
+import ShippingLabelPrint from '@/components/labels/ShippingLabelPrint';
 
 function formatDateTime(iso: string): string {
   if (!iso) return '';
@@ -22,6 +24,20 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
   const [order, setOrder] = useState<AdminOrderDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  // Étiquette d'expédition : une commande = un colis (données du ticket, sans code secret de remise).
+  const [labelTicket, setLabelTicket] = useState<TicketDetail | null>(null);
+  const [labelLoading, setLabelLoading] = useState(false);
+  const [labelError, setLabelError] = useState('');
+
+  const openLabel = async () => {
+    setLabelLoading(true);
+    setLabelError('');
+    const result = await fetchTicket(orderId);
+    setLabelLoading(false);
+    if ('error' in result) setLabelError(result.error);
+    else setLabelTicket(result);
+  };
+  const closeLabel = useCallback(() => setLabelTicket(null), []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -63,6 +79,14 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
         <StatusChip status={order.status} size="md" />
         {order.urgentFee > 0 && <UrgentBadge />}
       </div>
+
+      <div className="space-y-2">
+        <button type="button" onClick={() => void openLabel()} disabled={labelLoading} className="btn-outline">
+          {labelLoading ? <Loader2 size={15} className="animate-spin" /> : <Printer size={15} />} Imprimer l’étiquette
+        </button>
+        {labelError && <p className="rounded-lg bg-burgundy/5 p-3 text-sm text-burgundy">{labelError}</p>}
+      </div>
+      {labelTicket && <ShippingLabelPrint tickets={[labelTicket]} onClose={closeLabel} />}
 
       {/* Order info */}
       <div className="card p-5 space-y-3">

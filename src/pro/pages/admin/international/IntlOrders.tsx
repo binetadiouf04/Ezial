@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckSquare, Layers, Loader2, Printer, Square, Undo2, X } from 'lucide-react';
+import { CheckSquare, Layers, Loader2, Printer, Square, Truck, Undo2, X } from 'lucide-react';
 import {
   ADMIN_STATUS_LABELS, INCIDENT_LABELS, adminIntlCreateBatch, adminIntlUpdate,
   type AdminIntlOrder, type AdminPartner, type ShipmentIncident, type ShipmentStatus,
@@ -11,6 +11,20 @@ import {
 import { formatDateTime } from '../../../data';
 import LabelPrintDialog from './IntlLabels';
 import { Badge, ErrorNote, Spinner, SuccessNote, inputSm } from './ui';
+import YobbalLinkModal from './YobbalLinkModal';
+
+/** Yóbbal GP ne transporte que vers la France, le Maroc et New York (le Canada passe par Keur Rassoul GP Cargo). */
+const YOBBAL_COUNTRIES = new Set(['FR', 'MA', 'US']);
+
+/** Sélection associable à un envoi Yóbbal : une seule ville, desservie par Yóbbal. */
+function checkYobbalSelection(selected: AdminIntlOrder[]): { ok: true; cityName: string } | { ok: false; reason: string } {
+  if (selected.length === 0) return { ok: false, reason: 'Sélectionnez au moins une commande.' };
+  const outside = selected.filter((o) => !YOBBAL_COUNTRIES.has(o.countryCode.toUpperCase()));
+  if (outside.length) return { ok: false, reason: `Yóbbal ne dessert que la France, le Maroc et New York : retirez ${[...new Set(outside.map((o) => `${o.city} (${o.country})`))].join(', ')} de la sélection.` };
+  const cities = new Set(selected.map((o) => o.cityId));
+  if (cities.size > 1) return { ok: false, reason: `Un envoi Yóbbal regroupe une seule ville : la sélection mélange ${[...new Set(selected.map((o) => o.city))].join(', ')}.` };
+  return { ok: true, cityName: selected[0].city };
+}
 
 // Commandes Retrait GP : filtres, sélection, actions groupées et saisie rapide du poids réel (une ligne = un colis).
 
@@ -42,6 +56,7 @@ export default function IntlOrders({
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const [labels, setLabels] = useState<AdminIntlOrder[] | null>(null);
+  const [yobbalLink, setYobbalLink] = useState<{ orderIds: string[]; cityName: string } | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [weightState, setWeightState] = useState<Record<string, WeightState>>({});
   const inputs = useRef(new Map<string, HTMLInputElement>());
@@ -59,6 +74,7 @@ export default function IntlOrders({
   const visible = useMemo(() => filterIntlOrders(orders, filter, dest), [orders, filter, dest]);
   const selectedOrders = useMemo(() => orders.filter((o) => selected.has(o.orderId)), [orders, selected]);
   const summary = summarizeSelection(selectedOrders);
+  const yobbalCheck = checkYobbalSelection(selectedOrders);
   const allVisibleSelected = visible.length > 0 && visible.every((o) => selected.has(o.orderId));
 
   // Une commande qui disparaît de la liste (rechargement) sort aussi de la sélection.
@@ -153,6 +169,16 @@ export default function IntlOrders({
   }, [visible, onLocalWeight]);
 
   const closeLabels = useCallback(() => setLabels(null), []);
+  const closeYobbal = useCallback(() => setYobbalLink(null), []);
+  const onYobbalLinked = useCallback(async () => {
+    setSelected(new Set());
+    await onReload();
+  }, [onReload]);
+  const openYobbal = () => {
+    if (!yobbalCheck.ok) return;
+    setError(''); setDone('');
+    setYobbalLink({ orderIds: selectedOrders.map((o) => o.orderId), cityName: yobbalCheck.cityName });
+  };
   const shipmentStatuses = SHIPMENT_FLOW as readonly ShipmentStatus[];
 
   return (
@@ -286,6 +312,15 @@ export default function IntlOrders({
               {(Object.keys(INCIDENT_LABELS) as ShipmentIncident[]).map((k) => <option key={k} value={k}>Signaler : {INCIDENT_LABELS[k]}</option>)}
               <option value="resolved">Incident résolu</option>
             </select>
+            <button
+              type="button"
+              onClick={openYobbal}
+              disabled={busy || !yobbalCheck.ok}
+              aria-describedby={yobbalCheck.ok ? undefined : 'yobbal-link-reason'}
+              className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-full border border-burgundy/40 bg-white px-3.5 py-2 text-sm font-medium text-burgundy hover:border-burgundy disabled:opacity-40 sm:col-span-1"
+            >
+              <Truck size={15} /> Associer à un envoi Yóbbal
+            </button>
             <button onClick={() => setLabels(selectedOrders)} disabled={busy} className="inline-flex items-center justify-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-sm font-medium text-ink hover:border-ink/30 disabled:opacity-40">
               <Printer size={15} /> Étiquettes
             </button>
@@ -295,10 +330,12 @@ export default function IntlOrders({
               </button>
             )}
           </div>
+          {!yobbalCheck.ok && <p id="yobbal-link-reason" className="mt-2 text-[11px] text-ink/55">{yobbalCheck.reason}</p>}
         </div>
       )}
 
       {labels && <LabelPrintDialog orders={labels} title="Étiquettes des commandes sélectionnées" onClose={closeLabels} />}
+      {yobbalLink && <YobbalLinkModal orderIds={yobbalLink.orderIds} cityName={yobbalLink.cityName} onClose={closeYobbal} onLinked={onYobbalLinked} />}
     </div>
   );
 }

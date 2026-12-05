@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { getStaffSpace, publicSiteOrigin } from '@/lib/staffSpace';
 import { usePro } from '../ProContext';
 import { navigateTo } from '@/store/AppContext';
-import { LayoutDashboard, ShoppingBag, Package, Store, Wallet, LogOut, ArrowLeft, Layers, Truck, AlertTriangle, Star, Megaphone, MessageCircle, Menu, X, Landmark, ShieldCheck, Undo2, Crown, PackageSearch } from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, Package, Store, Wallet, LogOut, ArrowLeft, Layers, Truck, AlertTriangle, Star, Megaphone, MessageCircle, Menu, X, Landmark, ShieldCheck, Undo2, Crown, PackageSearch, Ticket, UserCog, ClipboardList } from 'lucide-react';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import AdminContent from '../pages/admin/AdminContent';
 import AdminOrders from '../pages/admin/AdminOrders';
@@ -31,11 +31,20 @@ import AdminBlogForm from '../pages/admin/AdminBlogForm';
 import AdminBlogPreview from '../pages/admin/AdminBlogPreview';
 import AdminBlogCategories from '../pages/admin/AdminBlogCategories';
 import AdminSecurity from '../pages/admin/AdminSecurity';
+import AdminTickets from '../pages/admin/AdminTickets';
+import AdminTicketDetail from '../pages/admin/AdminTicketDetail';
+import AdminAccounts from '../pages/admin/AdminAccounts';
 import AdminNotificationBell from '../components/AdminNotificationBell';
 
-const navItems = [
+const TICKETS_ROUTE = '/admin/tickets';
+const ACCOUNTS_ROUTE = '/admin/administrateurs';
+const ticketsNavItem = { route: TICKETS_ROUTE, label: 'Tickets de livraison', icon: Ticket };
+const accountsNavItem = { route: ACCOUNTS_ROUTE, label: 'Administrateurs', icon: UserCog };
+
+const adminNavItems = [
   { route: '/admin', label: 'Tableau de bord', icon: LayoutDashboard },
   { route: '/admin/commandes', label: 'Commandes', icon: ShoppingBag },
+  ticketsNavItem,
   { route: '/admin/reclamations', label: 'Réclamations', icon: AlertTriangle },
   { route: '/admin/produits', label: 'Produits', icon: Package },
   { route: '/admin/avis', label: 'Avis', icon: Star },
@@ -53,8 +62,17 @@ const navItems = [
 ];
 
 export default function AdminLayout() {
-  const { route, navigate, logout } = usePro();
+  const { route, navigate, logout, adminScope } = usePro();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Personne « opérations » (invitée, absente de public.admins) : uniquement les tickets de livraison.
+  // Une portée inconnue est traitée de la même façon (jamais de pages qui liraient des données réservées).
+  const isOps = adminScope !== 'owner' && adminScope !== 'admin';
+  const isOwner = adminScope === 'owner';
+  const navItems = isOps ? [ticketsNavItem] : isOwner ? [...adminNavItems, accountsNavItem] : adminNavItems;
+  const homeRoute = isOps ? TICKETS_ROUTE : '/admin';
+  const headerSubtitle = isOps ? 'Opérations' : 'Supervision';
+  const HeaderIcon = isOps ? ClipboardList : LayoutDashboard;
 
   const clean = route.split('?')[0];
   const goTo = (r: string) => { setMenuOpen(false); navigate(r); };
@@ -71,9 +89,23 @@ export default function AdminLayout() {
   const financeDetailMatch = clean.match(/^\/admin\/finances\/(.+)$/);
   const blogEditMatch = clean.match(/^\/admin\/blog\/modifier\/(.+)$/);
   const blogPreviewMatch = clean.match(/^\/admin\/blog\/apercu\/(.+)$/);
+  const ticketDetailMatch = clean.match(/^\/admin\/tickets\/([^/]+)$/);
 
   // null = route inconnue de l'espace admin.
   const renderPage = () => {
+    // Tickets : ouverts à toutes les portées (la base revérifie l'accès à chaque appel).
+    if (clean === TICKETS_ROUTE) return <AdminTickets />;
+    if (ticketDetailMatch) return <AdminTicketDetail orderId={ticketDetailMatch[1]} />;
+    // Garde de route « opérations » : toute autre page de l'administration affiche les tickets.
+    if (isOps) return null;
+    if (clean === ACCOUNTS_ROUTE) {
+      return isOwner ? <AdminAccounts /> : (
+        <div className="card p-8 text-center">
+          <h1 className="font-display text-xl font-semibold text-ink">Administrateurs</h1>
+          <p className="mt-2 text-sm text-ink/55">Accès réservé au compte principal.</p>
+        </div>
+      );
+    }
     if (clean === '/admin') return <AdminDashboard />;
     if (clean === '/admin/commandes') return <AdminOrders />;
     if (orderDetailMatch) return <AdminOrderDetail orderId={orderDetailMatch[1]} />;
@@ -123,12 +155,13 @@ export default function AdminLayout() {
     // Jamais de retour forcé dans l'admin si l'URL a déjà quitté Ezial Pro
     // (ex. « Retourner sur Ezial Marketplace »).
     if (!window.location.pathname.startsWith('/pro')) return;
-    window.history.replaceState(null, '', '/pro/admin');
+    window.history.replaceState(null, '', `/pro${homeRoute}`);
     window.dispatchEvent(new PopStateEvent('popstate'));
-  }, [isUnknownRoute]);
+  }, [isUnknownRoute, homeRoute]);
 
   const isActive = (itemRoute: string) => {
-    if (itemRoute === '/admin') return clean === '/admin' || isUnknownRoute;
+    if (itemRoute === homeRoute && isUnknownRoute) return true;
+    if (itemRoute === '/admin') return clean === '/admin';
     // The blog screens belong to « Contenu ».
     if (itemRoute === '/admin/contenu' && clean.startsWith('/admin/blog')) return true;
     return clean.startsWith(itemRoute);
@@ -141,13 +174,14 @@ export default function AdminLayout() {
         <div className="p-5 border-b border-line">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-burgundy text-white">
-              <LayoutDashboard size={20} />
+              <HeaderIcon size={20} />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-ink truncate">Ezial Admin</p>
-              <p className="text-xs text-ink/40">Supervision</p>
+              <p className="text-xs text-ink/40">{headerSubtitle}</p>
             </div>
-            <AdminNotificationBell onNavigate={onNotificationNavigate} />
+            {/* Notifications d'administration : données réservées aux administrateurs. */}
+            {!isOps && <AdminNotificationBell onNavigate={onNotificationNavigate} />}
           </div>
         </div>
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">
@@ -186,7 +220,7 @@ export default function AdminLayout() {
           <span className="truncate text-sm font-semibold text-ink">Ezial Admin</span>
         </div>
         <div className="flex flex-shrink-0 items-center gap-1.5">
-          <AdminNotificationBell onNavigate={onNotificationNavigate} />
+          {!isOps && <AdminNotificationBell onNavigate={onNotificationNavigate} />}
           <button
             onClick={goToMarketplace}
             className="flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink/60 hover:border-burgundy/30 hover:text-burgundy transition-colors"
@@ -207,11 +241,11 @@ export default function AdminLayout() {
             <div className="flex items-center justify-between border-b border-line px-4 py-4">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-burgundy text-white">
-                  <LayoutDashboard size={18} />
+                  <HeaderIcon size={18} />
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-ink">Ezial Admin</p>
-                  <p className="truncate text-xs text-ink/40">Supervision</p>
+                  <p className="truncate text-xs text-ink/40">{headerSubtitle}</p>
                 </div>
               </div>
               <button onClick={() => setMenuOpen(false)} className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full hover:bg-cream" aria-label="Fermer le menu">
@@ -256,7 +290,7 @@ export default function AdminLayout() {
       {/* Main content */}
       <div className="flex-1 min-w-0">
         <main className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto pb-8">
-          {page ?? <AdminDashboard />}
+          {page ?? (isOps ? <AdminTickets /> : <AdminDashboard />)}
         </main>
       </div>
     </div>

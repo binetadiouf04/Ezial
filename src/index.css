@@ -203,3 +203,50 @@
     page-break-after: auto;
   }
 }
+
+/* Étiquettes d'expédition des tickets (src/components/labels/ShippingLabelPrint.tsx, moteur src/shared/shippingLabel.js) :
+   4 × 6 pouces exactement, une par page, sans menus ni boutons. Le bloc d'impression n'existe que pendant l'ouverture
+   de la fenêtre ; le format de page (@page 4in 6in, marge 0) est ajouté par le composant pendant ce temps uniquement. */
+#ship-label-print-root {
+  display: none;
+}
+.ship-label-preview svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@media print {
+  body.ship-label-printing > *:not(#ship-label-print-root) {
+    display: none !important;
+  }
+  html:has(body.ship-label-printing),
+  body.ship-label-printing {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  body.ship-label-printing #ship-label-print-root {
+    display: block;
+  }
+  #ship-label-print-root .ship-label-page {
+    width: 4in;
+    height: 6in;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  #ship-label-print-root .ship-label-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  #ship-label-print-root .ship-label-page svg {
+    display: block;
+    width: 4in;
+    height: 6in;
+  }
+}

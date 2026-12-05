@@ -2,12 +2,15 @@ import { AlertTriangle, Check, Globe2, MapPin, User } from 'lucide-react';
 import { formatFCFA } from '@/data/products';
 import { CUSTOMER_STEPS, INCIDENT_LABELS, formatDays, formatMoney, type MyShipment } from '@/lib/supabaseInternational';
 import PickupPointDetails from './PickupPointDetails';
+import YobbalTracking from './YobbalTracking';
 
 // Bloc « Retrait GP » du suivi client : étapes simples, incident éventuel, destination, point de retrait
 // (adresse, horaires et itinéraire toujours visibles ; Appeler / WhatsApp mis en avant quand la commande est disponible),
 // personne qui récupère, délai et frais payés.
 // Toutes les valeurs viennent de my_international_shipment ; rien n'est déduit ni inventé ici.
-export default function IntlShipmentTracking({ shipment, showSteps = true }: { shipment: MyShipment; showSteps?: boolean }) {
+// Pour la France, le Maroc et les États-Unis, suivi du transport groupé Yóbbal en plus (jamais pour le Canada) ;
+// la remise reste confirmée par le parcours Ezial (statut « récupéré »).
+export default function IntlShipmentTracking({ shipment, showSteps = true }: { shipment: MyShipment & { orderId?: string }; showSteps?: boolean }) {
   const currentIdx = Math.max(0, CUSTOMER_STEPS.findIndex((s) => s.key === shipment.status));
   const delay = formatDays(shipment.minDays, shipment.maxDays);
   const pp = shipment.pickupPoint;
@@ -51,6 +54,8 @@ export default function IntlShipmentTracking({ shipment, showSteps = true }: { s
           <dd className="text-right font-medium text-ink">{shipment.priceDisplay > 0 ? `${formatMoney(shipment.priceDisplay, shipment.currency)} · ` : ''}{formatFCFA(shipment.priceXof)}</dd>
         </div>
       </dl>
+
+      {shipment.orderId && <YobbalTracking orderId={shipment.orderId} country={shipment.country} />}
 
       {pp && (
         <section className={`space-y-2 rounded-lg p-3.5 text-sm ${available ? 'border border-burgundy/25 bg-burgundy/[0.05]' : 'bg-cream/60'}`} aria-labelledby="point-retrait-gp">
