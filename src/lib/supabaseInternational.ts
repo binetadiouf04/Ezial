@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient';
 import { isModuleMissing } from './supabaseFeatureDetect';
-import { parsePublicInternationalInfo, type IntlSeoEntry } from '@/shared/internationalSeo';
+import { parsePublicInternationalInfo, type IntlAttributeRule, type IntlSeoEntry } from '@/shared/internationalSeo';
 
 // Ezial International — « Retrait GP » (expédition groupée, retrait dans un point partenaire d'une ville desservie).
 // Toutes les règles (ouverture, éligibilité par pays, poids estimés, prix au poids, taux de change, carte obligatoire,
@@ -85,9 +85,11 @@ export interface PublicInternationalInfo {
   categories: { country: string; category: string; subcategory: string; eligible: boolean; note: string | null }[];
   /** Textes SEO saisis dans l'Admin, pour la page principale ('main') et les pays proposés (international-5-seo.sql). */
   seo: Record<string, IntlSeoEntry>;
+  /** Règles par caractéristique (international-7-exclusions-france.sql). */
+  attributeRules: IntlAttributeRule[];
 }
 
-const DISABLED_INFO: PublicInternationalInfo = { enabled: false, countries: [], categories: [], seo: {} };
+const DISABLED_INFO: PublicInternationalInfo = { enabled: false, countries: [], categories: [], seo: {}, attributeRules: [] };
 
 /** Contenu public des pages Livraison internationale (vide tant que l'offre n'est pas activée pour tous). */
 export async function fetchPublicInternationalInfo(): Promise<PublicInternationalInfo> {
@@ -98,6 +100,7 @@ export async function fetchPublicInternationalInfo(): Promise<PublicInternationa
     return {
       enabled: true,
       seo: parsePublicInternationalInfo(v).seo,
+      attributeRules: parsePublicInternationalInfo(v).attributeRules,
       countries: parseCountries(v.countries),
       categories: arr(v.categories).map((r) => ({
         country: String(r.country ?? '*'), category: String(r.category), subcategory: String(r.subcategory ?? ''), eligible: r.eligible === true, note: strOrNull(r.note),
@@ -105,6 +108,18 @@ export async function fetchPublicInternationalInfo(): Promise<PublicInternationa
     };
   } catch {
     return DISABLED_INFO;
+  }
+}
+
+/** Articles du panier non expédiables vers ce pays (règles de la base), dès le choix du pays ; [] en cas d'erreur. */
+export async function fetchCountryIneligibleIds(countryCode: string, productIds: string[]): Promise<string[]> {
+  if (!countryCode || productIds.length === 0) return [];
+  try {
+    const { data, error } = await supabase.rpc('international_country_check', { p_country: countryCode, p_product_ids: productIds });
+    if (error || !Array.isArray(data)) return [];
+    return (data as unknown[]).map(String);
+  } catch {
+    return [];
   }
 }
 

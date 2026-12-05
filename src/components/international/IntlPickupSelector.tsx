@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { AlertCircle, AlertTriangle, ChevronDown, Clock, CreditCard, Globe2, Loader2, MapPin, Package, Phone, Truck, User } from 'lucide-react';
+import { AlertCircle, AlertTriangle, ChevronDown, Clock, CreditCard, Globe2, Loader2, MapPin, Package, Phone, Trash2, Truck, User } from 'lucide-react';
+import { countryIn } from '@/shared/internationalLinks';
 import PhoneField from '@/components/PhoneField';
 import { formatFCFA } from '@/data/products';
 import { formatDays, formatMoney } from '@/lib/supabaseInternational';
@@ -55,7 +56,7 @@ function Select({ label, value, onChange, placeholder, children }: { label: stri
   );
 }
 
-export interface IntlCartLine { key: string; productId: string; name: string }
+export interface IntlCartLine { key: string; productId: string; name: string; /** Position de la ligne dans le panier (pour la retirer). */ cartIndex?: number }
 
 /** Récapitulatif de l'expédition (étapes Livraison et Paiement) : uniquement des données du serveur. */
 export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total: number }) {
@@ -89,19 +90,21 @@ export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total
 }
 
 /** Étape Livraison en mode « Retrait GP » : destination, point de retrait, personne qui récupère, prix. */
-export default function IntlPickupSelector({ intl, lines, total, showErrors, onGoToCart }: {
+export default function IntlPickupSelector({ intl, lines, total, showErrors, onGoToCart, onRemoveLine }: {
   intl: IntlCheckoutState;
   lines: IntlCartLine[];
   total: number;
   showErrors: boolean;
   onGoToCart: () => void;
+  /** Retire une ligne du panier (article non expédiable vers le pays choisi). */
+  onRemoveLine?: (cartIndex: number) => void;
 }) {
   const { offer, country, city, point, quote } = intl;
   const [phoneTouched, setPhoneTouched] = useState(false);
   if (!offer) return null;
   const phoneError = intlPhoneError(intl.recipientPhone);
   const nameError = intl.recipientName.trim().length < 2 ? 'Indiquez le nom de la personne qui récupère la commande.' : '';
-  const badIds = new Set(quote?.ineligibleProductIds ?? []);
+  const badIds = new Set(intl.ineligibleIds);
   const badLines = lines.filter((l) => badIds.has(l.productId));
 
   return (
@@ -176,14 +179,26 @@ export default function IntlPickupSelector({ intl, lines, total, showErrors, onG
         </div>
       </div>
 
-      {/* Articles non expédiables : signalés, jamais retirés du panier. */}
-      {badLines.length > 0 && (
-        <div role="alert" className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm">
-          <p className="flex items-start gap-1.5 font-medium text-red-700"><AlertCircle size={15} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> Non expédiable vers ce pays</p>
-          <ul className="list-disc space-y-0.5 pl-6 text-ink/75">
-            {badLines.map((l) => <li key={l.key}>{l.name}</li>)}
+      {/* Articles non expédiables vers le pays choisi (ex. sacs et sneakers vers la France) : signalés dès le choix
+          du pays ; la cliente peut les retirer et continuer avec les articles admissibles. Jamais retirés sans son geste. */}
+      {badLines.length > 0 && country && (
+        <div role="alert" className="space-y-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm">
+          <ul className="space-y-2.5">
+            {badLines.map((l) => (
+              <li key={l.key} className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium text-ink">{l.name}</p>
+                  <p className="mt-0.5 flex items-start gap-1.5 text-xs font-medium text-red-700"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> Cet article ne peut pas être expédié {countryIn(country)}.</p>
+                </div>
+                {onRemoveLine && typeof l.cartIndex === 'number' && (
+                  <button type="button" onClick={() => onRemoveLine(l.cartIndex as number)} className="flex min-h-[36px] flex-shrink-0 items-center gap-1 rounded-full border border-red-200 bg-white px-3 text-xs font-semibold text-red-700 hover:bg-red-100">
+                    <Trash2 size={13} aria-hidden="true" /> Retirer
+                  </button>
+                )}
+              </li>
+            ))}
           </ul>
-          <p className="text-xs text-ink/60">Retirez ces articles de votre panier ou choisissez une autre destination pour continuer.</p>
+          <p className="text-xs text-ink/60">Retirez ces articles pour poursuivre votre commande avec les articles admissibles, ou choisissez une autre destination.</p>
           <button type="button" onClick={onGoToCart} className="text-xs font-medium text-burgundy underline underline-offset-2">Modifier mon panier</button>
         </div>
       )}

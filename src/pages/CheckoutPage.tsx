@@ -138,7 +138,7 @@ function PromotionPreviewSync({ previewKey, onResult }: { previewKey: string; on
 }
 
 export default function CheckoutPage() {
-  const { cart, cartSubtotal, clearCart, navigate, addOrder, catalogProducts, customerUser, authLoading } = useApp();
+  const { cart, cartSubtotal, clearCart, removeFromCart, navigate, addOrder, catalogProducts, customerUser, authLoading } = useApp();
   const ordering = useOrderingStatus();
   const orderingClosed = ordering?.open === false;
   // Article épuisé ou quantité au-delà du stock : paiement bloqué (create_order le refuse aussi).
@@ -419,6 +419,7 @@ export default function CheckoutPage() {
   const intlTotal = intlOrderTotal(cartSubtotal, promoDiscount, intl.quote?.priceXof ?? null);
   const intlLines = cart.map((item, i) => ({
     key: `${item.productId}-${item.variantId ?? ''}-${i}`,
+    cartIndex: i,
     productId: item.productId,
     name: catalogProducts.find((cp) => cp.id === item.productId)?.name ?? item.productName ?? 'Article',
   }));
@@ -430,7 +431,7 @@ export default function CheckoutPage() {
       recipientPhone: intl.recipientPhone,
       quoteLoading: intl.quoteLoading,
       quotePriceXof: intl.quote?.priceXof ?? null,
-      ineligibleCount: intl.quote?.ineligibleProductIds.length ?? 0,
+      ineligibleCount: intl.ineligibleIds.length,
     })
     : null;
   const todayDakar = new Date().toISOString().slice(0, 10); // Dakar = UTC toute l'année
@@ -854,7 +855,7 @@ export default function CheckoutPage() {
               {intl.offer && <ReceptionModeChoice mode={intl.mode} onChange={(m) => { setIntlShowErrors(false); intl.setMode(m); }} />}
 
               {isGp && (
-                <IntlPickupSelector intl={intl} lines={intlLines} total={intlTotal} showErrors={intlShowErrors} onGoToCart={() => navigate('/panier')} />
+                <IntlPickupSelector intl={intl} lines={intlLines} total={intlTotal} showErrors={intlShowErrors} onGoToCart={() => navigate('/panier')} onRemoveLine={removeFromCart} />
               )}
 
               {!isGp && (<>
@@ -1171,7 +1172,7 @@ export default function CheckoutPage() {
               <div className="grid grid-cols-[auto_1fr] gap-3 pt-1">
                 <button onClick={() => setStep(0)} className="btn-shop-line">Retour</button>
                 {isGp ? (
-                  <button onClick={() => { setIntlShowErrors(true); if (!intlBlock) setStep(2); }} disabled={intl.quoteLoading || (intl.quote?.ineligibleProductIds.length ?? 0) > 0} className="btn-shop">Continuer</button>
+                  <button onClick={() => { setIntlShowErrors(true); if (!intlBlock) setStep(2); }} disabled={intl.quoteLoading || intl.ineligibleIds.length > 0} className="btn-shop">Continuer</button>
                 ) : (
                   <button onClick={() => { if (validateDeliveryInfo()) setStep(2); }} disabled={hasDeliveryShops && !location} className="btn-shop">Continuer</button>
                 )}

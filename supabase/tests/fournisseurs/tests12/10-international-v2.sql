@@ -11,6 +11,14 @@ update public.card_payment_settings set enabled = false, api_ready = true, api_e
 insert into public.payment_testers (user_id) values ('00000000-0000-4000-8000-0000000000c1') on conflict do nothing;
 update public.products set category = 'vetements', subcategory = 'femme', descriptive_attributes = '{"Type de vêtement": ["Robe longue"]}' where id = '00000000-0000-4000-8000-0000000000e1';
 update public.products set category = 'sacs', subcategory = 'sacs-a-main' where id = '00000000-0000-4000-8000-0000000000e2';
+-- Depuis international-7-exclusions-france.sql, les sacs sont exclus vers la France : ce scénario garde son sac grâce à
+-- une exception produit (Admin), prioritaire sur les règles de catégorie et de caractéristique.
+do $$ begin
+  if to_regclass('public.intl_attribute_rules') is not null then
+    delete from public.intl_product_rules where product_id = '00000000-0000-4000-8000-0000000000e2' and country_code = 'FR';
+    insert into public.intl_product_rules (product_id, country_code, eligible) values ('00000000-0000-4000-8000-0000000000e2', 'FR', true);
+  end if;
+end $$;
 update public.products set category = 'vetements', subcategory = 'homme', name = 'Chemise' where id = '00000000-0000-4000-8000-0000000000e3';
 update public.products set category = 'beaute', subcategory = 'skincare', descriptive_attributes = '{"Type de produit": ["Crème"]}' where id = '00000000-0000-4000-8000-0000000000e4';
 update public.product_variants set attributes = '{"Volume": "100 ml"}' where id = '00000000-0000-4000-8000-0000000000f5';
@@ -182,3 +190,4 @@ begin
     'Suivi client : téléphone du point de retrait, jamais les paramètres internes');
   perform tests.as_system();
 end $$;
+delete from public.intl_product_rules where product_id = '00000000-0000-4000-8000-0000000000e2' and country_code = 'FR';
