@@ -104,7 +104,7 @@ function shuffled<T>(items: T[]): T[] {
   return result;
 }
 
-export function rankForYou(products: Product[], signals: ShoppingSignals, ctx: RankingContext): Product[] {
+export function rankForYou(products: Product[], signals: ShoppingSignals): Product[] {
   const byId = new Map(products.map((p) => [p.id, p]));
   const subWeight = new Map<string, number>();
   const catWeight = new Map<string, number>();
@@ -130,21 +130,46 @@ export function rankForYou(products: Product[], signals: ShoppingSignals, ctx: R
   // suggest something new.
   const alreadyTaken = new Set([...signals.purchasedIds, ...signals.cartIds]);
 
-  return shuffled(products)
+  const ranked = shuffled(products)
     .map((product, index) => {
       const interest = hasSignal
         ? (subWeight.get(`${product.category}/${product.subcategory}`) ?? 0) * 1
           + (catWeight.get(product.category) ?? 0) * 0.4
           + (shopWeight.get(product.shopId) ?? 0) * 0.25
         : 0;
-      const official = ctx.isOfficialShop(product.shopId) ? 0.5 : 0;
       const taken = alreadyTaken.has(product.id) ? -1000 : 0;
       // Random part: enough to vary equal or close interests, never enough
       // to push an unrelated product above a strongly matching one.
-      return { product, index, score: interest + official + taken + Math.random() * 0.75 };
+      // No official-shop bonus here (decision of 5 Dec. 2026): with far more
+      // products than the other shops, it filled the whole section.
+      return { product, index, score: interest + taken + Math.random() * 0.75 };
     })
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .map((entry) => entry.product);
+  return interleaveByShop(ranked, alreadyTaken);
+}
+
+/**
+ * Équité entre boutiques (décision du 5 déc. 2026) : un produit de chaque
+ * boutique, puis un deuxième, et ainsi de suite. Les boutiques passent dans
+ * l'ordre de leur produit le mieux classé, et chaque boutique garde l'ordre
+ * de pertinence de ses propres produits ; une boutique qui a beaucoup plus de
+ * fiches ne remplit donc plus la section à elle seule. Les produits déjà
+ * achetés ou dans le panier restent à la fin.
+ */
+export function interleaveByShop(products: Product[], lastIds: Set<string> = new Set()): Product[] {
+  const tail = products.filter((p) => lastIds.has(p.id));
+  const groups = new Map<string, Product[]>();
+  for (const p of products) {
+    if (lastIds.has(p.id)) continue;
+    const list = groups.get(p.shopId);
+    if (list) list.push(p); else groups.set(p.shopId, [p]);
+  }
+  const result: Product[] = [];
+  for (let round = 0; result.length + tail.length < products.length; round++) {
+    for (const list of groups.values()) if (round < list.length) result.push(list[round]);
+  }
+  return [...result, ...tail];
 }
 
 // ---------------------------------------------------------------------------
