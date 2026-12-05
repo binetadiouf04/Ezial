@@ -78,7 +78,7 @@ function parseSeoEntry(v) {
 /** Réponse brute de la fonction international_public_info → { enabled, countries, categories, seo }. */
 export function parsePublicInternationalInfo(raw) {
   const v = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-  if (v.enabled !== true) return { enabled: false, countries: [], categories: [], seo: {} };
+  if (v.enabled !== true) return { enabled: false, countries: [], categories: [], attributeRules: [], seo: {} };
   const seo = {};
   if (v.seo && typeof v.seo === 'object' && !Array.isArray(v.seo)) {
     for (const [key, entry] of Object.entries(v.seo)) {
@@ -102,6 +102,9 @@ export function parsePublicInternationalInfo(raw) {
     })),
     categories: arr(v.categories).map((r) => ({
       country: String(r.country ?? '*'), category: String(r.category), subcategory: String(r.subcategory ?? ''), eligible: r.eligible === true, note: strOrNull(r.note),
+    })),
+    attributeRules: arr(v.attributeRules).map((r) => ({
+      country: String(r.country ?? '*'), category: String(r.category), attribute: String(r.attribute), value: String(r.value), eligible: r.eligible === true, priority: num(r.priority),
     })),
     seo,
   };
@@ -210,7 +213,9 @@ export function publishedCountries(info) {
  * labels = { categories: { id: libellé }, subcategories: { id: libellé } }.
  * Renvoie aussi les identifiants des catégories expédiables (liens internes).
  */
-export function shippableCategories(rules, countryCode, labels) {
+export function shippableCategories(rules, countryCode, labels, attributeRules = []) {
+  // Règles par caractéristique du pays (ex. France : « Type de chaussure » = Baskets exclues, sauf « Fait à la main »).
+  const attrFor = (categoryId) => attributeRules.filter((r) => r.category === categoryId && (r.country === countryCode || r.country === '*'));
   const eligible = [];
   const excluded = [];
   const eligibleIds = [];
@@ -221,6 +226,11 @@ export function shippableCategories(rules, countryCode, labels) {
     const exceptions = subIds
       .filter((subId) => (pickRule(rules, countryCode, categoryId, subId)?.eligible ?? base) !== base)
       .map((subId) => labels.subcategories?.[subId] ?? subId);
+    const attrs = attrFor(categoryId);
+    if (base) for (const r of attrs) if (!r.eligible && !exceptions.includes(r.value)) exceptions.push(r.value);
+    // « Fait à la main » (Made in Sénégal) : exception prioritaire, précisée après la liste.
+    const handmadeOk = attrs.some((r) => r.eligible && r.attribute === 'Fait à la main');
+    if (handmadeOk && exceptions.length > 0) exceptions[exceptions.length - 1] = `${exceptions[exceptions.length - 1]} non faits à la main`;
     if (base) {
       eligible.push(exceptions.length > 0 ? `${label} (sauf ${joinFr(exceptions)})` : label);
       eligibleIds.push({ id: categoryId, label });
@@ -238,7 +248,7 @@ function productGroups(info, countries, labels) {
   const targets = countries.length > 0 ? countries : [{ code: '*', withArticle: null }];
   const groups = [];
   for (const c of targets) {
-    const { eligibleIds: _ids, ...result } = shippableCategories(rules, c.code, labels);
+    const { eligibleIds: _ids, ...result } = shippableCategories(rules, c.code, labels, info?.attributeRules ?? []);
     const key = JSON.stringify(result);
     const existing = groups.find((g) => g.key === key);
     if (existing) existing.countries.push(c.withArticle);
@@ -428,7 +438,7 @@ export function buildCountryContent(info, countryCode, labels) {
   if (!c) return null;
   const cityNames = c.cities.map((ci) => ci.name);
   const citiesText = joinFr(cityNames);
-  const { eligible, excluded, eligibleIds } = shippableCategories(info.categories ?? [], c.code, labels);
+  const { eligible, excluded, eligibleIds } = shippableCategories(info.categories ?? [], c.code, labels, info.attributeRules ?? []);
   const productLines = productLinesFor([{ countries: [], eligible, excluded }]);
   const currency = currencyPhraseFor([c]);
 

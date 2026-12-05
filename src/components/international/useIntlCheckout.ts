@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchInternationalOffer, fetchInternationalQuote, matchServedCity, type IntlCountry, type InternationalQuote } from '@/lib/supabaseInternational';
+import { fetchCountryIneligibleIds, fetchInternationalOffer, fetchInternationalQuote, matchServedCity, type IntlCountry, type InternationalQuote } from '@/lib/supabaseInternational';
 import { defaultPickupPointId, initialSelection } from '@/lib/intlCheckoutCore';
 
 // État du mode « Retrait GP » du checkout. Tout reste inactif tant que la base ne propose pas l'offre
@@ -113,6 +113,18 @@ export function useIntlCheckout({ enabled, cart, buyerName, buyerPhone }: { enab
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, cityId, cartKey]);
 
+  // Articles exclus pour le pays choisi (ex. sacs et sneakers vers la France), signalés dès le choix du pays,
+  // sans attendre la ville. Le serveur refait la même vérification avant de valider la commande.
+  const [countryIneligible, setCountryIneligible] = useState<string[]>([]);
+  useEffect(() => {
+    if (!active || !countryCode) { setCountryIneligible([]); return; }
+    let cancelled = false;
+    void fetchCountryIneligibleIds(countryCode, [...new Set(cart.map((i) => i.productId))]).then((ids) => { if (!cancelled) setCountryIneligible(ids); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, countryCode, cartKey]);
+  const ineligibleIds = [...new Set([...countryIneligible, ...(quote?.ineligibleProductIds ?? [])])];
+
   return {
     offer, mode, setMode, active,
     country, city, point, countryCode, cityId, pickupPointId,
@@ -120,6 +132,8 @@ export function useIntlCheckout({ enabled, cart, buyerName, buyerPhone }: { enab
     residenceCity, setResidenceCity, unserved,
     recipientName, setRecipientName, recipientPhone, setRecipientPhone,
     quote, quoteLoading,
+    /** Articles non expédiables vers le pays choisi (vérification du pays et devis de la ville). */
+    ineligibleIds,
   };
 }
 

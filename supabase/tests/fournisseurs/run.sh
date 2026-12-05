@@ -247,6 +247,16 @@ if [ "$(P -tA -c "select not exists (select 1 from information_schema.columns wh
 for t in tests12/*.sql; do T "$t"; done
 P -f $SQL/international-6-points-retrait.sql >/dev/null
 echo "OK    : v6 réappliquée après retour arrière"
+echo "== International v7 : exclusions France (sacs, sneakers), appliqué deux fois"
+P -f $SQL/international-7-exclusions-france.sql >/dev/null
+P -f $SQL/international-7-exclusions-france.sql >/dev/null
+for t in tests12/*.sql tests15/*.sql tests16/*.sql tests17/*.sql; do T "$t"; done
+P -f $SQL/international-7-exclusions-france-retour.sql >/dev/null
+P -f $SQL/international-7-exclusions-france-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.intl_attribute_rules') is null and to_regprocedure('public.international_country_check(text,uuid[])') is null and position('attributeRules' in pg_get_functiondef('public.international_public_info()'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière de la v7 rejoué deux fois"; else echo "ÉCHEC : retour arrière de la v7 incomplet"; fi
+for t in tests12/*.sql; do T "$t"; done
+P -f $SQL/international-7-exclusions-france.sql >/dev/null
+echo "OK    : v7 réappliquée après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

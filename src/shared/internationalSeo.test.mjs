@@ -303,3 +303,18 @@ test('points de retrait : itinéraire et données structurées Place', () => {
   const q = fr.faq.find((f) => f.q === 'Comment recevoir des produits sénégalais à Paris ?');
   assert.ok(q.a.includes('le point de retrait Yóbbal GP, 1 rue X, 75001'), q.a);
 });
+
+test('exclusions France par caractéristique : sneakers (Baskets) sauf Made in Sénégal, sacs par sous-catégorie', () => {
+  const withRules = parsePublicInternationalInfo({ ...RAW,
+    categories: [...RAW.categories, { country: '*', category: 'chaussures', subcategory: '', eligible: true }, { country: '*', category: 'sacs', subcategory: '', eligible: true },
+      { country: 'FR', category: 'sacs', subcategory: 'sacs-a-main', eligible: false }],
+    attributeRules: [{ country: 'FR', category: 'chaussures', attribute: 'Type de chaussure', value: 'Baskets', eligible: false, priority: 0 },
+      { country: 'FR', category: 'chaussures', attribute: 'Fait à la main', value: 'Oui', eligible: true, priority: 10 },
+      { country: 'FR', category: 'sacs', attribute: 'Fait à la main', value: 'Oui', eligible: true, priority: 10 }] });
+  const labels = { ...LABELS, categories: { ...LABELS.categories, chaussures: 'Chaussures', sacs: 'Sacs & Maroquinerie' }, subcategories: { ...LABELS.subcategories, 'sacs-a-main': 'Sacs à main' } };
+  const fr = shippableCategories(withRules.categories, 'FR', labels, withRules.attributeRules);
+  assert.ok(fr.eligible.includes('Chaussures (sauf Baskets non faits à la main)'), fr.eligible.join(' | '));
+  assert.ok(fr.eligible.some((e) => e.startsWith('Sacs & Maroquinerie (sauf Sacs à main non faits à la main)')), fr.eligible.join(' | '));
+  const ca = shippableCategories(withRules.categories, 'CA', labels, withRules.attributeRules);
+  assert.ok(ca.eligible.includes('Chaussures') && ca.eligible.includes('Sacs & Maroquinerie'), 'Canada inchangé');
+});

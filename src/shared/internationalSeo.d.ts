@@ -12,12 +12,13 @@ export interface IntlInfoCity { id?: string; name: string; fromXof: number; from
 export interface IntlInfoCountry { code: string; name: string; currency: string; minDays: number | null; maxDays: number | null; cities: IntlInfoCity[] }
 export interface IntlInfoRule { country: string; category: string; subcategory: string; eligible: boolean; note: string | null }
 export interface IntlSeoEntry { title: string | null; description: string | null; h1: string | null; intro: string | null; faq: { q: string; a: string }[] }
-export interface IntlPublicInfo { enabled: boolean; countries: IntlInfoCountry[]; categories: IntlInfoRule[]; seo?: Record<string, IntlSeoEntry> }
+export interface IntlAttributeRule { country: string; category: string; attribute: string; value: string; eligible: boolean; priority: number }
+export interface IntlPublicInfo { enabled: boolean; countries: IntlInfoCountry[]; categories: IntlInfoRule[]; attributeRules?: IntlAttributeRule[]; seo?: Record<string, IntlSeoEntry> }
 
-export function parsePublicInternationalInfo(raw: unknown): IntlPublicInfo & { seo: Record<string, IntlSeoEntry> };
+export function parsePublicInternationalInfo(raw: unknown): IntlPublicInfo & { seo: Record<string, IntlSeoEntry>; attributeRules: IntlAttributeRule[] };
 
 export interface CategoryLabels { categories: Record<string, string>; subcategories: Record<string, string> }
-export function shippableCategories(rules: IntlInfoRule[], countryCode: string, labels: CategoryLabels): { eligible: string[]; excluded: string[]; eligibleIds: { id: string; label: string }[] };
+export function shippableCategories(rules: IntlInfoRule[], countryCode: string, labels: CategoryLabels, attributeRules?: IntlAttributeRule[]): { eligible: string[]; excluded: string[]; eligibleIds: { id: string; label: string }[] };
 
 export interface IntlPointContent {
   name: string; address: string | null; street: string | null; postalCode: string | null; hours: string | null;
