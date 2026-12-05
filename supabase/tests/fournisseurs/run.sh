@@ -257,6 +257,17 @@ if [ "$(P -tA -c "select to_regclass('public.intl_attribute_rules') is null and 
 for t in tests12/*.sql; do T "$t"; done
 P -f $SQL/international-7-exclusions-france.sql >/dev/null
 echo "OK    : v7 réappliquée après retour arrière"
+echo "== Admin opérations et tickets de livraison, appliqué deux fois"
+P -f 18-prerequis-operations.sql >/dev/null
+P -f $SQL/operations-1-acces-tickets.sql >/dev/null
+P -f $SQL/operations-1-acces-tickets.sql >/dev/null
+for t in tests12/*.sql tests16/*.sql tests17/*.sql tests18/*.sql; do T "$t"; done
+P -f $SQL/operations-1-acces-tickets-retour.sql >/dev/null
+P -f $SQL/operations-1-acces-tickets-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.ops_admins') is null and to_regprocedure('public.ops_tickets(text,text,integer)') is null and not exists (select 1 from information_schema.columns where table_name = 'intl_batches' and column_name = 'yobbal_parcel_id')")" = "t" ]; then echo "OK    : retour arrière des opérations rejoué deux fois"; else echo "ÉCHEC : retour arrière des opérations incomplet"; fi
+for t in tests12/*.sql; do T "$t"; done
+P -f $SQL/operations-1-acces-tickets.sql >/dev/null
+echo "OK    : opérations réappliquées après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
