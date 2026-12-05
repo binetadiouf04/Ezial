@@ -566,7 +566,6 @@ export function internationalServiceJsonLd(content, siteUrl) {
         '@type': 'Place', name: pt.name,
         address: { '@type': 'PostalAddress', streetAddress: pt.street, ...(pt.postalCode ? { postalCode: pt.postalCode } : {}), addressLocality: ci.name, addressCountry: content.country.code },
         ...(pt.latitude !== null && pt.longitude !== null ? { geo: { '@type': 'GeoCoordinates', latitude: pt.latitude, longitude: pt.longitude } } : {}),
-        ...(pt.hours ? { openingHours: pt.hours } : {}),
         ...(pt.directionsUrl ? { hasMap: pt.directionsUrl } : {}),
       }));
       return {

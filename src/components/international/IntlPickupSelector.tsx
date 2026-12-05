@@ -5,6 +5,7 @@ import { formatFCFA } from '@/data/products';
 import { formatDays, formatMoney } from '@/lib/supabaseInternational';
 import { intlPhoneError, UNSERVED_CITY_MESSAGE } from '@/lib/intlCheckoutCore';
 import type { IntlCheckoutState, ReceptionMode } from './useIntlCheckout';
+import PickupPointDetails from './PickupPointDetails';
 
 // Pastille de sélection, identique à celle du checkout.
 function Radio({ active }: { active: boolean }) {
@@ -67,8 +68,8 @@ export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total
       <div className="flex justify-between gap-3"><span className="text-ink/60">Destination</span><span className="text-right font-medium text-ink">{city.name}, {country.name}</span></div>
       {point && (
         <div className="flex justify-between gap-3">
-          <span className="text-ink/60">Point de retrait</span>
-          <span className="text-right font-medium text-ink">{point.name}{point.address && <span className="block text-xs font-normal text-ink/60">{[point.address, point.postalCode].filter(Boolean).join(', ')}</span>}</span>
+          <span className="flex-shrink-0 text-ink/60">Point de retrait</span>
+          <PickupPointDetails point={point} cityName={city.name} compact showActions={false} className="text-right [&_p]:justify-end" />
         </div>
       )}
       {delay && <div className="flex justify-between gap-3"><span className="text-ink/60">Délai estimé</span><span className="font-medium text-ink">{delay}</span></div>}
@@ -146,6 +147,12 @@ export default function IntlPickupSelector({ intl, lines, total, showErrors, onG
                   <Radio active={intl.pickupPointId === p.id} />
                 </button>
               ))}
+            </div>
+          )}
+          {point && (
+            <div className="rounded-lg bg-cream/60 p-3.5" aria-live="polite">
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/55">Point choisi</p>
+              <PickupPointDetails point={point} cityName={city.name} showContact={false} />
             </div>
           )}
           {showErrors && city.pickupPoints.length > 0 && !point && <p className="text-xs text-burgundy">Choisissez un point de retrait.</p>}
