@@ -21,6 +21,8 @@ const Y = {
 };
 const QR = { x: 12, y: 331, size: 77, quietModules: 4 };
 const REF_X = 98;
+// Papillon (rapport 283 × 240) : même hauteur que les capitales de « Ezial ».
+const LOGO = { w: 26, h: 22 };
 
 /** Contenu du QR code : identifie le colis (jamais de coordonnées du destinataire). Même format que les étiquettes GP existantes. */
 export function labelQrPayload(parcelCode, orderNumber) {
@@ -127,8 +129,13 @@ export function shippingLabelSvg(data, qrModules, measure) {
   for (const k of Object.keys(d)) if (typeof d[k] === 'string') d[k] = clean(d[k]);
   const out = [];
   out.push(`<rect width="${LABEL_WIDTH_PT}" height="${LABEL_HEIGHT_PT}" fill="#fff"/>`);
-  // En-tête
-  out.push(text(MARGIN, Y.brand, 'Ezial', 25, true));
+  // En-tête : papillon officiel en noir (public/icons/papillon-noir.png, recoloré, jamais redessiné) puis « Ezial ».
+  if (d.logoHref) {
+    out.push(`<image href="${esc(d.logoHref)}" x="${MARGIN}" y="17" width="${LOGO.w}" height="${LOGO.h}" preserveAspectRatio="xMinYMid meet"/>`);
+    out.push(text(MARGIN + LOGO.w + 6, Y.brand, 'Ezial', 25, true));
+  } else {
+    out.push(text(MARGIN, Y.brand, 'Ezial', 25, true));
+  }
   const count = `COLIS  ${Math.max(1, d.parcelIndex || 1)} / ${Math.max(1, d.parcelCount || 1)}`;
   out.push(`<text x="266.58" y="${Y.count}" font-size="10" font-weight="700" text-anchor="end" xml:space="preserve">${esc(count)}</text>`);
   out.push(rule(Y.rule1));
@@ -183,9 +190,9 @@ export function shippingLabelSvg(data, qrModules, measure) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="4in" height="6in" viewBox="0 0 ${LABEL_WIDTH_PT} ${LABEL_HEIGHT_PT}" font-family="${FONT}" fill="#000">${out.join('')}</svg>`;
 }
 
-/** Destination principale : « Dakar · Ouakam » (standard) ou « Dakar > Montréal » (GP), comme la référence. */
-export function labelDestination(kind, place) {
+/** Destination principale : « Dakar · Ouakam » (standard : le quartier en évidence) ou « Montréal · Canada » (GP : ville et pays). */
+export function labelDestination(kind, place, country) {
   const p = clean(place);
-  if (kind === 'gp') return p ? `Dakar > ${p}` : 'Dakar > —';
+  if (kind === 'gp') return [p, clean(country)].filter(Boolean).join(' · ') || 'Destination à compléter';
   return p ? `Dakar · ${p}` : 'Dakar';
 }
