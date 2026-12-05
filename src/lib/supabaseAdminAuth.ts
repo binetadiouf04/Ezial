@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { getMfaState, isMfaRequiredError, verifyTotpChallenge } from './supabaseMfa';
+import { fetchStaffRole } from './supabaseOps';
 
 // Mirrors supabaseSellerAuth.ts's pattern exactly, but for the admin role:
 // a real Supabase Auth user (real email this time — the admin login form
@@ -14,9 +15,20 @@ import { getMfaState, isMfaRequiredError, verifyTotpChallenge } from './supabase
 // AVANT public.admins : le serveur peut refuser cette lecture (message
 // `mfa_required`) tant que la session n'est pas aal2, ce qui ne doit jamais
 // être confondu avec « ce compte n'est pas administrateur ».
+//
+// Portée (docs/sql/operations-1-acces-tickets.sql) : après public.admins, le
+// rôle du personnel est lu sur le serveur (staff_access) :
+// - 'owner' : compte principal (seul à inviter et révoquer) ;
+// - 'admin' : autre administrateur ;
+// - 'ops'   : personne invitée, absente de public.admins, qui n'accède qu'aux
+//   tickets de livraison. Le serveur revérifie son accès à CHAQUE appel ; ici,
+//   il est relu à chaque connexion et à chaque rechargement.
+
+export type AdminScope = 'owner' | 'admin' | 'ops';
 
 export interface AdminAuthInfo {
   name: string;
+  scope: AdminScope;
 }
 
 /** Mot de passe accepté, mais le code de l'application d'authentification reste à vérifier. */
@@ -54,7 +66,23 @@ async function lookupAdmin(userId: string): Promise<AdminLookup> {
   if (error && isMfaRequiredError(error)) return { kind: 'mfa_required' };
   if (error || !data) return { kind: 'not_admin' };
 
-  return { kind: 'admin', info: { name: adminNameFrom(data) } };
+  return { kind: 'admin', info: { name: adminNameFrom(data), scope: 'admin' } };
+}
+
+const OPS_NAME = 'Opérations Ezial';
+
+// Complète la lecture de public.admins par le rôle serveur (staff_access) :
+// - administrateur : 'owner' pour le compte principal, sinon 'admin' (un échec
+//   de lecture laisse 'admin' : le serveur refuse de toute façon les actions
+//   réservées au compte principal) ;
+// - absent de public.admins : accès 'ops' seulement si le serveur le confirme
+//   (une invitation en attente pour ce courriel confirmé est acceptée au passage).
+async function withStaffScope(lookup: AdminLookup): Promise<AdminLookup> {
+  if (lookup.kind === 'mfa_required') return lookup;
+  const role = await fetchStaffRole();
+  if (lookup.kind === 'admin') return { kind: 'admin', info: { ...lookup.info, scope: role === 'owner' ? 'owner' : 'admin' } };
+  if (role === 'ops') return { kind: 'admin', info: { name: OPS_NAME, scope: 'ops' } };
+  return lookup;
 }
 
 type AdminAccess =
@@ -75,7 +103,7 @@ async function resolveAdminAccess(userId: string): Promise<AdminAccess> {
     return { kind: 'mfa_required', factorId: verifiedFactors[0].id };
   }
 
-  const lookup = await lookupAdmin(userId);
+  const lookup = await withStaffScope(await lookupAdmin(userId));
   if (lookup.kind !== 'mfa_required') return lookup;
   // Le serveur exige aal2 alors que l'état lu ne demandait pas de challenge.
   if (verifiedFactors.length > 0) return { kind: 'mfa_required', factorId: verifiedFactors[0].id };
@@ -128,7 +156,7 @@ export async function completeAdminMfaChallenge(factorId: string, code: string):
   const userId = data.session?.user.id;
   if (!userId) return { error: 'Session expirée. Reconnectez-vous.', fatal: true };
 
-  const lookup = await lookupAdmin(userId);
+  const lookup = await withStaffScope(await lookupAdmin(userId));
   if (lookup.kind === 'admin') return lookup.info;
   if (lookup.kind === 'mfa_required') return { error: MFA_STILL_REFUSED_ERROR, fatal: true };
 

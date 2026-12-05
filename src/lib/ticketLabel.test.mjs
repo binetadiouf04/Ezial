@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ticketLabelData, ticketQrPayload, phaseLabel, paymentStatusLabel, nextGpStep, gpStatusLabel, gpIncidentLabel, itemOptionsText, kindLabel } from './ticketLabel.ts';
+import { shippingLabelSvg } from '../shared/shippingLabel.js';
+
+const shop = (name, extra = {}) => ({
+  orderShopId: `os-${name}`, shopId: `s-${name}`, name, phone: null, address: null, neighborhood: null,
+  status: 'ready', fulfillment: 'delivery', scheduledDate: null, scheduledWindow: null, items: [], ...extra,
+});
+
+const base = (over = {}) => ({
+  orderId: 'o1', orderNumber: 'EZ-2026-0042', parcelCode: 'EZ-2026-0042', createdAt: '2026-12-01T10:00:00Z', kind: 'standard', fulfillment: 'delivery',
+  paymentStatus: 'paid', paymentRequired: true, paymentMethod: 'wave', orderStatus: 'confirmed', phase: 'to_prepare', lateOrIncident: false,
+  recipient: { name: 'Awa Ndiaye', phone: '+221 77 123 45 67', neighborhood: 'Ouakam', address: 'Cité Avion, villa 12', notes: 'Appeler avant', date: null, slot: null },
+  shops: [shop('Boutique Awa')], suppliers: [], delivery: null, gp: null, ...over,
+});
+
+const gpTicket = (gpOver = {}, over = {}) => base({
+  kind: 'gp', parcelCode: 'GP-PAR-0007',
+  gp: {
+    status: 'collecting', incident: null, statusAt: null, parcelCode: 'GP-PAR-0007', country: 'France', countryCode: 'FR', city: 'Paris', partner: 'GP Diallo',
+    pickupPoint: { name: 'Relais Château-Rouge', address: '12 rue Poulet', postalCode: '75018', phone: '+33 6 12 34 56 78', whatsapp: null, hours: null, instructions: null, latitude: null, longitude: null, mapsUrl: null },
+    batch: null, history: [], ...gpOver,
+  },
+  ...over,
+});
+
+const measure = (t, size, bold) => String(t).length * size * (bold ? 0.6 : 0.52);
+
+test('livraison Dakar : quartier en évidence, adresse, consigne, un seul colis', () => {
+  const d = ticketLabelData(base());
+  assert.equal(d.kind, 'standard');
+  assert.equal(d.destination, 'Dakar · Ouakam');
+  assert.equal(d.parcelIndex, 1);
+  assert.equal(d.parcelCount, 1);
+  assert.equal(d.recipientName, 'Awa Ndiaye');
+  assert.equal(d.recipientPhone, '+221 77 123 45 67');
+  assert.equal(d.address, 'Cité Avion, villa 12');
+  assert.equal(d.landmark, null);
+  assert.equal(d.instructions, 'Appeler avant');
+  assert.equal(d.parcelCode, 'EZ-2026-0042');
+  assert.equal(d.orderNumber, 'EZ-2026-0042');
+  assert.equal(d.shopName, 'Boutique Awa');
+  assert.equal(d.pickupName, undefined);
+});
+
+test('expédition GP : ville et pays, point de retrait, contact GP', () => {
+  const d = ticketLabelData(gpTicket());
+  assert.equal(d.kind, 'gp');
+  assert.equal(d.destination, 'Paris · France');
+  assert.equal(d.pickupName, 'Relais Château-Rouge');
+  assert.equal(d.pickupAddress, '12 rue Poulet 75018');
+  assert.equal(d.gpContact, 'GP Diallo · +33 6 12 34 56 78');
+  assert.equal(d.parcelCode, 'GP-PAR-0007');
+  assert.equal(d.address, undefined);
+  assert.equal(d.instructions, undefined);
+});
+
+test('champs absents : valeurs nulles, destination par défaut, jamais de « undefined »', () => {
+  const d = ticketLabelData(base({ recipient: { name: '', phone: null, neighborhood: null, address: null, notes: null, date: null, slot: null }, shops: [] }));
+  assert.equal(d.destination, 'Dakar');
+  assert.equal(d.recipientPhone, null);
+  assert.equal(d.address, null);
+  assert.equal(d.instructions, null);
+  assert.equal(d.shopName, null);
+  const g = ticketLabelData(gpTicket({ city: null, country: null, partner: null, pickupPoint: null }));
+  assert.equal(g.destination, 'Destination à compléter');
+  assert.equal(g.pickupName, null);
+  assert.equal(g.pickupAddress, null);
+  assert.equal(g.gpContact, null);
+  const noGp = ticketLabelData(base({ kind: 'gp', gp: null }));
+  assert.equal(noGp.kind, 'gp');
+  assert.equal(noGp.destination, 'Destination à compléter');
+  const svg = shippingLabelSvg(g, null, measure);
+  assert.ok(!svg.includes('undefined') && !svg.includes('null'));
+  const onlyPostal = ticketLabelData(gpTicket({ partner: null, pickupPoint: { ...gpTicket().gp.pickupPoint, address: null, phone: '' } }));
+  assert.equal(onlyPostal.pickupAddress, '75018');
+  assert.equal(onlyPostal.gpContact, null);
+});
+
+test('plusieurs boutiques : noms joints, sans doublon', () => {
+  const d = ticketLabelData(base({ shops: [shop('Boutique Awa'), shop('Ezial Boutique'), shop('Boutique Awa', { orderShopId: 'x' })] }));
+  assert.equal(d.shopName, 'Boutique Awa, Ezial Boutique');
+});
+
+test('accents et espaces conservés, échappés dans le SVG', () => {
+  const d = ticketLabelData(base({ recipient: { name: '  Aïssatou   Sène ', phone: null, neighborhood: 'Médina', address: 'Rue 6 × Blaise-Diagne & co', notes: null, date: null, slot: null } }));
+  assert.equal(d.recipientName, 'Aïssatou Sène');
+  assert.equal(d.destination, 'Dakar · Médina');
+  const svg = shippingLabelSvg(d, null, measure);
+  assert.ok(svg.includes('Aïssatou Sène'));
+  assert.ok(svg.includes('Rue 6 × Blaise-Diagne &amp; co'));
+  assert.ok(svg.includes('COLIS  1 / 1'));
+});
+
+test('QR : identifiant du colis seulement, déterministe, jamais de coordonnées ni de code de remise', () => {
+  const t = gpTicket();
+  assert.equal(ticketQrPayload(t), 'EZIAL|COLIS:GP-PAR-0007|CMD:EZ-2026-0042');
+  assert.equal(ticketQrPayload(t), ticketQrPayload(gpTicket()));
+  assert.ok(!ticketQrPayload(t).includes('+33') && !ticketQrPayload(t).includes('Awa'));
+  assert.equal(ticketQrPayload({ parcelCode: '', orderNumber: 'EZ-1' }), 'EZIAL|COLIS:EZ-1|CMD:EZ-1');
+  assert.deepEqual(ticketLabelData(t), ticketLabelData(gpTicket()));
+  const keys = Object.keys(ticketLabelData(t)).join(',');
+  assert.ok(!/code|secret|otp/i.test(keys.replace('parcelCode', '')));
+});
+
+test('libellés : phases, mode, paiement, étapes GP', () => {
+  assert.equal(phaseLabel('to_prepare', 'standard'), 'À préparer');
+  assert.equal(phaseLabel('in_delivery', 'standard'), 'En livraison');
+  assert.equal(phaseLabel('in_delivery', 'gp'), 'En expédition');
+  assert.equal(phaseLabel('awaiting_payment', 'gp'), 'Paiement en attente');
+  assert.equal(kindLabel('gp'), 'Expédition GP');
+  assert.equal(kindLabel('standard'), 'Livraison Dakar');
+  assert.equal(paymentStatusLabel('paid', true), 'Payé');
+  assert.equal(paymentStatusLabel('pending', true), 'Paiement en ligne en attente');
+  assert.equal(paymentStatusLabel('pending', false), 'Paiement à la livraison');
+  assert.equal(nextGpStep('collecting').key, 'handed_over');
+  assert.equal(nextGpStep('available').label, 'Récupéré par la cliente');
+  assert.equal(nextGpStep('picked_up'), null);
+  assert.equal(nextGpStep('inconnu'), null);
+  assert.equal(gpStatusLabel('in_transit'), 'En transit');
+  assert.equal(gpIncidentLabel('customs'), 'Douane');
+  assert.equal(gpIncidentLabel(null), null);
+  assert.equal(gpIncidentLabel('resolved'), 'Incident levé');
+  assert.equal(itemOptionsText({ Taille: 'M', Couleur: 'Noir', Vide: '' }), 'Taille : M · Couleur : Noir');
+  assert.equal(itemOptionsText(null), '');
+});

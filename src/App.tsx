@@ -67,8 +67,15 @@ function RouteFallback() {
 // flow type configured on the project) — checked once, synchronously, on
 // first mount, so this never flips mid-session and never delays the normal
 // app's first paint for the common case (no recovery link).
+// Un lien d'invitation (personne « opérations » invitée par le compte principal, voir
+// supabase/functions/ops-invite) arrive de la même façon avec `type=invite` : même écran,
+// où la personne choisit son mot de passe.
+function isInvitationLink(): boolean {
+  return /type=invite(?![\w-])/.test(window.location.hash) || /type=invite(?![\w-])/.test(window.location.search);
+}
+
 function isPasswordRecoveryLink(): boolean {
-  return /type=recovery/.test(window.location.hash) || /type=recovery/.test(window.location.search);
+  return /type=recovery/.test(window.location.hash) || /type=recovery/.test(window.location.search) || isInvitationLink();
 }
 
 // A signup-confirmation link (customer or seller) redirects back here with
@@ -364,9 +371,11 @@ function Layout() {
 
 export default function App() {
   const [isRecovery] = useState(isPasswordRecoveryLink);
+  // Lu au premier rendu : supabase-js retire ensuite le jeton (et `type=`) de l'adresse.
+  const [isInvite] = useState(isInvitationLink);
   const [isEmailConfirm] = useState(isEmailConfirmationLink);
 
-  if (isRecovery) return <Suspense fallback={<RouteFallback />}><ResetPasswordPage /></Suspense>;
+  if (isRecovery) return <Suspense fallback={<RouteFallback />}><ResetPasswordPage invite={isInvite} /></Suspense>;
   // Standalone, exactly like ResetPasswordPage above — no AppProvider/
   // ProProvider mounted yet, so nothing (the hash router, the catalog
   // fetch, a hashchange listener) can race ahead and repaint the plain

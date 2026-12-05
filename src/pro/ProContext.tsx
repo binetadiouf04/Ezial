@@ -6,7 +6,7 @@ import { shops as initialShops, products as initialProducts, transactions as ini
 import { assignShopPrefixes, nextReferenceForShop } from '@/utils/reference';
 import { signInSeller, signOutSeller, signUpSeller, requestSellerPasswordReset, resendSellerConfirmation, resendSellerConfirmationForIdentifier, createShopForLoggedInCustomer, type SignUpSellerInput, type SignUpSellerResult } from '@/lib/supabaseSellerAuth';
 import { deleteMyAccount } from '@/lib/supabaseAccountDeletion';
-import { signInAdmin, restoreAdminSession, completeAdminMfaChallenge } from '@/lib/supabaseAdminAuth';
+import { signInAdmin, restoreAdminSession, completeAdminMfaChallenge, type AdminScope } from '@/lib/supabaseAdminAuth';
 import { checkDriverUsername, createDriverPin, signInDriverWithPin, restoreDriverSession, type DriverLoginStatus } from '@/lib/supabaseDriverAuth';
 import { fetchDriverMissions, acceptDeliveryMission, markStopCollected, startMissionDelivery, completeMissionDelivery } from '@/lib/supabaseDriverMissions';
 import { supabase } from '@/lib/supabaseClient';
@@ -112,6 +112,13 @@ export interface AdminMfaChallengeState {
   keepRoute: boolean;
 }
 
+// Personne « opérations » : seules les pages des tickets de livraison lui sont ouvertes.
+const OPS_HOME_ROUTE = '/admin/tickets';
+function isTicketRoute(r: string): boolean {
+  const clean = r.split('?')[0];
+  return clean === OPS_HOME_ROUTE || clean.startsWith(`${OPS_HOME_ROUTE}/`);
+}
+
 interface ProState extends AuthState {
   /** Session existante en cours de vérification : afficher un chargement, pas la connexion. */
   authRestoring: boolean;
@@ -186,6 +193,10 @@ interface ProState extends AuthState {
   // Vérifie le code à 6 chiffres ; en cas de succès, ouvre l'espace admin.
   // `fatal` : inutile de ressaisir un code, il faut se reconnecter.
   submitAdminMfaCode: (code: string) => Promise<{ error?: string; fatal?: boolean }>;
+  // Portée de la session admin, relue sur le serveur à chaque connexion et
+  // rechargement : 'owner' (compte principal), 'admin', 'ops' (tickets de
+  // livraison uniquement). null hors session admin.
+  adminScope: AdminScope | null;
   // Driver login — username + NIP (4 digits), never an email/password the
   // driver has to see. checkDriverUsername tells the UI whether to show
   // "create your PIN" or "enter your PIN"; the other two each establish a
@@ -306,6 +317,9 @@ export function ProProvider({ children }: { children: ReactNode }) {
   const [isDriverMissionsLoading, setIsDriverMissionsLoading] = useState(false);
   const [driverActionError, setDriverActionError] = useState<string | null>(null);
   const [adminMfaChallenge, setAdminMfaChallenge] = useState<AdminMfaChallengeState | null>(null);
+  const [adminScope, setAdminScope] = useState<AdminScope | null>(null);
+  // Copie lue par login() (appelé juste après verifyAdminLogin, avant le rendu suivant).
+  const adminScopeRef = useRef<AdminScope | null>(null);
   // Vérification d'une session existante en cours (ouverture de l'application) : l'écran
   // de connexion n'est pas montré pendant ce temps (il « clignotait » plusieurs secondes
   // avant l'ouverture de la boutique). Vrai seulement s'il y a quelque chose à vérifier.
@@ -399,10 +413,14 @@ export function ProProvider({ children }: { children: ReactNode }) {
           setAdminMfaChallenge({ factorId: admin.factorId, identifier: parsed.identifier, keepRoute: true });
           return;
         }
+        adminScopeRef.current = admin.scope;
+        setAdminScope(admin.scope);
         setRole('admin');
         setIdentifier(parsed.identifier);
         setName(admin.name);
-        if (requestedRoute === '/') { setRoute('/admin'); writeProRoute('/admin'); }
+        if (admin.scope === 'ops') {
+          if (!isTicketRoute(requestedRoute)) { setRoute(OPS_HOME_ROUTE); writeProRoute(OPS_HOME_ROUTE); }
+        } else if (requestedRoute === '/') { setRoute('/admin'); writeProRoute('/admin'); }
       })();
       return;
     }
@@ -434,7 +452,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
     setRole(r);
     setIdentifier(id);
     setName(n);
-    const target = r === 'admin' ? '/admin' : r === 'seller' ? '/seller' : '/driver';
+    const target = r === 'admin' ? (adminScopeRef.current === 'ops' ? OPS_HOME_ROUTE : '/admin') : r === 'seller' ? '/seller' : '/driver';
     setRoute(target);
     writeProRoute(target);
     if (r === 'seller') {
@@ -559,6 +577,8 @@ export function ProProvider({ children }: { children: ReactNode }) {
     setDriverVisibleMissions([]);
     setDriverActionError(null);
     setAdminMfaChallenge(null);
+    adminScopeRef.current = null;
+    setAdminScope(null);
     setAuthRestoreFailed(false);
     clearProMarker();
     // Fire-and-forget: the local session is already cleared above regardless
@@ -692,6 +712,8 @@ export function ProProvider({ children }: { children: ReactNode }) {
       writeProMarker({ role: 'admin', identifier, name: '' });
       return { mfaRequired: true };
     }
+    adminScopeRef.current = result.scope;
+    setAdminScope(result.scope);
     return { name: result.name };
   }, []);
 
@@ -701,6 +723,8 @@ export function ProProvider({ children }: { children: ReactNode }) {
     if ('error' in result) return { error: result.error, fatal: result.fatal };
 
     setAdminMfaChallenge(null);
+    adminScopeRef.current = result.scope;
+    setAdminScope(result.scope);
     setRole('admin');
     setIdentifier(adminMfaChallenge.identifier);
     setName(result.name);
@@ -708,7 +732,13 @@ export function ProProvider({ children }: { children: ReactNode }) {
     // Même règle que login() et que la restauration de session : après le
     // mot de passe, toujours le tableau de bord ; au rechargement d'une
     // sous-page de l'administration, cette sous-page est conservée.
-    if (!adminMfaChallenge.keepRoute || !proSubRouteFromPath().startsWith('/admin')) {
+    // Personne « opérations » : toujours une page des tickets.
+    if (result.scope === 'ops') {
+      if (!adminMfaChallenge.keepRoute || !isTicketRoute(proSubRouteFromPath())) {
+        setRoute(OPS_HOME_ROUTE);
+        writeProRoute(OPS_HOME_ROUTE);
+      }
+    } else if (!adminMfaChallenge.keepRoute || !proSubRouteFromPath().startsWith('/admin')) {
       setRoute('/admin');
       writeProRoute('/admin');
     }
@@ -1007,6 +1037,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
     verifyAdminLogin,
     adminMfaChallenge,
     submitAdminMfaCode,
+    adminScope,
     checkDriverUsername: checkDriverUsernameAction,
     createDriverPin: createDriverPinAction,
     signInDriverWithPin: signInDriverWithPinAction,
