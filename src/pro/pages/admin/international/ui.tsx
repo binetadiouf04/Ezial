@@ -60,7 +60,7 @@ export function MarginValue({ value, children }: { value: number | null; childre
   return <span className={tone === 'negative' ? 'font-semibold text-red-700' : tone === 'positive' ? 'text-green-700' : ''}>{children}</span>;
 }
 
-export function Field({ label, children, hint, className = '' }: { label: string; children: ReactNode; hint?: string; className?: string }) {
+export function Field({ label, children, hint, className = '' }: { label: ReactNode; children: ReactNode; hint?: string; className?: string }) {
   return (
     <label className={`block text-xs text-ink/60 ${className}`}>
       {label}

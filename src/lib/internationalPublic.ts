@@ -12,7 +12,7 @@ let inFlight: Promise<PublicInternationalInfo> | null = null;
 
 export function loadPublicInternationalInfo(): Promise<PublicInternationalInfo> {
   if (cache) return Promise.resolve(cache);
-  if (Date.now() < disabledUntil) return Promise.resolve({ enabled: false, countries: [], categories: [] });
+  if (Date.now() < disabledUntil) return Promise.resolve({ enabled: false, countries: [], categories: [], seo: {} });
   if (!inFlight) {
     // Chargé à la demande : le code de l'international n'alourdit pas le premier affichage.
     inFlight = import('./supabaseInternational').then((m) => m.fetchPublicInternationalInfo())

@@ -3,13 +3,15 @@ import { useApp } from '@/store/AppContext';
 import { getShop } from '@/data/shops';
 import ProductGrid from '@/components/ProductGrid';
 import Rating from '@/components/Rating';
-import { Package, MapPin, Flag } from 'lucide-react';
+import { Package, MapPin, Flag, Globe2 } from 'lucide-react';
 import { ShopCover, ShopAvatar } from '@/components/ShopAvatar';
 import ShopReportModal from '@/components/ShopReportModal';
 import { createShopReport, type ShopReportReason } from '@/lib/supabaseShopReports';
 import { isRealCatalogId } from '@/data/products';
 import PremiumBadge from '@/components/PremiumBadge';
 import { useNoIndex } from '@/lib/seoHead';
+import { usePublicInternationalInfo } from '@/lib/internationalPublic';
+import InternationalLink from '@/components/InternationalLink';
 
 const tabs = ['Accueil', 'Produits', 'Avis'] as const;
 type Tab = (typeof tabs)[number];
@@ -39,6 +41,8 @@ export default function ShopPage({ shopKey }: { shopKey: string }) {
   const [sort, setSort] = useState<SortId>('recent');
   const [showReportModal, setShowReportModal] = useState(false);
   const [shopFilters, setShopFilters] = useState<ShopFilters>({ enStock: false, enPromotion: false });
+  // Lien « Livraison internationale » : seulement si l'offre est activée en base.
+  const hasInternational = usePublicInternationalInfo()?.enabled === true;
 
   // Real shops resolve their products from the merged Supabase+mock
   // catalog (catalogProducts is already scoped to status = 'active' by
@@ -111,6 +115,12 @@ export default function ShopPage({ shopKey }: { shopKey: string }) {
           </div>
         </div>
         {shop.description && <p className="mt-5 max-w-2xl text-sm text-ink/65">{shop.description}</p>}
+        {hasInternational && (
+          <p className="mt-3 flex items-center gap-1.5 text-xs text-ink/55">
+            <Globe2 size={13} strokeWidth={1.5} className="flex-shrink-0 text-burgundy" aria-hidden="true" />
+            <span>Vous êtes à l’étranger ? <InternationalLink className="font-medium text-burgundy underline-offset-2 hover:underline">Voir la livraison internationale</InternationalLink></span>
+          </p>
+        )}
         <div className="mt-6 flex gap-5 border-b border-line overflow-x-auto no-scrollbar">
           {tabs.map((t) => <button key={t} onClick={() => setTab(t)} className={`whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition-colors ${tab === t ? 'border-burgundy text-burgundy' : 'border-transparent text-ink/50 hover:text-ink'}`}>{t}</button>)}
         </div>

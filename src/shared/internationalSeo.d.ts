@@ -1,6 +1,7 @@
-export const INTERNATIONAL_ROUTE: string;
-export const INTERNATIONAL_PATH: string;
-export const INTERNATIONAL_NAME: string;
+export {
+  INTERNATIONAL_ROUTE, INTERNATIONAL_PATH, INTERNATIONAL_LEGACY_ROUTE, INTERNATIONAL_NAME, isInternationalPublished, countryWithArticle, countryIn,
+  countrySlug, countryPath, findCountryBySlug, cityAnchor, joinFr, offeredCountries, countriesShippingCategory, type OfferedCountry,
+} from './internationalLinks';
 export const INTERNATIONAL_POSITIONING: string;
 export const INTERNATIONAL_SOON: { title: string; description: string; heading: string; text: string };
 
@@ -10,23 +11,25 @@ export function formatDays(min: number | null, max: number | null): string | nul
 export interface IntlInfoCity { id?: string; name: string; fromXof: number; fromDisplay: number; minDays: number | null; maxDays: number | null; pickupPoints: unknown[] }
 export interface IntlInfoCountry { code: string; name: string; currency: string; minDays: number | null; maxDays: number | null; cities: IntlInfoCity[] }
 export interface IntlInfoRule { country: string; category: string; subcategory: string; eligible: boolean; note: string | null }
-export interface IntlPublicInfo { enabled: boolean; countries: IntlInfoCountry[]; categories: IntlInfoRule[] }
+export interface IntlSeoEntry { title: string | null; description: string | null; h1: string | null; intro: string | null; faq: { q: string; a: string }[] }
+export interface IntlPublicInfo { enabled: boolean; countries: IntlInfoCountry[]; categories: IntlInfoRule[]; seo?: Record<string, IntlSeoEntry> }
 
-export function parsePublicInternationalInfo(raw: unknown): IntlPublicInfo;
-export function isInternationalPublished(info: { enabled: boolean } | null | undefined): boolean;
-export function countryWithArticle(country: { code: string; name: string }): string;
-export function joinFr(items: string[], conjunction?: string): string;
+export function parsePublicInternationalInfo(raw: unknown): IntlPublicInfo & { seo: Record<string, IntlSeoEntry> };
 
 export interface CategoryLabels { categories: Record<string, string>; subcategories: Record<string, string> }
-export function shippableCategories(rules: IntlInfoRule[], countryCode: string, labels: CategoryLabels): { eligible: string[]; excluded: string[] };
+export function shippableCategories(rules: IntlInfoRule[], countryCode: string, labels: CategoryLabels): { eligible: string[]; excluded: string[]; eligibleIds: { id: string; label: string }[] };
 
-export interface IntlCityContent { name: string; fromLabel: string | null; fromXofLabel: string | null; delay: string | null; pickupCount: number; pickupLabel: string }
+export interface IntlCityContent {
+  name: string; anchor: string; fromDisplay: number | null; fromLabel: string | null; fromXofLabel: string | null; delay: string | null; pickupCount: number; pickupLabel: string;
+}
 export interface IntlCountryContent {
-  code: string; name: string; withArticle: string; currency: string; currencyName: string;
+  code: string; name: string; slug: string; path: string; withArticle: string; inCountry: string; currency: string; currencyName: string;
   minDisplay: number | null; minXof: number | null; fromLabel: string | null; fromXofLabel: string | null; delay: string | null;
   cities: IntlCityContent[];
 }
-export interface InternationalContent {
+export function publishedCountries(info: Pick<IntlPublicInfo, 'countries'> | null | undefined): IntlCountryContent[];
+
+interface ContentBase {
   path: string;
   title: string;
   description: string;
@@ -34,13 +37,26 @@ export interface InternationalContent {
   h1: string;
   intro: string[];
   summary: string[];
+  advantages: { title: string; text: string }[];
   steps: { title: string; text: string }[];
   countries: IntlCountryContent[];
   products: { groups: { countries: string[]; eligible: string[]; excluded: string[] }[]; lines: string[]; check: string };
   faq: { q: string; a: string }[];
   closing: string;
 }
-export function buildInternationalContent(info: Pick<IntlPublicInfo, 'countries' | 'categories'> | null | undefined, labels: CategoryLabels): InternationalContent;
-export function internationalFaqJsonLd(content: InternationalContent): Record<string, unknown>;
-export function internationalServiceJsonLd(content: InternationalContent, siteUrl: string): Record<string, unknown>;
-export function internationalJsonLd(content: InternationalContent, siteUrl: string): Record<string, unknown>[];
+export interface InternationalContent extends ContentBase { kind: 'main' }
+export interface CountryContent extends ContentBase {
+  kind: 'country';
+  code: string;
+  country: IntlCountryContent;
+  otherCountries: IntlCountryContent[];
+  categories: { eligible: string[]; excluded: string[]; links: { id: string; label: string }[] };
+  pickup: { text: string };
+}
+export type AnyInternationalContent = InternationalContent | CountryContent;
+
+export function buildInternationalContent(info: Pick<IntlPublicInfo, 'countries' | 'categories' | 'seo'> | null | undefined, labels: CategoryLabels): InternationalContent;
+export function buildCountryContent(info: IntlPublicInfo | null | undefined, countryCode: string, labels: CategoryLabels): CountryContent | null;
+export function internationalFaqJsonLd(content: AnyInternationalContent): Record<string, unknown>;
+export function internationalServiceJsonLd(content: AnyInternationalContent, siteUrl: string): Record<string, unknown>;
+export function internationalJsonLd(content: AnyInternationalContent, siteUrl: string): Record<string, unknown>[];

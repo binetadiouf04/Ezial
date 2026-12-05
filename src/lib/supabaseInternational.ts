@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { isModuleMissing } from './supabaseFeatureDetect';
+import { parsePublicInternationalInfo, type IntlSeoEntry } from '@/shared/internationalSeo';
 
 // Ezial International — « Retrait GP » (expédition groupée, retrait dans un point partenaire d'une ville desservie).
 // Toutes les règles (ouverture, éligibilité par pays, poids estimés, prix au poids, taux de change, carte obligatoire,
@@ -69,23 +70,50 @@ export interface PublicInternationalInfo {
   enabled: boolean;
   countries: IntlCountry[];
   categories: { country: string; category: string; subcategory: string; eligible: boolean; note: string | null }[];
+  /** Textes SEO saisis dans l'Admin, pour la page principale ('main') et les pays proposés (international-5-seo.sql). */
+  seo: Record<string, IntlSeoEntry>;
 }
 
-/** Contenu public de la page Ezial International (vide tant que l'offre n'est pas activée pour tous). */
+const DISABLED_INFO: PublicInternationalInfo = { enabled: false, countries: [], categories: [], seo: {} };
+
+/** Contenu public des pages Livraison internationale (vide tant que l'offre n'est pas activée pour tous). */
 export async function fetchPublicInternationalInfo(): Promise<PublicInternationalInfo> {
   try {
     const { data, error } = await supabase.rpc('international_public_info');
     const v = (data ?? {}) as Record<string, unknown>;
-    if (error || v.enabled !== true) return { enabled: false, countries: [], categories: [] };
+    if (error || v.enabled !== true) return DISABLED_INFO;
     return {
       enabled: true,
+      seo: parsePublicInternationalInfo(v).seo,
       countries: parseCountries(v.countries),
       categories: arr(v.categories).map((r) => ({
         country: String(r.country ?? '*'), category: String(r.category), subcategory: String(r.subcategory ?? ''), eligible: r.eligible === true, note: strOrNull(r.note),
       })),
     };
   } catch {
-    return { enabled: false, countries: [], categories: [] };
+    return DISABLED_INFO;
+  }
+}
+
+/** Produits actuellement expédiables (vers un pays proposé, ou ce pays) : identifiants, les plus récents d'abord. */
+export async function fetchInternationalProductIds(countryCode: string | null, limit = 12): Promise<string[]> {
+  try {
+    const { data, error } = await supabase.rpc('international_public_products', { p_country: countryCode, p_limit: limit });
+    if (error || !Array.isArray(data)) return [];
+    return (data as unknown[]).map(String);
+  } catch {
+    return [];
+  }
+}
+
+/** Codes des pays proposés vers lesquels ce produit est expédiable (vide si l'offre est désactivée). */
+export async function fetchProductInternationalCountries(productId: string): Promise<string[]> {
+  try {
+    const { data, error } = await supabase.rpc('international_public_product_countries', { p_product_id: productId });
+    if (error || !Array.isArray(data)) return [];
+    return (data as unknown[]).map(String);
+  } catch {
+    return [];
   }
 }
 

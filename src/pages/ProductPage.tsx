@@ -29,7 +29,10 @@ import FreeDeliveryNote from '@/components/FreeDeliveryNote';
 import { textParagraphs } from '@/shared/seoText';
 import { availableStock } from '@/lib/cartStock';
 import { SOLD_OUT_LABEL } from '@/lib/stockBadge';
-import { ChevronRight, Store, Plus, Minus, Check, Star, Camera, X, ShieldCheck, Loader2, Truck, ShoppingBag } from 'lucide-react';
+import { ChevronRight, Store, Plus, Minus, Check, Star, Camera, X, ShieldCheck, Loader2, Truck, ShoppingBag, Globe2 } from 'lucide-react';
+import { usePublicInternationalInfo } from '@/lib/internationalPublic';
+import { offeredCountries } from '@/shared/internationalLinks';
+import InternationalLink from '@/components/InternationalLink';
 
 const tabs = ['Description', 'Avis'] as const;
 type Tab = (typeof tabs)[number];
@@ -96,6 +99,28 @@ export default function ProductPage({ productId }: { productId: string }) {
     fetchPublicProductSupplier(product.id).then((name) => { if (!cancelled) setSupplierName(name); });
     return () => { cancelled = true; };
   }, [product?.id]);
+
+  // Livraison internationale : pays proposés vers lesquels CE produit est
+  // expédiable (règles de la base). Interrogé seulement si l'offre est
+  // activée, et module chargé à la demande (hors du bundle principal).
+  const intlInfo = usePublicInternationalInfo();
+  const intlEnabled = intlInfo?.enabled === true;
+  const [intlCodes, setIntlCodes] = useState<string[]>([]);
+  useEffect(() => {
+    setIntlCodes([]);
+    if (!intlEnabled || !product?.id || !isRealCatalogId(product.id)) return;
+    const id = product.id;
+    let cancelled = false;
+    import('@/lib/supabaseInternational')
+      .then((m) => m.fetchProductInternationalCountries(id))
+      .then((codes) => { if (!cancelled) setIntlCodes(codes.map((code) => code.toUpperCase())); })
+      .catch(() => { /* rien d'affiché en cas d'erreur */ });
+    return () => { cancelled = true; };
+  }, [intlEnabled, product?.id]);
+  const intlCountries = useMemo(
+    () => (intlEnabled && intlCodes.length > 0 ? offeredCountries(intlInfo).filter((c) => intlCodes.includes(c.code.toUpperCase())) : []),
+    [intlEnabled, intlInfo, intlCodes],
+  );
 
   // An old id-based link (/produit/<uuid>) shows the product's descriptive
   // URL in the address bar once it is known — same page, no new history
@@ -474,6 +499,16 @@ export default function ProductPage({ productId }: { productId: string }) {
               <span className="font-semibold text-ink">Livraison en {DELIVERY.delay}</span> à {DELIVERY.area}
             </p>
           </div>
+          {intlCountries.length > 0 && (
+            <div className="flex items-start gap-3 rounded-lg border border-ink/10 bg-cream/50 px-3.5 py-3">
+              <Globe2 size={18} className="mt-px flex-shrink-0 text-burgundy" aria-hidden="true" />
+              <p className="min-w-0 text-sm leading-snug text-ink/70">
+                <span className="font-semibold text-ink">Expédiable à l’étranger</span> : {intlCountries.map((c) => c.name).join(', ')}
+                {' · '}
+                <InternationalLink countries={intlCountries} className="font-medium text-burgundy underline-offset-2 hover:underline">Livraison internationale</InternationalLink>
+              </p>
+            </div>
+          )}
           <FreeDeliveryNote product={product} />
           {product.pickup && (
             <div className="rounded-lg border border-ink/10 px-3.5 py-3">

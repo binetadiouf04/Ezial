@@ -4,6 +4,7 @@ import { paymentMethods } from '@/data/payments';
 import { CONTACT, SOCIAL_LINKS } from '@/shared/siteInfo';
 import { useHasPublishedBlogPosts } from '@/lib/supabaseBlog';
 import { usePublicInternationalInfo } from '@/lib/internationalPublic';
+import { INTERNATIONAL_ROUTE } from '@/shared/internationalLinks';
 import { Instagram, Facebook, Plus, Mail, MapPin, Phone } from 'lucide-react';
 
 function TikTokIcon({ size = 18, className = '' }: { size?: number; className?: string }) {
@@ -45,7 +46,7 @@ const legalLinks: FooterLinkDef[] = [
 ];
 
 function hrefFor(route: string): string {
-  return route.startsWith('/info/') || route === '/blog' || route === '/devenir-vendeur' || route === '/international' ? `${route}/` : route;
+  return route.startsWith('/info/') || route === '/blog' || route === '/devenir-vendeur' || route === INTERNATIONAL_ROUTE ? `${route}/` : route;
 }
 
 const linkBase = 'text-sm text-white/75 hover:text-white hover:underline transition-colors';
@@ -164,12 +165,12 @@ function BrandLink() {
 export default function Footer() {
   // « Blog » appears only once at least one article is published.
   const hasBlog = useHasPublishedBlogPosts();
-  // « Ezial International » appears only while the offer is enabled in the database.
+  // « Livraison internationale » appears only while the offer is enabled in the database.
   const hasInternational = usePublicInternationalInfo()?.enabled === true;
   const ezialColumn = [
     ezialLinks[0],
     ...(hasBlog ? [{ label: 'Blog', route: '/blog' }] : []),
-    ...(hasInternational ? [{ label: 'Ezial International', route: '/international' }] : []),
+    ...(hasInternational ? [{ label: 'Livraison internationale', route: INTERNATIONAL_ROUTE }] : []),
     ...ezialLinks.slice(1),
   ];
   return (
