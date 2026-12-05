@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ChevronDown, Loader2, MapPin, Plus, Trash2 } from 'lucide-react';
-import type { AdminCity, AdminCountry, AdminOverview, AdminPoint } from '@/lib/supabaseInternational';
+import { ChevronDown, Loader2, MapPin, Navigation, Plus, Trash2 } from 'lucide-react';
+import { formatDays, formatMoney, pickupDirectionsUrl, type AdminCity, type AdminCountry, type AdminOverview, type AdminPoint } from '@/lib/supabaseInternational';
 import { cityState, formatXof, numToField, parseNumberField } from '@/lib/adminInternationalCore';
 import { Badge, ErrorNote, Field, SuccessNote, btnSm, btnSmPrimary, inputSm } from './ui';
 import { useIntlSave } from './useIntlSave';
@@ -114,23 +114,64 @@ function CityForm({ city, country, overview, reload }: { city: AdminCity; countr
   );
 }
 
-const emptyPoint = { name: '', address: '', postalCode: '', phone: '', hours: '', instructions: '', note: '', enabled: false };
+const emptyPoint = {
+  name: '', address: '', postalCode: '', phone: '', hours: '', instructions: '', note: '', enabled: false,
+  whatsapp: '', latitude: '', longitude: '', mapsUrl: '',
+};
 
-function PointForm({ point, cityId, countryCode, reload, onDone }: { point?: AdminPoint; cityId: string; countryCode: string; reload: Reload; onDone?: () => void }) {
+/** Coordonnée GPS saisie (virgule ou point décimal) : null si vide, NaN si ce n'est pas un nombre. */
+function parseCoord(v: string): number | null {
+  const t = v.trim().replace(',', '.');
+  if (!t) return null;
+  return /^-?\d{1,3}(\.\d+)?$/.test(t) ? Number(t) : Number.NaN;
+}
+
+/** Rappel en lecture seule des réglages de la ville (modifiables dans le formulaire de la ville, au-dessus). */
+function CityReminder({ city, country, partnerName }: { city: AdminCity; country: AdminCountry; partnerName: string | null }) {
+  const cityDelay = formatDays(city.minDays, city.maxDays);
+  const countryDelay = formatDays(country.minDays, country.maxDays);
+  const delay = cityDelay ?? (countryDelay ? `${countryDelay} (délai du pays)` : 'non renseigné');
+  const rate = city.customerRatePerKg === null ? 'non renseigné' : formatMoney(city.customerRatePerKg, country.currency);
+  return (
+    <div className="rounded-lg bg-ink/5 p-2.5 text-xs text-ink/65">
+      <p className="font-medium text-ink/75">Rappel de la ville {city.name}</p>
+      <p className="mt-0.5">Partenaire GP : {partnerName ?? 'aucun'} · Tarif client / kg : {rate} · Devise : {country.currency} · Délai : {delay}</p>
+      <p className="mt-0.5 text-[11px] text-ink/45">Ces valeurs se modifient dans le formulaire de la ville, juste au-dessus.</p>
+    </div>
+  );
+}
+
+function PointForm({ point, city, country, partnerName, reload, onDone }: { point?: AdminPoint; city: AdminCity; country: AdminCountry; partnerName: string | null; reload: Reload; onDone?: () => void }) {
   const s = useIntlSave(reload);
+  const cityId = city.id;
+  const countryCode = country.code;
   const [f, setF] = useState(point ? {
     name: point.name, address: point.address ?? '', postalCode: point.postalCode ?? '', phone: point.phone ?? '', hours: point.hours ?? '',
     instructions: point.instructions ?? '', note: point.note ?? '', enabled: point.enabled,
+    whatsapp: point.whatsapp ?? '', latitude: numToField(point.latitude), longitude: numToField(point.longitude), mapsUrl: point.mapsUrl ?? '',
   } : emptyPoint);
   const bind = (k: keyof typeof emptyPoint) => ({ value: f[k] as string, onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
 
   const submit = async () => {
     if (f.name.trim().length < 2) return s.fail('Le nom du point est obligatoire.');
+    const whatsapp = f.whatsapp.replace(/[\s().-]/g, '');
+    if (whatsapp && !/^\+[1-9]\d{7,14}$/.test(whatsapp)) return s.fail('WhatsApp : numéro au format international, par exemple +14187170636.');
+    const lat = parseCoord(f.latitude);
+    const lng = parseCoord(f.longitude);
+    if ((lat === null) !== (lng === null)) return s.fail('Coordonnées GPS : saisissez la latitude et la longitude ensemble.');
+    if (lat !== null && lng !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)) {
+      return s.fail('Coordonnées GPS invalides : latitude entre -90 et 90, longitude entre -180 et 180 (ex. 45,8127 et -71,2245).');
+    }
+    const mapsUrl = f.mapsUrl.trim();
+    if (mapsUrl && !/^https:\/\//i.test(mapsUrl)) return s.fail('Lien Google Maps : collez un lien https://maps.app.goo.gl/… ou https://www.google.com/maps/…');
     if (f.enabled && !point?.enabled) {
       const extra = countryCode === 'CA' ? ' Au Canada, vérifiez d’abord l’adresse et les horaires avec le partenaire.' : '';
       if (!window.confirm(`Valider « ${f.name.trim()} » ? Il sera proposé aux clients dès que la ville est active.${extra}`)) return;
     }
-    const ok = await s.save('point', { id: point?.id ?? '', cityId, ...f, name: f.name.trim() }, point ? 'Point enregistré.' : 'Point ajouté.');
+    const ok = await s.save('point', {
+      id: point?.id ?? '', cityId, ...f, name: f.name.trim(),
+      whatsapp, latitude: lat === null ? '' : String(lat), longitude: lng === null ? '' : String(lng), mapsUrl,
+    }, point ? 'Point enregistré.' : 'Point ajouté.');
     if (ok && !point) { setF(emptyPoint); onDone?.(); }
   };
   const remove = async () => {
@@ -140,12 +181,17 @@ function PointForm({ point, cityId, countryCode, reload, onDone }: { point?: Adm
 
   return (
     <div className="space-y-3">
+      <CityReminder city={city} country={country} partnerName={partnerName} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Field label="Nom du point"><input className={inputSm} {...bind('name')} /></Field>
         <Field label="Adresse" className="sm:col-span-2"><input className={inputSm} {...bind('address')} /></Field>
         <Field label="Code postal"><input className={inputSm} {...bind('postalCode')} /></Field>
         <Field label="Téléphone"><input className={inputSm} type="tel" inputMode="tel" {...bind('phone')} /></Field>
-        <Field label="Horaires"><input className={inputSm} {...bind('hours')} /></Field>
+        <Field label="WhatsApp" hint="Format international, seulement si le point répond sur WhatsApp"><input className={inputSm} type="tel" inputMode="tel" {...bind('whatsapp')} placeholder="+14187170636" /></Field>
+        <Field label="Horaires" className="col-span-2 sm:col-span-2"><input className={inputSm} {...bind('hours')} /></Field>
+        <Field label="Latitude" hint="À saisir avec la longitude"><input className={inputSm} inputMode="decimal" {...bind('latitude')} placeholder="45,8127" /></Field>
+        <Field label="Longitude" hint="À saisir avec la latitude"><input className={inputSm} inputMode="decimal" {...bind('longitude')} placeholder="-71,2245" /></Field>
+        <Field label="Lien Google Maps" hint="Prioritaire sur le GPS et l’adresse pour l’itinéraire" className="col-span-2 sm:col-span-1"><input className={inputSm} type="url" inputMode="url" {...bind('mapsUrl')} placeholder="https://maps.app.goo.gl/…" /></Field>
         <Field label="Instructions pour le client" className="col-span-2 sm:col-span-3"><input className={inputSm} {...bind('instructions')} /></Field>
         <Field label="Note interne (jamais montrée au client)" className="col-span-2 sm:col-span-3"><input className={inputSm} {...bind('note')} placeholder="ex. adresse à confirmer" /></Field>
       </div>
@@ -168,6 +214,7 @@ function CityBlock({ city, country, overview, reload }: { city: AdminCity; count
   const state = cityState(city);
   const partner = overview.partners.find((p) => p.id === city.partnerId);
   const activePoints = city.points.filter((p) => p.enabled).length;
+  const partnerName = partner?.name ?? null;
   return (
     <div className="rounded-lg border border-line">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 p-3 text-left">
@@ -190,23 +237,33 @@ function CityBlock({ city, country, overview, reload }: { city: AdminCity; count
             <h4 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={14} className="text-burgundy" /> Points de retrait</h4>
             {city.points.map((p) => (
               <div key={p.id} className="rounded-lg border border-line">
-                <button type="button" onClick={() => setOpenPoint(openPoint === p.id ? null : p.id)} aria-expanded={openPoint === p.id} className="flex w-full items-center justify-between gap-2 p-2.5 text-left">
-                  <span className="min-w-0">
-                    <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
-                      {p.name}
-                      {p.enabled ? <Badge tone="green">Validé</Badge> : <Badge tone="amber">{country.code === 'CA' ? 'À valider' : 'Désactivé'}</Badge>}
+                <div className="flex items-start gap-1">
+                  <button type="button" onClick={() => setOpenPoint(openPoint === p.id ? null : p.id)} aria-expanded={openPoint === p.id} className="flex min-w-0 flex-1 items-center justify-between gap-2 p-2.5 text-left">
+                    <span className="min-w-0">
+                      <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
+                        {p.name}
+                        {p.enabled ? <Badge tone="green">Validé</Badge> : <Badge tone="amber">{country.code === 'CA' ? 'À valider' : 'Désactivé'}</Badge>}
+                      </span>
+                      <span className="block truncate text-xs text-ink/50">{[p.address, p.postalCode].filter(Boolean).join(', ') || 'Adresse non renseignée'}</span>
+                      {p.note && <span className="block text-xs text-amber-800">Note interne : {p.note}</span>}
                     </span>
-                    <span className="block truncate text-xs text-ink/50">{[p.address, p.postalCode].filter(Boolean).join(', ') || 'Adresse non renseignée'}</span>
-                    {p.note && <span className="block text-xs text-amber-800">Note interne : {p.note}</span>}
-                  </span>
-                  <ChevronDown size={14} className={`flex-shrink-0 text-ink/35 transition-transform ${openPoint === p.id ? 'rotate-180' : ''}`} />
-                </button>
-                {openPoint === p.id && <div className="border-t border-line p-2.5"><PointForm point={p} cityId={city.id} countryCode={country.code} reload={reload} /></div>}
+                    <ChevronDown size={14} className={`flex-shrink-0 text-ink/35 transition-transform ${openPoint === p.id ? 'rotate-180' : ''}`} />
+                  </button>
+                  {(() => {
+                    const url = pickupDirectionsUrl(p, city.name);
+                    return url && (
+                      <a href={url} target="_blank" rel="noopener noreferrer" className="mr-1 mt-1.5 inline-flex min-h-[40px] flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-medium text-burgundy hover:bg-burgundy/5">
+                        <Navigation size={13} aria-hidden="true" /> Tester l’itinéraire
+                      </a>
+                    );
+                  })()}
+                </div>
+                {openPoint === p.id && <div className="border-t border-line p-2.5"><PointForm point={p} city={city} country={country} partnerName={partnerName} reload={reload} /></div>}
               </div>
             ))}
             <details className="rounded-lg border border-dashed border-line">
               <summary className="flex cursor-pointer items-center gap-1.5 p-2.5 text-sm font-medium text-burgundy"><Plus size={14} /> Ajouter un point de retrait</summary>
-              <div className="border-t border-line p-2.5"><PointForm cityId={city.id} countryCode={country.code} reload={reload} /></div>
+              <div className="border-t border-line p-2.5"><PointForm city={city} country={country} partnerName={partnerName} reload={reload} /></div>
             </details>
           </div>
         </div>

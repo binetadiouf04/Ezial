@@ -1,14 +1,17 @@
-import { AlertTriangle, Check, Clock, Globe2, Info, MapPin, Phone, User } from 'lucide-react';
+import { AlertTriangle, Check, Globe2, MapPin, User } from 'lucide-react';
 import { formatFCFA } from '@/data/products';
 import { CUSTOMER_STEPS, INCIDENT_LABELS, formatDays, formatMoney, type MyShipment } from '@/lib/supabaseInternational';
+import PickupPointDetails from './PickupPointDetails';
 
 // Bloc « Retrait GP » du suivi client : étapes simples, incident éventuel, destination, point de retrait
-// (adresse et téléphone toujours visibles), personne qui récupère, délai et frais payés.
+// (adresse, horaires et itinéraire toujours visibles ; Appeler / WhatsApp mis en avant quand la commande est disponible),
+// personne qui récupère, délai et frais payés.
 // Toutes les valeurs viennent de my_international_shipment ; rien n'est déduit ni inventé ici.
 export default function IntlShipmentTracking({ shipment, showSteps = true }: { shipment: MyShipment; showSteps?: boolean }) {
   const currentIdx = Math.max(0, CUSTOMER_STEPS.findIndex((s) => s.key === shipment.status));
   const delay = formatDays(shipment.minDays, shipment.maxDays);
   const pp = shipment.pickupPoint;
+  const available = shipment.status === 'available';
   return (
     <section className="card space-y-4 p-5" aria-labelledby="retrait-gp">
       <h2 id="retrait-gp" className="flex items-center gap-2 font-display text-xl font-semibold text-ink"><Globe2 size={18} className="text-burgundy" aria-hidden="true" /> Retrait GP</h2>
@@ -50,18 +53,17 @@ export default function IntlShipmentTracking({ shipment, showSteps = true }: { s
       </dl>
 
       {pp && (
-        <div className="space-y-1 rounded-lg bg-cream/60 p-3.5 text-sm">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/55">Point de retrait</p>
-          <p className="flex items-start gap-1.5 font-medium text-ink"><MapPin size={14} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" /> {pp.name}</p>
-          {(pp.address || pp.postalCode) && <p className="pl-5 text-ink/70">{[pp.address, pp.postalCode].filter(Boolean).join(', ')}</p>}
-          {pp.phone && (
-            <a href={`tel:${pp.phone.replace(/\s/g, '')}`} className="flex items-center gap-1.5 pl-5 font-medium text-burgundy underline-offset-2 hover:underline">
-              <Phone size={13} aria-hidden="true" /> {pp.phone}
-            </a>
+        <section className={`space-y-2 rounded-lg p-3.5 text-sm ${available ? 'border border-burgundy/25 bg-burgundy/[0.05]' : 'bg-cream/60'}`} aria-labelledby="point-retrait-gp">
+          <h3 id="point-retrait-gp" className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/55">
+            <MapPin size={13} className="text-burgundy" aria-hidden="true" /> Votre point de retrait
+          </h3>
+          {available && (
+            <p role="status" className="font-medium text-burgundy">
+              Votre commande vous attend : retirez-la au point « {pp.name} ».
+            </p>
           )}
-          {pp.hours && <p className="flex items-start gap-1.5 pl-5 text-ink/60"><Clock size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {pp.hours}</p>}
-          {pp.instructions && <p className="flex items-start gap-1.5 pl-5 text-ink/60"><Info size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {pp.instructions}</p>}
-        </div>
+          <PickupPointDetails point={pp} cityName={shipment.city} prominent={available} />
+        </section>
       )}
 
       {shipment.recipientName && (

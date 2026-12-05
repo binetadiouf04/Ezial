@@ -8,7 +8,7 @@ import { parsePublicInternationalInfo, type IntlSeoEntry } from '@/shared/intern
 // international-2-tarification-poids.sql). Ce fichier n'appelle que les fonctions prévues pour le navigateur ;
 // le client ne reçoit jamais de coût interne, de tarif partenaire ni de marge.
 
-export { XOF_PER_EUR, xofToEur, formatEur, formatMoney, formatDays, normalizeCity, matchServedCity } from './internationalCore';
+export { XOF_PER_EUR, xofToEur, formatEur, formatMoney, formatDays, normalizeCity, matchServedCity, pickupDirectionsUrl, telUrl, whatsappUrl } from './internationalCore';
 
 const num = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const numOrNull = (v: unknown): number | null => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -30,15 +30,28 @@ export interface PickupPoint {
   phone: string | null;
   hours: string | null;
   instructions: string | null;
+  /** WhatsApp du point (format international), coordonnées GPS et lien Google Maps (international-6-points-retrait.sql). */
+  whatsapp: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  mapsUrl: string | null;
 }
 /** Ville desservie : prix « à partir de » (1 kg facturable minimum), en FCFA et dans la devise de la destination. */
 export interface IntlCity { id: string; name: string; fromXof: number; fromDisplay: number; minDays: number | null; maxDays: number | null; pickupPoints: PickupPoint[] }
 export interface IntlCountry { code: string; name: string; currency: string; minDays: number | null; maxDays: number | null; cities: IntlCity[] }
 
+/** Point sans son identifiant (détail de commande, où il n'est pas transmis). */
+function withoutId(p: PickupPoint): Omit<PickupPoint, 'id'> {
+  const rest: Partial<PickupPoint> = { ...p };
+  delete rest.id;
+  return rest as Omit<PickupPoint, 'id'>;
+}
+
 function parsePoint(p: Record<string, unknown>): PickupPoint {
   return {
     id: String(p.id), name: String(p.name), address: strOrNull(p.address), postalCode: strOrNull(p.postalCode), phone: strOrNull(p.phone),
     hours: strOrNull(p.hours), instructions: strOrNull(p.instructions),
+    whatsapp: strOrNull(p.whatsapp), latitude: numOrNull(p.latitude), longitude: numOrNull(p.longitude), mapsUrl: strOrNull(p.mapsUrl),
   };
 }
 
@@ -211,10 +224,7 @@ export async function fetchMyShipment(orderId: string): Promise<MyShipment | nul
       country: String(v.country), city: String(v.city), priceXof: num(v.priceXof ?? v.feeXof), priceDisplay: num(v.priceDisplay ?? v.feeEur),
       currency: String(v.currency ?? 'EUR'), minDays: numOrNull(v.minDays), maxDays: numOrNull(v.maxDays),
       recipientName: String(v.recipientName ?? ''), recipientPhone: String(v.recipientPhone ?? ''),
-      pickupPoint: pp ? {
-        name: String(pp.name), address: strOrNull(pp.address), postalCode: strOrNull(pp.postalCode), phone: strOrNull(pp.phone),
-        hours: strOrNull(pp.hours), instructions: strOrNull(pp.instructions),
-      } : null,
+      pickupPoint: pp ? withoutId(parsePoint({ ...pp, id: '' })) : null,
       history: arr(v.history).map((h) => ({ status: (h.status as ShipmentStatus | null) ?? null, incident: strOrNull(h.incident), at: String(h.at) })),
     };
   } catch {

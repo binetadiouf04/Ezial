@@ -19,9 +19,18 @@ export function parsePublicInternationalInfo(raw: unknown): IntlPublicInfo & { s
 export interface CategoryLabels { categories: Record<string, string>; subcategories: Record<string, string> }
 export function shippableCategories(rules: IntlInfoRule[], countryCode: string, labels: CategoryLabels): { eligible: string[]; excluded: string[]; eligibleIds: { id: string; label: string }[] };
 
+export interface IntlPointContent {
+  name: string; address: string | null; street: string | null; postalCode: string | null; hours: string | null;
+  latitude: number | null; longitude: number | null; directionsUrl: string | null;
+}
 export interface IntlCityContent {
   name: string; anchor: string; fromDisplay: number | null; fromLabel: string | null; fromXofLabel: string | null; delay: string | null; pickupCount: number; pickupLabel: string;
+  points: IntlPointContent[];
 }
+export function pointDirectionsUrl(
+  p: { address?: string | null; postalCode?: string | null; latitude?: number | null; longitude?: number | null; mapsUrl?: string | null },
+  cityName?: string | null,
+): string | null;
 export interface IntlCountryContent {
   code: string; name: string; slug: string; path: string; withArticle: string; inCountry: string; currency: string; currencyName: string;
   minDisplay: number | null; minXof: number | null; fromLabel: string | null; fromXofLabel: string | null; delay: string | null;

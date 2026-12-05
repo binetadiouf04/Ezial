@@ -63,7 +63,7 @@ export function internationalBodyHtml(content, { SITE_URL, esc, breadcrumbNav, b
           <h3>${esc(isCountry ? `Livraison du Sénégal vers ${c.withArticle}` : c.name)}</h3>
           ${c.fromLabel ? `<p>Expédition ${esc(`vers ${c.withArticle}`)} à partir de ${esc(c.fromLabel)}${c.fromXofLabel ? ` (${esc(c.fromXofLabel)})` : ''}, selon le poids estimé de la commande, avec un minimum de 1 kg facturé.</p>` : ''}
           ${c.delay ? `<p>Délai indicatif d’acheminement depuis Dakar : ${esc(c.delay)}.</p>` : ''}
-          <ul>${c.cities.map((ci) => `<li${isCountry ? ` id="${esc(ci.anchor)}"` : ''}>${esc(ci.name)} — ${esc([ci.fromLabel ? `à partir de ${ci.fromLabel}` : null, ci.delay, ci.pickupLabel].filter(Boolean).join(' · '))}</li>`).join('')}</ul>
+          <ul>${c.cities.map((ci) => `<li${isCountry ? ` id="${esc(ci.anchor)}"` : ''}>${esc(ci.name)} — ${esc([ci.fromLabel ? `à partir de ${ci.fromLabel}` : null, ci.delay, ci.pickupLabel].filter(Boolean).join(' · '))}${isCountry && ci.points.length > 0 ? `<ul>${ci.points.map((pt) => `<li>${esc(pt.name)}${pt.address ? ` — ${esc(pt.address)}` : ''}${pt.hours ? ` — ${esc(pt.hours)}` : ''}${pt.directionsUrl ? ` — <a href="${esc(pt.directionsUrl)}" rel="noopener noreferrer">Itinéraire</a>` : ''}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>
           ${isCountry ? `<p>${esc(content.pickup.text)} Il n’y a pas de livraison à domicile.</p>` : `<p>${link(c.path, `Livraison ${c.inCountry} : tarifs, délais et FAQ`)}</p>`}
         </section>`).join('');
   const productsHtml = products.length > 0
