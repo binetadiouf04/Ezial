@@ -9,11 +9,14 @@ import { getShop } from '@/data/shops';
 import PriceDisplay from './PriceDisplay';
 import SmartImage from './SmartImage';
 import { availableStock, lineStockIssue, lineStockMessage } from '@/lib/cartStock';
+import { useBackToClose } from '@/lib/useBackToClose';
 
 interface CartRow extends CartItem { index: number; }
 
 export default function CartDrawer() {
   const { cartOpen, setCartOpen, cart, removeFromCart, updateQuantity, updateWaist, cartSubtotal, navigate, catalogProducts } = useApp();
+  // Bouton « retour » d'Android : ferme le panier au lieu de quitter la page.
+  useBackToClose(cartOpen, () => setCartOpen(false));
   if (!cartOpen) return null;
 
   // Article devenu épuisé (ou quantité au-delà du stock) : signalé sur sa

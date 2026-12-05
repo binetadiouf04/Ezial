@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { useBackToClose } from '@/lib/useBackToClose';
 import { shopPath } from '@/lib/shopUrl';
 import { recordProductView } from '@/lib/browsingHistory';
 import { useApp } from '@/store/AppContext';
@@ -159,6 +160,8 @@ export default function ProductPage({ productId }: { productId: string }) {
   const [reviewError, setReviewError] = useState('');
   const [reviewSaved, setReviewSaved] = useState(false);
   const [enlargedReviewImage, setEnlargedReviewImage] = useState<string | null>(null);
+  // Bouton « retour » d'Android : ferme la photo agrandie au lieu de quitter la fiche.
+  useBackToClose(enlargedReviewImage !== null, () => setEnlargedReviewImage(null));
   const [reportingReviewId, setReportingReviewId] = useState<string | null>(null);
   // Only true while the customer deliberately opened "Modifier mon avis" —
   // the write form otherwise stays hidden once a review of theirs already

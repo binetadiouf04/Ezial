@@ -1,3 +1,4 @@
+import { isOverlayHistoryEntry } from '@/lib/useBackToClose';
 import { normalizeStoredWaist, sameCartLine } from '@/lib/waistMeasure';
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 import { getStaffSpace } from '@/lib/staffSpace';
@@ -253,6 +254,15 @@ function currentHistoryIndex(): number {
   return typeof state?.ezialIdx === 'number' ? state.ezialIdx : 0;
 }
 
+// Nouvelle page dans l'historique. Si l'entrée courante est l'étape d'un menu
+// ou d'une fenêtre ouverte (useBackToClose), elle est remplacée au lieu d'être
+// empilée : un seul « retour » ramène ensuite à la page d'où le menu a été ouvert.
+function pushPage(route: string): void {
+  const state = { ezialIdx: currentHistoryIndex() + 1 };
+  if (isOverlayHistoryEntry()) window.history.replaceState(state, '', route);
+  else window.history.pushState(state, '', route);
+}
+
 // Generic escape hatch for a plain click handler with no access to
 // useApp()'s navigate (e.g. "retour au marketplace" buttons rendered deep
 // inside Ezial Pro's own tree) — mirrors exactly what the browser's own
@@ -260,7 +270,7 @@ function currentHistoryIndex(): number {
 // ProContext's own) already picks up, so `route` state stays in sync.
 export function navigateTo(route: string): void {
   rememberBeforePush();
-  window.history.pushState({ ezialIdx: currentHistoryIndex() + 1 }, '', route);
+  pushPage(route);
   syncAfterPush();
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
@@ -598,7 +608,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const navigate = useCallback((r: string) => {
     rememberBeforePush();
-    window.history.pushState({ ezialIdx: currentHistoryIndex() + 1 }, '', r);
+    pushPage(r);
     syncAfterPush();
     setRoute(r);
     setCategoryDrawerOpen(false);

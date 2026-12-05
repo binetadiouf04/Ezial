@@ -3,6 +3,7 @@ import { X, ChevronRight, ChevronLeft, User, Home, LayoutGrid, Store, Percent, L
 import { categories, type CategoryId } from '@/data/categories';
 import { useApp } from '@/store/AppContext';
 import { useSellerEntry } from '@/lib/sellerIntent';
+import { useBackToClose } from '@/lib/useBackToClose';
 
 type View = 'main' | 'categories';
 
@@ -11,6 +12,8 @@ export default function MobileCategoryDrawer() {
   const { openMyShop, busy: shopLoading } = useSellerEntry();
   const [view, setView] = useState<View>('main');
   const [selectedCat, setSelectedCat] = useState<CategoryId | null>(null);
+  // Bouton « retour » d'Android : ferme le menu au lieu de quitter la page.
+  useBackToClose(categoryDrawerOpen, () => setCategoryDrawerOpen(false));
   if (!categoryDrawerOpen) return null;
   const selectedCategory = selectedCat ? categories.find((c) => c.id === selectedCat) : null;
 

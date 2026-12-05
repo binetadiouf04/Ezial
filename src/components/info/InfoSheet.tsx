@@ -1,4 +1,5 @@
 import { useEffect, useMemo, type MouseEvent } from 'react';
+import { useBackToClose } from '@/lib/useBackToClose';
 import { X } from 'lucide-react';
 import { getInfoPage, getInfoSegments } from '@/shared/infoPages';
 import { Segments } from './InfoLayout';
@@ -9,6 +10,8 @@ import { Segments } from './InfoLayout';
 export default function InfoSheet({ slug, onClose }: { slug: string; onClose: () => void }) {
   const page = getInfoPage(slug);
   const segments = useMemo(() => (page ? getInfoSegments(page) : []), [page]);
+  // Bouton « retour » d'Android : ferme la fiche au lieu de quitter la page.
+  useBackToClose(true, onClose);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
