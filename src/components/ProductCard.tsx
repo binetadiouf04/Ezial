@@ -100,7 +100,7 @@ export default function ProductCard({ product, priority = false }: { product: Pr
            handler from running but NOT the browser's own default action of
            following that outer <a>'s href (defaultPrevented is only ever
            set by a handler that actually runs). */}
-        {shop && <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(shopPath(shop)); }} className="text-xs text-ink/50 hover:text-burgundy transition-colors">{shop.name}</button>}
+        {shop && <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(shopPath(shop)); }} title={shop.name} className="block max-w-full truncate text-left text-xs text-ink/50 hover:text-burgundy transition-colors">{shop.name}</button>}
         <PriceDisplay price={product.price} oldPrice={product.oldPrice} size="card" />
         {product.rating && product.reviewCount ? <Rating rating={product.rating} count={product.reviewCount} /> : null}
       </div>
