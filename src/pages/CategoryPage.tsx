@@ -10,7 +10,10 @@ import { ALL_SKIN_TYPES } from '@/lib/otherOption';
 import ProductGrid from '@/components/ProductGrid';
 import CategorySidebar from '@/components/CategorySidebar';
 import { FilterPanel, FilterDrawer, type SelectedFilters } from '@/components/FilterPanel';
-import { SlidersHorizontal, ChevronRight } from 'lucide-react';
+import { SlidersHorizontal, ChevronRight, Globe2 } from 'lucide-react';
+import { usePublicInternationalInfo } from '@/lib/internationalPublic';
+import { countriesShippingCategory, joinFr } from '@/shared/internationalLinks';
+import InternationalLink from '@/components/InternationalLink';
 
 // "Popularité" was a sort tier keyed off isTrending — a flag only ever set
 // on the static demo catalog (every real Supabase product maps it to
@@ -26,6 +29,13 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedFilters, setSelectedFilters] = useState<SelectedFilters>({});
   const [sort, setSort] = useState('recent');
+  // Livraison internationale : pays proposés vers lesquels cette catégorie est
+  // expédiable selon les règles publiques (vide si l'offre est désactivée).
+  const intlInfo = usePublicInternationalInfo();
+  const intlCountries = useMemo(
+    () => (intlInfo?.enabled === true ? countriesShippingCategory(intlInfo, categoryId, subId) : []),
+    [intlInfo, categoryId, subId],
+  );
 
   const cat = categoryMap[categoryId as CategoryId];
   const sub = subId ? cat?.subcategories.find((s) => s.id === subId) : undefined;
@@ -130,6 +140,15 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
         <div className="mb-6">
           <h1 className="font-display text-3xl font-semibold text-ink sm:text-4xl">{sub ? sub.label : categoryHeading(cat.id, cat.label)}</h1>
           <p className="mt-2 text-sm text-ink/55">{filtered.length} produit{filtered.length > 1 ? 's' : ''}{!sub && cat.subcategories.length > 0 && ' · découvrez nos sous-catégories'}</p>
+          {intlCountries.length > 0 && (
+            <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-ink/55">
+              <Globe2 size={13} strokeWidth={1.5} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
+              <span>
+                Les articles de cette catégorie peuvent être expédiés vers {joinFr(intlCountries.map((c) => c.withArticle), 'et')}.{' '}
+                <InternationalLink countries={intlCountries} className="font-medium text-burgundy underline-offset-2 hover:underline">Livraison internationale</InternationalLink>
+              </span>
+            </p>
+          )}
         </div>
         {!sub && <div className="mb-6 flex flex-wrap gap-2">{cat.subcategories.map((s) => <button key={s.id} onClick={() => navigate(`/categorie/${cat.id}/${s.id}`)} className="chip">{s.label}</button>)}</div>}
         {typeFilterGroup && typeFilterGroup.options.length > 0 && (

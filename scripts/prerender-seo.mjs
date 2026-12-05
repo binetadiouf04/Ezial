@@ -496,13 +496,14 @@ for (const [categoryId, menuLabel] of Object.entries(CATEGORY_LABELS)) {
 const seoContext = {
   supabase, SITE_URL, DIST, esc, isoDate, renderPage, writeFile, breadcrumbNav, breadcrumbJsonLd,
   addSitemapUrl: (entry) => sitemapUrls.push(entry),
-  products, shops, productPath, CATEGORY_LABELS, SUBCATEGORY_LABELS,
+  products, shops, productPath, priceFor, CATEGORY_LABELS, SUBCATEGORY_LABELS,
 };
 await buildInfoPages(seoContext);
 await buildBecomeSellerPage(seoContext);
 await buildBlogPages(seoContext);
-// Ezial International: only while the offer is enabled in the database;
-// skipped (never fatal) when disabled or unreachable.
+// Livraison internationale (main page + one page per country offered): only
+// while the offer is enabled in the database; skipped (never fatal) when
+// disabled or unreachable.
 await buildInternationalPage(seoContext);
 
 // --- Organization + WebSite JSON-LD on the homepage itself --------------
@@ -531,7 +532,8 @@ writeFileSync(`${DIST}/sitemap.xml`, sitemapXml, 'utf8');
 // links already shared or indexed keep working and pass on to the new page.
 // No catch-all rule here: Pages already serves the SPA for unknown paths, and
 // a "/* /index.html 200" rule is rejected by Pages as an infinite loop.
-const redirectLines = ['/boutiques-premium /boutiques/ 301', '/boutiques-premium/ /boutiques/ 301'];
+// Former « Ezial International » address → the « Livraison internationale » page.
+const redirectLines = ['/boutiques-premium /boutiques/ 301', '/boutiques-premium/ /boutiques/ 301', '/international /livraison-internationale/ 301', '/international/ /livraison-internationale/ 301'];
 for (const p of products) {
   if (!p.slug) continue;
   redirectLines.push(`/produit/${p.id} ${productPath(p)} 301`, `/produit/${p.id}/ ${productPath(p)} 301`);

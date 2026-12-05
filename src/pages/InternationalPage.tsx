@@ -1,24 +1,40 @@
-import { useEffect, useMemo, type MouseEvent, type ReactNode } from 'react';
-import { ArrowRight, ChevronDown, Globe2, Loader2, MapPin } from 'lucide-react';
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { ArrowRight, ChevronDown, ChevronRight, Globe2, Loader2, MapPin } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
 import { applyHeadTags, DEFAULT_OG_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_OG_TITLE, SITE_URL, useNoIndex } from '@/lib/seoHead';
 import { usePublicInternationalInfo } from '@/lib/internationalPublic';
 import { categories } from '@/data/categories';
-import { buildInternationalContent, INTERNATIONAL_PATH, INTERNATIONAL_SOON, type CategoryLabels } from '@/shared/internationalSeo';
+import ProductGrid from '@/components/ProductGrid';
+import {
+  buildCountryContent, buildInternationalContent, findCountryBySlug, INTERNATIONAL_LEGACY_ROUTE, INTERNATIONAL_NAME, INTERNATIONAL_PATH,
+  INTERNATIONAL_ROUTE, INTERNATIONAL_SOON, type AnyInternationalContent, type CategoryLabels,
+} from '@/shared/internationalSeo';
 
-// « Ezial International » (/international) : commander sur Ezial depuis
-// l'étranger, avec retrait dans un point partenaire. La page n'existe que si
-// l'offre est activée en base ; sinon une page « bientôt disponible », jamais
-// indexée. Tous les textes viennent de src/shared/internationalSeo.js,
-// partagé avec la version statique (scripts/seo/international.mjs, qui porte
-// aussi les données structurées Service et FAQPage).
-
-const CANONICAL = `${SITE_URL}${INTERNATIONAL_PATH}`;
+// Livraison internationale (/livraison-internationale/ et une page par pays
+// proposé, /livraison-internationale/<pays>/) : commander sur Ezial depuis
+// l'étranger, avec retrait dans un point partenaire. Une page n'existe que si
+// l'offre est activée en base ET, pour un pays, s'il a au moins une ville
+// complète ; sinon une page « bientôt disponible », jamais indexée. Tous les
+// textes viennent de src/shared/internationalSeo.js, partagé avec la version
+// statique (scripts/seo/international.mjs, qui porte aussi les données
+// structurées Service, FAQPage, ItemList et BreadcrumbList).
 
 const LABELS: CategoryLabels = {
   categories: Object.fromEntries(categories.map((c) => [c.id, c.label])),
   subcategories: Object.fromEntries(categories.flatMap((c) => c.subcategories.map((s) => [s.id, s.label]))),
 };
+
+/** Lien réel (suivi par les moteurs, ouvrable dans un nouvel onglet) ; un clic simple navigue dans l'application. */
+function AppLink({ route, className, children }: { route: string; className?: string; children: ReactNode }) {
+  const { navigate } = useApp();
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    navigate(route.replace(/\/+$/, '') || '/');
+  };
+  const href = route.endsWith('/') ? route : `${route}/`;
+  return <a href={href} onClick={onClick} className={className}>{children}</a>;
+}
 
 // Bande bordeaux avec ondulations satinées et motif géométrique beige (identité visuelle), décorative.
 function BrandBand({ patternId, children }: { patternId: string; children: ReactNode }) {
@@ -41,22 +57,15 @@ function BrandBand({ patternId, children }: { patternId: string; children: React
   );
 }
 
+const pillLight = 'inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-burgundy transition-opacity hover:opacity-90 sm:w-auto';
+const pillDark = 'inline-flex w-full items-center justify-center gap-2 rounded-full bg-burgundy px-7 py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto';
+
 function ShopsLink({ light = false }: { light?: boolean }) {
-  const { navigate } = useApp();
-  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    navigate('/boutiques');
-  };
   return (
-    <a
-      href="/boutiques/"
-      onClick={onClick}
-      className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold transition-opacity hover:opacity-90 sm:w-auto ${light ? 'bg-white text-burgundy' : 'bg-burgundy text-white'}`}
-    >
+    <AppLink route="/boutiques/" className={light ? pillLight : pillDark}>
       Découvrir les boutiques de Dakar
       <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
-    </a>
+    </AppLink>
   );
 }
 
@@ -82,14 +91,53 @@ function ComingSoon() {
   );
 }
 
-export default function InternationalPage() {
+/** Produits actuellement expédiables (vers ce pays, ou vers un pays proposé), d'après la base. */
+function useShippableProducts(countryCode: string | null, active: boolean) {
+  const { catalogProducts } = useApp();
+  const [ids, setIds] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    void import('@/lib/supabaseInternational')
+      .then((m) => m.fetchInternationalProductIds(countryCode, 12))
+      .then((list) => { if (!cancelled) setIds(list); });
+    return () => { cancelled = true; };
+  }, [countryCode, active]);
+  return useMemo(() => {
+    if (!ids) return [];
+    const byId = new Map(catalogProducts.map((p) => [p.id, p]));
+    return ids.map((id) => byId.get(id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+  }, [ids, catalogProducts]);
+}
+
+function SectionTitle({ id, eyebrow, children }: { id: string; eyebrow?: string; children: ReactNode }) {
+  return (
+    <div className="max-w-2xl">
+      {eyebrow ? <p className="eyebrow mb-2">{eyebrow}</p> : null}
+      <h2 id={id} className="section-title">{children}</h2>
+    </div>
+  );
+}
+
+export default function InternationalPage({ countrySlug }: { countrySlug?: string }) {
   const info = usePublicInternationalInfo();
-  const content = useMemo(() => (info?.enabled ? buildInternationalContent(info, LABELS) : null), [info]);
+  const country = useMemo(() => (countrySlug && info?.enabled ? findCountryBySlug(info, countrySlug) : null), [info, countrySlug]);
+  const content: AnyInternationalContent | null = useMemo(() => {
+    if (!info?.enabled) return null;
+    if (countrySlug) return country ? buildCountryContent(info, country.code, LABELS) : null;
+    return buildInternationalContent(info, LABELS);
+  }, [info, countrySlug, country]);
+  const products = useShippableProducts(content?.kind === 'country' ? content.code : null, Boolean(content));
+
+  // Ancienne adresse /international : l'adresse affichée devient la nouvelle (la version statique redirige en 301).
+  useEffect(() => {
+    if (window.location.pathname.replace(/\/+$/, '') === INTERNATIONAL_LEGACY_ROUTE) window.history.replaceState(window.history.state, '', INTERNATIONAL_PATH);
+  }, []);
 
   useEffect(() => {
     if (!content) return;
     applyHeadTags({
-      title: content.title, description: content.description, canonical: CANONICAL,
+      title: content.title, description: content.description, canonical: `${SITE_URL}${content.path}`,
       ogTitle: content.title, ogDescription: content.description, ogImage: DEFAULT_OG_IMAGE, ogType: 'website',
     });
   }, [content]);
@@ -103,18 +151,39 @@ export default function InternationalPage() {
   }
   if (!content) return <ComingSoon />;
 
+  const isCountry = content.kind === 'country';
+  const where = isCountry ? `depuis ${content.country.withArticle}` : 'depuis l’étranger';
+
   return (
     <div className="bg-cream text-ink">
       {/* Présentation */}
       <BrandBand patternId="international-hero-pattern">
-        <div className="container-pro py-14 sm:py-20 lg:py-24">
+        <div className="container-pro py-12 sm:py-20 lg:py-24">
+          <nav aria-label="Fil d’Ariane" className="mb-6 text-xs text-white/60">
+            <ol className="flex flex-wrap items-center gap-1.5">
+              <li><AppLink route="/" className="hover:text-white">Accueil</AppLink></li>
+              <li aria-hidden="true"><ChevronRight size={12} /></li>
+              {isCountry ? (
+                <>
+                  <li><AppLink route={INTERNATIONAL_PATH} className="hover:text-white">{INTERNATIONAL_NAME}</AppLink></li>
+                  <li aria-hidden="true"><ChevronRight size={12} /></li>
+                  <li className="text-white/85" aria-current="page">{content.country.name}</li>
+                </>
+              ) : <li className="text-white/85" aria-current="page">{INTERNATIONAL_NAME}</li>}
+            </ol>
+          </nav>
           <div className="max-w-2xl">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-beige">{content.eyebrow}</p>
             <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.1] tracking-tightish sm:text-5xl">{content.h1}</h1>
             <div className="mt-5 space-y-3 text-base leading-relaxed text-white/80 sm:text-lg">
               {content.intro.map((p) => <p key={p}>{p}</p>)}
             </div>
-            <div className="mt-8"><ShopsLink light /></div>
+            <div className="mt-8">
+              <a href="#produits" className={pillLight}>
+                Découvrir les produits expédiables
+                <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </div>
       </BrandBand>
@@ -131,12 +200,105 @@ export default function InternationalPage() {
         </div>
       </section>
 
-      {/* Comment ça marche ? */}
-      <section aria-labelledby="international-steps" className="container-pro py-14 sm:py-20">
-        <div className="max-w-2xl">
-          <p className="eyebrow mb-2">En {content.steps.length} étapes</p>
-          <h2 id="international-steps" className="section-title">Comment ça marche ?</h2>
+      {/* Avantages pour la diaspora */}
+      <section aria-labelledby="international-advantages" className="container-pro py-14 sm:py-20">
+        <SectionTitle id="international-advantages" eyebrow="Diaspora sénégalaise">Pourquoi commander sur Ezial {where} ?</SectionTitle>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:gap-5">
+          {content.advantages.map((a) => (
+            <li key={a.title} className="rounded-2xl border border-line bg-white p-6">
+              <h3 className="font-display text-xl font-semibold text-ink">{a.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink/65">{a.text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Villes desservies, tarifs, délais et points de retrait */}
+      <section aria-labelledby="international-countries" className="border-y border-line bg-white">
+        <div className="container-pro py-14 sm:py-20">
+          <SectionTitle id="international-countries" eyebrow="Tarifs, délais et points de retrait">
+            {isCountry ? `Villes desservies ${content.country.inCountry}` : 'Pays et villes desservis'}
+          </SectionTitle>
+          <div className={`mt-8 grid gap-4 lg:gap-5 ${isCountry ? '' : 'md:grid-cols-2'}`}>
+            {content.countries.map((c) => (
+              <section key={c.code} aria-labelledby={`international-country-${c.code}`} className="rounded-2xl border border-line bg-cream/60 p-5 sm:p-6">
+                <h3 id={`international-country-${c.code}`} className="font-display text-2xl font-semibold text-ink">
+                  {isCountry ? `Livraison du Sénégal vers ${c.withArticle}` : c.name}
+                </h3>
+                {c.fromLabel ? (
+                  <p className="mt-2 text-sm text-ink/75">
+                    Expédition vers {c.withArticle} à partir de <strong className="font-semibold text-burgundy">{c.fromLabel}</strong>
+                    {c.fromXofLabel ? ` (${c.fromXofLabel})` : ''}, selon le poids estimé de la commande, avec un minimum de 1 kg facturé.
+                  </p>
+                ) : null}
+                {c.delay ? <p className="mt-1 text-sm text-ink/60">Délai indicatif d’acheminement depuis Dakar : {c.delay}.</p> : null}
+                <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-white">
+                  {c.cities.map((ci) => (
+                    <li key={ci.name} id={isCountry ? ci.anchor : undefined} className="flex scroll-mt-24 items-start gap-3 px-4 py-3">
+                      <MapPin size={16} strokeWidth={1.5} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-ink">{ci.name}</p>
+                        <p className="text-xs text-ink/60">
+                          {[ci.fromLabel ? `À partir de ${ci.fromLabel}` : null, ci.delay, ci.pickupLabel].filter(Boolean).join(' · ')}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {isCountry ? (
+                  <p className="mt-4 text-xs leading-relaxed text-ink/60">{content.pickup.text} Il n’y a pas de livraison à domicile.</p>
+                ) : (
+                  <p className="mt-4">
+                    <AppLink route={c.path} className="inline-flex items-center gap-1 text-sm font-semibold text-burgundy hover:underline">
+                      Livraison {c.inCountry} : tarifs, délais et FAQ
+                      <ChevronRight size={14} aria-hidden="true" />
+                    </AppLink>
+                  </p>
+                )}
+              </section>
+            ))}
+          </div>
         </div>
+      </section>
+
+      {/* Catégories expédiables */}
+      <section aria-labelledby="international-products-rules" className="container-pro py-14 sm:py-20">
+        <SectionTitle id="international-products-rules">Quels produits peuvent être expédiés ?</SectionTitle>
+        <div className="mt-4 max-w-3xl space-y-2 text-[15px] leading-relaxed text-ink/75">
+          {content.products.lines.map((line) => <p key={line}>{line}</p>)}
+          <p className="text-sm text-ink/60">{content.products.check}</p>
+        </div>
+        {isCountry && content.categories.links.length > 0 ? (
+          <ul className="mt-6 flex flex-wrap gap-2">
+            {content.categories.links.map((cat) => (
+              <li key={cat.id}>
+                <AppLink route={`/categorie/${cat.id}/`} className="inline-flex items-center rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink hover:border-burgundy hover:text-burgundy">
+                  {cat.label}
+                </AppLink>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      {/* Sélection dynamique : produits actuellement expédiables */}
+      <section id="produits" aria-labelledby="international-selection" className="scroll-mt-24 border-y border-line bg-white">
+        <div className="container-pro py-14 sm:py-20">
+          <SectionTitle id="international-selection" eyebrow="Disponibles maintenant">
+            {isCountry ? `Produits expédiables vers ${content.country.withArticle}` : 'Produits expédiables à l’étranger'}
+          </SectionTitle>
+          {products.length > 0 ? (
+            <div className="mt-8"><ProductGrid products={products} columns={4} /></div>
+          ) : (
+            <p className="mt-4 max-w-2xl text-[15px] text-ink/65">Parcourez les boutiques de Dakar : l’éligibilité de chaque article à l’expédition est indiquée avant le paiement.</p>
+          )}
+          <div className="mt-8 flex justify-center"><ShopsLink /></div>
+        </div>
+      </section>
+
+      {/* Comment commander ? */}
+      <section aria-labelledby="international-steps" className="container-pro py-14 sm:py-20">
+        <SectionTitle id="international-steps" eyebrow={`En ${content.steps.length} étapes`}>Comment commander {where} ?</SectionTitle>
         <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {content.steps.map((step, i) => (
             <li key={step.title} className="rounded-2xl border border-line bg-white p-6">
@@ -150,58 +312,13 @@ export default function InternationalPage() {
         </ol>
       </section>
 
-      {/* Pays et villes desservis */}
-      {content.countries.length > 0 ? (
-        <section aria-labelledby="international-countries" className="border-y border-line bg-white">
-          <div className="container-pro py-14 sm:py-20">
-            <h2 id="international-countries" className="section-title">Pays et villes desservis</h2>
-            <div className="mt-8 grid gap-4 md:grid-cols-2 lg:gap-5">
-              {content.countries.map((c) => (
-                <section key={c.code} aria-labelledby={`international-country-${c.code}`} className="rounded-2xl border border-line bg-cream/60 p-6">
-                  <h3 id={`international-country-${c.code}`} className="font-display text-2xl font-semibold text-ink">{c.name}</h3>
-                  {c.fromLabel ? (
-                    <p className="mt-2 text-sm text-ink/75">
-                      Expédition vers {c.withArticle} à partir de <strong className="font-semibold text-burgundy">{c.fromLabel}</strong>
-                      {c.fromXofLabel ? ` (${c.fromXofLabel})` : ''}.
-                    </p>
-                  ) : null}
-                  {c.delay ? <p className="mt-1 text-sm text-ink/60">Délai indicatif : {c.delay}.</p> : null}
-                  <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-white">
-                    {c.cities.map((ci) => (
-                      <li key={ci.name} className="flex items-start gap-3 px-4 py-3">
-                        <MapPin size={16} strokeWidth={1.5} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-ink">{ci.name}</p>
-                          <p className="text-xs text-ink/60">
-                            {ci.fromLabel ? `À partir de ${ci.fromLabel} — ` : ''}{ci.pickupLabel}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {/* Produits expédiables */}
-      <section aria-labelledby="international-products" className="container-pro py-14 sm:py-20">
-        <div className="max-w-3xl">
-          <h2 id="international-products" className="section-title">Quels produits peuvent être expédiés ?</h2>
-          <div className="mt-4 space-y-2 text-[15px] leading-relaxed text-ink/75">
-            {content.products.lines.map((line) => <p key={line}>{line}</p>)}
-            <p className="text-sm text-ink/60">{content.products.check}</p>
-          </div>
-        </div>
-      </section>
-
       {/* Questions fréquentes (mêmes questions et réponses que les données FAQPage de la page statique) */}
       <section aria-labelledby="international-faq" className="border-t border-line bg-white">
         <div className="container-pro py-14 sm:py-20">
           <div className="mx-auto max-w-3xl">
-            <h2 id="international-faq" className="section-title">Questions fréquentes sur Ezial International</h2>
+            <h2 id="international-faq" className="section-title">
+              {isCountry ? `Questions fréquentes : livraison ${content.country.inCountry}` : 'Questions fréquentes sur la livraison internationale'}
+            </h2>
             <div className="mt-8 divide-y divide-line rounded-2xl border border-line bg-white">
               {content.faq.map(({ q, a }) => (
                 <details key={q} className="group px-5 py-4 sm:px-6">
@@ -213,6 +330,20 @@ export default function InternationalPage() {
                 </details>
               ))}
             </div>
+            {isCountry ? (
+              <nav aria-label="Autres destinations" className="mt-8 text-sm text-ink/70">
+                <p>
+                  <AppLink route={INTERNATIONAL_ROUTE} className="font-semibold text-burgundy hover:underline">Toutes les destinations de la livraison internationale</AppLink>
+                  {content.otherCountries.length > 0 ? ' · ' : ''}
+                  {content.otherCountries.map((o, i) => (
+                    <span key={o.code}>
+                      {i > 0 ? ' · ' : ''}
+                      <AppLink route={o.path} className="text-burgundy hover:underline">Livraison {o.inCountry}</AppLink>
+                    </span>
+                  ))}
+                </p>
+              </nav>
+            ) : null}
           </div>
         </div>
       </section>

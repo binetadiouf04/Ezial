@@ -1,13 +1,43 @@
 import { useApp } from '@/store/AppContext';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { applyHeadTags, useNoIndex, DEFAULT_OG_IMAGE, SITE_URL } from '@/lib/seoHead';
 import { getInfoPage } from '@/shared/infoPages';
 import InfoLayout from '@/components/info/InfoLayout';
+import { usePublicInternationalInfo } from '@/lib/internationalPublic';
+import { offeredCountries, joinFr, INTERNATIONAL_PATH } from '@/shared/internationalLinks';
+import type { InfoPageDef } from '@/shared/infoPages';
 
 // Institutional pages /info/<slug>. Texts and structure live in
 // src/shared/infoPages.js (also read by the static SEO build,
 // scripts/seo/info.mjs); the <head> tags are set here from the same
 // definition (canonical on the main slug: /info/faq points to centre-aide).
+
+// Livraison internationale : quand (et seulement quand) l'offre est activée en
+// base avec au moins un pays proposé, une question est ajoutée à l'Aide & FAQ
+// et une courte section à « Livraison & retrait ». Le contenu statique
+// (src/shared/infoPages.js, version prérendue) ne promet rien.
+function insertBefore(markdown: string, marker: string, addition: string): string {
+  const at = markdown.indexOf(marker);
+  return at === -1 ? `${markdown.trimEnd()}\n\n${addition}` : `${markdown.slice(0, at)}${addition}\n\n${markdown.slice(at)}`;
+}
+
+function withInternational(page: InfoPageDef, countries: string[]): InfoPageDef {
+  if (countries.length === 0) return page;
+  const list = joinFr(countries, 'et');
+  if (page.slug === 'centre-aide') {
+    const qa = `### Peut-on commander sur Ezial depuis l’étranger ?
+
+Oui, depuis ${list} : la livraison internationale Ezial expédie vos articles depuis Dakar, au Sénégal, vers un point de retrait partenaire dans une ville desservie. Les villes desservies et les catégories expédiables sont présentées sur la page [Livraison internationale](${INTERNATIONAL_PATH}) ; l’éligibilité de chaque article est vérifiée à la commande.`;
+    return { ...page, markdown: insertBefore(page.markdown, 'En savoir plus : [Livraison & retrait]', qa) };
+  }
+  if (page.slug === 'livraison') {
+    const section = `## Livraison à l’étranger
+
+Ezial expédie aussi depuis Dakar vers ${list}, avec un retrait dans un point partenaire d’une ville desservie. Les villes desservies et les catégories expédiables sont présentées sur la page [Livraison internationale](${INTERNATIONAL_PATH}).`;
+    return { ...page, markdown: insertBefore(page.markdown, '## Un problème avec votre livraison ?', section) };
+  }
+  return page;
+}
 
 function sectionFromRoute(route: string): string | null {
   const query = route.split('?')[1];
@@ -18,7 +48,13 @@ function sectionFromRoute(route: string): string | null {
 
 export default function InfoPage({ slug }: { slug: string }) {
   const { navigate, route } = useApp();
-  const page = getInfoPage(slug);
+  const basePage = getInfoPage(slug);
+  const intlInfo = usePublicInternationalInfo();
+  const page = useMemo(() => {
+    if (!basePage || intlInfo?.enabled !== true) return basePage;
+    if (basePage.slug !== 'centre-aide' && basePage.slug !== 'livraison') return basePage;
+    return withInternational(basePage, offeredCountries(intlInfo).map((c) => c.withArticle));
+  }, [basePage, intlInfo]);
   useNoIndex(!page);
   useEffect(() => {
     const title = page ? page.metaTitle : 'Page introuvable — Ezial';

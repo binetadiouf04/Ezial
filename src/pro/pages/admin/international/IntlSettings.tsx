@@ -9,6 +9,7 @@ import SettingsPartners from './SettingsPartners';
 import SettingsRates from './SettingsRates';
 import SettingsWeights from './SettingsWeights';
 import SettingsEligibility from './SettingsEligibility';
+import SettingsSeoPages from './SettingsSeoPages';
 
 // Réglages Ezial International : interrupteur général + sections repliables.
 
@@ -66,6 +67,9 @@ export default function IntlSettings({ overview, reload }: { overview: AdminOver
       </Collapsible>
       <Collapsible title="Éligibilité des produits" subtitle="Par pays, catégorie, sous-catégorie et exceptions par produit">
         <SettingsEligibility overview={overview} reload={reload} />
+      </Collapsible>
+      <Collapsible title="Pages SEO (livraison internationale)" subtitle="Titres, descriptions, introductions et questions des pages publiques par pays">
+        <SettingsSeoPages />
       </Collapsible>
     </div>
   );

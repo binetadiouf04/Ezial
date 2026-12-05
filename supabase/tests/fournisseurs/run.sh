@@ -226,6 +226,17 @@ if [ "$(P -tA -c "select to_regprocedure('ezial_private.intl_city_missing(uuid)'
 for t in tests12/*.sql; do T "$t"; done
 P -f $SQL/international-4-destinations.sql >/dev/null
 echo "OK    : v4 réappliquée après retour arrière"
+echo "== International v5 : pages SEO livraison internationale, appliqué deux fois"
+P -f 16-prerequis-seo-international.sql >/dev/null
+P -f $SQL/international-5-seo.sql >/dev/null
+P -f $SQL/international-5-seo.sql >/dev/null
+for t in tests12/*.sql tests14/*.sql tests15/*.sql; do T "$t"; done
+P -f $SQL/international-5-seo-retour.sql >/dev/null
+P -f $SQL/international-5-seo-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.intl_seo_pages') is null and to_regprocedure('public.international_public_products(text,integer)') is null and not exists (select 1 from pg_trigger where tgname = 'trg_mark_seo_catalog_changed' and tgrelid = 'public.intl_cities'::regclass) and (select (public.international_public_info()) ? 'enabled')")" = "t" ]; then echo "OK    : retour arrière de la v5 rejoué deux fois"; else echo "ÉCHEC : retour arrière de la v5 incomplet"; fi
+for t in tests12/*.sql; do T "$t"; done
+P -f $SQL/international-5-seo.sql >/dev/null
+echo "OK    : v5 réappliquée après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

@@ -106,9 +106,15 @@ function RouteView() {
   // « Devenir vendeur »: public presentation of selling on Ezial
   if (clean === '/devenir-vendeur') return <BecomeSellerPage />;
 
-  // « Ezial International » : contenu seulement si l'offre est activée en base,
-  // sinon une page « bientôt disponible » non indexée (InternationalPage).
-  if (clean === '/international') return <InternationalPage />;
+  // Livraison internationale : page principale et une page par pays proposé ;
+  // contenu seulement si l'offre (et le pays) est activée en base, sinon une
+  // page « bientôt disponible » non indexée (InternationalPage). L'ancienne
+  // adresse /international ouvre la page principale (301 en version statique).
+  if (clean === '/livraison-internationale' || clean === '/international') return <InternationalPage />;
+  if (clean.startsWith('/livraison-internationale/')) {
+    const countrySlug = clean.split('/')[2];
+    if (countrySlug) return <InternationalPage key={countrySlug} countrySlug={countrySlug} />;
+  }
 
   // Promos: /promos
   if (clean === '/promos') return <PromoPage />;
@@ -277,9 +283,9 @@ function headTagsFor(route: string, { catalogProducts, catalogShops }: CatalogFo
   }
 
   // Info pages set their own tags (InfoPage), like the blog — their texts
-  // stay out of the main bundle. Same for « Devenir vendeur » and
-  // « Ezial International ».
-  if (parts[1] === 'info' || clean === '/devenir-vendeur' || clean === '/international') return null;
+  // stay out of the main bundle. Same for « Devenir vendeur » and the
+  // « Livraison internationale » pages.
+  if (parts[1] === 'info' || clean === '/devenir-vendeur' || clean === '/international' || parts[1] === 'livraison-internationale') return null;
 
   if (clean === '/panier') return plainTags(`Panier — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.panier);
   if (clean === '/checkout') return plainTags(`Commande — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.commande);

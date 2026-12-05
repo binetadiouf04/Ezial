@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   INTERNATIONAL_PATH, INTERNATIONAL_POSITIONING, INTERNATIONAL_SOON, parsePublicInternationalInfo, isInternationalPublished,
-  buildInternationalContent, internationalJsonLd, shippableCategories, formatMoney, formatDays, joinFr,
+  buildInternationalContent, buildCountryContent, internationalJsonLd, shippableCategories, formatMoney, formatDays, joinFr,
+  countrySlug, countryPath, findCountryBySlug, countriesShippingCategory, publishedCountries,
 } from './internationalSeo.js';
 import { formatMoney as coreFormatMoney, formatDays as coreFormatDays } from '../lib/internationalCore.ts';
 import { internationalBodyHtml } from '../../scripts/seo/international.mjs';
@@ -56,13 +57,15 @@ test('titre ≤ 60 caractères, description ≤ 160, avec les mots recherchés',
   for (const c of [content, buildInternationalContent({ countries: [], categories: [] }, LABELS), buildInternationalContent({ countries: [RAW.countries[0]], categories: [] }, LABELS)]) {
     assert.ok(c.title.length <= 60, `${c.title} (${c.title.length})`);
     assert.ok(c.description.length <= 160, `${c.description} (${c.description.length})`);
-    assert.match(c.title, /Dakar/);
+    assert.match(c.title, /Sénégal/);
+    assert.match(c.title, /Livraison internationale/);
     assert.match(c.description, /Sénégal/);
     assert.match(c.description, /Dakar/);
     assert.match(`${c.title} ${c.description}`, /acheter en ligne/i);
   }
-  assert.equal(content.h1, 'Acheter sur Ezial depuis la France et le Canada');
+  assert.equal(content.h1, 'Livraison internationale : acheter au Sénégal depuis la France et le Canada');
   assert.equal(content.path, INTERNATIONAL_PATH);
+  assert.equal(INTERNATIONAL_PATH, '/livraison-internationale/');
 });
 
 test('positionnement repris tel quel', () => {
@@ -148,9 +151,9 @@ test('FAQ JSON-LD valide (FAQPage) et Service avec areaServed et offres minimum'
     assert.ok(q.acceptedAnswer.text.length > 20);
   }
   const questions = faq.mainEntity.map((q) => q.name).join(' | ');
-  for (const re of [/Comment commander/, /Combien coûte/, /Où récupérer/, /délai/, /Comment payer/, /Quels produits/]) assert.match(questions, re);
+  for (const re of [/Comment fonctionne la livraison internationale Ezial/, /Est-il possible de commander sur Ezial depuis la France/, /Combien coûte/, /Où récupérer/, /délai/, /Comment payer/, /Quels produits peut-on commander sur Ezial depuis l’étranger/]) assert.match(questions, re);
   assert.equal(service['@type'], 'Service');
-  assert.equal(service.url, 'https://ezial.net/international/');
+  assert.equal(service.url, 'https://ezial.net/livraison-internationale/');
   assert.deepEqual(service.areaServed.map((a) => a.name), ['France', 'Canada']);
   assert.deepEqual(service.offers.map((o) => [o.priceSpecification.minPrice, o.priceSpecification.priceCurrency]), [[13, 'EUR'], [22.5, 'CAD']]);
 });
@@ -164,4 +167,121 @@ test('GEO : phrases autonomes qui nomment Ezial, Dakar, Sénégal, les pays, FCF
 test('page « bientôt disponible » : textes courts', () => {
   assert.ok(INTERNATIONAL_SOON.title.length <= 60);
   assert.ok(INTERNATIONAL_SOON.description.length <= 160);
+});
+
+// ─── Pages par pays (/livraison-internationale/<pays>/) ───
+
+const fr = buildCountryContent(info, 'FR', LABELS);
+const ca = buildCountryContent(info, 'CA', LABELS);
+const htmlOf = (c, products = []) => internationalBodyHtml(c, { SITE_URL: 'https://ezial.net', esc: (s) => String(s), breadcrumbNav: () => '', breadcrumbItems: [], products });
+
+test('adresses des pages pays : stables, sans accents, retrouvées depuis l’adresse', () => {
+  assert.equal(countrySlug({ code: 'FR', name: 'France' }), 'france');
+  assert.equal(countrySlug({ code: 'US', name: 'États-Unis' }), 'etats-unis');
+  assert.equal(countrySlug({ code: 'MA', name: 'Maroc' }), 'maroc');
+  assert.equal(countrySlug({ code: 'SN', name: 'Côte Sénégalaise' }), 'cote-senegalaise');
+  assert.equal(countryPath({ code: 'CA', name: 'Canada' }), '/livraison-internationale/canada/');
+  assert.equal(findCountryBySlug(info, 'canada').code, 'CA');
+  assert.equal(findCountryBySlug(info, 'maroc'), null, 'pays non proposé : aucune page');
+  assert.equal(fr.path, '/livraison-internationale/france/');
+});
+
+test('aucune page, aucun lien pour un pays inactif, incomplet ou une offre désactivée', () => {
+  assert.equal(buildCountryContent(info, 'US', LABELS), null);
+  assert.equal(buildCountryContent(parsePublicInternationalInfo({ enabled: false }), 'FR', LABELS), null);
+  const noCity = parsePublicInternationalInfo({ ...RAW, countries: [...RAW.countries, { code: 'MA', name: 'Maroc', currency: 'MAD', cities: [] }] });
+  assert.equal(buildCountryContent(noCity, 'MA', LABELS), null);
+  assert.ok(!JSON.stringify(buildInternationalContent(noCity, LABELS)).includes('Maroc'));
+  assert.deepEqual(publishedCountries(noCity).map((c) => c.code), ['FR', 'CA']);
+  assert.deepEqual(fr.otherCountries.map((c) => c.code), ['CA']);
+});
+
+test('page pays : titre ≤ 60, description ≤ 160, un seul H1, mots recherchés', () => {
+  for (const c of [fr, ca]) {
+    assert.ok(c.title.length <= 60, `${c.title} (${c.title.length})`);
+    assert.ok(c.description.length <= 160, `${c.description} (${c.description.length})`);
+    assert.match(c.title, /sénégalais/);
+    assert.match(c.description, /Dakar/);
+    const html = htmlOf(c);
+    assert.equal((html.match(/<h1>/g) ?? []).length, 1);
+    assert.ok(html.includes(`<h1>${c.h1}</h1>`));
+  }
+  assert.equal(fr.title, 'Produits sénégalais expédiés en France depuis Dakar | Ezial');
+  assert.equal(fr.h1, 'Commander des produits sénégalais depuis la France');
+  assert.equal(ca.h1, 'Commander des produits sénégalais depuis le Canada');
+  const us = buildCountryContent(parsePublicInternationalInfo({ ...RAW, countries: [{ code: 'US', name: 'États-Unis', currency: 'USD', cities: [{ id: 'n', name: 'New York', fromXof: 13500, fromDisplay: 22, pickupPoints: [{ id: 'x' }] }] }] }), 'US', LABELS);
+  assert.ok(us.title.length <= 60 && /aux États-Unis/.test(us.title), us.title);
+});
+
+test('page pays : villes, prix par ville, délais et points tirés des données', () => {
+  assert.deepEqual(fr.country.cities.map((c) => [c.name, c.fromLabel, c.delay, c.pickupLabel, c.anchor]), [
+    ['Paris', formatMoney(14, 'EUR'), '3 à 7 jours', '1 point de retrait', 'paris'],
+    ['Lyon', formatMoney(13, 'EUR'), '4 à 8 jours', '2 points de retrait', 'lyon'],
+  ]);
+  const cost = fr.faq.find((f) => f.q === 'Combien coûte une livraison du Sénégal vers la France ?');
+  assert.ok(cost.a.startsWith(`Une livraison du Sénégal vers la France avec Ezial coûte à partir de ${formatMoney(13, 'EUR')}`), cost.a);
+  assert.ok(cost.a.includes(`${formatMoney(14, 'EUR')} pour Paris`));
+  const mtl = ca.faq.find((f) => f.q === 'Comment recevoir des produits sénégalais à Montréal ?');
+  assert.ok(mtl && mtl.a.includes('le point de retrait partenaire de Montréal') && mtl.a.includes('7 à 14 jours'), mtl?.a);
+  const lyon = fr.faq.find((f) => f.q === 'Comment recevoir des produits sénégalais à Lyon ?');
+  assert.ok(lyon.a.includes('l’un des 2 points de retrait partenaires de Lyon'), lyon.a);
+});
+
+test('page pays : questions AEO attendues, FAQPage = HTML, réponse directe', () => {
+  const qs = ca.faq.map((f) => f.q);
+  for (const q of ['Est-il possible de commander sur Ezial depuis le Canada ?', 'Où acheter des produits sénégalais depuis le Canada ?', 'Combien coûte une livraison du Sénégal vers le Canada ?',
+    'Comment recevoir des produits sénégalais à Montréal ?', 'Quel est le délai de livraison vers le Canada ?', 'Ezial livre-t-il à domicile au Canada ?',
+    'Quels produits peut-on commander sur Ezial depuis le Canada ?']) assert.ok(qs.includes(q), q);
+  assert.ok(ca.faq[0].a.startsWith('Oui, il est possible de commander sur Ezial depuis le Canada'));
+  const html = htmlOf(ca);
+  for (const { q, a } of ca.faq) assert.ok(html.includes(`<h3>${q}</h3><p>${a}</p>`), q);
+  const [service, faq] = JSON.parse(JSON.stringify(internationalJsonLd(ca, 'https://ezial.net')));
+  assert.equal(faq.mainEntity.length, ca.faq.length);
+  assert.equal(service.url, 'https://ezial.net/livraison-internationale/canada/');
+  assert.deepEqual(service.areaServed.map((a) => [a['@type'], a.name]), [['City', 'Montréal']]);
+  assert.deepEqual(service.offers.map((o) => [o.priceSpecification.minPrice, o.priceSpecification.priceCurrency]), [[22.5, 'CAD']]);
+});
+
+test('page pays : catégories expédiables propres au pays, liens vers les catégories', () => {
+  assert.deepEqual(ca.categories.links.map((l) => l.id), ['vetements', 'bijoux', 'tissus']);
+  assert.deepEqual(fr.categories.links.map((l) => l.id), ['vetements', 'bijoux']);
+  assert.ok(htmlOf(fr).includes('href="https://ezial.net/categorie/vetements/"'));
+  assert.deepEqual(countriesShippingCategory(info, 'tissus').map((c) => c.code), ['CA']);
+  assert.deepEqual(countriesShippingCategory(info, 'bijoux', 'montres'), [], 'sous-catégorie exclue');
+  assert.deepEqual(countriesShippingCategory(info, 'beaute'), []);
+  assert.deepEqual(countriesShippingCategory(parsePublicInternationalInfo({ enabled: false }), 'vetements'), []);
+});
+
+test('sélection de produits : liens réels dans la page statique, rien d’inventé sans produit', () => {
+  const html = htmlOf(fr, [{ name: 'Robe test', path: '/produit/robe-test/', priceLabel: '10 000 FCFA' }]);
+  assert.ok(html.includes('<a href="https://ezial.net/produit/robe-test/">Robe test</a> — 10 000 FCFA'));
+  assert.ok(htmlOf(fr).includes('l’éligibilité de chaque article'));
+  assert.ok(!/\d+\s?FCFA<\/li>/.test(htmlOf(fr)));
+});
+
+test('maillage : page principale → pages pays ; page pays → principale et autres pays', () => {
+  const main = htmlOf(content);
+  assert.ok(main.includes('href="https://ezial.net/livraison-internationale/france/"'));
+  assert.ok(main.includes('href="https://ezial.net/livraison-internationale/canada/"'));
+  const page = htmlOf(fr);
+  assert.ok(page.includes('href="https://ezial.net/livraison-internationale/"') && page.includes('href="https://ezial.net/livraison-internationale/canada/"'));
+});
+
+test('textes saisis dans l’Admin : remplacent titre, description, H1, intro ; questions ajoutées', () => {
+  const withSeo = parsePublicInternationalInfo({ ...RAW, seo: {
+    FR: { title: 'Titre SEO France personnalisé | Ezial', description: null, h1: 'H1 personnalisé', intro: 'Premier paragraphe.\n\nSecond paragraphe.', faq: [{ q: 'Question ajoutée ?', a: 'Réponse ajoutée, factuelle.' }, { q: '', a: '' }] },
+    MA: { title: 'Pays non proposé, jamais publié' },
+    main: { faq: [{ q: 'Question principale ?', a: 'Réponse principale ajoutée.' }] },
+    '<script>': { title: 'x' },
+  } });
+  assert.deepEqual(Object.keys(withSeo.seo).sort(), ['FR', 'MA', 'main']);
+  const c = buildCountryContent(withSeo, 'FR', LABELS);
+  assert.equal(c.title, 'Titre SEO France personnalisé | Ezial');
+  assert.equal(c.description, fr.description, 'champ vide : texte automatique');
+  assert.equal(c.h1, 'H1 personnalisé');
+  assert.deepEqual(c.intro, ['Premier paragraphe.', 'Second paragraphe.']);
+  assert.equal(c.faq.at(-1).q, 'Question ajoutée ?');
+  assert.equal(c.faq.length, fr.faq.length + 1);
+  assert.equal(buildInternationalContent(withSeo, LABELS).faq.at(-1).q, 'Question principale ?');
+  assert.equal(buildCountryContent(withSeo, 'MA', LABELS), null);
 });
