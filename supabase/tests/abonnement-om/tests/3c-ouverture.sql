@@ -15,7 +15,7 @@ begin
   perform tests.as_user(cust);
   st := public.ordering_status(); perform tests.check((st->>'open')::boolean = false and st->>'opens_at' is not null, 'Fermé : ordering_status annonce « fermé » avec la date');
   e := tests.err(format('select public.create_order(%L::jsonb)', payload::text));
-  perform tests.check(e like '%Les commandes ouvrent le 12 décembre 2026%', 'Fermé : un client ne peut pas commander (' || e || ')');
+  perform tests.check(e like '%Les commandes sont momentanément fermées%', 'Fermé : un client ne peut pas commander (' || e || ')');
   perform tests.as_system();
   perform tests.check((select count(*) from public.orders) = 0, 'Fermé : aucune commande créée, aucun effet de bord');
   perform tests.check((select count(*) from public.seller_transactions) = 0 and (select count(*) from public.notifications) = 0, 'Fermé : aucune écriture vendeur ni notification');
