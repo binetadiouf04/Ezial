@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient';
-import { LAUNCH_DATE_LABEL } from '@/shared/siteInfo.js';
 
 // Ouverture des commandes : la date vient de la base (payment_settings.ordering_opens_at), qui refuse aussi toute commande
 // avant cette date (déclencheur sur orders). Ce site ne fait qu'afficher l'état ; en cas de doute (lecture impossible),
@@ -21,5 +20,7 @@ export function useOrderingStatus(): OrderingStatus | null {
   return status;
 }
 
-export const ORDERING_CLOSED_TITLE = `Les commandes ouvrent le ${LAUNCH_DATE_LABEL}`;
-export const ORDERING_CLOSED_TEXT = `Ezial ouvre officiellement le ${LAUNCH_DATE_LABEL}. Vous pouvez déjà parcourir les boutiques et remplir votre panier : il sera conservé, et vous pourrez payer et commander à partir de cette date.`;
+// Commandes ouvertes à tous depuis le 6 déc. 2026 (décision de la personne : fin du blocage de prélancement).
+// Ce message ne s'affiche que si la base signale de nouveau les commandes fermées (interrupteur d'urgence).
+export const ORDERING_CLOSED_TITLE = 'Les commandes sont momentanément fermées';
+export const ORDERING_CLOSED_TEXT = 'Vous pouvez parcourir les boutiques et remplir votre panier : il est conservé, et vous pourrez commander dès la réouverture.';
