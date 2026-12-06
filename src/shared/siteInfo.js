@@ -49,8 +49,8 @@ export const DELIVERY = {
 };
 
 // Official launch: trials activated before this date start counting from it.
-export const LAUNCH_DATE_ISO = '2026-12-12';
-export const LAUNCH_DATE_LABEL = '12 décembre 2026';
+export const LAUNCH_DATE_ISO = '2026-12-19';
+export const LAUNCH_DATE_LABEL = '19 décembre 2026';
 
 // Titres et descriptions de référence pour les moteurs de recherche. Source
 // unique : index.html (texte recopié, vérifié par src/shared/seo.test.mjs), le
