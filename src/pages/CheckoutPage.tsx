@@ -40,7 +40,6 @@ const cardOption = { ...cardPaymentMethod, icon: CreditCard };
 
 // Mirrors create_order()'s own fixed amount — for display only. The real
 // charge always comes back from the RPC's response.
-const GIFT_WRAP_FEE = 2000;
 
 function tomorrowISO(): string {
   const d = new Date();
@@ -197,7 +196,6 @@ export default function CheckoutPage() {
   const [giftRecipientLandmark, setGiftRecipientLandmark] = useState('');
   const [giftShowBuyerName, setGiftShowBuyerName] = useState(false);
   const [giftMessage, setGiftMessage] = useState('');
-  const [giftWrap, setGiftWrap] = useState(false);
 
   // Promo code — this preview is purely for display; create_order() always
   // re-validates and recomputes the discount itself server-side, so a code
@@ -405,7 +403,6 @@ export default function CheckoutPage() {
       ? `environ ${formatFCFA(effectiveDeliveryFeeEstimate)}`
       : `à partir de ${formatFCFA(DELIVERY_FEE_FLOOR)}`;
   const estimatedDeliveryFee = hasDeliveryShops ? (deliveryFeeKnown ? effectiveDeliveryFeeEstimate : DELIVERY_FEE_FLOOR) : 0;
-  const estimatedGiftWrapFee = giftWrap ? GIFT_WRAP_FEE : 0;
   const promoDiscount = appliedPromo?.productDiscount ?? 0;
   // La livraison offerte n'est jamais déduite d'une estimation « à partir de » : seulement
   // quand les frais sont connus (le serveur recalcule de toute façon à la commande).
@@ -414,7 +411,7 @@ export default function CheckoutPage() {
   // Urgence seulement avec au moins une boutique livrée (jamais pour un retrait seul).
   const urgentActive = urgent && hasDeliveryShops && urgentOptions !== null;
   const estimatedUrgentFee = urgentActive && urgentOptions ? urgentOptions.fee : 0;
-  const estimatedTotal = Math.max(0, cartSubtotal + estimatedDeliveryFee + estimatedGiftWrapFee + estimatedUrgentFee - promoDiscount - deliveryDiscount);
+  const estimatedTotal = Math.max(0, cartSubtotal + estimatedDeliveryFee + estimatedUrgentFee - promoDiscount - deliveryDiscount);
   // Retrait GP : produits − remises + frais d'expédition calculés par le serveur (jamais de frais Dakar).
   const intlTotal = intlOrderTotal(cartSubtotal, promoDiscount, intl.quote?.priceXof ?? null);
   const intlLines = cart.map((item, i) => ({
@@ -666,7 +663,6 @@ export default function CheckoutPage() {
         giftRecipientPhone: isGift ? giftRecipientPhone.trim() : undefined,
         giftShowBuyerName: isGift ? giftShowBuyerName : undefined,
         giftMessage: isGift ? (giftMessage.trim() || undefined) : undefined,
-        giftWrap: isGift ? giftWrap : undefined,
         promoCode: promoCode ?? undefined,
         // Seulement le souhait : le serveur fixe le supplément et revérifie le créneau.
         ...(urgentActive ? { urgentDelivery: true } : {}),
@@ -766,7 +762,6 @@ export default function CheckoutPage() {
       <div className="flex justify-between"><span className="text-ink/60">Produits</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal)}</span></div>
       <div className="flex justify-between gap-3"><span className="text-ink/60">{hasDeliveryShops && deliveryFeeKnown ? 'Livraison Ezial (estimation)' : 'Livraison Ezial'}</span><span className="text-right font-medium text-ink">{!hasDeliveryShops ? 'Gratuit' : deliveryFeeKnown ? formatFCFA(effectiveDeliveryFeeEstimate) : `À partir de ${formatFCFA(DELIVERY_FEE_FLOOR)}`}</span></div>
       {urgentActive && <div className="flex justify-between"><span className="text-ink/60">Livraison urgente</span><span className="font-medium text-ink">{formatFCFA(estimatedUrgentFee)}</span></div>}
-      {isGift && giftWrap && <div className="flex justify-between"><span className="text-ink/60">Emballage cadeau</span><span className="font-medium text-ink">{formatFCFA(GIFT_WRAP_FEE)}</span></div>}
       {deliveryDiscount > 0 && <div className="flex justify-between gap-3 text-green-700"><span>Livraison offerte{appliedPromo?.code ? ` (code ${appliedPromo.code})` : ''}</span><span className="font-medium">-{formatFCFA(deliveryDiscount)}</span></div>}
       {promoDiscount > 0 && <div className="flex justify-between gap-3 text-green-700"><span>{promoLabel}</span><span className="font-medium">-{formatFCFA(promoDiscount)}</span></div>}
       <div className="flex items-baseline justify-between rounded-lg bg-burgundy/[0.06] px-3 py-3">
@@ -889,10 +884,6 @@ export default function CheckoutPage() {
                       <label className="co-label">Ajouter un petit mot <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
                       <textarea className="co-input" rows={2} placeholder="Votre message pour le destinataire..." value={giftMessage} onChange={(e) => setGiftMessage(e.target.value)} />
                     </div>
-                    <label className="flex cursor-pointer items-center gap-2.5">
-                      <input type="checkbox" className="h-4 w-4 rounded-[2px] border-ink/30 text-burgundy focus:ring-burgundy/30" checked={giftWrap} onChange={(e) => setGiftWrap(e.target.checked)} />
-                      <span className="text-sm text-ink">Emballage cadeau <span className="text-ink/45">(+{formatFCFA(GIFT_WRAP_FEE)})</span></span>
-                    </label>
                   </div>
                 )}
               </div>
