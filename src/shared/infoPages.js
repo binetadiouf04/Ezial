@@ -155,7 +155,7 @@ const commentCaMarche = {
       type: 'cards',
       columns: 1,
       items: [
-        { icon: 'gift', title: 'Une commande à offrir ?', text: 'Cochez « Cette commande est un cadeau » : indiquez le nom et le téléphone du destinataire, ajoutez un petit mot et, si vous le souhaitez, un emballage cadeau (en option, supplément affiché avant la validation). Vous choisissez aussi d’afficher ou non votre nom au destinataire.' },
+        { icon: 'gift', title: 'Une commande à offrir ?', text: 'Cochez « Cette commande est un cadeau » : indiquez le nom et le téléphone du destinataire, ajoutez un petit mot si vous le souhaitez. Vous choisissez aussi d’afficher ou non votre nom au destinataire.' },
       ],
     },
     vendre: {
@@ -246,7 +246,7 @@ Quand votre commande est prête, un **code de retrait** s’affiche dans le suiv
 
 ## Commande cadeau
 
-Si votre commande est un cadeau, elle est remise au destinataire dont vous indiquez le nom et le téléphone. Vous pouvez ajouter un petit mot et un emballage cadeau en option.
+Si votre commande est un cadeau, elle est remise au destinataire dont vous indiquez le nom et le téléphone. Vous pouvez ajouter un petit mot.
 
 ## Suivre votre commande
 
@@ -295,7 +295,7 @@ const paiement = {
 
 ## Avant de payer
 
-Un récapitulatif complet s’affiche avant la confirmation : articles, frais de livraison, emballage cadeau le cas échéant, code promo appliqué et montant total. Les prix sont affichés en francs CFA (FCFA).
+Un récapitulatif complet s’affiche avant la confirmation : articles, frais de livraison, code promo appliqué et montant total. Les prix sont affichés en francs CFA (FCFA).
 
 ## Votre sécurité
 
@@ -381,7 +381,7 @@ Depuis votre compte, rubrique « Mes commandes » : chaque étape s’affiche (e
 
 ### Puis-je offrir une commande ?
 
-Oui. Au moment de la commande, cochez « Cette commande est un cadeau » et indiquez le nom et le téléphone du destinataire. Vous pouvez ajouter un petit mot et un emballage cadeau en option.
+Oui. Au moment de la commande, cochez « Cette commande est un cadeau » et indiquez le nom et le téléphone du destinataire. Vous pouvez ajouter un petit mot pour le destinataire.
 
 ### Comment utiliser un code promo ?
 
@@ -423,7 +423,7 @@ Non. Ezial ne vous demandera jamais votre code PIN, votre mot de passe bancaire 
 
 ### Les frais de livraison sont-ils inclus dans le prix des articles ?
 
-Non. Les prix des articles sont affichés en FCFA ; les frais de livraison et, le cas échéant, l’emballage cadeau sont indiqués séparément, avant la validation de la commande.
+Non. Les prix des articles sont affichés en FCFA ; les frais de livraison sont indiqués séparément, avant la validation de la commande.
 
 En savoir plus : [Paiement](/info/paiement/).
 
