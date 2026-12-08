@@ -282,6 +282,20 @@ for t in tests12/*.sql; do T "$t"; done
 P -f $SQL/livraison-itineraire-optimise.sql >/dev/null
 for t in tests19/*.sql; do T "$t"; done
 echo "OK    : itinéraire réappliqué après retour arrière"
+echo "== Inventaire Ezial Boutique, appliqué deux fois"
+P -c "alter table public.products add column if not exists archived_at timestamptz" >/dev/null   # colonne de production absente du banc
+P -f $SQL/inventaire-ezial-boutique.sql >/dev/null
+P -f $SQL/inventaire-ezial-boutique.sql >/dev/null
+for t in tests20/*.sql; do T "$t"; done
+P -c "insert into public.product_purchase_costs (product_id, unit_cost) values ('00000000-0000-4000-8000-0000000000e9', 900)" >/dev/null
+out=$(P -f $SQL/inventaire-ezial-boutique-retour.sql 2>&1 || true)
+if grep -q "Retour arrière refusé" <<<"$out"; then echo "OK    : retour arrière de l'inventaire refusé tant que des prix d'achat existent"; else echo "ÉCHEC : retour arrière de l'inventaire non refusé"; fi
+P -c "delete from public.product_purchase_costs" >/dev/null
+P -f $SQL/inventaire-ezial-boutique-retour.sql >/dev/null
+P -f $SQL/inventaire-ezial-boutique-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.product_purchase_costs') is null and to_regprocedure('public.admin_inventory()') is null")" = "t" ]; then echo "OK    : retour arrière de l'inventaire rejoué deux fois"; else echo "ÉCHEC : retour arrière de l'inventaire incomplet"; fi
+P -f $SQL/inventaire-ezial-boutique.sql >/dev/null
+for t in tests20/*.sql; do T "$t"; done
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
