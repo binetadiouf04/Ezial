@@ -3,7 +3,7 @@ import type { DeliveryFeeQuote } from '@/lib/supabaseDeliveryFee';
 const kmFormat = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** Distance en km, une décimale, format français (ex. « 2,4 km »). */
-export function formatKm(meters: number): string {
+function formatKm(meters: number): string {
   return `${kmFormat.format(meters / 1000)} km`;
 }
 

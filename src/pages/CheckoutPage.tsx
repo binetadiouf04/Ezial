@@ -11,8 +11,8 @@ import { createOrderInSupabase, recordOrderCgvConsent, type CreateOrderPayload, 
 import { previewPromotion, type AppliedPromotion, type PromotionPreview } from '@/lib/supabasePromotions';
 import { reverseGeocode, type GeocodeResult } from '@/lib/geocoding';
 import { useAddressSearch } from '@/lib/useAddressSearch';
-import { estimateDeliveryFee, DELIVERY_FEE_FLOOR } from '@/lib/deliveryEstimate';
 import { fetchDeliveryFeeQuote, type DeliveryFeeQuote } from '@/lib/supabaseDeliveryFee';
+import DeliveryRouteSummary from '@/components/checkout/DeliveryRouteSummary';
 import CheckoutSteps from '@/components/CheckoutSteps';
 import GoogleLocationPickerMap from '@/components/GoogleLocationPickerMap';
 import PhoneField from '@/components/PhoneField';
@@ -116,6 +116,14 @@ function CheckoutAccountStep({ onBackToCart }: { onBackToCart: () => void }) {
   );
 }
 
+type DeliveryQuoteState =
+  | { key: string; status: 'loading' }
+  | { key: string; status: 'ready'; quote: DeliveryFeeQuote }
+  | { key: string; status: 'toConfirm'; message: string };
+
+// Erreur de create_order() liée au devis (absent, expiré, adresse ou panier changés) : on recalcule.
+const DELIVERY_QUOTE_ERROR = /prix de livraison/i;
+
 type LocationStatus = 'idle' | 'requesting' | 'granted' | 'denied' | 'unsupported';
 type LocationMode = 'gps' | 'manual' | 'saved';
 
@@ -177,13 +185,13 @@ export default function CheckoutPage() {
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationStatus, setLocationStatus] = useState<LocationStatus>('idle');
   const [locationMode, setLocationMode] = useState<LocationMode>('gps');
-  // Real-road-distance quote from calculate-delivery-fee (Google Routes
-  // API) — preferred for display the moment it resolves, and the only
-  // thing ever sent on to create_order() as routeDistanceKm. Never
-  // required: estimateDeliveryFee()'s Haversine estimate below covers
-  // display while this is loading or if it fails, and create_order() has
-  // its own Haversine fallback if this is simply never sent.
-  const [deliveryQuote, setDeliveryQuote] = useState<DeliveryFeeQuote | null>(null);
+  // Devis de livraison locale (calculate-delivery-fee, distances routières Google) : SEULE source
+  // du prix de livraison affiché, et son quoteId est exigé par create_order(), qui facture
+  // exactement ce devis. Rattaché à la clé (panier livré + position) pour laquelle il a été
+  // calculé : un devis d'une autre position ou d'un autre panier n'est jamais affiché ni envoyé.
+  const [deliveryQuoteState, setDeliveryQuoteState] = useState<DeliveryQuoteState | null>(null);
+  // Incrémenté pour relancer un calcul (bouton « Recalculer », devis refusé par create_order).
+  const [quoteRetry, setQuoteRetry] = useState(0);
 
   // Gift order — kept out of the persisted draft on purpose (recipient
   // details are typically one-off, unlike the buyer's own info). When
@@ -296,19 +304,29 @@ export default function CheckoutPage() {
   )];
   const earlyDeliveryShopIdsKey = `${earlyDeliveryShopIds.slice().sort().join(',')}|${earlyDeliveryProductIds.slice().sort().join(',')}`;
 
+  // Clé du devis attendu : boutiques/produits livrés + position exacte du client (create_order
+  // compare la position du devis à celle de la commande). null = aucun devis à demander.
+  const deliveryQuoteKey = !intl.active && earlyDeliveryShopIds.length > 0 && location
+    ? `${earlyDeliveryShopIdsKey}@${location.lat},${location.lng}`
+    : null;
+
   useEffect(() => {
-    if (earlyDeliveryShopIds.length === 0 || !location) { setDeliveryQuote(null); return; }
+    if (!deliveryQuoteKey || !location) { setDeliveryQuoteState(null); return; }
     let cancelled = false;
-    // Debounced — a map drag or quartier change fires many updates in a
-    // row; only the one the customer settles on should spend a Google call.
+    setDeliveryQuoteState({ key: deliveryQuoteKey, status: 'loading' });
+    // Délai court : un glissement sur la carte produit plusieurs positions de suite ; seule celle
+    // où le client s'arrête déclenche un appel à Google.
     const timer = setTimeout(() => {
-      void fetchDeliveryFeeQuote(earlyDeliveryShopIds, location.lat, location.lng, earlyDeliveryProductIds).then((quote) => {
-        if (!cancelled) setDeliveryQuote(quote);
+      void fetchDeliveryFeeQuote(earlyDeliveryShopIds, location.lat, location.lng, earlyDeliveryProductIds).then((res) => {
+        if (cancelled) return;
+        setDeliveryQuoteState('toConfirm' in res
+          ? { key: deliveryQuoteKey, status: 'toConfirm', message: res.message }
+          : { key: deliveryQuoteKey, status: 'ready', quote: res });
       });
     }, 500);
     return () => { cancelled = true; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [earlyDeliveryShopIdsKey, location?.lat, location?.lng]);
+  }, [deliveryQuoteKey, quoteRetry]);
 
   // Relu à l'ouverture des étapes Livraison et Paiement : un créneau dont
   // l'heure limite vient de passer disparaît avant que le client ne paie.
@@ -378,34 +396,28 @@ export default function CheckoutPage() {
   // below already says that plainly.
   const anyShopOffersPickup = shopsInCart.some((s) => s.pickupEnabled);
 
-  // Live mirror of create_order()'s own formula (Haversine, 100 FCFA/km,
-  // min 800, max 4000) — for display only, recalculated the instant the
-  // delivery position or the shop coordinates change. Never sent to the
-  // RPC and never assumed to be the final charge: the amount actually
-  // billed always comes back from create_order() itself. If any delivery
-  // shop hasn't set its real coordinates yet in Ezial Pro, this stays
-  // null rather than showing a number that could be wrong.
-  const deliveryShopsInCart = shopsInCart.filter((s) => getShopFulfillment(s.id) === 'delivery');
-  const deliveryShopCoords = deliveryShopsInCart.length > 0 && deliveryShopsInCart.every((s) => s.latitude != null && s.longitude != null)
-    ? deliveryShopsInCart.map((s) => ({ lat: s.latitude as number, lng: s.longitude as number }))
-    : null;
-  const deliveryFeeEstimate = hasDeliveryShops && location && deliveryShopCoords
-    ? estimateDeliveryFee(deliveryShopCoords, location)
-    : null;
-  // The real Google Routes API quote, once it resolves, replaces the
-  // Haversine estimate for display — same source create_order() itself
-  // will use, so the number shown stops being an approximation.
-  const effectiveDeliveryFeeEstimate = deliveryQuote?.feeFcfa ?? deliveryFeeEstimate;
-  const deliveryFeeKnown = effectiveDeliveryFeeEstimate !== null;
+  // Prix de livraison : UNIQUEMENT le devis serveur calculé pour ce panier et cette position.
+  // Jamais d'estimation à vol d'oiseau ni de tarif sur 0 km : sans devis, le prix reste « à
+  // confirmer » et la commande avec livraison locale est bloquée (create_order l'exige aussi).
+  const currentQuoteState = deliveryQuoteState && deliveryQuoteState.key === deliveryQuoteKey ? deliveryQuoteState : null;
+  const deliveryQuote = hasDeliveryShops && currentQuoteState?.status === 'ready' ? currentQuoteState.quote : null;
+  const deliveryFeeKnown = deliveryQuote !== null;
+  const deliveryQuoteLoading = hasDeliveryShops && !!location && !deliveryFeeKnown && currentQuoteState?.status !== 'toConfirm';
+  const deliveryToConfirmReason = !hasDeliveryShops || deliveryFeeKnown || deliveryQuoteLoading
+    ? null
+    : !location
+      ? 'Indiquez votre adresse de livraison pour calculer le prix.'
+      : currentQuoteState?.status === 'toConfirm' ? currentQuoteState.message : 'Calcul d’itinéraire indisponible pour le moment.';
   const deliveryFeeText = !hasDeliveryShops
     ? 'Gratuit'
-    : deliveryFeeKnown
-      ? `environ ${formatFCFA(effectiveDeliveryFeeEstimate)}`
-      : `à partir de ${formatFCFA(DELIVERY_FEE_FLOOR)}`;
-  const estimatedDeliveryFee = hasDeliveryShops ? (deliveryFeeKnown ? effectiveDeliveryFeeEstimate : DELIVERY_FEE_FLOOR) : 0;
+    : deliveryQuote
+      ? formatFCFA(deliveryQuote.feeFcfa)
+      : deliveryQuoteLoading ? 'Calcul du prix de livraison…' : 'Prix de livraison à confirmer';
+  const estimatedDeliveryFee = deliveryQuote ? deliveryQuote.feeFcfa : 0;
+  const deliveryBlocked = hasDeliveryShops && !deliveryFeeKnown;
+  const retryDeliveryQuote = () => setQuoteRetry((n) => n + 1);
   const promoDiscount = appliedPromo?.productDiscount ?? 0;
-  // La livraison offerte n'est jamais déduite d'une estimation « à partir de » : seulement
-  // quand les frais sont connus (le serveur recalcule de toute façon à la commande).
+  // La livraison offerte n'est déduite que d'un prix connu (devis serveur).
   // Elle est plafonnée aux frais de livraison : le supplément urgent n'est jamais offert.
   const deliveryDiscount = hasDeliveryShops && deliveryFeeKnown ? Math.min(appliedPromo?.deliveryDiscount ?? 0, estimatedDeliveryFee) : 0;
   // Urgence seulement avec au moins une boutique livrée (jamais pour un retrait seul).
@@ -611,6 +623,10 @@ export default function CheckoutPage() {
       setSubmitError('Position de livraison manquante. Autorisez la géolocalisation ou choisissez le retrait en boutique.');
       return;
     }
+    if (hasDeliveryShops && !deliveryQuote) {
+      setSubmitError('Le prix de livraison doit être confirmé avant de commander : vérifiez votre adresse de livraison.');
+      return;
+    }
     setSubmitError('');
     setProcessing(true);
     // finally garantit que "processing" ne reste jamais bloqué, y compris
@@ -648,12 +664,9 @@ export default function CheckoutPage() {
           : [form.landmark.trim() && `Point de repère : ${form.landmark.trim()}`, form.instructions.trim()].filter(Boolean).join('. ') || undefined,
         latitude: hasDeliveryShops ? location?.lat ?? null : null,
         longitude: hasDeliveryShops ? location?.lng ?? null : null,
-        // The real Google Routes API distance for this exact delivery, when
-        // it resolved — create_order() only ever uses it after sanity-
-        // checking it against its own Haversine distance, and simply uses
-        // that Haversine distance (unchanged behavior) whenever this is
-        // absent (quote still loading, or the call failed).
-        routeDistanceKm: hasDeliveryShops ? deliveryQuote?.distanceKm : undefined,
+        // Devis de livraison locale : create_order() facture exactement ce devis (même position,
+        // mêmes adresses de collecte) et refuse la commande sans devis valide.
+        deliveryQuoteId: hasDeliveryShops ? deliveryQuote?.quoteId : undefined,
         preferredDeliveryDate: hasDeliveryShops && preference.type === 'preferred' ? preference.date ?? null : null,
         preferredDeliverySlot: hasDeliveryShops && preference.type === 'preferred' ? preference.window ?? null : null,
         // Retrait GP : carte bancaire imposée (le serveur la force aussi).
@@ -687,7 +700,10 @@ export default function CheckoutPage() {
         }) as { result: CreatedOrderResult } | { error: string }
         : await createOrderInSupabase(payload);
       if ('error' in outcome) {
+        // Message de la base affiché tel quel ; devis refusé (absent, expiré, adresse ou panier
+        // changés) : nouveau calcul automatique.
         setSubmitError(outcome.error);
+        if (!isGp && hasDeliveryShops && DELIVERY_QUOTE_ERROR.test(outcome.error)) retryDeliveryQuote();
         return;
       }
 
@@ -760,13 +776,23 @@ export default function CheckoutPage() {
   ) : (
     <div className="space-y-2 text-sm">
       <div className="flex justify-between"><span className="text-ink/60">Produits</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal)}</span></div>
-      <div className="flex justify-between gap-3"><span className="text-ink/60">{hasDeliveryShops && deliveryFeeKnown ? 'Livraison Ezial (estimation)' : 'Livraison Ezial'}</span><span className="text-right font-medium text-ink">{!hasDeliveryShops ? 'Gratuit' : deliveryFeeKnown ? formatFCFA(effectiveDeliveryFeeEstimate) : `À partir de ${formatFCFA(DELIVERY_FEE_FLOOR)}`}</span></div>
+      <div>
+        <div className="flex justify-between gap-3">
+          <span className="text-ink/60">Livraison Ezial</span>
+          <span className={`text-right font-medium ${deliveryBlocked ? 'text-ink/60' : 'text-ink'}`}>
+            {deliveryQuoteLoading && <Loader2 size={13} className="mr-1 inline animate-spin text-ink/40" aria-hidden="true" />}
+            {deliveryFeeText}
+          </span>
+        </div>
+        {deliveryQuote && <DeliveryRouteSummary quote={deliveryQuote} />}
+        {deliveryToConfirmReason && <p className="mt-1 text-[11px] leading-relaxed text-ink/50">{deliveryToConfirmReason}</p>}
+      </div>
       {urgentActive && <div className="flex justify-between"><span className="text-ink/60">Livraison urgente</span><span className="font-medium text-ink">{formatFCFA(estimatedUrgentFee)}</span></div>}
       {deliveryDiscount > 0 && <div className="flex justify-between gap-3 text-green-700"><span>Livraison offerte{appliedPromo?.code ? ` (code ${appliedPromo.code})` : ''}</span><span className="font-medium">-{formatFCFA(deliveryDiscount)}</span></div>}
       {promoDiscount > 0 && <div className="flex justify-between gap-3 text-green-700"><span>{promoLabel}</span><span className="font-medium">-{formatFCFA(promoDiscount)}</span></div>}
       <div className="flex items-baseline justify-between rounded-lg bg-burgundy/[0.06] px-3 py-3">
-        <span className="text-sm font-semibold text-ink">{hasDeliveryShops && !deliveryFeeKnown ? 'Total à partir de' : 'Total estimé'}</span>
-        <span className="text-lg font-bold leading-none text-burgundy">{formatFCFA(estimatedTotal)}</span>
+        <span className="text-sm font-semibold text-ink">Total estimé</span>
+        <span className="text-right text-lg font-bold leading-none text-burgundy">{formatFCFA(estimatedTotal)}{deliveryBlocked && <span className="mt-1 block text-xs font-medium text-ink/55">+ livraison à confirmer</span>}</span>
       </div>
       {isGift && (
         <div className="flex items-start gap-1.5 border-t border-ink/10 pt-3 text-xs text-ink/60">
@@ -1150,8 +1176,14 @@ export default function CheckoutPage() {
               {hasDeliveryShops && (
                 <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink/55">
                   <Truck size={13} className="text-ink/40" aria-hidden="true" />
-                  Livraison Ezial {deliveryFeeText} ·
+                  Livraison Ezial : {deliveryFeeText} ·
                   <button type="button" onClick={() => setInfoSheet('livraison')} className="underline underline-offset-2">Délais et frais</button>
+                </p>
+              )}
+              {hasDeliveryShops && deliveryToConfirmReason && location && (
+                <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink/55">
+                  {deliveryToConfirmReason}
+                  <button type="button" onClick={retryDeliveryQuote} className="font-medium text-burgundy underline underline-offset-2">Recalculer</button>
                 </p>
               )}
               </>)}
@@ -1191,7 +1223,7 @@ export default function CheckoutPage() {
                 <label className="co-label">Code promo</label>
                 {promoCode && appliedPromo ? (
                   <div className="flex items-center justify-between gap-3 rounded-lg border border-green-300 bg-green-50 px-3 py-2.5">
-                    <span className="flex items-center gap-1.5 text-sm font-medium text-green-700"><Check size={15} /> {promoCode} appliqué — économie {formatFCFA(appliedPromo.productDiscount + (hasDeliveryShops && deliveryFeeKnown ? appliedPromo.deliveryDiscount : 0))}</span>
+                    <span className="flex items-center gap-1.5 text-sm font-medium text-green-700"><Check size={15} /> {promoCode} appliqué — économie {formatFCFA(appliedPromo.productDiscount + deliveryDiscount)}</span>
                     <button onClick={handleRemovePromo} className="flex-shrink-0 text-xs font-medium text-ink/55 hover:text-burgundy">Retirer</button>
                   </div>
                 ) : (
@@ -1253,6 +1285,15 @@ export default function CheckoutPage() {
                     {intlBlock}
                   </p>
                 )}
+                {deliveryBlocked && !deliveryQuoteLoading && (
+                  <div role="alert" className="mb-2.5 flex flex-col items-center gap-1.5 text-center text-xs font-medium text-red-700">
+                    <p className="flex items-start justify-center gap-1.5">
+                      <AlertTriangle size={14} className="mt-px flex-shrink-0" aria-hidden="true" />
+                      Le prix de livraison doit être confirmé avant de commander : vérifiez votre adresse de livraison.
+                    </p>
+                    {location && <button type="button" onClick={retryDeliveryQuote} className="text-burgundy underline underline-offset-2">Recalculer</button>}
+                  </div>
+                )}
                 {hasStockIssue && (
                   <p role="alert" className="mb-2.5 flex items-start justify-center gap-1.5 text-center text-xs font-medium text-red-700">
                     <AlertTriangle size={14} className="mt-px flex-shrink-0" aria-hidden="true" />
@@ -1261,8 +1302,8 @@ export default function CheckoutPage() {
                 )}
                 <div className="grid grid-cols-[auto_1fr] gap-3">
                   <button onClick={() => setStep(1)} className="btn-shop-line" disabled={processing}>Retour</button>
-                  <button onClick={placeOrder} className="btn-shop" disabled={processing || hasStockIssue || orderingClosed || (isGp && !!intlBlock)}>
-                    {processing ? <><Loader2 size={17} className="animate-spin" /> Traitement...</> : <><Lock size={16} aria-hidden="true" /> {isGp ? `Payer ${formatFCFA(intlTotal)} par carte` : `Payer ${formatFCFA(estimatedTotal)} ${hasDeliveryShops && !deliveryFeeKnown ? '(à partir de)' : '(estimé)'}`}</>}
+                  <button onClick={placeOrder} className="btn-shop" disabled={processing || hasStockIssue || orderingClosed || (isGp && !!intlBlock) || deliveryBlocked}>
+                    {processing ? <><Loader2 size={17} className="animate-spin" /> Traitement...</> : <><Lock size={16} aria-hidden="true" /> {isGp ? `Payer ${formatFCFA(intlTotal)} par carte` : deliveryBlocked ? (deliveryQuoteLoading ? 'Calcul du prix de livraison…' : 'Prix de livraison à confirmer') : `Payer ${formatFCFA(estimatedTotal)} (estimé)`}</>}
                   </button>
                 </div>
               </div>

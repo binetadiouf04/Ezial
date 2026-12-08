@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import DriverSupplierStops from './DriverSupplierStops';
 import { fetchSupplierStops, markSupplierStopEnRoute, markSupplierStopPickedUp } from '@/lib/supabaseDriverSupplierStops';
 import { canStartDeliveryWithSuppliers, SUPPLIERS_FIRST_MESSAGE, type SupplierStop } from '@/lib/driverSupplierStopsCore';
+import { fetchMissionRoute, type MissionRoute as MissionRouteData } from '@/lib/supabaseDriverRoute';
+import MissionRoute from '../../components/driver/MissionRoute';
 import UrgentBadge from '@/components/UrgentBadge';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
 import { usePro, type Incident } from '../../ProContext';
@@ -92,6 +94,35 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
     await reloadSupplierStops(missionId);
     setSupplierBusyId(null);
   };
+
+  // Itinéraire de référence (arrêts numérotés, prochain point). Rechargé à
+  // chaque changement d'état de la mission ou d'une collecte (boutique ou
+  // fournisseur) et au retour sur l'application. Sans itinéraire enregistré
+  // (anciennes commandes, fonction pas encore installée) : affichage habituel.
+  const [route, setRoute] = useState<MissionRouteData | null>(null);
+  const routeSignature = mission
+    ? [
+      mission.step,
+      mission.collections.map((c) => `${c.shopId}:${c.collected ? 1 : 0}`).join(','),
+      supplierStops.map((s) => `${s.stopId}:${s.status}`).join(','),
+    ].join('|')
+    : '';
+  useEffect(() => {
+    if (!isAssigned || isDelivered) return;
+    let cancelled = false;
+    const load = async () => {
+      const result = await fetchMissionRoute(missionId);
+      // Erreur passagère (réseau) : on garde l'itinéraire déjà affiché.
+      if (!cancelled && !result.error) setRoute(result.route);
+    };
+    void load();
+    const onVisible = () => { if (document.visibilityState === 'visible') void load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [missionId, isAssigned, isDelivered, routeSignature]);
 
   // Rattrapage : une mission restée « colis récupérés » (coupure réseau
   // juste après le dernier colis) passe en livraison automatiquement,
@@ -360,6 +391,15 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
           <div className="h-full rounded-full bg-green-600 transition-all" style={{ width: `${total > 0 ? (collectedCount / total) * 100 : 0}%` }} />
         </div>
       </div>
+
+      {route && (
+        <MissionRoute
+          route={route}
+          outForDelivery={mission.step === 'to_customer' || mission.step === 'arrived' || mission.step === 'delivered'}
+          destination={mission.destination}
+          destinationAddress={mission.destinationAddress}
+        />
+      )}
 
       <DriverSupplierStops
         stops={supplierStops}

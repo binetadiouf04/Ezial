@@ -41,12 +41,9 @@ export interface CreateOrderPayload {
   // fabricated client-side when unavailable.
   latitude?: number | null;
   longitude?: number | null;
-  // Real road distance (km) for this delivery, from calculate-delivery-fee
-  // (Google Routes API) — create_order() only ever uses it in place of its
-  // own Haversine distance after sanity-checking it against that same
-  // Haversine value; omitted or implausible, it falls back to that
-  // Haversine distance unchanged, exactly as before this field existed.
-  routeDistanceKm?: number | null;
+  // Devis de livraison locale (calculate-delivery-fee) : exigé par create_order() dès qu'une
+  // boutique est livrée à Dakar ; le prix facturé est exactement celui de ce devis.
+  deliveryQuoteId?: string;
   preferredDeliveryDate?: string | null;
   preferredDeliverySlot?: string | null;
   paymentMethod: string;
