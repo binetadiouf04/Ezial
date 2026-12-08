@@ -1,21 +1,15 @@
-// Supabase Edge Function — the ONLY place that ever calls Google Routes
-// API. Computes the real road distance for a cart's delivery route (shop
-// -> shop -> ... -> client, in the exact order the shops appear in the
-// cart — never re-optimized, so it stays comparable to create_order()'s
-// own fixed-order Haversine distance) and the resulting fee, using the
-// same calculate_delivery_fee() Postgres function the order itself uses —
-// one formula, never duplicated. The frontend uses this for the live
-// checkout estimate; create_order() only ever trusts the distance this
-// returns after sanity-checking it against its own Haversine distance
-// (see the migration), so a tampered or stale quote can never under-charge
-// a delivery.
-//
-// GOOGLE_MAPS_SERVER_API_KEY never reaches the frontend — this is the only
-// code that reads it.
-//
-// Deploy: supabase functions deploy calculate-delivery-fee
+// Supabase Edge Function — SEUL endroit qui appelle Google Routes (clé serveur, jamais côté site).
+// Devis de livraison locale (Dakar), demande de la personne du 8 déc. 2026 :
+//   1. points de collecte réels du panier (boutique en stock, fournisseurs), regroupés par adresse ;
+//   2. distances ROUTIÈRES dans le sens réel du déplacement (matrice Google Routes) ;
+//   3. ordre des collectes qui minimise la distance totale jusqu'au client, passage au siège Ezial
+//      obligatoire dès qu'il y a plusieurs points (src/shared/deliveryRoute.js, même logique partout) ;
+//   4. barème appliqué UNE fois à la distance totale ; devis enregistré (delivery_route_quotes)
+//      et seul accepté par create_order (docs/sql/livraison-itineraire-optimise.sql).
+// Adresse manquante ou service d'itinéraire en échec : aucun devis, « prix à confirmer » (jamais 0 km).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { parseDeliveryFeeRequest } from '../_shared/guards.ts';
+import { groupPickupPoints, planRoute, routeNodes, type RawPickupPoint } from '../../../src/shared/deliveryRoute.js';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -28,71 +22,55 @@ const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
-
 function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+}
+/** Devis impossible : le site affiche « prix de livraison à confirmer ». */
+function toConfirm(reason: string, status = 200) {
+  return json({ toConfirm: true, error: reason }, status);
 }
 
-// A cart realistically spans a handful of shops at most — this is purely a
-// sanity cap (reject obviously malformed/abusive requests before spending
-// a Google call), not a real product limit.
 const MAX_SHOPS = 6;
-// Calculs Google (hors cache) autorisés par client et par heure.
 const USER_HOURLY_ROUTE_CALLS = 40;
-// How long a (shop set, rounded client point) result stays reusable —
-// avoids a fresh Google call every time the customer nudges the map pin or
-// re-renders the checkout page.
-const CACHE_TTL_MINUTES = 15;
+/** Un devis identique récent (même client, mêmes adresses) est réutilisé sans nouvel appel Google. */
+const REUSE_MINUTES = 15;
 
-function round3(n: number): number {
-  return Math.round(n * 1000) / 1000;
-}
+interface Node { id: string; lat: number; lng: number }
 
-function cacheKey(shopIds: string[], lat: number, lng: number): string {
-  // Shop order matters for the route itself, but not for whether this
-  // exact route was already priced — sorted here only for a stable cache
-  // key, the real (unsorted) order is still what's sent to Routes API.
-  return `${[...shopIds].sort().join(',')}|${round3(lat)},${round3(lng)}`;
-}
-
-interface ShopPoint { lat: number; lng: number }
-
-async function routesApiDistanceKm(shopPoints: ShopPoint[], client: ShopPoint): Promise<number> {
-  const origin = shopPoints[0];
-  const intermediates = shopPoints.slice(1);
-  const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+async function routeMatrix(origins: Node[], destinations: Node[]): Promise<Map<string, number>> {
+  const res = await fetch('https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'X-Goog-Api-Key': GOOGLE_MAPS_SERVER_API_KEY,
-      'X-Goog-FieldMask': 'routes.distanceMeters',
+      'X-Goog-FieldMask': 'originIndex,destinationIndex,distanceMeters,condition',
     },
     body: JSON.stringify({
-      origin: { location: { latLng: { latitude: origin.lat, longitude: origin.lng } } },
-      destination: { location: { latLng: { latitude: client.lat, longitude: client.lng } } },
-      intermediates: intermediates.map((p) => ({ location: { latLng: { latitude: p.lat, longitude: p.lng } } })),
+      origins: origins.map((n) => ({ waypoint: { location: { latLng: { latitude: n.lat, longitude: n.lng } } } })),
+      destinations: destinations.map((n) => ({ waypoint: { location: { latLng: { latitude: n.lat, longitude: n.lng } } } })),
       travelMode: 'DRIVE',
       routingPreference: 'TRAFFIC_UNAWARE',
-      // Never reordered — must stay the same fixed shop-then-client route
-      // create_order() computes its own Haversine distance for, so the two
-      // stay comparable.
-      optimizeWaypointOrder: false,
     }),
   });
-  if (!res.ok) throw new Error(`Routes API request failed: ${res.status}`);
+  if (!res.ok) throw new Error(`Routes matrix ${res.status}`);
   const data = await res.json();
-  const meters = data?.routes?.[0]?.distanceMeters;
-  if (typeof meters !== 'number' || meters <= 0) throw new Error('Routes API returned no usable distance.');
-  return meters / 1000;
+  const out = new Map<string, number>();
+  for (const el of Array.isArray(data) ? data : []) {
+    const o = origins[el?.originIndex ?? 0];
+    const d = destinations[el?.destinationIndex ?? 0];
+    if (!o || !d) continue;
+    if (el.condition && el.condition !== 'ROUTE_EXISTS') continue;
+    if (typeof el.distanceMeters === 'number' && el.distanceMeters >= 0) out.set(`${o.id}>${d.id}`, el.distanceMeters);
+    // Même point d'origine et d'arrivée : Google peut omettre distanceMeters (0 m).
+    else if (o.lat === d.lat && o.lng === d.lng) out.set(`${o.id}>${d.id}`, 0);
+  }
+  return out;
 }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée.' }, 405);
 
-  // Réservé aux clients connectés (le compte est obligatoire pour
-  // commander) : l'identité vient du jeton de session, jamais du corps de la
-  // requête. Un visiteur anonyme garde l'estimation affichée par le site.
   const authHeader = req.headers.get('Authorization') ?? '';
   if (!authHeader) return json({ error: 'Non authentifié.' }, 401);
   const asUser = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: authHeader } } });
@@ -101,114 +79,93 @@ Deno.serve(async (req) => {
   const userId = userData.user.id;
 
   let raw: unknown;
-  try {
-    raw = await req.json();
-  } catch {
-    return json({ error: 'Requête invalide.' }, 400);
-  }
-  // Identifiants de boutique au format attendu, position dans la zone de
-  // service : sinon aucun calcul n'est lancé.
+  try { raw = await req.json(); } catch { return json({ error: 'Requête invalide.' }, 400); }
   const parsed = parseDeliveryFeeRequest(raw, MAX_SHOPS);
-  if ('error' in parsed) return json({ error: parsed.error }, 400);
+  if ('error' in parsed) return toConfirm(parsed.error, 400);
   const { shopIds, productIds, clientLat, clientLng } = parsed;
+  if (!GOOGLE_MAPS_SERVER_API_KEY) return toConfirm('Calcul d’itinéraire indisponible pour le moment.', 503);
 
-  if (!GOOGLE_MAPS_SERVER_API_KEY) return json({ error: 'Service de livraison indisponible.' }, 500);
-
-  // Shop coordinates are always re-read here, in the caller's requested
-  // order — never trusted from the client, exactly like create_order()
-  // itself never trusts client-supplied shop coordinates.
-  const { data: shopRows, error: shopsError } = await admin
-    .from('shops')
-    .select('id, latitude, longitude')
-    .in('id', shopIds)
-    .eq('status', 'active');
-  if (shopsError) return json({ error: 'Boutiques introuvables.' }, 500);
-
+  // Positions relues en base, jamais confiées au navigateur.
+  const { data: shopRows, error: shopsError } = await admin.from('shops').select('id, name, latitude, longitude').in('id', shopIds).eq('status', 'active');
+  if (shopsError) return toConfirm('Boutiques introuvables.', 500);
   const byId = new Map((shopRows ?? []).map((r) => [r.id as string, r]));
   for (const id of shopIds) {
     const row = byId.get(id);
-    if (!row || row.latitude == null || row.longitude == null) {
-      return json({ error: 'Position de boutique manquante.' }, 422);
-    }
+    if (!row || row.latitude == null || row.longitude == null) return toConfirm('Adresse de retrait d’une boutique manquante.', 422);
   }
 
-  // Points de collecte réels (même règle que ezial_private.order_collection_points) :
-  // la boutique si au moins un article est en stock chez elle, puis chaque fournisseur
-  // une seule fois (par nom). Un fournisseur sans GPS retombe sur la boutique.
-  // Sans liste de produits, ou en cas d'erreur de lecture : une étape par boutique (comportement d'avant).
+  // Points de collecte réels (même règle que ezial_private.order_collection_points) : la boutique si au moins un
+  // article est en stock chez elle, puis chaque fournisseur ; un fournisseur sans GPS retombe sur la boutique.
   const supplierByProduct = new Map<string, { id: string; name: string; lat: number | null; lng: number | null }>();
   const shopByProduct = new Map<string, string>();
   if (productIds.length > 0) {
     const { data: prodRows } = await admin.from('products').select('id, shop_id').in('id', productIds);
     for (const p of prodRows ?? []) shopByProduct.set(p.id as string, p.shop_id as string);
-    const { data: linkRows } = await admin
-      .from('product_suppliers')
-      .select('product_id, suppliers(id, name, latitude, longitude)')
-      .in('product_id', productIds);
+    const { data: linkRows } = await admin.from('product_suppliers').select('product_id, suppliers(id, name, latitude, longitude)').in('product_id', productIds);
     for (const l of linkRows ?? []) {
       const s = (Array.isArray(l.suppliers) ? l.suppliers[0] : l.suppliers) as { id: string; name: string; latitude: number | null; longitude: number | null } | null;
       if (s) supplierByProduct.set(l.product_id as string, { id: s.id, name: s.name, lat: s.latitude, lng: s.longitude });
     }
   }
-  const shopPoints: ShopPoint[] = [];
-  const keyParts: string[] = [];
+  const rawPoints: RawPickupPoint[] = [];
   for (const id of shopIds) {
     const row = byId.get(id)!;
-    const shopPt = { lat: row.latitude as number, lng: row.longitude as number };
+    const shopPt = { lat: Number(row.latitude), lng: Number(row.longitude) };
     const cartProducts = productIds.filter((pid) => shopByProduct.get(pid) === id);
     const hasStock = productIds.length === 0 || cartProducts.length === 0 || cartProducts.some((pid) => !supplierByProduct.has(pid));
+    if (hasStock) rawPoints.push({ ...shopPt, name: row.name as string, shopId: id });
     const suppliers = new Map<string, { name: string; lat: number | null; lng: number | null }>();
-    for (const pid of cartProducts) {
-      const s = supplierByProduct.get(pid);
-      if (s) suppliers.set(s.id, s);
-    }
-    if (hasStock) { shopPoints.push(shopPt); keyParts.push(`s:${id}`); }
-    const ordered = [...suppliers.entries()].sort((a, b) => a[1].name.toLowerCase().localeCompare(b[1].name.toLowerCase()) || a[0].localeCompare(b[0]));
-    for (const [sid, s] of ordered) {
+    for (const pid of cartProducts) { const s = supplierByProduct.get(pid); if (s) suppliers.set(s.id, s); }
+    for (const [sid, s] of suppliers) {
       const hasGps = s.lat != null && s.lng != null;
-      shopPoints.push(hasGps ? { lat: s.lat as number, lng: s.lng as number } : shopPt);
-      keyParts.push(`u:${sid}:${hasGps ? `${round3(s.lat as number)},${round3(s.lng as number)}` : 'shop'}`);
+      rawPoints.push({ lat: hasGps ? Number(s.lat) : shopPt.lat, lng: hasGps ? Number(s.lng) : shopPt.lng, name: s.name, supplierId: sid, shopId: hasGps ? undefined : id });
+    }
+  }
+  const points = groupPickupPoints(rawPoints);
+  if (!points) return toConfirm('Adresse de retrait manquante.', 422);
+
+  const { data: hubRow } = await admin.from('delivery_hub_settings').select('name, address_text, latitude, longitude, hub_required').eq('id', true).maybeSingle();
+  const hub = hubRow ? { lat: Number(hubRow.latitude), lng: Number(hubRow.longitude) } : null;
+  const hubRequired = hubRow ? Boolean(hubRow.hub_required) : false;
+  const client = { lat: clientLat, lng: clientLng };
+  const pickupPoints = points.map((p) => ({ lat: p.lat, lng: p.lng }));
+  const pickupSig = points.map((p) => p.key).join('|');
+
+  // Devis identique récent : réutilisé tel quel (même prix, aucun appel Google).
+  const since = new Date(Date.now() - REUSE_MINUTES * 60_000).toISOString();
+  const { data: recent } = await admin.from('delivery_route_quotes')
+    .select('id, pickup_points, client_lat, client_lng, uses_hub, stops, total_meters, fee_fcfa')
+    .eq('user_id', userId).is('consumed_at', null).gt('created_at', since).gt('expires_at', new Date(Date.now() + 10 * 60_000).toISOString())
+    .order('created_at', { ascending: false }).limit(5);
+  for (const q of recent ?? []) {
+    const sig = (q.pickup_points as { lat: number; lng: number }[]).map((p) => `${Number(p.lat).toFixed(5)},${Number(p.lng).toFixed(5)}`).sort().join('|');
+    if (sig === pickupSig && Math.abs(Number(q.client_lat) - clientLat) < 0.00001 && Math.abs(Number(q.client_lng) - clientLng) < 0.00001) {
+      return json({ quoteId: q.id, feeFcfa: q.fee_fcfa, totalMeters: q.total_meters, distanceKm: q.total_meters / 1000, usesHub: q.uses_hub, stops: q.stops, hubName: hubRow?.name ?? null });
     }
   }
 
-  const key = cacheKey(keyParts, clientLat, clientLng);
-  const { data: cached } = await admin
-    .from('delivery_fee_cache')
-    .select('distance_km, computed_at')
-    .eq('id', key)
-    .maybeSingle();
+  const { data: allowed, error: quotaError } = await admin.rpc('consume_api_quota', {
+    p_user_id: userId, p_bucket: 'delivery_fee', p_max: USER_HOURLY_ROUTE_CALLS, p_window_seconds: 3600,
+  });
+  if (!quotaError && allowed === false) return toConfirm('Trop de calculs de livraison. Réessayez plus tard.', 429);
 
-  let distanceKm: number;
-  const cacheIsFresh = cached && Date.now() - new Date(cached.computed_at as string).getTime() < CACHE_TTL_MINUTES * 60_000;
-  if (cacheIsFresh) {
-    distanceKm = cached!.distance_km as number;
-  } else {
-    // Seuls les calculs réellement envoyés à Google sont comptés : limite
-    // par client et par heure (fonction consume_api_quota). Si la fonction
-    // n'existe pas encore en base, le calcul reste autorisé.
-    const { data: allowed, error: quotaError } = await admin.rpc('consume_api_quota', {
-      p_user_id: userId, p_bucket: 'delivery_fee', p_max: USER_HOURLY_ROUTE_CALLS, p_window_seconds: 3600,
-    });
-    if (!quotaError && allowed === false) return json({ error: 'Trop de calculs de livraison. Réessayez plus tard.' }, 429);
-    try {
-      distanceKm = await routesApiDistanceKm(shopPoints, { lat: clientLat, lng: clientLng });
-    } catch {
-      return json({ error: 'Calcul de distance indisponible pour le moment.' }, 502);
-    }
-    await admin.from('delivery_fee_cache').upsert({ id: key, distance_km: distanceKm, computed_at: new Date().toISOString() });
-    // Opportunistic cleanup — bounded cost, runs only on an actual cache
-    // miss, keeps the table from growing unbounded without needing a
-    // separate scheduled job.
-    await admin.from('delivery_fee_cache').delete().lt('computed_at', new Date(Date.now() - 24 * 60 * 60_000).toISOString());
+  const nodes = routeNodes(points, client, hub, hubRequired);
+  let matrix: Map<string, number>;
+  try {
+    matrix = await routeMatrix(nodes.origins, nodes.destinations);
+  } catch {
+    return toConfirm('Calcul d’itinéraire indisponible pour le moment.', 502);
   }
+  const plan = planRoute({ points, client, hub, hubRequired, dist: (a, b) => (a === b ? 0 : matrix.get(`${a}>${b}`) ?? null) });
+  if (!plan) return toConfirm('Itinéraire introuvable pour cette adresse.', 422);
 
-  const { data: feeData, error: feeError } = await admin.rpc('calculate_delivery_fee', { distance_km: distanceKm });
-  if (feeError || typeof feeData !== 'number') return json({ error: 'Calcul du tarif indisponible.' }, 500);
+  const { data: quote, error: insertError } = await admin.from('delivery_route_quotes').insert({
+    user_id: userId, client_lat: clientLat, client_lng: clientLng, pickup_points: pickupPoints,
+    uses_hub: plan.usesHub, stops: plan.stops, total_meters: plan.totalMeters, fee_fcfa: plan.feeFcfa,
+  }).select('id').single();
+  if (insertError || !quote) return toConfirm('Prix de livraison à confirmer.', 500);
+  // Nettoyage borné des devis anciens jamais utilisés.
+  await admin.from('delivery_route_quotes').delete().is('consumed_at', null).lt('created_at', new Date(Date.now() - 2 * 24 * 3600_000).toISOString());
 
-  // Frais de collecte supplémentaires (0 tant qu'aucune grille n'est validée) : même fonction que create_order.
-  let extraFee = 0;
-  const { data: extraData, error: extraError } = await admin.rpc('collection_extra_fee', { p_points: shopPoints.length });
-  if (!extraError && typeof extraData === 'number') extraFee = extraData;
-
-  return json({ distanceKm, feeFcfa: feeData + extraFee });
+  return json({ quoteId: quote.id, feeFcfa: plan.feeFcfa, totalMeters: plan.totalMeters, distanceKm: plan.totalMeters / 1000, usesHub: plan.usesHub, stops: plan.stops, hubName: hubRow?.name ?? null });
 });
