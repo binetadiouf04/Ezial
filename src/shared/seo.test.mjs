@@ -10,14 +10,14 @@ import { clipDescription, categoryDescription, productFallbackDescription, shopF
 import { BLOG_INDEX_TITLE, BLOG_INDEX_DESCRIPTION } from '../components/blog/blogShared.js';
 
 const HOME_TITLE = 'Ezial, mode, beauté et accessoires à Dakar';
-const HOME_DESCRIPTION = 'Ezial, marketplace 100 % en ligne réunissant plusieurs boutiques à Dakar. Mode, beauté, parfumerie et accessoires. Livraison dès 800 FCFA en 4 à 48 h.';
+const HOME_DESCRIPTION = 'Ezial, marketplace 100 % en ligne réunissant plusieurs boutiques à Dakar. Mode, beauté, parfumerie et accessoires. Livraison dès 500 FCFA en 4 à 48 h.';
 
 test('accueil : titre et description demandés, dans les limites des moteurs de recherche', () => {
   assert.equal(SEO.homeTitle, HOME_TITLE);
   assert.equal(SEO.homeDescription, HOME_DESCRIPTION);
   assert.ok(SEO.homeTitle.length <= 60, 'titre ≤ 60 caractères');
   assert.ok(SEO.homeDescription.length <= 160, 'description ≤ 160 caractères');
-  assert.equal(DELIVERY.fromFee, 800);
+  assert.equal(DELIVERY.fromFee, 500);
 });
 
 test('index.html (HTML initial lu par Google) porte exactement les mêmes textes, Open Graph et Twitter compris', () => {
@@ -69,13 +69,13 @@ test('descriptions des pages : au plus 160 caractères, et jamais deux identique
   for (const [name, d] of all) { assert.ok(!seen.has(d), `${name} identique à ${seen.get(d)}`); seen.set(d, name); }
 });
 
-test('descriptions de catégorie, produit et boutique : propres à la page, avec la livraison dès 800 FCFA', () => {
+test('descriptions de catégorie, produit et boutique : propres à la page, avec la livraison dès 500 FCFA', () => {
   assert.notEqual(categoryDescription('Vêtements'), categoryDescription('Chaussures'));
   assert.ok(categoryDescription('Vêtements').startsWith('Vêtements à Dakar'));
   assert.ok(categoryDescription('Bijoux & Accessoires', 'Montres').startsWith('Montres (Bijoux & Accessoires)'));
   assert.ok(productFallbackDescription('Montre Casio').includes('Montre Casio'));
   assert.ok(shopFallbackDescription('Maison Dakar').includes('Maison Dakar'));
-  for (const d of [categoryDescription('Vêtements'), productFallbackDescription('X'), shopFallbackDescription('Y'), SHOPS_INDEX_DESCRIPTION]) assert.ok(d.includes('dès 800 FCFA en 4 à 48 h'));
+  for (const d of [categoryDescription('Vêtements'), productFallbackDescription('X'), shopFallbackDescription('Y'), SHOPS_INDEX_DESCRIPTION]) assert.ok(d.includes('dès 500 FCFA en 4 à 48 h'));
 });
 
 test('clipDescription : coupe au dernier mot entier avec « … »', () => {
@@ -91,9 +91,9 @@ test('page Paiement : informations fonctionnelles inchangées (paiement en cours
   assert.equal(p.metaTitle, 'Paiement — Ezial');
 });
 
-test('page Livraison : dès 800 FCFA en 4 à 48 h à Dakar', () => {
+test('page Livraison : dès 500 FCFA en 4 à 48 h à Dakar', () => {
   const l = INFO_PAGES.livraison;
-  assert.ok(l.description.includes('dès 800 FCFA') && l.description.includes('4 à 48 h') && l.description.length <= 160);
+  assert.ok(l.description.includes('dès 500 FCFA') && l.description.includes('4 à 48 h') && l.description.length <= 160);
 });
 
 test('catégorie « Autres » : titre ≤ 60, description ≤ 160 propre à la page, H1 explicite', async () => {

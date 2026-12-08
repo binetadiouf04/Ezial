@@ -235,7 +235,7 @@ Ezial livre à Dakar. Lorsque votre commande réunit plusieurs boutiques, Ezial 
 
 - **Délai** : ${DELIVERY.delay}. ${DELIVERY.legalNote}
 - **Adresse** : utilisez votre position actuelle ou recherchez une adresse, puis ajustez le repère sur la carte. Vous pouvez ajouter un point de repère et des instructions pour le livreur.
-- **Frais** : ils sont calculés selon la distance entre la ou les boutiques et votre adresse, et affichés avant la validation de la commande.
+- **Frais** : ils sont calculés une seule fois sur la distance routière totale du trajet (boutiques, passage au siège Ezial lorsque la commande réunit plusieurs boutiques, puis votre adresse) : 500 FCFA jusqu’à 1,2 km, 800 FCFA jusqu’à 2,5 km, puis 150 FCFA par kilomètre supplémentaire. Ils sont affichés avant la validation de la commande.
 - **Quand être livré** : « Dès que possible », ou un jour et un créneau souhaités. Ezial fait son possible pour les respecter, sans garantie.
 
 ## Retrait en boutique
@@ -399,7 +399,7 @@ Ezial livre en **${DELIVERY.delay}** à ${DELIVERY.area}. ${DELIVERY.legalNote}
 
 ### Combien coûte la livraison ?
 
-Les frais sont calculés selon la distance entre la ou les boutiques et votre adresse, et affichés avant la validation de la commande. Les articles de plusieurs boutiques sont regroupés en une seule livraison.
+Les frais de livraison Ezial à Dakar sont calculés une seule fois sur la distance routière totale du trajet : 500 FCFA jusqu’à 1,2 km, 800 FCFA jusqu’à 2,5 km, puis 150 FCFA par kilomètre supplémentaire. Ils sont affichés avant la validation de la commande. Les articles de plusieurs boutiques sont regroupés au siège Ezial et livrés en une seule fois.
 
 ### Puis-je retirer ma commande en boutique ?
 

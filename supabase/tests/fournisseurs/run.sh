@@ -268,6 +268,20 @@ if [ "$(P -tA -c "select to_regclass('public.ops_admins') is null and to_regproc
 for t in tests12/*.sql; do T "$t"; done
 P -f $SQL/operations-1-acces-tickets.sql >/dev/null
 echo "OK    : opérations réappliquées après retour arrière"
+echo "== Itinéraire optimisé et prix unique de livraison, appliqué deux fois"
+P -f $SQL/livraison-itineraire-optimise.sql >/dev/null
+P -f $SQL/livraison-itineraire-optimise.sql >/dev/null
+for t in tests19/*.sql; do T "$t"; done
+P -f 19-shim-itineraire.sql >/dev/null
+for t in tests4/*.sql tests12/*.sql tests18/*.sql; do T "$t"; done
+P -f 19-shim-itineraire-fin.sql >/dev/null
+P -f $SQL/livraison-itineraire-optimise-retour.sql >/dev/null
+P -f $SQL/livraison-itineraire-optimise-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.order_delivery_routes') is null and position('order_route_apply' in pg_get_functiondef('public.create_order(jsonb)'::regprocedure)) = 0 and position('delivery_fee_for_meters' in pg_get_functiondef('public.calculate_delivery_fee(numeric)'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière de l'itinéraire rejoué deux fois, create_order et barème d'avant rétablis"; else echo "ÉCHEC : retour arrière de l'itinéraire incomplet"; fi
+for t in tests12/*.sql; do T "$t"; done
+P -f $SQL/livraison-itineraire-optimise.sql >/dev/null
+for t in tests19/*.sql; do T "$t"; done
+echo "OK    : itinéraire réappliqué après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
