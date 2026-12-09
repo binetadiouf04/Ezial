@@ -139,7 +139,6 @@ export default function SellerAuthPanel({ onBack, onLogin, verifySeller, signUpS
           {view === 'current_account' && 'Créez votre boutique avec votre compte Ezial.'}
           {view === 'login' && 'Connectez-vous avec votre identifiant et votre mot de passe.'}
           {view === 'signup' && 'Créez le compte de votre boutique Ezial.'}
-          {view === 'pending_confirmation' && 'Dernière étape avant la mise en ligne de votre boutique.'}
           {view === 'forgot' && 'Réinitialisez votre mot de passe.'}
         </p>
 
@@ -234,17 +233,15 @@ export default function SellerAuthPanel({ onBack, onLogin, verifySeller, signUpS
           <div className="mt-5 space-y-4 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-50 text-green-700"><MailCheck size={22} /></div>
             <p className="text-sm text-ink/70">
-              Un lien de confirmation vient d'être envoyé à {email.trim() ? <strong className="font-medium text-ink">{email.trim()}</strong> : 'votre adresse e-mail'}.
+              Ouvrez le lien envoyé à {email.trim() ? <strong className="font-medium text-ink">{email.trim()}</strong> : 'votre adresse e-mail'} pour mettre votre boutique en ligne.
             </p>
-            <p className="text-sm text-ink/70">Ouvrez-le : votre boutique sera aussitôt en ligne et vous arriverez directement sur Ezial Pro, sans validation à attendre.</p>
-            <p className="text-xs text-ink/45">Vous ne voyez rien ? Vérifiez vos spams.</p>
-            <button onClick={() => void handleResendConfirmation()} disabled={resending} className="text-xs font-medium text-burgundy hover:underline">
-              {resending ? 'Envoi...' : 'Renvoyer le lien'}
-            </button>
-            <div className="flex flex-col gap-2">
-              <button onClick={() => switchView('signup')} className="btn-outline w-full">Modifier mon adresse e-mail</button>
-              <button onClick={() => switchView('login')} className="w-full text-center text-xs font-medium text-ink/50 hover:underline">Retour à la connexion</button>
-            </div>
+            <p className="text-xs text-ink/50">
+              Rien reçu ? Vérifiez vos spams ou{' '}
+              <button onClick={() => void handleResendConfirmation()} disabled={resending} className="font-medium text-burgundy hover:underline">
+                {resending ? 'envoi...' : 'renvoyez le lien'}
+              </button>.
+            </p>
+            <button onClick={() => switchView('signup')} className="w-full text-center text-xs font-medium text-ink/50 hover:underline">Modifier mon adresse e-mail</button>
           </div>
         )}
 

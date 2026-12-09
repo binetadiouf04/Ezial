@@ -143,9 +143,12 @@ export default function SellerProducts() {
           <h1 className="font-display text-2xl font-semibold text-ink">Produits</h1>
           <p className="mt-1 text-sm text-ink/55">Produits actifs : <span className="font-medium text-ink">{sellerShopIsOfficial ? activeCount : `${activeCount} / ${productLimit}`}</span></p>
         </div>
-        <button onClick={() => navigate('/seller/produits/ajouter')} className="btn-primary flex items-center gap-2">
-          <Plus size={16} /> Ajouter un produit
-        </button>
+        {/* Liste vide : un seul bouton, celui du message « Vous n'avez pas encore ajouté de produits ». */}
+        {!isLoading && products.length > 0 && (
+          <button onClick={() => navigate('/seller/produits/ajouter')} className="btn-primary flex items-center gap-2">
+            <Plus size={16} /> Ajouter un produit
+          </button>
+        )}
       </div>
 
       {/* After an Ezial Plus trial/subscription ended: some products were
