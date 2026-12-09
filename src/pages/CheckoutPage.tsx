@@ -28,7 +28,7 @@ import { formatDeliveryDay } from '@/lib/deliveryDay';
 import { lineStockIssue } from '@/lib/cartStock';
 import { useOrderingStatus, ORDERING_CLOSED_TITLE, ORDERING_CLOSED_TEXT } from '@/lib/orderingStatus';
 import { createInternationalOrder } from '@/lib/supabaseInternational';
-import { intlBlockReason, intlOrderTotal } from '@/lib/intlCheckoutCore';
+import { intlOrderTotal } from '@/lib/intlCheckoutCore';
 import { useIntlCheckout } from '@/components/international/useIntlCheckout';
 import IntlPickupSelector, { IntlOrderRecap, ReceptionModeChoice } from '@/components/international/IntlPickupSelector';
 
@@ -432,17 +432,7 @@ export default function CheckoutPage() {
     productId: item.productId,
     name: catalogProducts.find((cp) => cp.id === item.productId)?.name ?? item.productName ?? 'Article',
   }));
-  const intlBlock = isGp
-    ? intlBlockReason({
-      cityId: intl.cityId,
-      pickupPointId: intl.point ? intl.pickupPointId : '',
-      recipientName: intl.recipientName,
-      recipientPhone: intl.recipientPhone,
-      quoteLoading: intl.quoteLoading,
-      quotePriceXof: intl.quote?.priceXof ?? null,
-      ineligibleCount: intl.ineligibleIds.length,
-    })
-    : null;
+  const intlBlock = isGp ? intl.blockReason : null;
   const todayDakar = new Date().toISOString().slice(0, 10); // Dakar = UTC toute l'année
   const urgentDayLabel = (date: string) => (date === todayDakar ? `Aujourd'hui (${formatDeliveryDay(date)})` : formatDeliveryDay(date));
   const urgentDay = urgentOptions?.days.find((d) => d.date === preference.date) ?? null;
@@ -691,13 +681,7 @@ export default function CheckoutPage() {
 
       // Retrait GP : même payload ; la base ignore les champs de Dakar, impose la carte et recalcule le prix.
       const outcome = isGp
-        ? await createInternationalOrder(payload as unknown as Record<string, unknown>, {
-          cityId: intl.cityId,
-          pickupPointId: intl.pickupPointId,
-          recipientName: intl.recipientName.trim(),
-          recipientPhone: intl.recipientPhone.trim(),
-          ...(intl.residenceCity.trim() ? { buyerResidence: { city: intl.residenceCity.trim() } } : {}),
-        }) as { result: CreatedOrderResult } | { error: string }
+        ? await createInternationalOrder(payload as unknown as Record<string, unknown>, intl.orderInput()) as { result: CreatedOrderResult } | { error: string }
         : await createOrderInSupabase(payload);
       if ('error' in outcome) {
         // Message de la base affiché tel quel ; devis refusé (absent, expiré, adresse ou panier

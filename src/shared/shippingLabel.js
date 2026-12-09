@@ -78,7 +78,7 @@ function bodySections(d) {
   sections.push({ label: 'DESTINATAIRE', main: { text: d.recipientName || 'Destinataire', size: 21, bold: true, fit: true, gap: 25 },
     sub: d.recipientPhone ? { text: d.recipientPhone, size: 15, bold: false, gap: 21 } : null });
   if (d.kind === 'gp') {
-    if (d.pickupName || d.pickupAddress) sections.push({ label: 'POINT DE RETRAIT', main: d.pickupName ? { text: d.pickupName, size: 16, bold: true, gap: 21 } : null,
+    if (d.pickupName || d.pickupAddress) sections.push({ label: 'POINT DE RETRAIT', title: d.postForwarding ? 'ENVOI LA POSTE' : undefined, main: d.pickupName ? { text: d.pickupName, size: 16, bold: true, gap: 21 } : null,
       sub: d.pickupAddress ? { text: d.pickupAddress, size: 12, bold: false, gap: 18 } : null, separate: false });
     if (d.gpContact) sections.push({ label: 'CONTACT GP', main: { text: d.gpContact, size: 14, bold: false, gap: 20 }, separate: true });
   } else {
@@ -98,7 +98,7 @@ function layoutBody(d, measure, maxLines, scale = 1) {
     // Écart jusqu'au libellé (référence) : 21 après le 2e séparateur, 19 après un séparateur du corps, 28 après une ligne de texte.
     if (i > 0 && s.separate) { y += k(16); parts.push(rule(y)); }
     y += k(i === 0 ? 21 : s.separate ? 19 : 28);
-    parts.push(text(MARGIN, y, s.label, 9, true));
+    parts.push(text(MARGIN, y, s.title || s.label, 9, true));
     for (const [key, item] of [['main', s.main], ['sub', s.sub]]) {
       if (!item) continue;
       const limit = maxLines[`${s.label}:${key}`] ?? 1;

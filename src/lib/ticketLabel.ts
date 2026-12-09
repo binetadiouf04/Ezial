@@ -53,6 +53,7 @@ export function ticketLabelData(t: TicketWithPost): ShippingLabelData {
         destination: labelDestination('gp', g?.city ?? null, g?.country ?? null),
         pickupName: postForwardingTitle(post.fromCity, g?.city),
         pickupAddress: postForwardingAddress(post),
+        postForwarding: true,
         gpContact: clean(g?.partner),
       };
     }

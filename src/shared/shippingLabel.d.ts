@@ -11,6 +11,8 @@ export interface ShippingLabelData {
   landmark?: string | null;
   instructions?: string | null;
   pickupName?: string | null;
+  /** Envoi par la Poste depuis la ville de départ : rubrique « ENVOI LA POSTE » au lieu de « POINT DE RETRAIT ». */
+  postForwarding?: boolean;
   pickupAddress?: string | null;
   gpContact?: string | null;
   parcelCode: string;

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckSquare, Layers, Loader2, Printer, Square, Truck, Undo2, X } from 'lucide-react';
+import { CheckSquare, Layers, Loader2, Mail, Printer, Square, Truck, Undo2, X } from 'lucide-react';
 import {
-  ADMIN_STATUS_LABELS, INCIDENT_LABELS, adminIntlCreateBatch, adminIntlUpdate,
-  type AdminIntlOrder, type AdminPartner, type ShipmentIncident, type ShipmentStatus,
+  ADMIN_STATUS_LABELS, INCIDENT_LABELS, adminIntlCreateBatch, adminIntlUpdate, fetchAdminPostForwardings, formatMoney,
+  type AdminIntlOrder, type AdminPartner, type PostForwardingDetails, type ShipmentIncident, type ShipmentStatus,
 } from '@/lib/supabaseInternational';
+import { postForwardingAddress, postForwardingTitle } from '@/lib/ticketLabel';
 import {
   INTL_ORDER_FILTERS, SHIPMENT_FLOW, checkBatchSelection, checkStatusChange, countIntlOrders, destinationOptions, filterIntlOrders,
   formatGrams, formatSignedXof, marginTone, nextWeightTargetId, parseGramsInput, shopStatusLabel, summarizeSelection, weightGap, type IntlOrderFilter,
@@ -24,6 +25,12 @@ function checkYobbalSelection(selected: AdminIntlOrder[]): { ok: true; cityName:
   const cities = new Set(selected.map((o) => o.cityId));
   if (cities.size > 1) return { ok: false, reason: `Un envoi Yóbbal regroupe une seule ville : la sélection mélange ${[...new Set(selected.map((o) => o.city))].join(', ')}.` };
   return { ok: true, cityName: selected[0].city };
+}
+
+/** Étiquette d'un envoi par la Poste : « Envoi La Poste depuis Paris » et l'adresse postale à la place du point de retrait. */
+function withPostLabel(o: AdminIntlOrder, post: PostForwardingDetails | undefined): AdminIntlOrder {
+  if (!post) return o;
+  return { ...o, pickupPoint: postForwardingTitle(null, o.city), pickupAddress: postForwardingAddress(post), pickupPostalCode: null, pickupPhone: null };
 }
 
 // Commandes Retrait GP : filtres, sélection, actions groupées et saisie rapide du poids réel (une ligne = un colis).
@@ -62,6 +69,13 @@ export default function IntlOrders({
   const inputs = useRef(new Map<string, HTMLInputElement>());
   const savedWeights = useRef(new Map<string, number | null>());
   const inflight = useRef(new Set<string>());
+  // Envois par la Poste depuis la ville de départ (orderId → adresse postale), relus à chaque rechargement de la liste.
+  const [posts, setPosts] = useState<Record<string, PostForwardingDetails>>({});
+  useEffect(() => {
+    let alive = true;
+    void fetchAdminPostForwardings().then((p) => { if (alive) setPosts(p); });
+    return () => { alive = false; };
+  }, [orders]);
 
   useEffect(() => {
     for (const o of orders) savedWeights.current.set(o.orderId, o.weightGrams);
@@ -227,6 +241,7 @@ export default function IntlOrders({
               const ws = weightState[o.orderId] ?? {};
               const draft = drafts[o.orderId] ?? (o.weightGrams === null ? '' : String(o.weightGrams));
               const gap = weightGap(o);
+              const post = posts[o.orderId] ?? null;
               return (
                 <li key={o.orderId} className={`card p-3.5 transition-colors ${isSel ? 'border-burgundy/50 bg-burgundy/[0.03]' : ''}`}>
                   <div className="flex items-start gap-3">
@@ -238,8 +253,19 @@ export default function IntlOrders({
                         <Badge tone={STATUS_TONE[o.status]}>{ADMIN_STATUS_LABELS[o.status] ?? o.status}</Badge>
                         {o.incident && <Badge tone="red">{INCIDENT_LABELS[o.incident] ?? o.incident}</Badge>}
                         {!o.paid ? <Badge tone="red">Non payée</Badge> : o.readyToShip ? <Badge tone="green">Prête</Badge> : <Badge tone="amber">Pas prête</Badge>}
+                        {post && <Badge tone="violet">Envoi La Poste</Badge>}
                       </div>
-                      <p className="text-sm text-ink/75"><span className="font-medium text-ink">{o.city}</span>, {o.country}{o.pickupPoint ? ` · ${o.pickupPoint}` : ' · point à confirmer'}</p>
+                      {post ? (
+                        <>
+                          <p className="text-sm text-ink/75"><span className="font-medium text-ink">{o.city}</span>, {o.country} · par la Poste</p>
+                          <p className="flex items-start gap-1.5 text-xs text-ink/70">
+                            <Mail size={13} className="mt-0.5 flex-shrink-0 text-ink/40" aria-hidden="true" />
+                            <span><span className="font-medium text-ink/85">{postForwardingAddress(post) ?? 'Adresse postale non renseignée'}</span>{post.estimate !== null ? ` · Poste estimée ${formatMoney(post.estimate, post.currency)}, payée à part` : ' · Poste payée à part'}</span>
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-sm text-ink/75"><span className="font-medium text-ink">{o.city}</span>, {o.country}{o.pickupPoint ? ` · ${o.pickupPoint}` : ' · point à confirmer'}</p>
+                      )}
                       <p className="text-xs text-ink/55">Destinataire : <span className="font-medium text-ink/80">{o.recipientName || '—'}</span>{o.recipientPhone ? ` · ${o.recipientPhone}` : ''}{o.partnerName ? ` · GP : ${o.partnerName}` : ''}</p>
                       {o.shops.length > 0 && (
                         <p className="text-xs text-ink/55">
@@ -321,7 +347,7 @@ export default function IntlOrders({
             >
               <Truck size={15} /> Associer à un envoi Yóbbal
             </button>
-            <button onClick={() => setLabels(selectedOrders)} disabled={busy} className="inline-flex items-center justify-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-sm font-medium text-ink hover:border-ink/30 disabled:opacity-40">
+            <button onClick={() => setLabels(selectedOrders.map((o) => withPostLabel(o, posts[o.orderId])))} disabled={busy} className="inline-flex items-center justify-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-sm font-medium text-ink hover:border-ink/30 disabled:opacity-40">
               <Printer size={15} /> Étiquettes
             </button>
             {selectedOrders.some((o) => o.batchId && o.status === 'collecting') && (
