@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ticketLabelData, ticketQrPayload, phaseLabel, paymentStatusLabel, nextGpStep, gpStatusLabel, gpIncidentLabel, itemOptionsText, kindLabel } from './ticketLabel.ts';
+import { ticketLabelData, ticketQrPayload, phaseLabel, paymentStatusLabel, nextGpStep, gpStatusLabel, gpIncidentLabel, itemOptionsText, kindLabel, postForwardingTitle, postForwardingAddress } from './ticketLabel.ts';
 import { shippingLabelSvg } from '../shared/shippingLabel.js';
 
 const shop = (name, extra = {}) => ({
@@ -124,4 +124,29 @@ test('libellés : phases, mode, paiement, étapes GP', () => {
   assert.equal(gpIncidentLabel('resolved'), 'Incident levé');
   assert.equal(itemOptionsText({ Taille: 'M', Couleur: 'Noir', Vide: '' }), 'Taille : M · Couleur : Noir');
   assert.equal(itemOptionsText(null), '');
+});
+
+test('envoi La Poste : titre et adresse postale à la place du point de retrait, destination inchangée', () => {
+  const post = { address: ' 3  rue des Lilas ', postalCode: '44000', city: 'Nantes', fromCity: 'Paris' };
+  const d = ticketLabelData({ ...gpTicket({ pickupPoint: null }), postForwarding: post });
+  assert.equal(d.kind, 'gp');
+  assert.equal(d.destination, 'Paris · France');
+  assert.equal(d.pickupName, 'Envoi La Poste depuis Paris');
+  assert.equal(d.pickupAddress, '3 rue des Lilas, 44000 Nantes');
+  assert.equal(d.gpContact, 'GP Diallo');
+  // Un point de retrait éventuel n'apparaît jamais sur l'étiquette d'un envoi par la Poste.
+  const withPoint = ticketLabelData({ ...gpTicket(), postForwarding: post });
+  assert.equal(withPoint.pickupName, 'Envoi La Poste depuis Paris');
+  assert.ok(!JSON.stringify(withPoint).includes('Château-Rouge'));
+  // Ville de départ absente : ville de la commande ; adresse partielle sans « undefined ».
+  const partial = ticketLabelData({ ...gpTicket({ pickupPoint: null }), postForwarding: { address: '', postalCode: '75011', city: null, fromCity: null } });
+  assert.equal(partial.pickupName, 'Envoi La Poste depuis Paris');
+  assert.equal(partial.pickupAddress, '75011');
+  const svg = shippingLabelSvg(d, null, measure);
+  assert.ok(svg.includes('Envoi La Poste depuis Paris') && svg.includes('44000 Nantes'));
+  assert.ok(!svg.includes('undefined') && !svg.includes('null'));
+  // Sans envoi par la Poste (null) : étiquette du point de retrait, inchangée.
+  assert.deepEqual(ticketLabelData({ ...gpTicket(), postForwarding: null }), ticketLabelData(gpTicket()));
+  assert.equal(postForwardingTitle(null, null), 'Envoi La Poste');
+  assert.equal(postForwardingAddress(null), null);
 });

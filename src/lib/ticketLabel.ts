@@ -6,14 +6,32 @@
 import { labelDestination, labelQrPayload } from '../shared/shippingLabel.js';
 import type { ShippingLabelData } from '../shared/shippingLabel.js';
 import type { GpIncident, GpStatus, TicketDetail, TicketFilter, TicketPhase } from './supabaseOps';
+import type { PostForwardingDetails } from './supabaseInternational';
 
-const clean = (v: string | null | undefined): string | null => {
+/** Ticket complété, pour un envoi par la Poste, par l'adresse postale (intl_post_forwarding_details). */
+export type TicketWithPost = TicketDetail & { postForwarding?: Pick<PostForwardingDetails, 'address' | 'postalCode' | 'city' | 'fromCity'> | null };
+
+/** « Envoi La Poste depuis Paris » (ville de départ, sinon ville de la commande). */
+export function postForwardingTitle(fromCity: string | null | undefined, city: string | null | undefined): string {
+  const from = clean(fromCity) ?? clean(city);
+  return from ? `Envoi La Poste depuis ${from}` : 'Envoi La Poste';
+}
+
+/** Adresse postale sur une ligne : « 12 rue X, 44000 Nantes ». */
+export function postForwardingAddress(p: { address?: string | null; postalCode?: string | null; city?: string | null } | null | undefined): string | null {
+  if (!p) return null;
+  return clean([clean(p.address), clean([clean(p.postalCode), clean(p.city)].filter(Boolean).join(' '))].filter(Boolean).join(', '));
+}
+
+function clean(v: string | null | undefined): string | null {
   const s = String(v ?? '').replace(/\s+/g, ' ').trim();
   return s === '' ? null : s;
-};
+}
 
-/** Données de l'étiquette d'un ticket (déterministes : une réimpression donne la même étiquette). */
-export function ticketLabelData(t: TicketDetail): ShippingLabelData {
+/** Données de l'étiquette d'un ticket (déterministes : une réimpression donne la même étiquette).
+ * Envoi par la Poste : « Envoi La Poste depuis Paris » et l'adresse postale à la place du point de retrait
+ * (la destination reste la ville de départ du GP, ex. « Paris · France »). */
+export function ticketLabelData(t: TicketWithPost): ShippingLabelData {
   const shops = [...new Set(t.shops.map((s) => clean(s.name)).filter((n): n is string => n !== null))];
   const base = {
     parcelIndex: 1,
@@ -27,6 +45,17 @@ export function ticketLabelData(t: TicketDetail): ShippingLabelData {
   if (t.kind === 'gp') {
     const g = t.gp;
     const pp = g?.pickupPoint ?? null;
+    const post = t.postForwarding ?? null;
+    if (post) {
+      return {
+        ...base,
+        kind: 'gp',
+        destination: labelDestination('gp', g?.city ?? null, g?.country ?? null),
+        pickupName: postForwardingTitle(post.fromCity, g?.city),
+        pickupAddress: postForwardingAddress(post),
+        gpContact: clean(g?.partner),
+      };
+    }
     return {
       ...base,
       kind: 'gp',

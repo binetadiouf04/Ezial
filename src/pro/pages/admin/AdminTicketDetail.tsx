@@ -3,16 +3,16 @@ import { usePro } from '../../ProContext';
 import { fetchTicket, updateTicketGp, type GpIncident, type GpStatus, type TicketDetail, type TicketItem } from '@/lib/supabaseOps';
 import {
   GP_INCIDENTS, gpIncidentLabel, gpStatusLabel, itemOptionsText, kindLabel, missionStatusLabel, nextGpStep,
-  paymentStatusLabel, phaseLabel, shopStatusLabel,
+  paymentStatusLabel, phaseLabel, postForwardingAddress, postForwardingTitle, shopStatusLabel, type TicketWithPost,
 } from '@/lib/ticketLabel';
-import { pickupDirectionsUrl, telUrl, whatsappUrl } from '@/lib/supabaseInternational';
+import { fetchPostForwardingDetails, formatMoney, pickupDirectionsUrl, telUrl, whatsappUrl, type PostForwardingDetails } from '@/lib/supabaseInternational';
 import { paymentLabels } from '@/data/payments';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
 import { formatWaistCm } from '@/lib/waistMeasure';
 import { formatDateTime } from '../../data';
 import ShippingLabelPrint from '@/components/labels/ShippingLabelPrint';
 import {
-  AlertCircle, AlertTriangle, ArrowLeft, Camera, Clock, Loader2, MapPin, MessageCircle, Navigation, Package, Phone, Plane,
+  AlertCircle, AlertTriangle, ArrowLeft, Camera, Clock, Loader2, Mail, MapPin, MessageCircle, Navigation, Package, Phone, Plane,
   Printer, RefreshCw, Store, Truck, User,
 } from 'lucide-react';
 
@@ -90,13 +90,18 @@ export default function AdminTicketDetail({ orderId }: { orderId: string }) {
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState('');
   const [actionDone, setActionDone] = useState('');
+  // Envoi par la Poste depuis la ville de départ : adresse postale à la place du point de retrait.
+  const [post, setPost] = useState<PostForwardingDetails | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError('');
     const result = await fetchTicket(orderId);
-    if ('error' in result) { setLoadError(result.error); setTicket(null); }
-    else setTicket(result);
+    if ('error' in result) { setLoadError(result.error); setTicket(null); setPost(null); }
+    else {
+      setTicket(result);
+      setPost(result.kind === 'gp' ? await fetchPostForwardingDetails(result.orderId) : null);
+    }
     setLoading(false);
   }, [orderId]);
   useEffect(() => { void load(); }, [load]);
@@ -140,6 +145,7 @@ export default function AdminTicketDetail({ orderId }: { orderId: string }) {
   const gpClosed = !gp || gp.status === 'picked_up' || t.phase === 'cancelled';
   const directions = pp ? pickupDirectionsUrl(pp, gp?.city) : null;
   const wish = r.date || r.slot ? formatDeliveryWish(r.date, r.slot) : null;
+  const labelTicket: TicketWithPost = post ? { ...t, postForwarding: post } : t;
 
   return (
     <div className="space-y-5">
@@ -201,7 +207,20 @@ export default function AdminTicketDetail({ orderId }: { orderId: string }) {
           {r.notes && <Field label="Consignes"><span className="italic">« {r.notes} »</span></Field>}
           {wish && <Field label="Date et créneau demandés"><span className="inline-flex items-center gap-1"><Clock size={13} className="text-ink/40" /> {wish}</span></Field>}
         </div>
-        {t.kind === 'gp' && (
+        {t.kind === 'gp' && post && (
+          <div className="rounded-xl border border-line bg-cream/60 p-3">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink/55"><Mail size={13} /> {postForwardingTitle(post.fromCity, gp?.city)}</p>
+            <div className="mt-2 space-y-1.5 text-sm text-ink">
+              <p className="font-semibold">{postForwardingAddress(post) ?? 'Adresse postale non renseignée.'}</p>
+              <p className="text-xs text-ink/65">
+                Acheminé par GP jusqu’à {post.fromCity ?? gp?.city ?? 'la ville de départ'}, puis posté par Yóbbal GP (Colissimo) à cette adresse. Frais de la Poste payés à part par la cliente
+                {post.estimate !== null ? ` (estimation ${formatMoney(post.estimate, post.currency)})` : ''}.
+              </p>
+            </div>
+            {gp?.partner && <p className="mt-2 text-xs text-ink/55">GP : {gp.partner}</p>}
+          </div>
+        )}
+        {t.kind === 'gp' && !post && (
           <div className="rounded-xl border border-line bg-cream/60 p-3">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink/55"><MapPin size={13} /> Point de retrait choisi</p>
             {pp ? (
@@ -364,7 +383,7 @@ export default function AdminTicketDetail({ orderId }: { orderId: string }) {
         </Section>
       )}
 
-      {printing && <ShippingLabelPrint tickets={[t]} onClose={closePrint} />}
+      {printing && <ShippingLabelPrint tickets={[labelTicket]} onClose={closePrint} />}
     </div>
   );
 }
