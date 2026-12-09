@@ -296,6 +296,16 @@ P -f $SQL/inventaire-ezial-boutique-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regclass('public.product_purchase_costs') is null and to_regprocedure('public.admin_inventory()') is null")" = "t" ]; then echo "OK    : retour arrière de l'inventaire rejoué deux fois"; else echo "ÉCHEC : retour arrière de l'inventaire incomplet"; fi
 P -f $SQL/inventaire-ezial-boutique.sql >/dev/null
 for t in tests20/*.sql; do T "$t"; done
+echo "== International v8 : envoi par la Poste depuis Paris, appliqué deux fois"
+P -f $SQL/international-8-envoi-poste.sql >/dev/null
+P -f $SQL/international-8-envoi-poste.sql >/dev/null
+for t in tests21/*.sql tests12/*.sql tests16/*.sql; do T "$t"; done
+P -f $SQL/international-8-envoi-poste-retour.sql >/dev/null
+P -f $SQL/international-8-envoi-poste-retour.sql >/dev/null
+if [ "$(P -tA -c "select position('v_post' in pg_get_functiondef('public.create_international_order(jsonb)'::regprocedure)) = 0 and not exists (select 1 from information_schema.columns where table_name = 'international_shipments' and column_name = 'post_forwarding')")" = "t" ]; then echo "OK    : retour arrière de la v8 rejoué deux fois, create_international_order d'avant rétabli"; else echo "ÉCHEC : retour arrière de la v8 incomplet"; fi
+for t in tests12/*.sql; do T "$t"; done
+P -f $SQL/international-8-envoi-poste.sql >/dev/null
+for t in tests21/*.sql; do T "$t"; done
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
