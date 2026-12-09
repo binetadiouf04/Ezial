@@ -191,11 +191,87 @@ export async function checkInternationalCart(productIds: string[]): Promise<Reco
 }
 
 export interface InternationalOrderInput {
+  /** Ville desservie ; pour un envoi par la Poste, la ville de départ (ex. Paris). */
   cityId: string;
-  pickupPointId: string;
+  /** Point de retrait ; absent pour un envoi par la Poste. */
+  pickupPointId?: string;
   recipientName: string;
   recipientPhone: string;
   buyerResidence?: { country?: string; city?: string; address?: string; postalCode?: string };
+  /** « Autre ville » : le GP livre jusqu'à la ville de départ, puis Yóbbal GP poste le colis (international-8-envoi-poste.sql). */
+  postForwarding?: boolean;
+  postAddress?: PostAddress;
+}
+
+// ─── Envoi par la Poste depuis la ville de départ (international-8-envoi-poste.sql) ────────────
+
+/** Adresse postale de la cliente (numéro et rue, code postal, ville). */
+export interface PostAddress { address: string; postalCode: string; city: string }
+
+/** Tranche de la grille Colissimo enregistrée : prix (devise du pays) jusqu'à maxG grammes. */
+export interface PostRate { maxG: number; price: number }
+
+/** Pays où l'envoi par la Poste est proposé : ville de départ et grille indicative (frais payés à part). */
+export interface PostForwardingInfo { countryCode: string; cityId: string; cityName: string; currency: string; rates: PostRate[]; note: string | null }
+
+/** Adresse postale enregistrée sur une expédition (cliente propriétaire ou équipe). */
+export interface PostForwardingDetails extends PostAddress { estimate: number | null; currency: string; fromCity: string | null }
+
+export function parsePostForwardingInfo(raw: unknown): PostForwardingInfo[] {
+  return arr(raw)
+    .map((r) => ({
+      countryCode: String(r.countryCode ?? ''), cityId: String(r.cityId ?? ''), cityName: String(r.cityName ?? ''),
+      currency: String(r.currency ?? 'EUR'), note: strOrNull(r.note),
+      rates: arr(r.rates).map((x) => ({ maxG: num(x.maxG), price: num(x.price) })).filter((x) => x.maxG > 0 && x.price > 0).sort((a, b) => a.maxG - b.maxG),
+    }))
+    .filter((r) => r.countryCode && r.cityId && r.rates.length > 0);
+}
+
+/** Pays proposant l'envoi par la Poste ; [] si rien n'est proposé ou en cas d'erreur (l'option est alors masquée). */
+export async function fetchPostForwardingInfo(): Promise<PostForwardingInfo[]> {
+  try {
+    const { data, error } = await supabase.rpc('intl_post_forwarding_info');
+    return error ? [] : parsePostForwardingInfo(data);
+  } catch {
+    return [];
+  }
+}
+
+/** Estimation des frais de la Poste : première tranche dont maxG ≥ poids ; null sans poids ou hors grille. */
+export function postEstimate(rates: PostRate[], weightG: number | null | undefined): number | null {
+  if (!weightG || !Number.isFinite(weightG) || weightG <= 0) return null;
+  const hit = [...rates].sort((a, b) => a.maxG - b.maxG).find((r) => r.maxG >= weightG);
+  return hit ? hit.price : null;
+}
+
+function parsePostDetails(v: Record<string, unknown>): PostForwardingDetails {
+  return {
+    address: String(v.address ?? ''), postalCode: String(v.postalCode ?? ''), city: String(v.city ?? ''),
+    estimate: numOrNull(v.estimate), currency: String(v.currency ?? 'EUR'), fromCity: strOrNull(v.fromCity),
+  };
+}
+
+/** Adresse postale d'une commande ; null si la commande est un retrait au point, inaccessible ou en cas d'erreur. */
+export async function fetchPostForwardingDetails(orderId: string): Promise<PostForwardingDetails | null> {
+  try {
+    const { data, error } = await supabase.rpc('intl_post_forwarding_details', { p_order_id: orderId });
+    const v = (data ?? {}) as Record<string, unknown>;
+    if (error || v.postForwarding !== true) return null;
+    return parsePostDetails(v);
+  } catch {
+    return null;
+  }
+}
+
+/** Admin › International › Commandes : adresses postales par commande (orderId → détails) ; {} en cas d'erreur. */
+export async function fetchAdminPostForwardings(): Promise<Record<string, PostForwardingDetails>> {
+  try {
+    const { data, error } = await supabase.rpc('admin_intl_post_forwardings');
+    if (error || !data || typeof data !== 'object') return {};
+    return Object.fromEntries(Object.entries(data as Record<string, unknown>).map(([id, v]) => [id, parsePostDetails((v ?? {}) as Record<string, unknown>)]));
+  } catch {
+    return {};
+  }
 }
 
 /** Crée une commande Retrait GP (create_order + prix d'expédition recalculé par la base) ; même réponse que createOrderInSupabase. */
