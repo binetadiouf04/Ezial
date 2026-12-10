@@ -155,6 +155,9 @@ export interface InternationalQuote {
   billableKg: number;
   priceXof: number;
   priceDisplay: number;
+  /** Dont collecte à Dakar (500 FCFA par boutique) ; 0 si la base ne la renvoie pas. */
+  collectXof: number;
+  shopCount: number;
   currency: string;
   minDays: number | null;
   maxDays: number | null;
@@ -173,6 +176,7 @@ export async function fetchInternationalQuote(cityId: string, items: CartLine[])
     if (error || v.available !== true) return null;
     return {
       weightG: num(v.weightG), billableKg: num(v.billableKg), priceXof: num(v.priceXof), priceDisplay: num(v.priceDisplay),
+      collectXof: num(v.collectXof), shopCount: num(v.shopCount),
       currency: String(v.currency ?? 'EUR'), minDays: numOrNull(v.minDays), maxDays: numOrNull(v.maxDays),
       ineligibleProductIds: (Array.isArray(v.ineligibleProductIds) ? v.ineligibleProductIds : []).map(String),
     };

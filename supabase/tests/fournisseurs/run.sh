@@ -359,6 +359,25 @@ P -f $SQL/international-12-poids-retour.sql >/dev/null
 if [ "$(P -tA -c "select position('r.weight_g end desc' in pg_get_functiondef('ezial_private.intl_item_weight(uuid,uuid)'::regprocedure)) = 0 and not exists (select 1 from public.intl_weight_rules where keyword = 'abaya')")" = "t" ]; then echo "OK    : retour arrière de la v12 rejoué deux fois"; else echo "ÉCHEC : retour arrière de la v12 incomplet"; fi
 P -f $SQL/international-12-poids.sql >/dev/null
 for t in tests26/*.sql; do T "$t"; done
+echo "== International v13 : style africain / modeste = lourd, appliqué deux fois"
+P -f $SQL/international-13-style-lourd.sql >/dev/null
+P -f $SQL/international-13-style-lourd.sql >/dev/null
+for t in tests26/*.sql tests25/*.sql; do T "$t"; done
+P -f $SQL/international-13-style-lourd-retour.sql >/dev/null
+P -f $SQL/international-13-style-lourd-retour.sql >/dev/null
+if [ "$(P -tA -c "select position('''Style''' in pg_get_functiondef('ezial_private.intl_item_weight(uuid,uuid)'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière de la v13 rejoué deux fois"; else echo "ÉCHEC : retour arrière de la v13 incomplet"; fi
+P -f $SQL/international-13-style-lourd.sql >/dev/null
+for t in tests26/*.sql; do T "$t"; done
+echo "== International v14 : 500 FCFA de collecte par boutique, appliqué deux fois"
+P -f $SQL/international-14-collecte.sql >/dev/null
+P -f $SQL/international-14-collecte.sql >/dev/null
+for t in tests27/*.sql tests26/*.sql tests23/*.sql tests22/*.sql; do T "$t"; done
+P -f $SQL/international-14-collecte-retour.sql >/dev/null
+P -f $SQL/international-14-collecte-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regprocedure('ezial_private.intl_quote_items(uuid,integer,jsonb)') is null and position('intl_quote_cart' in pg_get_functiondef('public.create_international_order(jsonb)'::regprocedure)) > 0")" = "t" ]; then echo "OK    : retour arrière de la v14 rejoué deux fois"; else echo "ÉCHEC : retour arrière de la v14 incomplet"; fi
+for t in tests25/*.sql; do T "$t"; done
+P -f $SQL/international-14-collecte.sql >/dev/null
+for t in tests27/*.sql; do T "$t"; done
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
