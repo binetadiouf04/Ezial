@@ -8,7 +8,7 @@ import ProductCard from '@/components/ProductCard';
 import ShopCard from '@/components/ShopCard';
 import HeroCarousel, { type HeroSlide } from '@/components/HeroCarousel';
 import DiscoverMarquee from '@/components/DiscoverMarquee';
-import { rankProducts, rankForYou, rankForTrendingByPopularity, diversifyBySubcategory, capPerSubcategory } from '@/lib/productRanking';
+import { rankProducts, rankForYou, rankForTrendingByPopularity, diversifyBySubcategory, capPerSubcategory, interleaveByShop } from '@/lib/productRanking';
 import { fetchHeroSlides, fetchDiscoverTiles } from '@/lib/supabaseHomeContent';
 import { useShoppingSignals } from '@/lib/useShoppingSignals';
 import { useProductPopularity } from '@/lib/supabasePopularity';
@@ -229,8 +229,10 @@ export default function HomePage() {
   // « Tendances »: what people like most (favorites + purchases, see
   // product_popularity), Ezial Plus shops first; recency for the rest.
   const popularity = useProductPopularity();
-  const trending = useMemo(() => rankForTrendingByPopularity(products, popularity, isPlusShop), [products, popularity]);
-  const promos = rankProducts(products.filter((p) => p.isPromo), rankingContext);
+  // Équité entre boutiques (10 déc. 2026) : un produit de chaque boutique, puis un deuxième… L'ordre
+  // (popularité, Ezial Plus, boutique officielle) décide seulement qui passe en premier à chaque tour.
+  const trending = useMemo(() => interleaveByShop(rankForTrendingByPopularity(products, popularity, isPlusShop)), [products, popularity]);
+  const promos = interleaveByShop(rankProducts(products.filter((p) => p.isPromo), rankingContext));
   // « Vous aimerez »: from the visitor's own habits (purchases, favorites,
   // cart, recently viewed). Re-ranked when the catalog or the purchase
   // history arrives — not on every favorite/cart toggle, so the section
@@ -299,7 +301,7 @@ export default function HomePage() {
 
             {promos.length > 0 && (
               <section className="rounded-2xl bg-burgundy/5 p-6 sm:p-10">
-                <HomeProductPreview eyebrow="Promotions" title="Offres à ne pas manquer" products={promos} seeAllRoute="/promos" seeAllLabel="Voir toutes les offres" onNavigate={navigate} />
+                <HomeProductPreview eyebrow="Promotions" title="Offres à ne pas manquer" products={promos} seeAllRoute="/promos" seeAllLabel="Voir toutes les offres" onNavigate={navigate} keepOrder />
               </section>
             )}
 

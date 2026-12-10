@@ -187,6 +187,11 @@ function scrub(text: string, secrets: string[]): string {
     .slice(0, 200);
 }
 
+/** Clé d'API nettoyée : sans blancs ni caractères invisibles, tirets typographiques remplacés par « - ». */
+export function cleanKey(value: string): string {
+  return value.replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\s\u00a0\u200b-\u200f\u2028\u2029\u2060\ufeff]/g, '');
+}
+
 type Sleep = (ms: number) => Promise<void>;
 const realSleep: Sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -211,7 +216,9 @@ export class BictorysCard {
     this.now = opts.now ?? Date.now;
     this.sleep = opts.sleep ?? realSleep;
     this.apiUrl = get(BICTORYS_ENV.apiUrl).replace(/\/+$/, '');
-    this.apiKey = get(BICTORYS_ENV.apiKey);
+    // Clé souvent collée depuis une messagerie : retours à la ligne, espaces, caractères invisibles ou tirets
+    // typographiques. Une clé Bictorys n'en contient jamais : on les retire / normalise.
+    this.apiKey = cleanKey(get(BICTORYS_ENV.apiKey));
     this.webhookSecret = get(BICTORYS_ENV.webhookSecret);
     this.privateKey = get(BICTORYS_ENV.privateKey);
     this.mode = get(BICTORYS_ENV.checkoutMode) === 'hosted' ? 'hosted' : 'card';
@@ -222,7 +229,7 @@ export class BictorysCard {
     const missing = [BICTORYS_ENV.apiUrl, BICTORYS_ENV.apiKey, BICTORYS_ENV.webhookSecret].filter((k) => !get(k));
     if (missing.length > 0) this.problem = `Secrets manquants : ${missing.join(', ')}.`;
     else if (!environment) this.problem = `${BICTORYS_ENV.apiUrl} doit valoir ${BICTORYS_URLS.test} ou ${BICTORYS_URLS.live}.`;
-    else if (!/^[\x21-\x7E]+$/.test(this.apiKey)) this.problem = 'La clé publique contient un caractère invalide (espace, retour à la ligne ou caractère invisible) : recopiez-la directement depuis Bictorys.';
+    else if (!/^[\x21-\x7E]+$/.test(this.apiKey)) this.problem = 'La clé publique contient un caractère invalide (accent ou symbole) : recopiez-la directement depuis Bictorys.';
     else if (!this.apiKey.startsWith(KEY_PREFIX[environment])) this.problem = `La clé publique ne correspond pas à l'environnement ${environment} (préfixe attendu « ${KEY_PREFIX[environment]} »).`;
     else if (this.privateKey && !this.privateKey.startsWith(PRIVATE_PREFIX[environment])) this.problem = `La clé privée ne correspond pas à l'environnement ${environment}.`;
     else this.problem = null;
