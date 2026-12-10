@@ -91,7 +91,7 @@ function validate(f: FormState): Errors {
   const e: Errors = {};
   if (!f.name.trim()) e.name = 'Donnez un nom à la campagne.';
   else if (f.name.trim().length > 80) e.name = '80 caractères au maximum.';
-  if (f.code && !CODE_RE.test(f.code)) e.code = 'De 3 à 30 caractères : lettres, chiffres, « - » ou « _ ».';
+  if (f.code && !CODE_RE.test(f.code)) e.code = '3 à 30 caractères : lettres, chiffres, - ou _.';
   if (f.kind === 'fixed') {
     if (!f.value || Number(f.value) <= 0) e.value = 'Indiquez un montant en FCFA.';
   } else if (f.kind === 'percent') {
@@ -115,7 +115,7 @@ function validate(f: FormState): Errors {
       if (!x.shareValue || v <= 0) e[`share:${x.shopId}`] = 'Indiquez la part du vendeur.';
       else if (x.shareType === 'percent' && v > 100) e[`share:${x.shopId}`] = 'Un pourcentage ne peut pas dépasser 100.';
       else if (x.shareType === 'fixed' && f.kind === 'fixed' && Number(f.value) > 0 && v > Number(f.value)) e[`share:${x.shopId}`] = 'La part ne peut pas dépasser la réduction.';
-      else if (!x.agreed) e[`share:${x.shopId}`] = 'Cochez « Le vendeur a donné son accord » pour enregistrer.';
+      else if (!x.agreed) e[`share:${x.shopId}`] = 'Cochez l’accord du vendeur.';
     }
   }
   return e;
@@ -299,7 +299,7 @@ export default function PromotionForm({
     if (mode === 'activate') {
       const st = await setAdminPromotionStatus(result.id, 'active');
       setSaving(null);
-      onSaved(st.error ? `Campagne enregistrée en brouillon, activation impossible : ${st.error}` : 'Campagne créée et activée.');
+      onSaved(st.error ? `Brouillon enregistré, activation impossible : ${st.error}` : 'Campagne créée et activée.');
       return;
     }
     setSaving(null);
@@ -317,7 +317,7 @@ export default function PromotionForm({
 
       <p className="flex items-start gap-2 rounded-lg bg-cream/70 p-3 text-xs text-ink/60">
         <Info size={14} className="mt-0.5 flex-shrink-0 text-burgundy" />
-        Le vendeur reçoit automatiquement le prix normal moins sa commission habituelle ; Ezial prend en charge la réduction, sauf la part que le vendeur a acceptée.
+        Ezial finance la réduction, sauf la part acceptée par le vendeur.
       </p>
 
       <Section title="Campagne">
@@ -325,7 +325,7 @@ export default function PromotionForm({
           <Field label="Nom" htmlFor="promo-name" error={errors.name}>
             <input id="promo-name" className="input-field" value={f.name} maxLength={80} onChange={(e) => set('name', e.target.value)} placeholder="Ex : Tabaski 2026" />
           </Field>
-          <Field label="Code promo (facultatif)" htmlFor="promo-code" error={errors.code} hint={f.code ? 'Le client saisit ce code au paiement.' : 'Sans code : s’applique automatiquement.'}>
+          <Field label="Code promo (facultatif)" htmlFor="promo-code" error={errors.code} hint={f.code ? 'Saisi par le client au paiement.' : 'Sans code : automatique.'}>
             <input
               id="promo-code"
               className="input-field font-mono uppercase"
@@ -359,7 +359,7 @@ export default function PromotionForm({
             </Field>
           )}
           {f.kind === 'free_delivery' && (
-            <Field label="Plafond de livraison offerte (FCFA, facultatif)" htmlFor="promo-dcap" error={errors.deliveryCap} hint="Au prorata des articles concernés livrés.">
+            <Field label="Plafond de livraison offerte (FCFA, facultatif)" htmlFor="promo-dcap" error={errors.deliveryCap} hint="Au prorata des articles concernés.">
               <input id="promo-dcap" inputMode="numeric" className="input-field" value={f.deliveryCap} onChange={(e) => set('deliveryCap', digits(e.target.value).slice(0, 9))} placeholder="Ex : 2000" />
             </Field>
           )}
@@ -370,7 +370,6 @@ export default function PromotionForm({
       </Section>
 
       <Section title="Dates de l’offre (heure de Dakar)">
-        <p className="text-[11px] text-ink/50">Choisissez le début, puis une durée : la fin se remplit toute seule. Heures de Dakar.</p>
         <Field label="L’offre commence le" error={errors.start}>
           <div className="grid grid-cols-[1.4fr_1fr] gap-2 sm:max-w-md">
             <input type="date" aria-label="Date de début" className="input-field px-3" value={f.startDate} onChange={(e) => set('startDate', e.target.value)} />
@@ -412,7 +411,7 @@ export default function PromotionForm({
         </div>
       </Section>
 
-      <Section title="Cibles" aside={<span className="text-[11px] text-ink/50">{targetCount === 0 ? 'Aucune cible : tout le catalogue' : `${targetCount} cible${targetCount > 1 ? 's' : ''}`}</span>}>
+      <Section title="Cibles" aside={<span className="text-[11px] text-ink/50">{targetCount === 0 ? 'Tout le catalogue' : `${targetCount} cible${targetCount > 1 ? 's' : ''}`}</span>}>
         <div>
           <p className="text-xs font-medium text-ink/60 mb-1.5">Boutiques</p>
           {shops.length > 10 && (
@@ -470,7 +469,7 @@ export default function PromotionForm({
           )}
           <div className="relative">
             <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/35" />
-            <input className="input-field py-2.5 pl-10" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un produit actif par nom" aria-label="Rechercher un produit" />
+            <input className="input-field py-2.5 pl-10" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un produit actif" aria-label="Rechercher un produit" />
           </div>
           {query.trim().length >= 2 && (
             <div className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-line bg-white">
@@ -494,8 +493,7 @@ export default function PromotionForm({
 
       {f.kind !== 'free_delivery' && (
         <Section title="Participation des vendeurs (facultatif)">
-          <p className="text-[11px] text-ink/55">Le vendeur reçoit automatiquement le prix normal moins sa commission habituelle ; Ezial prend en charge la réduction, sauf la part que le vendeur a acceptée. Cette part est déduite automatiquement de sa vente (jamais au-delà de ce qu’il touche, jamais sur la livraison offerte). Commission inchangée.</p>
-          <p className="text-[11px] text-ink/45">Exemple : réduction 2 500 FCFA, part vendeur 1 000 FCFA → 1 000 FCFA déduits de la vente du vendeur, 1 500 FCFA pris en charge par Ezial.</p>
+          <p className="text-[11px] text-ink/55">Part déduite de la vente du vendeur, hors livraison. Commission inchangée.</p>
           {f.shares.map((x) => {
             const err = errors[`share:${x.shopId}`];
             return (
@@ -505,8 +503,8 @@ export default function PromotionForm({
                   <button type="button" onClick={() => set('shares', f.shares.filter((y) => y.shopId !== x.shopId))} className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-ink/40 hover:bg-cream" aria-label={`Retirer la part de ${shopNames.get(x.shopId) ?? 'cette boutique'}`}><X size={15} /></button>
                 </div>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Type de part">
-                  <Toggle active={x.shareType === 'fixed'} onClick={() => updateShare(x.shopId, { shareType: 'fixed' })}>Montant par commande (FCFA)</Toggle>
-                  <Toggle active={x.shareType === 'percent'} onClick={() => updateShare(x.shopId, { shareType: 'percent' })}>Pourcentage de la réduction (%)</Toggle>
+                  <Toggle active={x.shareType === 'fixed'} onClick={() => updateShare(x.shopId, { shareType: 'fixed' })}>FCFA par commande</Toggle>
+                  <Toggle active={x.shareType === 'percent'} onClick={() => updateShare(x.shopId, { shareType: 'percent' })}>% de la réduction</Toggle>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
                   <input inputMode="numeric" className="input-field py-2.5" aria-label={x.shareType === 'fixed' ? 'Part du vendeur en FCFA' : 'Part du vendeur en %'} value={x.shareValue} onChange={(e) => updateShare(x.shopId, { shareValue: digits(e.target.value).slice(0, x.shareType === 'percent' ? 3 : 9) })} placeholder={x.shareType === 'fixed' ? 'Ex : 1000' : 'Ex : 40'} />

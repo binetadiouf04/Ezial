@@ -40,20 +40,20 @@ function snapshotOf(input: AdminBlogPostInput): string {
 function validate(input: AdminBlogPostInput, requirePublishable: boolean): Record<string, string> {
   const e: Record<string, string> = {};
   const title = input.title.trim();
-  if (title.length < 3) e.title = 'Le titre doit contenir au moins 3 caractères.';
-  else if (title.length > BLOG_LIMITS.title) e.title = `Le titre ne doit pas dépasser ${BLOG_LIMITS.title} caractères.`;
-  if (input.excerpt.trim().length > BLOG_LIMITS.excerpt) e.excerpt = `L'extrait ne doit pas dépasser ${BLOG_LIMITS.excerpt} caractères.`;
+  if (title.length < 3) e.title = '3 caractères minimum.';
+  else if (title.length > BLOG_LIMITS.title) e.title = `${BLOG_LIMITS.title} caractères maximum.`;
+  if (input.excerpt.trim().length > BLOG_LIMITS.excerpt) e.excerpt = `${BLOG_LIMITS.excerpt} caractères maximum.`;
   if (input.content.length > BLOG_LIMITS.content) e.content = 'Le contenu est trop long.';
-  if (input.coverImageAlt.trim().length > BLOG_LIMITS.coverAlt) e.coverImageAlt = `Le texte alternatif ne doit pas dépasser ${BLOG_LIMITS.coverAlt} caractères.`;
-  if (input.seoTitle.trim().length > BLOG_LIMITS.seoTitle) e.seoTitle = `Le titre SEO ne doit pas dépasser ${BLOG_LIMITS.seoTitle} caractères.`;
-  if (input.metaDescription.trim().length > BLOG_LIMITS.metaDescription) e.metaDescription = `La méta-description ne doit pas dépasser ${BLOG_LIMITS.metaDescription} caractères.`;
-  if (input.sources.trim().length > BLOG_LIMITS.sources) e.sources = `Les sources ne doivent pas dépasser ${BLOG_LIMITS.sources} caractères.`;
+  if (input.coverImageAlt.trim().length > BLOG_LIMITS.coverAlt) e.coverImageAlt = `${BLOG_LIMITS.coverAlt} caractères maximum.`;
+  if (input.seoTitle.trim().length > BLOG_LIMITS.seoTitle) e.seoTitle = `${BLOG_LIMITS.seoTitle} caractères maximum.`;
+  if (input.metaDescription.trim().length > BLOG_LIMITS.metaDescription) e.metaDescription = `${BLOG_LIMITS.metaDescription} caractères maximum.`;
+  if (input.sources.trim().length > BLOG_LIMITS.sources) e.sources = `${BLOG_LIMITS.sources} caractères maximum.`;
   if (requirePublishable) {
     if (!input.categoryId) e.categoryId = 'Choisissez une catégorie.';
     if (!input.coverImageUrl) e.coverImageUrl = 'Ajoutez une image de couverture.';
-    if (!input.coverImageAlt.trim()) e.coverImageAlt = "Décrivez l'image de couverture (texte alternatif).";
-    if (!input.excerpt.trim()) e.excerpt = "L'extrait est obligatoire pour publier.";
-    if (!input.content.trim()) e.content = 'Le contenu est obligatoire pour publier.';
+    if (!input.coverImageAlt.trim()) e.coverImageAlt = "Décrivez l'image.";
+    if (!input.excerpt.trim()) e.excerpt = 'Obligatoire pour publier.';
+    if (!input.content.trim()) e.content = 'Obligatoire pour publier.';
   }
   return e;
 }
@@ -168,7 +168,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
     setSlugTouched(true);
     setErrors({});
     setSlugNotice(!everPublished && requestedSlug && saved.slug !== requestedSlug
-      ? `L'adresse « ${requestedSlug} » était déjà utilisée : « ${saved.slug} » a été attribuée.`
+      ? `« ${requestedSlug} » déjà pris : « ${saved.slug} » attribuée.`
       : '');
   };
 
@@ -180,7 +180,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
     const errs = validate(input, willBeLive);
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
-      setActionError(mode === 'publish' ? 'Pour publier, complétez les champs indiqués en rouge.' : 'Corrigez les champs indiqués en rouge.');
+      setActionError(mode === 'publish' ? 'Complétez les champs en rouge.' : 'Corrigez les champs en rouge.');
       return;
     }
     setBusy(mode);
@@ -193,8 +193,8 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
     const created = !post;
     afterSave(res.post, requestedSlug);
     if (mode === 'publish') setNotice({ kind: 'live', title: status === 'unpublished' ? 'Article republié.' : 'Article publié.' });
-    else if (res.post.status === 'published') setNotice({ kind: 'live', title: 'Modifications enregistrées et en ligne.' });
-    else setNotice({ kind: 'draft', text: res.post.status === 'unpublished' ? "Modifications enregistrées. L'article reste dépublié (non visible)." : 'Brouillon enregistré.' });
+    else if (res.post.status === 'published') setNotice({ kind: 'live', title: 'Enregistré et en ligne.' });
+    else setNotice({ kind: 'draft', text: res.post.status === 'unpublished' ? 'Enregistré (reste dépublié).' : 'Brouillon enregistré.' });
     if (created) navigate(`/admin/blog/modifier/${res.post.id}`);
   };
 
@@ -210,7 +210,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
     setNotice({
       kind: 'live',
       title: 'Article dépublié.',
-      detail: "Il n'est plus visible sur le site. La page optimisée pour les moteurs de recherche et le sitemap seront mis à jour dans l'heure.",
+      detail: "Retiré du site ; référencement mis à jour dans l'heure.",
     });
   };
 
@@ -299,7 +299,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
       {notice?.kind === 'draft' && <p className="flex items-center gap-2 rounded-lg bg-green-50 p-3 text-sm text-green-800"><CheckCircle2 size={16} /> {notice.text}</p>}
       {actionError && <p className="flex items-start gap-2 rounded-lg bg-burgundy/5 p-3 text-sm text-burgundy"><AlertCircle size={16} className="mt-0.5 flex-shrink-0" /> {actionError}</p>}
       {status === 'published' && dirty && (
-        <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Cet article est en ligne : vos modifications seront visibles dès l'enregistrement.</p>
+        <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Article en ligne : modifications visibles dès l'enregistrement.</p>
       )}
 
       {/* Article */}
@@ -310,7 +310,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
         </Field>
 
         {everPublished ? (
-          <Field label="Adresse de l'article" help="L'adresse est figée depuis la première publication, pour ne pas casser les liens partagés ni le référencement.">
+          <Field label="Adresse de l'article" help="Figée depuis la publication.">
             <p className="flex items-center gap-2 rounded-xl border border-line bg-cream/60 px-4 py-3 font-mono text-sm text-ink/70">
               <Lock size={14} className="flex-shrink-0 text-ink/40" /> <span className="break-all">ezial.net/blog/{post?.slug}/</span>
             </p>
@@ -319,7 +319,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
           <Field
             label="Adresse de l'article (slug)"
             htmlFor="blog-slug"
-            help={<>ezial.net/blog/<span className="font-mono">{effectiveSlug || '…'}</span>/ — modifiable tant que l'article n'a jamais été publié, figée ensuite.</>}
+            help={<>ezial.net/blog/<span className="font-mono">{effectiveSlug || '…'}</span>/ (figée à la publication)</>}
             error={errors.slug}
           >
             <input
@@ -354,7 +354,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
             </select>
           ) : (
             <div className="rounded-xl border border-dashed border-line bg-cream/40 p-4 text-sm text-ink/60">
-              Aucune catégorie n'existe encore. Une catégorie est nécessaire pour publier.
+              Aucune catégorie (obligatoire pour publier).
               <button type="button" onClick={() => navigate('/admin/blog/categories')} className="mt-2 flex items-center gap-1 font-medium text-burgundy hover:underline">
                 <FolderCog size={14} /> Créer une catégorie
               </button>
@@ -362,7 +362,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
           )}
         </Field>
 
-        <Field label="Extrait" htmlFor="blog-excerpt" counter={<Counter value={form.excerpt} max={BLOG_LIMITS.excerpt} />} error={errors.excerpt} help="Deux ou trois phrases affichées dans les listes d'articles et en introduction.">
+        <Field label="Extrait" htmlFor="blog-excerpt" counter={<Counter value={form.excerpt} max={BLOG_LIMITS.excerpt} />} error={errors.excerpt} help="2-3 phrases, en liste et en introduction.">
           <textarea id="blog-excerpt" className="input-field" rows={3} value={form.excerpt} onChange={(e) => set('excerpt', e.target.value)} />
         </Field>
 
@@ -376,7 +376,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
       <section className="card space-y-4 p-5">
         <div>
           <h2 className="text-sm font-semibold text-ink">Image de couverture</h2>
-          <p className="mt-0.5 text-xs text-ink/45">Format 16:9, recadrée après le choix de la photo. Obligatoire pour publier.</p>
+          <p className="mt-0.5 text-xs text-ink/45">16:9, obligatoire pour publier.</p>
         </div>
         <BlogImageUpload
           postId={id}
@@ -394,7 +394,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
           htmlFor="blog-cover-alt"
           counter={<Counter value={form.coverImageAlt} max={BLOG_LIMITS.coverAlt} />}
           error={errors.coverImageAlt}
-          help="Décrivez ce que montre l'image (lu par les lecteurs d'écran et les moteurs de recherche)."
+          help="Ce que montre l'image."
         >
           <input id="blog-cover-alt" className="input-field" value={form.coverImageAlt} onChange={(e) => set('coverImageAlt', e.target.value)} placeholder="Ex. : trois flacons de sérum sur une étagère en bois" />
         </Field>
@@ -408,7 +408,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
           htmlFor="blog-seo-title"
           counter={<Counter value={form.seoTitle} max={BLOG_LIMITS.seoTitle} />}
           error={errors.seoTitle}
-          help="Par défaut, le titre de l'article. « — Blog Ezial » est ajouté automatiquement."
+          help="Par défaut : le titre. « — Blog Ezial » ajouté."
         >
           <input id="blog-seo-title" className="input-field" value={form.seoTitle} onChange={(e) => set('seoTitle', e.target.value)} placeholder={form.title || 'Titre affiché dans Google'} />
         </Field>
@@ -417,7 +417,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
           htmlFor="blog-meta"
           counter={<Counter value={form.metaDescription} max={BLOG_LIMITS.metaDescription} />}
           error={errors.metaDescription}
-          help="Par défaut, l'extrait (coupé à 160 caractères)."
+          help="Par défaut : l'extrait."
         >
           <textarea id="blog-meta" className="input-field" rows={2} value={form.metaDescription} onChange={(e) => set('metaDescription', e.target.value)} placeholder={form.excerpt || 'Description affichée dans les résultats de recherche'} />
         </Field>
@@ -428,15 +428,14 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
             <p className="truncate text-xs text-ink/55">ezial.net › blog › {effectiveSlug || '…'}</p>
             <p className="mt-1 line-clamp-2 text-lg leading-snug text-[#1a0dab]">{truncateText(blogPostTitle(form.seoTitle, form.title || "Titre de l'article"), 65)}</p>
             <p className="mt-1 line-clamp-2 text-sm text-ink/60">
-              {blogPostDescription(form.metaDescription, form.excerpt) || "La méta-description (ou, à défaut, l'extrait) apparaîtra ici."}
+              {blogPostDescription(form.metaDescription, form.excerpt) || 'Description à venir.'}
             </p>
           </div>
-          <p className="mt-1 text-xs text-ink/40">Indicatif : Google choisit lui-même l'affichage final.</p>
         </div>
 
         <div>
-          <p className="mb-1.5 text-xs font-medium text-ink/60">Image de partage sur les réseaux sociaux (facultative)</p>
-          <p className="mb-2 text-xs text-ink/40">Format 1,91:1 (WhatsApp, Facebook…). Par défaut, l'image de couverture est utilisée.</p>
+          <p className="mb-1.5 text-xs font-medium text-ink/60">Image de partage (facultative)</p>
+          <p className="mb-2 text-xs text-ink/40">1,91:1. Par défaut : la couverture.</p>
           <BlogImageUpload
             postId={id}
             kind="partage"
@@ -454,7 +453,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
       <section className="card space-y-4 p-5">
         <div>
           <h2 className="text-sm font-semibold text-ink">Liens vers la marketplace (facultatif)</h2>
-          <p className="mt-0.5 text-xs text-ink/45">Catégories affichées en fin d'article sous « À découvrir sur Ezial ».</p>
+          <p className="mt-0.5 text-xs text-ink/45">En fin d'article, « À découvrir sur Ezial ».</p>
         </div>
         <MarketplaceLinksPicker value={form.marketplaceLinks} onChange={(v) => set('marketplaceLinks', v)} />
       </section>
@@ -467,13 +466,12 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
           htmlFor="blog-sources"
           counter={<Counter value={form.sources} max={BLOG_LIMITS.sources} />}
           error={errors.sources}
-          help="Une source par ligne. Les liens au format [texte](https://…) sont acceptés."
+          help="Une par ligne, liens [texte](https://…) acceptés."
         >
           <textarea id="blog-sources" className="input-field" rows={3} value={form.sources} onChange={(e) => set('sources', e.target.value)} />
         </Field>
       </section>
 
-      <p className="text-xs text-ink/40">Auteur affiché : l'équipe Ezial. Les dates de publication et de mise à jour sont gérées automatiquement.</p>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
         <button onClick={requestLeave} className="btn-ghost text-ink/60">Annuler</button>
@@ -483,7 +481,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
       {confirm === 'unpublish' && (
         <ConfirmDialog
           title="Dépublier l'article"
-          message="L'article ne sera plus visible sur le site. Vous pourrez le republier à tout moment ; son adresse et sa date de publication seront conservées."
+          message="L'article sera retiré du site. Republiable à tout moment."
           confirmLabel="Dépublier"
           busy={busy === 'unpublish'}
           onConfirm={() => void unpublish()}
@@ -493,7 +491,7 @@ export default function AdminBlogForm({ postId }: { postId?: string }) {
       {confirm === 'leave' && (
         <ConfirmDialog
           title="Quitter sans enregistrer ?"
-          message={post ? 'Les modifications non enregistrées seront perdues.' : "L'article n'a pas été enregistré : son contenu et les images envoyées seront supprimés."}
+          message={post ? 'Les modifications non enregistrées seront perdues.' : "Article non enregistré : contenu et images seront supprimés."}
           confirmLabel="Quitter"
           cancelLabel="Rester"
           danger

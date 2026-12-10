@@ -25,8 +25,8 @@ const DRAFT_LABEL = 'E-mail non confirmé';
 type PlanFilter = 'all' | 'trial' | 'plus' | 'gift' | 'free';
 const PLAN_FILTERS: { id: PlanFilter; label: string }[] = [
   { id: 'all', label: 'Toutes' },
-  { id: 'trial', label: 'Essais gratuits' },
-  { id: 'plus', label: 'Abonnées Ezial Plus' },
+  { id: 'trial', label: 'Essais' },
+  { id: 'plus', label: 'Ezial Plus' },
   { id: 'gift', label: 'Accès offerts' },
   { id: 'free', label: 'Free' },
 ];
@@ -44,7 +44,7 @@ function matchesPlan(shop: AdminShopSummary, filter: PlanFilter): boolean {
 // abonnement payé, accès offert par Ezial, essai terminé ou Free.
 function SubscriptionLine({ sub }: { sub: AdminShopSummary['subscription'] }) {
   const days = sub.daysLeft !== null ? ` · ${sub.daysLeft} jour${sub.daysLeft > 1 ? 's' : ''} restant${sub.daysLeft > 1 ? 's' : ''}` : '';
-  if (sub.kind === 'official') return <p className="mt-1 flex items-center gap-1 text-xs text-burgundy"><Crown size={12} /> Ezial Plus — boutique officielle</p>;
+  if (sub.kind === 'official') return <p className="mt-1 flex items-center gap-1 text-xs text-burgundy"><Crown size={12} /> Boutique officielle</p>;
   if (sub.kind === 'trial' && sub.until) {
     const notStarted = sub.trialStart && new Date(sub.trialStart) > new Date();
     return (
@@ -54,7 +54,7 @@ function SubscriptionLine({ sub }: { sub: AdminShopSummary['subscription'] }) {
     );
   }
   if (sub.kind === 'gift' && sub.until) {
-    return <p className="mt-1 flex items-center gap-1 text-xs font-medium text-burgundy"><Gift size={12} className="flex-shrink-0" /> Accès Ezial Plus offert jusqu’au {formatDate(sub.until)}{days}</p>;
+    return <p className="mt-1 flex items-center gap-1 text-xs font-medium text-burgundy"><Gift size={12} className="flex-shrink-0" /> Offert jusqu’au {formatDate(sub.until)}{days}</p>;
   }
   if (sub.kind === 'plus' && sub.until) {
     return <p className="mt-1 flex items-center gap-1 text-xs text-burgundy"><Crown size={12} /> Ezial Plus {sub.billingPeriod === 'annual' ? 'annuel' : sub.billingPeriod === 'quarterly' ? 'trimestriel' : ''} jusqu’au {formatDate(sub.until)}{days}</p>;
@@ -175,7 +175,7 @@ export default function AdminShops() {
                       <SubscriptionLine sub={shop.subscription} />
                       <p className="text-xs text-ink/45 mt-1.5">{shop.activeProductCount} produit{shop.activeProductCount > 1 ? 's' : ''} actif{shop.activeProductCount > 1 ? 's' : ''}</p>
                       {(cancelStats?.get(shop.id)?.total ?? 0) > 0 && (
-                        <p className="mt-1 text-xs text-amber-700">Annulations par la boutique : {cancelStats?.get(shop.id)?.last30Days} sur 30 jours · {cancelStats?.get(shop.id)?.total} au total</p>
+                        <p className="mt-1 text-xs text-amber-700">Annulations : {cancelStats?.get(shop.id)?.last30Days} sur 30 j · {cancelStats?.get(shop.id)?.total} au total</p>
                       )}
                       {shop.status === 'suspended' && shop.suspensionReason && <p className="text-xs text-burgundy mt-1">Motif : {shop.suspensionReason}</p>}
                       {contact && <p className="mt-1.5 flex flex-wrap items-center gap-1.5"><PayoutBadge state={contact.payout} />{contact.payoutMethods && <span className="text-xs text-ink/45">{contact.payoutMethods}</span>}</p>}

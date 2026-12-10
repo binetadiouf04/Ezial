@@ -33,7 +33,7 @@ function ParcelRow({ parcel, checked, onSelect }: { parcel: YobbalParcel; checke
           <span className="block pt-0.5">
             {parcel.currentStatus?.name
               ? <Badge tone={parcel.currentStatus.terminal ? 'neutral' : 'violet'}>{parcel.currentStatus.name}</Badge>
-              : <Badge>En attente du premier statut Yóbbal</Badge>}
+              : <Badge>Sans statut</Badge>}
           </span>
         </span>
       </label>
@@ -103,7 +103,7 @@ export default function YobbalLinkModal({
         <div className="flex items-start justify-between gap-3 border-b border-line p-4">
           <div className="min-w-0">
             <h2 id="yobbal-link-title" className="flex items-center gap-2 font-display text-lg font-semibold text-ink"><Truck size={18} className="text-burgundy" aria-hidden="true" /> Associer à un envoi Yóbbal</h2>
-            <p className="mt-0.5 text-xs text-ink/55">{n} colis · {cityName}. Chaque colis garde son identifiant Ezial et son QR.</p>
+            <p className="mt-0.5 text-xs text-ink/55">{n} colis · {cityName}</p>
           </div>
           <button type="button" onClick={onClose} disabled={busy} className="rounded-full p-1.5 text-ink/50 hover:bg-ink/5 disabled:opacity-40" aria-label="Fermer"><X size={18} /></button>
         </div>
@@ -113,15 +113,15 @@ export default function YobbalLinkModal({
           <SuccessNote message={done} />
 
           {parcels === null ? (
-            <div className="py-8 text-center"><Loader2 size={20} className="mx-auto animate-spin text-ink/30" /><p className="mt-2 text-xs text-ink/45">Chargement des envois Yóbbal…</p></div>
+            <div className="py-8 text-center"><Loader2 size={20} className="mx-auto animate-spin text-ink/30" /><p className="mt-2 text-xs text-ink/45">Chargement…</p></div>
           ) : parcels.length === 0 ? (
-            !loadError && <p className="rounded-lg bg-white p-4 text-sm text-ink/65">Aucun envoi Yóbbal enregistré à votre nom pour le moment. Créez l’envoi dans Yóbbal Pro, puis revenez ici.</p>
+            !loadError && <p className="rounded-lg bg-white p-4 text-sm text-ink/65">Aucun envoi Yóbbal. Créez-le dans Yóbbal Pro.</p>
           ) : !done && (
             <>
               <section aria-labelledby="yobbal-matching">
                 <h3 id="yobbal-matching" className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/55">Envois vers {cityName} ({matching.length})</h3>
                 {matching.length === 0
-                  ? <p className="text-sm text-ink/55">Aucun envoi Yóbbal vers {cityName}. Vérifiez la destination dans Yóbbal Pro, ou choisissez parmi les autres envois.</p>
+                  ? <p className="text-sm text-ink/55">Aucun envoi vers {cityName}.</p>
                   : <ul className="space-y-2">{matching.map((p) => <ParcelRow key={p.parcelId} parcel={p} checked={selectedId === p.parcelId} onSelect={() => setSelectedId(p.parcelId)} />)}</ul>}
               </section>
 
@@ -141,7 +141,7 @@ export default function YobbalLinkModal({
         <div className="space-y-2 border-t border-line p-4">
           {selected && !done && (
             <p className="text-sm text-ink/75">
-              {n} colis de {cityName} {n > 1 ? 'seront associés' : 'sera associé'} à<span className="font-mono font-semibold text-ink">{selected.reference}</span>.
+              {n} colis → <span className="font-mono font-semibold text-ink">{selected.reference}</span>.
             </p>
           )}
           <div className="flex justify-end gap-2">

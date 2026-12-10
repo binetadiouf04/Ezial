@@ -102,25 +102,25 @@ export default function AdminPromoCodes() {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-ink/60 mb-1.5">Minimum de commande (optionnel)</label>
+            <label className="block text-xs font-medium text-ink/60 mb-1.5">Commande minimum (optionnel)</label>
             <input type="number" min={0} className="input-field" value={form.minOrderAmount ?? ''} onChange={(e) => setForm({ ...form, minOrderAmount: e.target.value ? Number(e.target.value) : null })} placeholder="Ex : 10000" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-ink/60 mb-1.5">Date de début (optionnel)</label>
+              <label className="block text-xs font-medium text-ink/60 mb-1.5">Début (optionnel)</label>
               <input type="date" className="input-field" value={toDateInputValue(form.startDate)} onChange={(e) => setForm({ ...form, startDate: e.target.value || null })} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-ink/60 mb-1.5">Date de fin (optionnel)</label>
+              <label className="block text-xs font-medium text-ink/60 mb-1.5">Fin (optionnel)</label>
               <input type="date" className="input-field" value={toDateInputValue(form.endDate)} onChange={(e) => setForm({ ...form, endDate: e.target.value || null })} />
             </div>
           </div>
           <div>
             <label className="block text-xs font-medium text-ink/60 mb-1.5">Usage du code</label>
             <select className="input-field" value={form.usageType} onChange={(e) => setForm({ ...form, usageType: e.target.value as PromoUsageType })}>
-              <option value="reusable">Réutilisable — utilisable plusieurs fois tant qu'il est actif et dans ses dates</option>
-              <option value="once_per_customer">Usage unique par client — un même client ne peut l'utiliser qu'une fois (connexion requise)</option>
-              <option value="once_total">Usage unique total — une seule fois sur toute la marketplace</option>
+              <option value="reusable">Réutilisable</option>
+              <option value="once_per_customer">Une fois par client (connexion requise)</option>
+              <option value="once_total">Une seule fois au total</option>
             </select>
           </div>
           <label className="flex items-center gap-2 text-sm text-ink/70">

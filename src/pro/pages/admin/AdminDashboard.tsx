@@ -174,7 +174,7 @@ export default function AdminDashboard() {
       {stats === 'missing' && (
         <p className="flex items-start gap-2 rounded-xl border border-line bg-white p-3.5 text-sm text-ink/65">
           <Info size={16} className="mt-0.5 flex-shrink-0 text-burgundy" />
-          Les statistiques de ventes ne sont pas encore installées sur la base de données. Le tableau de bord affiche les compteurs disponibles.
+          Statistiques de ventes non installées : compteurs simples affichés.
         </p>
       )}
 
@@ -197,16 +197,16 @@ export default function AdminDashboard() {
           {/* Chiffres clés */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile label="Chiffre d’affaires" value={formatFCFA(sales.totals.revenue)} icon={<Banknote size={15} />}
-              change={comparable ? percentChange(sales.totals.revenue, sales.previous.revenue) : null} hint="Total payé par les clients" />
+              change={comparable ? percentChange(sales.totals.revenue, sales.previous.revenue) : null} hint="Payé par les clients" />
             <StatTile label="Commissions Ezial" value={formatFCFA(sales.totals.commission)} icon={<Percent size={15} />}
-              change={comparable ? percentChange(sales.totals.commission, sales.previous.commission) : null} hint="Sur les ventes des boutiques" />
+              change={comparable ? percentChange(sales.totals.commission, sales.previous.commission) : null} hint="Sur les ventes" />
             <StatTile label="Commandes" value={sales.totals.orders.toLocaleString('fr-FR')} icon={<ShoppingBag size={15} />}
               change={comparable ? percentChange(sales.totals.orders, sales.previous.orders) : null}
               hint={sales.totals.cancelledOrders > 0 ? `${sales.totals.cancelledOrders} annulée${sales.totals.cancelledOrders > 1 ? 's' : ''} non comptée${sales.totals.cancelledOrders > 1 ? 's' : ''}` : 'Hors commandes annulées'} />
             <StatTile label="Panier moyen" value={formatFCFA(basket)} icon={<Receipt size={15} />}
               change={comparable ? percentChange(basket, previousBasket) : null} hint="Chiffre d’affaires / commandes" />
           </div>
-          {comparable && sales.previous.orders > 0 && <p className="-mt-2 text-[11px] text-ink/45 sm:hidden">« vs préc. » : variation par rapport à la période précédente, de même durée.</p>}
+          {comparable && sales.previous.orders > 0 && <p className="-mt-2 text-[11px] text-ink/45 sm:hidden">« vs préc. » : par rapport à la période précédente.</p>}
 
           {/* Détail de la période et état du catalogue — une ligne compacte. */}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-line bg-white px-4 py-3.5 sm:grid-cols-3 lg:grid-cols-5">
@@ -250,7 +250,7 @@ export default function AdminDashboard() {
             {sales.totals.orders > 0 && (
               <div className="mt-2 border-t border-line pt-2">
                 <button onClick={() => setShowTable((v) => !v)} aria-expanded={showTable} className="text-xs font-medium text-burgundy hover:underline">
-                  {showTable ? 'Masquer le tableau' : 'Afficher le tableau des valeurs'}
+                  {showTable ? 'Masquer le tableau' : 'Voir le tableau'}
                 </button>
                 {showTable && (
                   <div className="mt-2 max-h-72 overflow-auto">
@@ -284,7 +284,7 @@ export default function AdminDashboard() {
           <div className="grid gap-5 lg:grid-cols-2">
             <section className="min-w-0 rounded-xl border border-line bg-white p-4 sm:p-5" aria-labelledby="top-products-title">
               <h2 id="top-products-title" className="text-sm font-semibold text-ink">Produits les plus vendus</h2>
-              <p className="mb-4 mt-0.5 text-xs text-ink/50">Par montant des ventes sur la période</p>
+              <p className="mb-4 mt-0.5 text-xs text-ink/50">Par montant vendu</p>
               <RankedBars
                 emptyLabel="Aucune vente sur cette période."
                 rows={sales.topProducts.map((p) => ({
@@ -297,8 +297,8 @@ export default function AdminDashboard() {
               />
             </section>
             <section className="min-w-0 rounded-xl border border-line bg-white p-4 sm:p-5" aria-labelledby="top-shops-title">
-              <h2 id="top-shops-title" className="text-sm font-semibold text-ink">Boutiques les plus performantes</h2>
-              <p className="mb-4 mt-0.5 text-xs text-ink/50">Par ventes de produits sur la période</p>
+              <h2 id="top-shops-title" className="text-sm font-semibold text-ink">Meilleures boutiques</h2>
+              <p className="mb-4 mt-0.5 text-xs text-ink/50">Par ventes de produits</p>
               <RankedBars
                 emptyLabel="Aucune vente sur cette période."
                 rows={sales.topShops.map((s) => ({

@@ -30,7 +30,7 @@ export default function AdminShopFinanceDetail({ shopId }: { shopId: string }) {
       setDetail(data);
       if (!data) setLoadError('Boutique introuvable.');
     } catch {
-      setLoadError('Impossible de charger les finances de la boutique. Réessayez.');
+      setLoadError('Chargement impossible. Réessayez.');
     } finally {
       setLoading(false);
     }
@@ -86,7 +86,7 @@ export default function AdminShopFinanceDetail({ shopId }: { shopId: string }) {
           <span className="font-medium text-ink">{formatFCFA(detail.sales)}</span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-ink/55">Commission Ezial cumulée</span>
+          <span className="text-ink/55">Commission Ezial</span>
           <span className="font-medium text-red-500">- {formatFCFA(detail.commission)}</span>
         </div>
         <div className="flex justify-between text-sm pt-2 border-t border-line">
@@ -98,7 +98,7 @@ export default function AdminShopFinanceDetail({ shopId }: { shopId: string }) {
           <span className="font-medium text-ink">{formatFCFA(detail.alreadyPaid)}</span>
         </div>
         <div className="flex justify-between text-sm pt-2 border-t border-line">
-          <span className="font-semibold text-ink">Solde restant à verser</span>
+          <span className="font-semibold text-ink">Restant à verser</span>
           <span className="font-semibold text-ink">{formatFCFA(detail.remaining)}</span>
         </div>
 
@@ -111,7 +111,7 @@ export default function AdminShopFinanceDetail({ shopId }: { shopId: string }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4" onClick={() => setShowPayoutForm(false)}>
           <div className="card w-full max-w-sm p-6" onClick={(e) => e.stopPropagation()}>
             <h2 className="font-display text-lg font-semibold text-ink">Enregistrer un versement</h2>
-            <p className="mt-1 text-xs text-ink/50">Solde restant dû : {formatFCFA(detail.remaining)}</p>
+            <p className="mt-1 text-xs text-ink/50">Restant dû : {formatFCFA(detail.remaining)}</p>
             <div className="mt-4">
               <label className="block text-xs font-medium text-ink/60 mb-1.5">Montant versé (FCFA)</label>
               <input
@@ -135,7 +135,7 @@ export default function AdminShopFinanceDetail({ shopId }: { shopId: string }) {
       <div>
         <h2 className="text-sm font-semibold text-ink mb-3">Historique</h2>
         {detail.history.length === 0 ? (
-          <div className="card p-8 text-center"><p className="text-sm text-ink/45">Aucun mouvement pour l'instant.</p></div>
+          <div className="card p-8 text-center"><p className="text-sm text-ink/45">Aucun mouvement.</p></div>
         ) : (
           <div className="space-y-2">
             {detail.history.map((entry) => (

@@ -66,9 +66,9 @@ function targetsLabel(p: AdminPromotion): string {
 }
 
 const confirmTexts: Record<Exclude<PromotionStatus, 'draft'>, { title: string; label: string; done: string; message: (name: string) => string }> = {
-  active: { title: 'Activer la campagne', label: 'Activer', done: 'Campagne activée', message: (n) => `« ${n} » s’appliquera aux commandes pendant sa période.` },
-  paused: { title: 'Suspendre la campagne', label: 'Suspendre', done: 'Campagne suspendue', message: (n) => `« ${n} » ne s’appliquera plus jusqu’à sa réactivation. Les commandes déjà passées ne changent pas.` },
-  ended: { title: 'Terminer la campagne', label: 'Terminer définitivement', done: 'Campagne terminée', message: (n) => `« ${n} » sera terminée définitivement : elle ne pourra plus être réactivée. Les commandes déjà passées ne changent pas.` },
+  active: { title: 'Activer la campagne', label: 'Activer', done: 'Campagne activée', message: (n) => `« ${n} » s’appliquera pendant sa période.` },
+  paused: { title: 'Suspendre la campagne', label: 'Suspendre', done: 'Campagne suspendue', message: (n) => `« ${n} » sera suspendue. Commandes passées inchangées.` },
+  ended: { title: 'Terminer la campagne', label: 'Terminer définitivement', done: 'Campagne terminée', message: (n) => `« ${n} » sera terminée sans retour possible. Commandes passées inchangées.` },
 };
 
 function Stat({ label, value, strong, negative }: { label: string; value: string; strong?: boolean; negative?: boolean }) {
@@ -146,7 +146,7 @@ export default function AdminPromotions() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink/50">Le vendeur reçoit automatiquement le prix normal moins sa commission habituelle ; Ezial prend en charge la réduction, sauf la part que le vendeur a acceptée.</p>
+        <p className="text-xs text-ink/50">Ezial finance la réduction, sauf la part acceptée par le vendeur.</p>
         <button onClick={() => { setNotice(''); setActionError(''); setEditing('new'); }} className="btn-primary px-5 py-2.5"><Plus size={15} /> Créer une campagne</button>
       </div>
 
@@ -159,7 +159,6 @@ export default function AdminPromotions() {
           ) : promotions.length === 0 ? (
             <div className="card p-8 text-center">
               <p className="text-sm text-ink/45">Aucune campagne pour le moment.</p>
-              <p className="mt-1 text-xs text-ink/40">Ezial finance la réduction ; les vendeurs sont payés automatiquement, sans versement manuel.</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -203,7 +202,7 @@ export default function AdminPromotions() {
                       <Stat label="Financé par les vendeurs" value={formatFCFA(s.sellerFunded)} />
                       <Stat label="CA produits" value={formatFCFA(s.sales)} />
                       <Stat label="Commissions" value={formatFCFA(s.commissions)} />
-                      <Stat label="Revenu Ezial après promo" value={formatFCFA(s.ezialNet)} strong negative={s.ezialNet < 0} />
+                      <Stat label="Revenu net Ezial" value={formatFCFA(s.ezialNet)} strong negative={s.ezialNet < 0} />
                     </div>
 
                     {p.status !== 'ended' && (

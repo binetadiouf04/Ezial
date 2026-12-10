@@ -101,7 +101,7 @@ export default function AdminReviews() {
                   <div className="mt-2"><Rating rating={review.rating} showCount={false} /></div>
                   {review.comment && <p className="mt-2 text-sm text-ink/70">{review.comment}</p>}
                   {review.isHidden && review.hiddenReason && (
-                    <p className="mt-2 text-xs text-ink/45">Motif de masquage : {review.hiddenReason}</p>
+                    <p className="mt-2 text-xs text-ink/45">Motif : {review.hiddenReason}</p>
                   )}
                   <div className="mt-3 flex items-center gap-4 border-t border-line pt-3">
                     {review.isHidden ? (
@@ -131,7 +131,7 @@ export default function AdminReviews() {
               <h3 className="font-display text-lg font-semibold text-ink">Masquer cet avis</h3>
               <button onClick={() => setHideTarget(null)}><X size={18} className="text-ink/40" /></button>
             </div>
-            <p className="mb-4 text-xs text-ink/50">Le motif est conservé comme trace de modération interne, jamais affiché publiquement.</p>
+            <p className="mb-4 text-xs text-ink/50">Motif interne, jamais affiché.</p>
             <HideReasonForm onCancel={() => setHideTarget(null)} onConfirm={confirmHide} />
           </div>
         </div>
@@ -141,7 +141,7 @@ export default function AdminReviews() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onClick={() => setDeleteTarget(null)}>
           <div className="card w-full max-w-sm p-6" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-display text-lg font-semibold text-ink mb-2">Supprimer définitivement ?</h3>
-            <p className="mb-5 text-sm text-ink/60">Cette action est irréversible et supprime l'avis, ses photos et ses signalements. Préférez « Masquer » si un doute subsiste.</p>
+            <p className="mb-5 text-sm text-ink/60">Irréversible : avis, photos et signalements supprimés. En cas de doute, masquez.</p>
             <div className="flex gap-3">
               <button onClick={() => setDeleteTarget(null)} className="btn-outline flex-1">Annuler</button>
               <button onClick={() => void confirmDelete()} disabled={acting === deleteTarget.id} className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-40">

@@ -182,7 +182,7 @@ export default function AdminTicketDetail({ orderId }: { orderId: string }) {
         </div>
         {t.phase === 'awaiting_payment' && (
           <p className="flex items-start gap-1.5 rounded-lg bg-orange-50 p-3 text-xs text-orange-800">
-            <AlertCircle size={14} className="mt-0.5 flex-shrink-0" /> Paiement en ligne encore attendu : ne pas préparer ce colis tant que le paiement n’est pas confirmé.
+            <AlertCircle size={14} className="mt-0.5 flex-shrink-0" /> Paiement attendu : ne pas préparer ce colis.
           </p>
         )}
         <div className="flex flex-wrap gap-2">
@@ -217,7 +217,7 @@ export default function AdminTicketDetail({ orderId }: { orderId: string }) {
             <div className="mt-2 space-y-1.5 text-sm text-ink">
               <p className="font-semibold">{postForwardingAddress(post) ?? 'Adresse postale non renseignée.'}</p>
               <p className="text-xs text-ink/65">
-                Acheminé par GP jusqu’à {post.fromCity ?? gp?.city ?? 'la ville de départ'}, puis envoyé par la Poste par la personne qui remet le colis. Frais de la Poste réglés directement avec elle par la cliente.
+                GP jusqu’à {post.fromCity ?? gp?.city ?? 'la ville de départ'}, puis la Poste (frais payés par la cliente).
               </p>
             </div>
             {gp?.partner && <p className="mt-2 text-xs text-ink/55">GP : {gp.partner}</p>}
@@ -231,10 +231,10 @@ export default function AdminTicketDetail({ orderId }: { orderId: string }) {
                 <p className="whitespace-pre-line font-semibold">{arrival.address}</p>
                 <PhoneLinks phone={arrival.phone} />
                 {arrival.note && <p className="whitespace-pre-line text-xs text-ink/65">{arrival.note}</p>}
-                {arrival.at && <p className="text-xs text-ink/45">Envoyée à la cliente le {formatDateTime(arrival.at)}</p>}
+                {arrival.at && <p className="text-xs text-ink/45">Envoyée le {formatDateTime(arrival.at)}</p>}
               </div>
             ) : (
-              <p className="mt-1 text-sm text-ink/65">{ARRIVAL_PENDING_TEXT} : à saisir dans Admin › International › Commandes quand le colis est arrivé.</p>
+              <p className="mt-1 text-sm text-ink/65">{ARRIVAL_PENDING_TEXT} : à saisir dans International › Commandes.</p>
             )}
             {gp?.partner && <p className="mt-2 text-xs text-ink/55">GP : {gp.partner}</p>}
           </div>
@@ -260,7 +260,7 @@ export default function AdminTicketDetail({ orderId }: { orderId: string }) {
       </Section>
 
       {/* Articles par boutique */}
-      <Section title="Articles du colis, par boutique" icon={<Package size={15} className="text-ink/40" />}>
+      <Section title="Articles par boutique" icon={<Package size={15} className="text-ink/40" />}>
         {t.shops.length === 0 && <p className="text-sm text-ink/45">Aucune boutique.</p>}
         <div className="space-y-3">
           {t.shops.map((s) => (
@@ -312,8 +312,8 @@ export default function AdminTicketDetail({ orderId }: { orderId: string }) {
               <Field label="Preuve photo"><span className="inline-flex items-center gap-1"><Camera size={13} className="text-ink/40" /> {t.delivery.hasProof ? 'Oui' : 'Non'}</span></Field>
               {t.delivery.deliveredAt && <Field label="Livrée le">{formatDateTime(t.delivery.deliveredAt)}</Field>}
             </div>
-          ) : <p className="text-sm text-ink/55">Pas encore de mission de livraison.</p>}
-          <p className="text-xs text-ink/45">Les étapes de livraison sont validées par le livreur (code de remise et photo), pas depuis ce ticket.</p>
+          ) : <p className="text-sm text-ink/55">Pas encore de mission.</p>}
+          <p className="text-xs text-ink/45">Étapes validées par le livreur.</p>
         </Section>
       )}
 

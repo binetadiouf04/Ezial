@@ -54,17 +54,17 @@ export default function AdminSubscriptions() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-semibold text-ink">Abonnements</h1>
-        <p className="mt-1 text-sm text-ink/55">Paiements d’abonnement Ezial Plus. L’abonnement est activé automatiquement dès qu’Orange Money confirme le paiement : rien à valider à la main en temps normal.</p>
+        <p className="mt-1 text-sm text-ink/55">Paiements Ezial Plus, activés automatiquement.</p>
       </div>
       {loading ? (
         <div className="p-10 text-center"><Loader2 size={20} className="mx-auto animate-spin text-burgundy" /></div>
       ) : !supported ? (
-        <div className="card p-10 text-center text-sm text-ink/45">Le paiement d’abonnement en ligne n’est pas encore activé.</div>
+        <div className="card p-10 text-center text-sm text-ink/45">Paiement d’abonnement en ligne non activé.</div>
       ) : (
         <>
           {error && <p className="flex items-center gap-1.5 text-sm text-red-700"><AlertCircle size={15} /> {error}</p>}
           {rows.length === 0 ? (
-            <div className="card p-10 text-center text-sm text-ink/45">Aucun paiement d’abonnement pour le moment.</div>
+            <div className="card p-10 text-center text-sm text-ink/45">Aucun paiement d’abonnement.</div>
           ) : (
             <div className="card divide-y divide-line">
               {rows.map((r) => (
@@ -81,7 +81,7 @@ export default function AdminSubscriptions() {
                   </div>
                   {r.canConfirm && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <button type="button" onClick={() => open(r, 'confirm')} className="btn-outline gap-1.5 text-sm"><Check size={14} /> J’ai reçu ce paiement dans Orange Money / Wave</button>
+                      <button type="button" onClick={() => open(r, 'confirm')} className="btn-outline gap-1.5 text-sm"><Check size={14} /> Paiement reçu</button>
                       {r.state !== 'failed' && <button type="button" onClick={() => open(r, 'reject')} className="text-xs font-medium text-ink/50 underline underline-offset-2 hover:text-burgundy">Refuser</button>}
                     </div>
                   )}
@@ -89,7 +89,7 @@ export default function AdminSubscriptions() {
               ))}
             </div>
           )}
-          <p className="text-xs text-ink/45">Cas d’exception seulement : confirmer à la main un paiement effectivement reçu chez Orange Money ou Wave mais non rapproché automatiquement. Aucun paiement en espèces n’existe.</p>
+          <p className="text-xs text-ink/45">Confirmation manuelle : seulement si le paiement est reçu mais non rapproché.</p>
         </>
       )}
 
@@ -103,7 +103,7 @@ export default function AdminSubscriptions() {
             <p className="mt-1 text-sm text-ink/60">{target.row.shopName} · {formatFcfa(target.row.amount)} · {PROVIDER_LABELS[target.row.provider]}</p>
             {target.mode === 'confirm' && (
               <div className="mt-4">
-                <label htmlFor="sub-ref" className="mb-1 block text-xs font-medium text-ink/60">Référence de la transaction Orange Money / Wave (obligatoire)</label>
+                <label htmlFor="sub-ref" className="mb-1 block text-xs font-medium text-ink/60">Référence de la transaction (obligatoire)</label>
                 <input id="sub-ref" value={reference} onChange={(e) => setReference(e.target.value.slice(0, 120))} className="input-field text-base" autoComplete="off" />
               </div>
             )}

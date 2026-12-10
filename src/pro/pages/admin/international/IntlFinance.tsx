@@ -77,18 +77,18 @@ export default function IntlFinance() {
 
       {loading && !f ? <Spinner /> : f && (
         <div className={`space-y-4 ${loading ? 'opacity-60' : ''}`}>
-          <p className="text-xs text-ink/50">{f.orders} commande{f.orders > 1 ? 's' : ''} payée{f.orders > 1 ? 's' : ''} sur la période. Sommes payées au GP : groupages créés sur la période. Données internes, réservées à l’administration.</p>
+          <p className="text-xs text-ink/50">{f.orders} commande{f.orders > 1 ? 's' : ''} payée{f.orders > 1 ? 's' : ''} sur la période.</p>
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             <Stat label="Encaissé (clients)" value={formatXof(f.customerPaidXof)} hint={`dont produits ${formatXof(f.productsXof)}`} />
             <Stat label="Recettes d’expédition" value={formatXof(f.shippingRevenueXof)} />
             <Stat label="Commissions boutiques" value={formatXof(f.commissionsXof)} />
             <Stat label="Coûts internes" value={formatXof(f.internalCostXof)} />
             <Stat label="Frais de carte" value={formatXof(f.paymentFeesXof)} hint={`${f.cardFeePercent.toLocaleString('fr-FR')} % du total payé`} />
-            <Stat label="Payé aux GP" value={formatXof(f.gpPaidXof)} hint="Montants et frais supplémentaires saisis" />
-            {(f.transportCostXof > 0 || f.handlingCostXof > 0) && <Stat label="Transport / manutention (ancien suivi)" value={`${formatXof(f.transportCostXof)} / ${formatXof(f.handlingCostXof)}`} />}
+            <Stat label="Payé aux GP" value={formatXof(f.gpPaidXof)} hint="Frais inclus" />
+            {(f.transportCostXof > 0 || f.handlingCostXof > 0) && <Stat label="Transport / manutention (ancien)" value={`${formatXof(f.transportCostXof)} / ${formatXof(f.handlingCostXof)}`} />}
             <Stat label="Poids moyen" value={formatGrams(f.avgWeightG)} hint={`${f.weighedOrders} colis pesé${f.weighedOrders > 1 ? 's' : ''} · ${formatGrams(f.weightGrams)} au total`} />
             <Stat label="Écart moyen réel / estimé" value={f.avgWeightGapG === null ? '—' : `${f.avgWeightGapG > 0 ? '+' : ''}${formatGrams(f.avgWeightGapG)}`} tone={f.avgWeightGapG !== null && f.avgWeightGapG > 0 ? 'negative' : 'neutral'} />
-            <Stat label="Délai moyen (expédiée → disponible)" value={f.avgTransitDays === null ? '—' : `${f.avgTransitDays.toLocaleString('fr-FR')} jours`} />
+            <Stat label="Délai moyen de transit" value={f.avgTransitDays === null ? '—' : `${f.avgTransitDays.toLocaleString('fr-FR')} jours`} />
             <Stat label="Commandes par groupage" value={f.ordersPerBatch === null ? '—' : f.ordersPerBatch.toLocaleString('fr-FR')} />
           </dl>
           <div className="grid gap-3 lg:grid-cols-3">

@@ -47,7 +47,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
       setOrder(detail);
       if (!detail) setLoadError('Commande introuvable.');
     } catch {
-      setLoadError('Impossible de charger la commande. Réessayez.');
+      setLoadError('Chargement impossible. Réessayez.');
     } finally {
       setLoading(false);
     }
@@ -147,7 +147,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
           <h2 className="text-sm font-semibold text-ink flex items-center gap-1.5"><Gift size={15} className="text-burgundy" /> Commande cadeau</h2>
           {order.giftRecipientName && <p className="text-sm text-ink">Destinataire : <span className="font-medium">{order.giftRecipientName}</span></p>}
           {order.giftRecipientPhone && <p className="text-xs text-ink/55 flex items-center gap-1"><Phone size={11} /> {order.giftRecipientPhone}</p>}
-          {order.giftWrap && <p className="text-xs text-ink/55">Emballage cadeau demandé.</p>}
+          {order.giftWrap && <p className="text-xs text-ink/55">Emballage cadeau.</p>}
           {order.giftMessage && <p className="text-sm text-ink/70 italic mt-1">"{order.giftMessage}"</p>}
         </div>
       )}
@@ -170,7 +170,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
 
       {/* Shops (order_shops) & items */}
       <div>
-        <h2 className="text-sm font-semibold text-ink mb-3">Boutiques concernées</h2>
+        <h2 className="text-sm font-semibold text-ink mb-3">Boutiques</h2>
         <div className="space-y-3">
           {order.shops.map((shop) => (
             <div key={shop.orderShopId} className="card p-4">

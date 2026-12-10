@@ -42,7 +42,7 @@ export default function ArrivalModal({
     const res = await adminIntlSetArrival(orderIds, address, phone, note);
     if ('error' in res) { setError(res.error); setBusy(false); return; }
     const mails = res.emails;
-    setDone(`${res.updated} colis de ${cityName} ${res.updated > 1 ? 'passés' : 'passé'} « disponible » · ${mails} e-mail${mails > 1 ? 's' : ''} préparé${mails > 1 ? 's' : ''}${mails < res.updated ? ` (${res.updated - mails} cliente${res.updated - mails > 1 ? 's' : ''} sans adresse e-mail valide : notification seulement)` : ''}.`);
+    setDone(`${res.updated} colis de ${cityName} ${res.updated > 1 ? 'passés' : 'passé'} « disponible » · ${mails} e-mail${mails > 1 ? 's' : ''} préparé${mails > 1 ? 's' : ''}${mails < res.updated ? ` (${res.updated - mails} sans e-mail : notification seule)` : ''}.`);
     // Envoi immédiat des e-mails en file ; un échec n'annule rien (ils restent en file).
     if (mails > 0) {
       const sent = await dispatchQueuedEmails();
@@ -66,7 +66,7 @@ export default function ArrivalModal({
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           <ErrorNote message={error} />
           <SuccessNote message={done} />
-          {queuedOnly && <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800">E-mails en file : ils partiront dès que l’envoi est configuré.</p>}
+          {queuedOnly && <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800">E-mails en attente d’envoi.</p>}
 
           {!done && (
             <>
@@ -81,13 +81,12 @@ export default function ArrivalModal({
                   aria-required="true"
                 />
               </Field>
-              <Field label="Téléphone (obligatoire)" hint="Avec l’indicatif, ex. +33 6 12 34 56 78">
+              <Field label="Téléphone (obligatoire)" hint="Avec l’indicatif">
                 <input className={inputSm} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={24} autoComplete="off" placeholder="+33 6 12 34 56 78" aria-required="true" />
               </Field>
-              <Field label="Informations (facultatif)" hint="Ex. horaires, étage, personne à demander">
+              <Field label="Informations (facultatif)" hint="Horaires, étage, contact">
                 <textarea className={`${inputSm} min-h-[56px]`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Ex. : du lundi au samedi, 10 h – 19 h" />
               </Field>
-              <p className="rounded-lg bg-white p-3 text-xs text-ink/65">Les clientes reçoivent une notification et un e-mail ; les colis passent « disponible ».</p>
             </>
           )}
         </div>

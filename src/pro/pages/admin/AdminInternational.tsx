@@ -51,7 +51,7 @@ export default function AdminInternational({ initial }: { initial?: { overview?:
 
   const loadOverview = useCallback(async () => {
     const res = await fetchAdminInternational();
-    if (!res.supported) { setOverviewError('Module Ezial International non installé (migration SQL à exécuter).'); return; }
+    if (!res.supported) { setOverviewError('Module International non installé (migration SQL manquante).'); return; }
     if (res.error) setOverviewError(res.error);
     else { setOverviewError(''); setOverview(res.overview ?? null); }
   }, []);
@@ -106,7 +106,7 @@ export default function AdminInternational({ initial }: { initial?: { overview?:
           <h1 className="font-display text-2xl font-semibold text-ink">Livraisons internationales</h1>
           <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-ink/50">
             Retrait GP · France et Canada
-            {overview && (overview.enabled ? <Badge tone="green">Proposé aux clients</Badge> : <Badge>Désactivé pour les clients</Badge>)}
+            {overview && (overview.enabled ? <Badge tone="green">Proposé aux clients</Badge> : <Badge>Désactivé</Badge>)}
           </p>
         </div>
         <button onClick={() => void refreshAll()} disabled={busy} aria-label="Actualiser" className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink/55 hover:text-ink disabled:opacity-50">
@@ -116,7 +116,7 @@ export default function AdminInternational({ initial }: { initial?: { overview?:
 
       {missingFx.length > 0 && (
         <button onClick={() => setTab('settings')} className="flex w-full items-start gap-1.5 rounded-lg bg-amber-50 p-3 text-left text-sm text-amber-800">
-          <AlertTriangle size={15} className="mt-0.5 flex-shrink-0" /> Aucun taux de change valable pour {missingFx.join(', ')} : ces destinations ne sont pas proposées. Ouvrir les réglages.
+          <AlertTriangle size={15} className="mt-0.5 flex-shrink-0" /> Taux de change manquant pour {missingFx.join(', ')} : destinations masquées. Voir les réglages.
         </button>
       )}
 

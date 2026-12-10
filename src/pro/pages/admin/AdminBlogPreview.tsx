@@ -64,8 +64,8 @@ export default function AdminBlogPreview({ postId }: { postId: string }) {
 
       <p className="rounded-lg bg-cream p-3 text-xs text-ink/60">
         {post.status === 'published'
-          ? 'Aperçu de la version enregistrée, telle qu’elle est en ligne.'
-          : 'Aperçu de la version enregistrée. Cet article n’est pas visible du public.'}
+          ? 'Version en ligne.'
+          : 'Version enregistrée, non publique.'}
       </p>
 
       <div className="rounded-xl border border-line bg-white p-4">

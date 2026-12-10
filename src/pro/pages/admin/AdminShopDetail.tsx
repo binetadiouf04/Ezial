@@ -154,7 +154,7 @@ export default function AdminShopDetail({ shopId }: { shopId: string }) {
       {cancelStats && (
         <div className="card p-4">
           <h2 className="text-sm font-semibold text-ink">Annulations par la boutique</h2>
-          <p className="mt-1 text-sm text-ink/70">{cancelStats.last30Days} sur les 30 derniers jours · {cancelStats.total} au total</p>
+          <p className="mt-1 text-sm text-ink/70">{cancelStats.last30Days} sur 30 jours · {cancelStats.total} au total</p>
           {cancelStats.lastCancelledAt && <p className="mt-0.5 text-xs text-ink/45">Dernière : {formatDate(cancelStats.lastCancelledAt)}</p>}
         </div>
       )}
@@ -177,7 +177,7 @@ export default function AdminShopDetail({ shopId }: { shopId: string }) {
 
       {shop.status === 'paused' && (
         <div className="card p-4 space-y-2">
-          <p className="text-sm text-ink/70">Statut actuel : <span className="font-medium">{PAUSED_BY_SELLER_LABEL}</span>. Le vendeur a lui-même mis sa boutique en pause : elle est masquée sur le site public. Il peut la réactiver depuis son espace vendeur.</p>
+          <p className="text-sm text-ink/70">Mise en pause par le vendeur : masquée du site.</p>
           <button onClick={() => void act('active')} disabled={acting} className="btn-primary flex items-center gap-1.5">
             {acting ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Activer la boutique
           </button>
@@ -191,8 +191,8 @@ export default function AdminShopDetail({ shopId }: { shopId: string }) {
         <div className="card border-amber-200 bg-amber-50/30 p-4 space-y-2">
           <p className="text-sm text-ink/70">
             {shop.status === 'draft'
-              ? "Le propriétaire n'a pas encore confirmé son adresse e-mail : la boutique se mettra en ligne toute seule dès la confirmation."
-              : <>Statut actuel : <span className="font-medium">{shop.status}</span>. Cette boutique n'est pas en ligne.</>}
+              ? "E-mail non confirmé : mise en ligne automatique à la confirmation."
+              : <>Statut : <span className="font-medium">{shop.status}</span> (hors ligne).</>}
           </p>
           <button onClick={() => void act('active')} disabled={acting} className="btn-primary flex items-center gap-1.5">
             {acting ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Activer la boutique

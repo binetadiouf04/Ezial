@@ -32,7 +32,7 @@ export default function AdminClaims() {
     try {
       setClaims(await fetchAdminClaims());
     } catch {
-      setLoadError('Impossible de charger les réclamations. Réessayez.');
+      setLoadError('Chargement impossible. Réessayez.');
     } finally {
       setLoading(false);
     }
@@ -70,7 +70,7 @@ export default function AdminClaims() {
 
       <div className="relative">
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/30" />
-        <input className="input-field pl-9" placeholder="Rechercher (n° commande, boutique, motif)" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <input className="input-field pl-9" placeholder="N°, boutique ou motif" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
       {loadError && (
@@ -84,7 +84,7 @@ export default function AdminClaims() {
       ) : (
         <div className="card divide-y divide-line">
           {filtered.length === 0 ? (
-            <p className="p-8 text-center text-sm text-ink/45">Aucune réclamation trouvée</p>
+            <p className="p-8 text-center text-sm text-ink/45">Aucune réclamation</p>
           ) : (
             filtered.map((claim) => (
               <button key={claim.id} onClick={() => { rememberBeforeLeaving(); navigate(`/admin/reclamations/${claim.id}`); }} className="flex items-center gap-3 p-4 w-full text-left hover:bg-cream/40 transition-colors">

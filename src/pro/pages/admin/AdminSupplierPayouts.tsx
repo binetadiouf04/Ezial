@@ -42,14 +42,14 @@ const EVENT_LABELS: Record<string, string> = {
   created: 'Versement créé',
   auto_authorized: 'Autorisé automatiquement',
   authorized: 'Autorisé par l\'administration',
-  accepted_by_provider: 'Accepté par le fournisseur de paiement (confirmation attendue)',
-  retry_before_send: 'Rien n\'est parti : nouvel essai possible',
+  accepted_by_provider: 'Accepté par l’opérateur, en attente',
+  retry_before_send: 'Non envoyé : nouvel essai possible',
   uncertain: 'Résultat incertain',
   uncertain_timeout: 'Aucune réponse : résultat incertain',
-  paid_confirmed: 'Paiement confirmé par le fournisseur de paiement',
+  paid_confirmed: 'Paiement confirmé par l’opérateur',
   paid_manual: 'Paiement manuel enregistré',
   failed: 'Échoué',
-  failed_confirmed: 'Échec confirmé par le fournisseur de paiement',
+  failed_confirmed: 'Échec confirmé par l’opérateur',
   cancelled: 'Annulé',
 };
 
@@ -99,12 +99,12 @@ function SwitchesBlock({ switches, supported, loading, error, onChanged }: {
         {allOff ? (
           <>
             <p><strong>Paiements automatiques : désactivés</strong></p>
-            <p className="mt-1">Aucun argent ne part tant que ces interrupteurs sont éteints : vous payez à la main puis enregistrez la référence.</p>
+            <p className="mt-1">Payez à la main, puis enregistrez la référence.</p>
           </>
         ) : (
           <>
             <p><strong>Paiements automatiques : activés</strong></p>
-            <p className="mt-1">Les versements autorisés partent réellement. Vérifiez chaque versement avant de l’autoriser.</p>
+            <p className="mt-1">Les versements autorisés partent réellement.</p>
           </>
         )}
       </div>
@@ -115,24 +115,24 @@ function SwitchesBlock({ switches, supported, loading, error, onChanged }: {
       {loading ? (
         <div className="card p-6 text-center"><Loader2 size={18} className="mx-auto animate-spin text-ink/30" /></div>
       ) : !supported ? (
-        <div className="card p-6 text-center"><p className="text-sm text-ink/55">Le module Versements aux fournisseurs n’est pas encore installé en production.</p></div>
+        <div className="card p-6 text-center"><p className="text-sm text-ink/55">Module non installé en production.</p></div>
       ) : !switches ? (
         <div className="card p-6 text-center"><p className="text-sm text-ink/45">Réglages indisponibles.</p></div>
       ) : (
         <div className="card space-y-4 p-4">
           <label className="flex items-start gap-3 text-sm text-ink">
             <input type="checkbox" className="mt-1" checked={switches.autoPaymentsEnabled} disabled={saving} onChange={(e) => toggleAuto(e.target.checked)} />
-            <span>Paiements automatiques<span className="block text-xs text-ink/45">Interrupteur général : sans lui, aucun envoi automatique n’est possible.</span></span>
+            <span>Paiements automatiques<span className="block text-xs text-ink/45">Interrupteur général.</span></span>
           </label>
           <label className="flex items-start gap-3 text-sm text-ink">
             <input type="checkbox" className="mt-1" checked={switches.wavePayoutsEnabled} disabled={saving || !switches.autoPaymentsEnabled} onChange={(e) => toggleWave(e.target.checked)} />
-            <span>Versements Wave<span className="block text-xs text-ink/45">Possible seulement si les paiements automatiques sont activés.</span></span>
+            <span>Versements Wave<span className="block text-xs text-ink/45">Nécessite l’interrupteur général.</span></span>
           </label>
           <label className="flex items-start gap-3 text-sm text-ink">
             <input type="checkbox" className="mt-1" checked={switches.orangePayoutsEnabled} disabled={saving || !switches.autoPaymentsEnabled} onChange={(e) => toggleOrange(e.target.checked)} />
-            <span>Versements Orange Money<span className="block text-xs text-ink/45">Possible seulement si les paiements automatiques sont activés.</span></span>
+            <span>Versements Orange Money<span className="block text-xs text-ink/45">Nécessite l’interrupteur général.</span></span>
           </label>
-          <p className="border-t border-line pt-3 text-xs text-ink/55">Wave : documentation officielle non reçue, l’envoi automatique Wave reste indisponible.</p>
+          <p className="border-t border-line pt-3 text-xs text-ink/55">Wave : envoi automatique indisponible (API non reçue).</p>
         </div>
       )}
     </section>
@@ -165,13 +165,13 @@ function PayoutCard({ p, onChanged }: { p: SupplierPayout; onChanged: () => void
   const canCancel = p.status === 'pending_authorization' || p.status === 'authorized' || p.status === 'failed';
 
   const authorize = () => {
-    if (!window.confirm(`Autoriser l’envoi automatique de ${formatFCFA(p.amount)} à ${who} ? Les versements autorisés partiront réellement.`)) return;
+    if (!window.confirm(`Envoyer ${formatFCFA(p.amount)} à ${who} ? Versement réel.`)) return;
     void run(() => authorizeSupplierPayout(p.id));
   };
   const submitManual = () => {
-    if (!reference.trim()) { setFormError('La référence du paiement est obligatoire.'); return; }
+    if (!reference.trim()) { setFormError('Référence obligatoire.'); return; }
     setFormError('');
-    if (!window.confirm(`Confirmez-vous avoir réellement payé ${formatFCFA(p.amount)} à ${who} ?`)) return;
+    if (!window.confirm(`${formatFCFA(p.amount)} réellement payés à ${who} ?`)) return;
     void run(async () => {
       const res = await recordManualSupplierPayout(p.id, method, reference);
       if (!res.error) { setManualOpen(false); setReference(''); }
@@ -179,7 +179,7 @@ function PayoutCard({ p, onChanged }: { p: SupplierPayout; onChanged: () => void
     });
   };
   const submitCancel = () => {
-    if (!reason.trim()) { setFormError('Le motif d’annulation est obligatoire.'); return; }
+    if (!reason.trim()) { setFormError('Motif obligatoire.'); return; }
     setFormError('');
     void run(async () => {
       const res = await cancelSupplierPayout(p.id, reason);
@@ -203,7 +203,7 @@ function PayoutCard({ p, onChanged }: { p: SupplierPayout; onChanged: () => void
 
       {p.status === 'uncertain' && (
         <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">
-          <AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> Ne pas renvoyer : vérifiez dans l’application de paiement avant toute action
+          <AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> Ne pas renvoyer : vérifiez d’abord dans l’application de paiement.
         </p>
       )}
 
@@ -238,21 +238,21 @@ function PayoutCard({ p, onChanged }: { p: SupplierPayout; onChanged: () => void
           {(canAuthorize || canManual || canCancel) && (
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2">
-                {canAuthorize && <button className="btn-primary" onClick={authorize} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Autoriser l’envoi automatique</button>}
-                {canManual && <button className="btn-outline" onClick={() => { setManualOpen((o) => !o); setCancelOpen(false); setFormError(''); }} disabled={busy}>Enregistrer le paiement manuel</button>}
+                {canAuthorize && <button className="btn-primary" onClick={authorize} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Autoriser l’envoi</button>}
+                {canManual && <button className="btn-outline" onClick={() => { setManualOpen((o) => !o); setCancelOpen(false); setFormError(''); }} disabled={busy}>Paiement manuel</button>}
                 {canCancel && <button className="btn-outline" onClick={() => { setCancelOpen((o) => !o); setManualOpen(false); setFormError(''); }} disabled={busy}>Annuler</button>}
               </div>
 
               {manualOpen && canManual && (
                 <div className="space-y-3 rounded-lg bg-ink/5 p-3">
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-ink/60">Moyen de paiement utilisé</label>
+                    <label className="mb-1.5 block text-xs font-medium text-ink/60">Moyen utilisé</label>
                     <select className="input-field" value={method} onChange={(e) => setMethod(e.target.value as ManualPayoutMethod)}>
                       {METHODS.map((m) => <option key={m} value={m}>{METHOD_LABELS[m]}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-ink/60">Référence du paiement (obligatoire)</label>
+                    <label className="mb-1.5 block text-xs font-medium text-ink/60">Référence (obligatoire)</label>
                     <input className="input-field" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Ex. numéro de transaction" />
                   </div>
                   {formError && <p className="text-xs text-burgundy">{formError}</p>}
@@ -263,7 +263,7 @@ function PayoutCard({ p, onChanged }: { p: SupplierPayout; onChanged: () => void
               {cancelOpen && canCancel && (
                 <div className="space-y-3 rounded-lg bg-ink/5 p-3">
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-ink/60">Motif de l’annulation (obligatoire)</label>
+                    <label className="mb-1.5 block text-xs font-medium text-ink/60">Motif (obligatoire)</label>
                     <input className="input-field" value={reason} onChange={(e) => setReason(e.target.value)} />
                   </div>
                   {formError && <p className="text-xs text-burgundy">{formError}</p>}
@@ -287,7 +287,7 @@ function IncidentCard({ i, onChanged }: { i: SupplierIncident; onChanged: () => 
   const [error, setError] = useState('');
 
   const save = async (resolve: boolean) => {
-    if (refundStatus === 'refunded' && !reference.trim()) { setError('La référence du remboursement est obligatoire.'); return; }
+    if (refundStatus === 'refunded' && !reference.trim()) { setError('Référence obligatoire.'); return; }
     setBusy(true); setError('');
     const res = await updateSupplierIncident(i.id, refundStatus, reference, resolve);
     setBusy(false);
@@ -315,14 +315,14 @@ function IncidentCard({ i, onChanged }: { i: SupplierIncident; onChanged: () => 
         </div>
         {refundStatus === 'refunded' && (
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-ink/60">Référence du remboursement (obligatoire)</label>
+            <label className="mb-1.5 block text-xs font-medium text-ink/60">Référence (obligatoire)</label>
             <input className="input-field" value={reference} onChange={(e) => setReference(e.target.value)} disabled={busy} />
           </div>
         )}
       </div>
       {error && errorBox(error)}
       <div className="flex flex-wrap gap-2">
-        <button className="btn-outline" onClick={() => void save(false)} disabled={busy}>{busy && <Loader2 size={14} className="animate-spin" />} Mettre à jour le remboursement</button>
+        <button className="btn-outline" onClick={() => void save(false)} disabled={busy}>{busy && <Loader2 size={14} className="animate-spin" />} Mettre à jour</button>
         {!resolved && <button className="btn-outline" onClick={() => void save(true)} disabled={busy}>Marquer comme résolu</button>}
       </div>
     </div>
@@ -340,7 +340,7 @@ function IncidentForm({ requests, onCreated }: { requests: SupplierRequest[]; on
   const submit = async () => {
     const n = Number(amount);
     if (!requestId) { setError('Choisissez la demande concernée.'); return; }
-    if (!amount || !Number.isInteger(n) || n < 0) { setError('Indiquez un montant entier en FCFA.'); return; }
+    if (!amount || !Number.isInteger(n) || n < 0) { setError('Montant entier en FCFA.'); return; }
     if (!note.trim()) { setError('Décrivez brièvement l’incident.'); return; }
     setBusy(true); setError('');
     const res = await createSupplierIncident(requestId, kind, n, note);
@@ -426,7 +426,7 @@ export default function AdminSupplierPayouts() {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-ink/55">Les sommes à verser aux fournisseurs d’Ezial Boutique après chaque commande. Ces informations ne sont jamais visibles par les clients.</p>
+      <p className="text-sm text-ink/55">Sommes dues aux fournisseurs d’Ezial Boutique. Jamais visibles des clients.</p>
 
       <SwitchesBlock switches={switches} supported={switchesSupported} loading={switchesLoading} error={switchesError} onChanged={loadSwitches} />
 
@@ -442,14 +442,14 @@ export default function AdminSupplierPayouts() {
         {loading ? (
           <div className="card p-10 text-center"><Loader2 size={20} className="mx-auto animate-spin text-ink/30" /></div>
         ) : !supported ? (
-          <div className="card p-8 text-center"><p className="text-sm text-ink/55">Le module Versements aux fournisseurs n’est pas encore installé en production.</p></div>
+          <div className="card p-8 text-center"><p className="text-sm text-ink/55">Module non installé en production.</p></div>
         ) : rows.length === 0 ? (
           <div className="card p-8 text-center"><p className="text-sm text-ink/45">Aucun versement{status ? ' avec ce statut' : ''}.</p></div>
         ) : rows.map((p) => <PayoutCard key={p.id} p={p} onChanged={() => void load()} />)}
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-display text-xl font-semibold text-ink">Incidents et remboursements fournisseurs</h2>
+        <h2 className="font-display text-xl font-semibold text-ink">Incidents et remboursements</h2>
         {incidentsError && errorBox(incidentsError)}
         <IncidentForm requests={requests} onCreated={() => void loadIncidents()} />
         {incidents.length === 0 ? (

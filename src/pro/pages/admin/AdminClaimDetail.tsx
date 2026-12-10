@@ -41,7 +41,7 @@ export default function AdminClaimDetail({ claimId }: { claimId: string }) {
       setClaim(c);
       setEvents(e);
     } catch {
-      setLoadError('Impossible de charger cette réclamation. Réessayez.');
+      setLoadError('Chargement impossible. Réessayez.');
     } finally {
       setLoading(false);
     }
@@ -51,8 +51,8 @@ export default function AdminClaimDetail({ claimId }: { claimId: string }) {
 
   const applyStatus = async (newStatus: ClaimStatus) => {
     if (!claim) return;
-    if (newStatus === 'refusee' && !refusalReason.trim()) { setActionError('Le motif de refus est obligatoire.'); return; }
-    if (newStatus === 'remboursee' && !refundAmount.trim()) { setActionError('Le montant remboursé est obligatoire — jamais simulé, uniquement après un virement réellement effectué.'); return; }
+    if (newStatus === 'refusee' && !refusalReason.trim()) { setActionError('Motif de refus obligatoire.'); return; }
+    if (newStatus === 'remboursee' && !refundAmount.trim()) { setActionError('Montant obligatoire, après virement effectué.'); return; }
     setActionError('');
     setActing(true);
     const result = await adminUpdateClaimStatus(
@@ -129,9 +129,9 @@ export default function AdminClaimDetail({ claimId }: { claimId: string }) {
       {/* Evidence — never deletable from this app (no DELETE policy exists
           on order_claims), only viewable here. */}
       <div className="card p-5">
-        <h2 className="text-sm font-semibold text-ink mb-3">Preuves photo du client</h2>
+        <h2 className="text-sm font-semibold text-ink mb-3">Photos du client</h2>
         {claim.photoUrls.length === 0 ? (
-          <p className="flex items-center gap-1.5 text-sm text-ink/40"><ImageOff size={14} /> Aucune photo fournie</p>
+          <p className="flex items-center gap-1.5 text-sm text-ink/40"><ImageOff size={14} /> Aucune photo</p>
         ) : (
           <div className="flex gap-2 flex-wrap">
             {claim.photoUrls.map((url, i) => (
@@ -150,25 +150,25 @@ export default function AdminClaimDetail({ claimId }: { claimId: string }) {
         <div className="card p-5 space-y-3">
           <h2 className="text-sm font-semibold text-ink">Traiter la réclamation</h2>
           <div>
-            <label className="block text-xs font-medium text-ink/60 mb-1.5">Note interne (facultatif, visible dans l'historique)</label>
+            <label className="block text-xs font-medium text-ink/60 mb-1.5">Note interne (facultatif)</label>
             <textarea className="input-field" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
 
           <div className="flex flex-wrap gap-2">
             {claim.status === 'demande_recue' && (
-              <button onClick={() => void applyStatus('en_cours_examen')} disabled={acting} className="btn-outline">Marquer en cours d'examen</button>
+              <button onClick={() => void applyStatus('en_cours_examen')} disabled={acting} className="btn-outline">En cours d'examen</button>
             )}
             {(claim.status === 'demande_recue' || claim.status === 'en_cours_examen') && (
               <button onClick={() => void applyStatus('approuvee')} disabled={acting} className="btn-outline">Approuver</button>
             )}
             {claim.status === 'approuvee' && (
-              <button onClick={() => void applyStatus('en_cours_paiement')} disabled={acting} className="btn-outline">Marquer remboursement en cours</button>
+              <button onClick={() => void applyStatus('en_cours_paiement')} disabled={acting} className="btn-outline">Remboursement en cours</button>
             )}
           </div>
 
           <div className="border-t border-line pt-3 space-y-2">
-            <label className="block text-xs font-medium text-ink/60">Motif de refus (requis pour refuser)</label>
-            <input className="input-field" value={refusalReason} onChange={(e) => setRefusalReason(e.target.value)} placeholder="Ex : délai de rétractation dépassé, article renvoyé non conforme..." />
+            <label className="block text-xs font-medium text-ink/60">Motif de refus</label>
+            <input className="input-field" value={refusalReason} onChange={(e) => setRefusalReason(e.target.value)} placeholder="Ex : délai dépassé" />
             <button onClick={() => void applyStatus('refusee')} disabled={acting} className="w-full rounded-lg border border-burgundy/30 px-4 py-2.5 text-sm font-medium text-burgundy hover:bg-burgundy/5 transition-colors disabled:opacity-40">
               Refuser la demande
             </button>
@@ -176,7 +176,7 @@ export default function AdminClaimDetail({ claimId }: { claimId: string }) {
 
           {(claim.status === 'approuvee' || claim.status === 'en_cours_paiement') && (
             <div className="border-t border-line pt-3 space-y-2">
-              <label className="block text-xs font-medium text-ink/60">Montant réellement remboursé (FCFA) — à utiliser uniquement après un virement Wave/Orange Money/PayPal confirmé, jamais avant</label>
+              <label className="block text-xs font-medium text-ink/60">Montant remboursé (FCFA), seulement après virement confirmé</label>
               <input type="number" min="0" className="input-field" value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} placeholder="Ex : 15000" />
               <button onClick={() => void applyStatus('remboursee')} disabled={acting} className="btn-primary w-full">
                 {acting ? 'Enregistrement…' : 'Confirmer le remboursement'}

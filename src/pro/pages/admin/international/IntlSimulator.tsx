@@ -38,9 +38,9 @@ function ResultCard({ s, other, onRemove }: { s: Scenario; other?: Scenario; onR
         <Stat label="Recettes d’expédition" value={formatXof(r.revenueXof)} hint={`${formatMoney(r.revenueDisplay, r.currency)}${d ? ` · ${formatSignedXof(d.revenueXof)}` : ''}`} />
         <Stat label="Coût GP" value={formatXof(r.supplierCostXof)} hint={`${formatMoney(r.supplierCost, r.currency)} · ${formatKg(r.supplierBillableKg)} facturés${d ? ` · ${formatSignedXof(d.supplierCostXof)}` : ''}`} />
         <Stat label="Coûts internes" value={formatXof(r.internalCostXof)} hint={d ? formatSignedXof(d.internalCostXof) : undefined} />
-        <Stat label="Marge" value={formatXof(r.marginXof)} tone={marginTone(r.marginXof)} hint={d ? `${formatSignedXof(d.marginXof)} par rapport à l’autre scénario` : undefined} />
+        <Stat label="Marge" value={formatXof(r.marginXof)} tone={marginTone(r.marginXof)} hint={d ? `${formatSignedXof(d.marginXof)} vs autre` : undefined} />
         <Stat label="% de marge" value={formatPercent(r.marginPercent)} tone={marginTone(r.marginPercent)} />
-        <Stat label="Seuil de rentabilité" value={r.breakEvenOrders === null ? 'Non atteint (≤ 500 colis)' : `${r.breakEvenOrders} colis`} hint="Au poids moyen simulé" />
+        <Stat label="Seuil de rentabilité" value={r.breakEvenOrders === null ? 'Non atteint' : `${r.breakEvenOrders} colis`} hint="Au poids moyen" />
       </dl>
     </div>
   );
@@ -124,7 +124,7 @@ export default function IntlSimulator({ overview }: { overview: AdminOverview })
   return (
     <div className="space-y-4">
       <section className="card space-y-4 p-4">
-        <p className="flex items-center gap-2 text-xs text-ink/55"><Calculator size={15} className="text-burgundy" /> Aucune donnée n’est modifiée : la simulation utilise les réglages actuels, sauf ce que vous remplacez ci-dessous.</p>
+        <p className="flex items-center gap-2 text-xs text-ink/55"><Calculator size={15} className="text-burgundy" /> Simulation sans enregistrement, sur les réglages actuels.</p>
         <div className="flex gap-1.5" role="group" aria-label="Type de simulation">
           {([['order', 'Une commande'], ['batch', 'Un groupage']] as const).map(([id, label]) => (
             <button key={id} onClick={() => setMode(id)} aria-pressed={mode === id}
@@ -144,7 +144,7 @@ export default function IntlSimulator({ overview }: { overview: AdminOverview })
             <>
               <Field label="Nombre de commandes"><input className={inputSm} inputMode="numeric" value={orders} onChange={(e) => setOrders(e.target.value)} disabled={weightList.trim() !== ''} /></Field>
               <Field label="Poids moyen (g)"><input className={inputSm} inputMode="numeric" value={avgWeight} onChange={(e) => setAvgWeight(e.target.value)} disabled={weightList.trim() !== ''} /></Field>
-              <Field label="Ou liste des poids (g), séparés par des espaces" className="col-span-2 sm:col-span-4" hint="Si la liste est remplie, elle remplace le nombre et le poids moyen.">
+              <Field label="Ou liste des poids (g)" className="col-span-2 sm:col-span-4" hint="Remplace nombre et poids moyen.">
                 <input className={inputSm} inputMode="numeric" value={weightList} onChange={(e) => setWeightList(e.target.value)} placeholder="ex. 650 800 1200 450" />
               </Field>
             </>
@@ -170,7 +170,7 @@ export default function IntlSimulator({ overview }: { overview: AdminOverview })
           <div className="space-y-3 border-t border-line p-3">
             <label className="flex items-center gap-2 text-sm text-ink">
               <input type="checkbox" className="h-4 w-4 accent-burgundy" checked={billingOn} onChange={(e) => enableBilling(e.target.checked)} />
-              Remplacer les conditions de {partner?.name ?? 'facturation du partenaire'}
+              Remplacer les conditions de {partner?.name ?? 'du partenaire'}
             </label>
             {billingOn && (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -212,7 +212,6 @@ export default function IntlSimulator({ overview }: { overview: AdminOverview })
           ))}
         </div>
       )}
-      {scenarios.length === 1 && <p className="text-[11px] text-ink/45">Modifiez un paramètre puis « Simuler » : ce résultat restera affiché à côté pour comparer.</p>}
     </div>
   );
 }

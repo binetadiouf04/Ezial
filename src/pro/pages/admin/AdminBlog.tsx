@@ -72,7 +72,7 @@ export default function AdminBlog() {
     setWarning('');
     const missing = missingForPublication(post);
     if (missing.length > 0) {
-      setActionError(`Pour publier « ${post.title} », il manque : ${missing.join(', ')}. Ouvrez l'article pour le compléter.`);
+      setActionError(`« ${post.title} » : il manque ${missing.join(', ')}.`);
       return;
     }
     setBusyId(post.id);
@@ -94,7 +94,7 @@ export default function AdminBlog() {
     replacePost(res.post);
     setNotice({
       title: `« ${res.post.title} » est dépublié.`,
-      detail: "Il n'est plus visible sur le site. La page optimisée pour les moteurs de recherche et le sitemap seront mis à jour dans l'heure.",
+      detail: "Retiré du site ; référencement mis à jour dans l'heure.",
     });
   };
 
@@ -164,7 +164,7 @@ export default function AdminBlog() {
         <div className="card p-8 text-center">
           <p className="text-sm text-ink/45">{posts.length === 0 ? 'Aucun article pour le moment.' : 'Aucun article ne correspond.'}</p>
           {posts.length === 0 && categories.length === 0 && (
-            <p className="mt-2 text-xs text-ink/40">Commencez par créer une catégorie : elle est nécessaire pour publier un article.</p>
+            <p className="mt-2 text-xs text-ink/40">Créez d’abord une catégorie (obligatoire pour publier).</p>
           )}
         </div>
       ) : (
@@ -224,7 +224,7 @@ export default function AdminBlog() {
       {confirm?.kind === 'delete' && (
         <ConfirmDialog
           title="Supprimer le brouillon"
-          message={`« ${confirm.post.title} » et ses images seront supprimés définitivement. Cette action est irréversible.`}
+          message={`« ${confirm.post.title} » et ses images seront supprimés. Irréversible.`}
           confirmLabel="Supprimer"
           danger
           busy={busyId === confirm.post.id}
@@ -235,7 +235,7 @@ export default function AdminBlog() {
       {confirm?.kind === 'unpublish' && (
         <ConfirmDialog
           title="Dépublier l'article"
-          message={`« ${confirm.post.title} » ne sera plus visible sur le site. Vous pourrez le republier à tout moment ; son adresse et sa date de publication seront conservées.`}
+          message={`« ${confirm.post.title} » sera retiré du site. Republiable à tout moment.`}
           confirmLabel="Dépublier"
           busy={busyId === confirm.post.id}
           onConfirm={() => void unpublish(confirm.post)}

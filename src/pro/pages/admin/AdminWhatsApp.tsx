@@ -111,7 +111,7 @@ export default function AdminWhatsApp() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold text-ink">Notifications WhatsApp</h1>
-          <p className="text-sm text-ink/55 mt-1">Confirmations acheteur, livraisons en cours, nouvelles commandes et rappels vendeur. Envoyées uniquement aux comptes ayant donné leur accord.</p>
+          <p className="text-sm text-ink/55 mt-1">Envoyées seulement aux comptes ayant donné leur accord.</p>
         </div>
         {state.kind === 'ready' && (
           <button onClick={() => void load(filter)} disabled={refreshing} className="btn-outline flex items-center gap-1.5">
@@ -127,8 +127,7 @@ export default function AdminWhatsApp() {
       {state.kind === 'missing' && (
         <div className="card p-8 text-center">
           <MessageCircle size={28} className="mx-auto text-ink/20" />
-          <p className="mt-3 text-sm font-medium text-ink/70">Module WhatsApp pas encore installé (migration SQL à exécuter).</p>
-          <p className="mt-1 text-xs text-ink/45">Aucune notification WhatsApp n'est créée ni envoyée tant que la migration n'a pas été exécutée.</p>
+          <p className="mt-3 text-sm font-medium text-ink/70">Module WhatsApp non installé (migration SQL à exécuter).</p>
         </div>
       )}
 
@@ -158,11 +157,11 @@ export default function AdminWhatsApp() {
           {state.notifications.length === 0 ? (
             <div className="card p-8 text-center">
               <MessageCircle size={28} className="mx-auto text-ink/20" />
-              <p className="mt-3 text-sm text-ink/45">{filter === 'all' ? 'Aucune notification WhatsApp pour le moment.' : 'Aucune notification avec ce statut.'}</p>
+              <p className="mt-3 text-sm text-ink/45">{filter === 'all' ? 'Aucune notification.' : 'Aucune notification avec ce statut.'}</p>
             </div>
           ) : (
             <>
-              {state.notifications.length >= 100 && <p className="text-xs text-ink/45">Affichage des 100 notifications les plus récentes.</p>}
+              {state.notifications.length >= 100 && <p className="text-xs text-ink/45">100 plus récentes.</p>}
 
               {/* Téléphone et tablette : cartes */}
               <div className="space-y-3 lg:hidden">
@@ -237,27 +236,27 @@ function ConnectionCard({ settings, checkedAt }: { settings: WhatsAppSettings | 
 
   return (
     <div className="card p-5 space-y-3">
-      <h2 className="text-sm font-semibold text-ink">État de la connexion API</h2>
+      <h2 className="text-sm font-semibold text-ink">Connexion API</h2>
       {connected ? (
         <p className="flex items-center gap-2 rounded-lg bg-green-50 px-3 py-2.5 text-sm font-medium text-green-700">
           <CheckCircle2 size={16} className="flex-shrink-0" /> Connectée{settings?.provider ? ` (fournisseur ${settings.provider})` : ''}
         </p>
       ) : (
         <p className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-700">
-          <CircleOff size={16} className="flex-shrink-0" /> Non connectée — aucun message n'est envoyé
+          <CircleOff size={16} className="flex-shrink-0" /> Non connectée : aucun envoi
         </p>
       )}
       <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 text-xs text-ink/60 sm:grid-cols-2">
         <div><dt className="inline">Fournisseur : </dt><dd className="inline text-ink/80">{settings?.provider || 'aucun'}</dd></div>
-        <div><dt className="inline">Dernier passage du service d'envoi : </dt><dd className="inline text-ink/80">{settings?.lastDispatchAt ? formatDateTime(settings.lastDispatchAt) : 'jamais'}</dd></div>
+        <div><dt className="inline">Dernier envoi : </dt><dd className="inline text-ink/80">{settings?.lastDispatchAt ? formatDateTime(settings.lastDispatchAt) : 'jamais'}</dd></div>
         <div className="sm:col-span-2">
           <dt className="inline">Confirmation acheteur : </dt>
-          <dd className="inline text-ink/80">{settings?.confirmationRequiresPaid ? 'après paiement validé' : 'à la création de la commande'}</dd>
+          <dd className="inline text-ink/80">{settings?.confirmationRequiresPaid ? 'après paiement validé' : 'à la commande'}</dd>
         </div>
       </dl>
       {!connected && settings?.lastDispatchError && (
         <p className="flex items-start gap-1.5 rounded-lg bg-burgundy/5 p-3 text-xs text-burgundy">
-          <AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> Dernière erreur du service d'envoi : {settings.lastDispatchError}
+          <AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> Dernière erreur : {settings.lastDispatchError}
         </p>
       )}
     </div>
@@ -288,7 +287,7 @@ function ReasonLines({ n }: { n: WhatsAppNotification }) {
   return (
     <>
       {n.skipReason && <p>Raison : {skipReasonLabel(n.skipReason)}</p>}
-      {n.lastError && <p className="break-words text-burgundy">Erreur technique : {n.lastError}</p>}
+      {n.lastError && <p className="break-words text-burgundy">Erreur : {n.lastError}</p>}
     </>
   );
 }

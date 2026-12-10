@@ -86,7 +86,7 @@ export default function AdminDeliveryDetail({ missionId }: { missionId: string }
           </div>
           <div className="flex-1">
             <p className="text-sm font-medium text-ink">{delivery.driverName}</p>
-            {delivery.acceptedAt && <p className="text-xs text-ink/45">Mission acceptée le {formatDateTime(delivery.acceptedAt)}</p>}
+            {delivery.acceptedAt && <p className="text-xs text-ink/45">Acceptée le {formatDateTime(delivery.acceptedAt)}</p>}
           </div>
           <span className="text-xs font-medium text-burgundy">Voir profil</span>
         </button>
@@ -99,7 +99,7 @@ export default function AdminDeliveryDetail({ missionId }: { missionId: string }
           <span className="text-xs font-medium text-burgundy">{collectedCount} / {delivery.stops.length} récupérées</span>
         </div>
         {delivery.stops.length === 0 ? (
-          <p className="text-sm text-ink/45">Aucune collecte enregistrée.</p>
+          <p className="text-sm text-ink/45">Aucune collecte.</p>
         ) : (
           <div className="space-y-4">
             {delivery.stops.map((s) => (
@@ -151,8 +151,8 @@ export default function AdminDeliveryDetail({ missionId }: { missionId: string }
                 <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-ink/70 px-2.5 py-1 text-[11px] font-medium text-white"><ExternalLink size={11} /> Agrandir</span>
               </a>
             )}
-            {proofState === 'error' && <p className="rounded-lg bg-burgundy/5 p-3 text-xs text-burgundy">La photo n’a pas pu être chargée. Le lien est temporaire : actualisez la page.</p>}
-            {proofState === 'none' && <p className="text-xs text-ink/45">Aucune photo de preuve enregistrée pour cette livraison.</p>}
+            {proofState === 'error' && <p className="rounded-lg bg-burgundy/5 p-3 text-xs text-burgundy">Photo non chargée : actualisez la page.</p>}
+            {proofState === 'none' && <p className="text-xs text-ink/45">Aucune photo.</p>}
           </div>
         </div>
       )}

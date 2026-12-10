@@ -79,7 +79,7 @@ function DakarDeliveries() {
         <div className="card p-10 text-center"><Loader2 size={20} className="mx-auto animate-spin text-ink/30" /></div>
       ) : filtered.length === 0 ? (
         <div className="card p-8 text-center">
-          <p className="text-sm text-ink/45">{deliveries.length === 0 ? 'Aucune livraison pour le moment.' : 'Aucune livraison dans cette catégorie.'}</p>
+          <p className="text-sm text-ink/45">{deliveries.length === 0 ? 'Aucune livraison.' : 'Aucune livraison ici.'}</p>
         </div>
       ) : (
         <div className={`space-y-3 transition-opacity ${loading ? 'opacity-60' : ''}`}>
@@ -94,7 +94,7 @@ function DakarDeliveries() {
                 <span className="font-medium text-ink/80">{d.driverName || 'Non assigné'}</span>
               </div>
               {d.urgent && (d.slot || d.slotDate) && (
-                <p className="mt-1 text-xs font-medium text-burgundy-ruby">Livraison urgente : {formatDeliveryWish(d.slotDate, d.slot)}</p>
+                <p className="mt-1 text-xs font-medium text-burgundy-ruby">Urgente : {formatDeliveryWish(d.slotDate, d.slot)}</p>
               )}
               <div className="mt-2 flex items-center justify-between gap-3 text-xs text-ink/45">
                 <span className="min-w-0 truncate">

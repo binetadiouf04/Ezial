@@ -55,9 +55,9 @@ export default function AdminAccounts() {
     setSending(false);
     if (result.error) { setInviteError(result.error); return; }
     if (result.mode === 'invite') {
-      setInviteResult({ tone: 'success', text: `Invitation envoyée à ${value} : la personne reçoit un lien pour choisir son mot de passe, puis se connecte à Ezial Pro.` });
+      setInviteResult({ tone: 'success', text: `Invitation envoyée à ${value}.` });
     } else if (result.mode === 'login_link') {
-      setInviteResult({ tone: 'success', text: `${value} a déjà un compte : un lien de connexion lui a été envoyé ; son accès s’active à sa connexion.` });
+      setInviteResult({ tone: 'success', text: `${value} a déjà un compte : lien de connexion envoyé.` });
     } else {
       setInviteResult({ tone: 'warning', text: result.warning ?? `Invitation enregistrée pour ${value}.` });
     }
@@ -82,15 +82,13 @@ export default function AdminAccounts() {
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-2xl font-semibold text-ink">Administrateurs</h1>
-        <p className="mt-1 text-sm text-ink/55">Invitez une personne pour vous aider sur les livraisons, et gérez ses accès.</p>
+        <p className="mt-1 text-sm text-ink/55">Accès de l’équipe livraisons.</p>
       </div>
 
       <div className="flex items-start gap-2.5 rounded-xl border border-beige bg-cream/60 p-4 text-sm text-ink/70">
         <Info size={17} className="mt-0.5 flex-shrink-0 text-burgundy" />
         <p>
-          La personne invitée n’accède qu’aux <strong className="font-semibold text-ink">tickets de livraison</strong> : consulter les tickets,
-          imprimer l’étiquette et mettre à jour le statut selon les étapes prévues. Les comptes, les fournisseurs, les finances
-          et les paramètres restent réservés au compte principal.
+          Accès limité aux <strong className="font-semibold text-ink">tickets de livraison</strong> (consultation, étiquette, statut).
         </p>
       </div>
 
@@ -194,7 +192,7 @@ export default function AdminAccounts() {
       {confirm?.kind === 'cancel' && (
         <ConfirmDialog
           title="Annuler l’invitation"
-          message={`L’invitation envoyée à ${confirm.invitation.email} ne permettra plus d’obtenir l’accès.`}
+          message={`L’invitation de ${confirm.invitation.email} ne sera plus valable.`}
           confirmLabel="Annuler l’invitation"
           cancelLabel="Retour"
           danger
@@ -206,7 +204,7 @@ export default function AdminAccounts() {
       {confirm?.kind === 'revoke' && (
         <ConfirmDialog
           title="Retirer l’accès"
-          message={`${confirm.access.email} : l’accès est coupé immédiatement, même si une session est ouverte.`}
+          message={`${confirm.access.email} : accès coupé immédiatement.`}
           confirmLabel="Retirer l’accès"
           cancelLabel="Retour"
           danger

@@ -50,7 +50,7 @@ export default function AdminTickets() {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-semibold text-ink">Tickets de livraison</h1>
-          <p className="text-xs text-ink/50">Une commande = un colis. Étiquette, préparation par boutique, collecte et remise.</p>
+          <p className="text-xs text-ink/50">Une commande = un colis.</p>
         </div>
         <button type="button" onClick={() => void load()} disabled={loading} aria-label="Actualiser" className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink/55 hover:text-ink disabled:opacity-50">
           <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
@@ -64,7 +64,7 @@ export default function AdminTickets() {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="N° de commande ou identifiant du colis"
+          placeholder="N° de commande ou de colis"
           className="input-field w-full pl-9"
           autoCapitalize="characters"
           autoCorrect="off"
@@ -96,7 +96,7 @@ export default function AdminTickets() {
         <div className="card p-10 text-center"><Loader2 size={20} className="mx-auto animate-spin text-ink/30" /></div>
       ) : tickets.length === 0 ? (
         <div className="card p-8 text-center">
-          <p className="text-sm text-ink/45">{query ? 'Aucun ticket ne correspond à cette recherche.' : 'Aucun ticket dans cette catégorie.'}</p>
+          <p className="text-sm text-ink/45">{query ? 'Aucun résultat.' : 'Aucun ticket.'}</p>
         </div>
       ) : (
         <div className={`space-y-3 transition-opacity ${loading ? 'opacity-60' : ''}`}>

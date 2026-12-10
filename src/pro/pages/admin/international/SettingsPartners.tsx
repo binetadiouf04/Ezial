@@ -10,9 +10,9 @@ import { useIntlSave } from './useIntlSave';
 
 type Reload = () => Promise<void>;
 
-const BASIS_LABELS: Record<BillingBasis, string> = { cumulative: 'Poids cumulé du groupage', per_parcel: 'Par colis' };
-const ROUNDING_LABELS: Record<BillingRounding, string> = { exact: 'Poids exact (proportionnel)', ceil_kg: 'Kilogramme supérieur' };
-const PRICING_LABELS: Record<BillingPricing, string> = { per_kg: 'Tarif au kg (celui de la ville)', flat: 'Forfait', tiered: 'Paliers dégressifs' };
+const BASIS_LABELS: Record<BillingBasis, string> = { cumulative: 'Poids cumulé', per_parcel: 'Par colis' };
+const ROUNDING_LABELS: Record<BillingRounding, string> = { exact: 'Poids exact', ceil_kg: 'Kilogramme supérieur' };
+const PRICING_LABELS: Record<BillingPricing, string> = { per_kg: 'Au kg (tarif de la ville)', flat: 'Forfait', tiered: 'Paliers' };
 
 function blank(): Omit<AdminPartner, 'id'> {
   return {
@@ -34,7 +34,7 @@ function PartnerForm({ partner, reload, onCreated }: { partner?: AdminPartner; r
     ({ value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) });
 
   const submit = async () => {
-    if (f.name.trim().length < 2) return s.fail('Le nom du partenaire est obligatoire.');
+    if (f.name.trim().length < 2) return s.fail('Nom obligatoire.');
     if (!/^[A-Za-z]{3}$/.test(f.currency.trim())) return s.fail('Devise invalide (code à 3 lettres).');
     if (f.email.trim() && !/^\S+@\S+\.\S+$/.test(f.email.trim())) return s.fail('Adresse e-mail invalide.');
     const min = parseNumberField(f.billingMinKg, { label: 'Minimum facturable', min: 0, max: 10000 });
@@ -82,12 +82,12 @@ function PartnerForm({ partner, reload, onCreated }: { partner?: AdminPartner; r
             {(Object.keys(PRICING_LABELS) as BillingPricing[]).map((k) => <option key={k} value={k}>{PRICING_LABELS[k]}</option>)}
           </select>
         </Field>
-        {f.billingPricing === 'flat' && <Field label={`Forfait (${cur}, par colis ou par groupage selon la base)`} className="col-span-2"><input className={inputSm} inputMode="decimal" {...text('flatAmount')} /></Field>}
+        {f.billingPricing === 'flat' && <Field label={`Forfait (${cur})`} className="col-span-2"><input className={inputSm} inputMode="decimal" {...text('flatAmount')} /></Field>}
       </div>
 
       {f.billingPricing === 'tiered' && (
         <div className="space-y-2 rounded-lg bg-cream/60 p-3">
-          <p className="text-xs text-ink/60">Paliers : le tarif retenu est celui du palier le plus haut atteint par le poids facturable total.</p>
+          <p className="text-xs text-ink/60">Tarif du plus haut palier atteint.</p>
           {tiers.map((t, i) => (
             <div key={i} className="flex items-end gap-2">
               <Field label="À partir de (kg)" className="flex-1"><input className={inputSm} inputMode="decimal" value={t.fromKg} onChange={(e) => setTiers(tiers.map((x, j) => (j === i ? { ...x, fromKg: e.target.value } : x)))} /></Field>
@@ -99,11 +99,11 @@ function PartnerForm({ partner, reload, onCreated }: { partner?: AdminPartner; r
         </div>
       )}
 
-      <Field label="Conditions, restrictions de transport, indemnisation, documents (liens)">
+      <Field label="Conditions et documents">
         <textarea className={`${inputSm} min-h-[72px]`} {...text('terms')} />
       </Field>
       <div className="flex flex-wrap gap-4 text-sm text-ink">
-        <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-burgundy" checked={f.allowsMultiDestination} onChange={(e) => setF({ ...f, allowsMultiDestination: e.target.checked })} /> Accepte plusieurs villes dans un groupage</label>
+        <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-burgundy" checked={f.allowsMultiDestination} onChange={(e) => setF({ ...f, allowsMultiDestination: e.target.checked })} /> Groupage multi-villes</label>
         <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-burgundy" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Partenaire actif</label>
       </div>
       <button className={btnSmPrimary} disabled={s.busy} onClick={() => void submit()}>{s.busy && <Loader2 size={14} className="animate-spin" />} {partner ? 'Enregistrer le partenaire' : 'Ajouter le partenaire'}</button>
@@ -137,7 +137,7 @@ export default function SettingsPartners({ overview, reload }: { overview: Admin
           {open === p.id && <div className="border-t border-line p-3"><PartnerForm partner={p} reload={reload} /></div>}
         </div>
       ))}
-      {overview.partners.length === 0 && <p className="text-sm text-ink/50">Aucun partenaire GP enregistré.</p>}
+      {overview.partners.length === 0 && <p className="text-sm text-ink/50">Aucun partenaire GP.</p>}
       {adding ? (
         <div className="rounded-lg border border-dashed border-line p-3">
           <PartnerForm reload={reload} onCreated={() => setAdding(false)} />

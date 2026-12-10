@@ -23,7 +23,7 @@ function CountryForm({ country, reload }: { country: AdminCountry; reload: Reloa
     const max = parseNumberField(f.maxDays, { label: 'Délai maximum', ...DAYS });
     if (!max.ok) return s.fail(max.error);
     if (min.value !== null && max.value !== null && min.value > max.value) return s.fail('Le délai minimum dépasse le délai maximum.');
-    if (f.enabled && !country.enabled && !window.confirm(`Activer ${country.name} ? Les villes actives et complètes seront proposées aux clients (si l’offre générale est activée).`)) return;
+    if (f.enabled && !country.enabled && !window.confirm(`Activer ${country.name} ? Ses villes complètes seront proposées.`)) return;
     void s.save('country', { code: country.code, name: f.name.trim() || country.name, enabled: f.enabled, currency: f.currency.trim().toUpperCase(), minDays: min.value ?? '', maxDays: max.value ?? '' }, `${country.name} enregistré.`);
   };
   return (
@@ -39,7 +39,7 @@ function CountryForm({ country, reload }: { country: AdminCountry; reload: Reloa
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <button className={btnSmPrimary} disabled={s.busy} onClick={submit}>{s.busy && <Loader2 size={14} className="animate-spin" />} Enregistrer le pays</button>
-        <span className="text-[11px] text-ink/45">Les délais d’une ville, s’ils sont renseignés, remplacent ceux du pays.</span>
+        <span className="text-[11px] text-ink/45">Les délais d’une ville priment.</span>
       </div>
       <ErrorNote message={s.error} /><SuccessNote message={s.done} />
     </div>
@@ -76,7 +76,7 @@ function CityForm({ city, country, overview, reload }: { city: AdminCity; countr
     }
     if (typeof data.minDays === 'number' && typeof data.maxDays === 'number' && data.minDays > data.maxDays) return s.fail('Le délai minimum dépasse le délai maximum.');
     if (!f.name.trim()) return s.fail('Le nom de la ville est obligatoire.');
-    if (f.enabled && !city.enabled && !window.confirm(`Activer ${city.name} ? La ville ne sera proposée aux clients qu’une fois complète${city.missing.length ? ` (il manque : ${city.missing.join(', ')})` : ''}.`)) return;
+    if (f.enabled && !city.enabled && !window.confirm(`Activer ${city.name} ?${city.missing.length ? ` Manque : ${city.missing.join(', ')}.` : ''}`)) return;
     void s.save('city', data, `${f.name.trim()} enregistrée.`);
   };
 
@@ -95,22 +95,21 @@ function CityForm({ city, country, overview, reload }: { city: AdminCity; countr
         </label>
         <Field label={`Tarif client / kg (${country.currency})`}><input className={inputSm} inputMode="decimal" {...bind('customerRatePerKg')} /></Field>
         <Field label={`Forfait client (${country.currency})`}><input className={inputSm} inputMode="decimal" {...bind('customerFixed')} /></Field>
-        <Field label="Forfait client (FCFA)" hint="Frais logistiques, non détaillés au client"><input className={inputSm} inputMode="numeric" {...bind('customerFixedXof')} /></Field>
+        <Field label="Forfait client (FCFA)" hint="Non détaillé au client"><input className={inputSm} inputMode="numeric" {...bind('customerFixedXof')} /></Field>
         <Field label="Minimum facturable (kg)"><input className={inputSm} inputMode="decimal" {...bind('minBillableKg')} /></Field>
-        <Field label={`Coût GP / kg (${country.currency})`} hint="Coût facturé par le partenaire, interne"><input className={inputSm} inputMode="decimal" {...bind('supplierRatePerKg')} /></Field>
+        <Field label={`Coût GP / kg (${country.currency})`} hint="Interne"><input className={inputSm} inputMode="decimal" {...bind('supplierRatePerKg')} /></Field>
         <Field label="Coût interne / commande (FCFA)" hint="Collecte, sac, étiquette"><input className={inputSm} inputMode="numeric" {...bind('internalCostXof')} /></Field>
         <Field label="Délai min. (jours)"><input className={inputSm} inputMode="numeric" {...bind('minDays')} placeholder={numToField(country.minDays)} /></Field>
         <Field label="Délai max. (jours)"><input className={inputSm} inputMode="numeric" {...bind('maxDays')} placeholder={numToField(country.maxDays)} /></Field>
       </div>
-      <Field label="Note interne" hint="Jamais montrée aux clients (ex. tarif à confirmer)">
+      <Field label="Note interne" hint="Jamais montrée aux clients">
         <textarea className={`${inputSm} min-h-[56px]`} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} maxLength={500} />
       </Field>
       {city.missing.length > 0 ? (
-        <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800">Non proposée aux clients tant qu’il manque : {city.missing.join(', ')}.</p>
+        <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800">Manque : {city.missing.join(', ')}.</p>
       ) : (
-        <p className="rounded-lg bg-green-50 p-2.5 text-xs text-green-800">Configuration complète{city.enabled && country.enabled ? ' : proposée aux clients.' : ' : activez la ville et le pays pour la proposer.'}</p>
+        <p className="rounded-lg bg-green-50 p-2.5 text-xs text-green-800">Complète{city.enabled && country.enabled ? ' : proposée aux clients.' : ' : activez ville et pays.'}</p>
       )}
-      <p className="text-[11px] text-ink/45">Prix client = max(minimum facturable, poids estimé) × tarif client/kg + forfait (devise), converti en FCFA, + forfait FCFA (frais logistiques). Le coût GP sert au budget et à la marge, jamais au prix client.</p>
       <button className={btnSmPrimary} disabled={s.busy} onClick={submit}>{s.busy && <Loader2 size={14} className="animate-spin" />} Enregistrer la ville</button>
       <ErrorNote message={s.error} /><SuccessNote message={s.done} />
     </div>
@@ -133,13 +132,12 @@ function parseCoord(v: string): number | null {
 function CityReminder({ city, country, partnerName }: { city: AdminCity; country: AdminCountry; partnerName: string | null }) {
   const cityDelay = formatDays(city.minDays, city.maxDays);
   const countryDelay = formatDays(country.minDays, country.maxDays);
-  const delay = cityDelay ?? (countryDelay ? `${countryDelay} (délai du pays)` : 'non renseigné');
+  const delay = cityDelay ?? (countryDelay ? `${countryDelay} (pays)` : 'non renseigné');
   const rate = city.customerRatePerKg === null ? 'non renseigné' : formatMoney(city.customerRatePerKg, country.currency);
   return (
     <div className="rounded-lg bg-ink/5 p-2.5 text-xs text-ink/65">
-      <p className="font-medium text-ink/75">Rappel de la ville {city.name}</p>
-      <p className="mt-0.5">Partenaire GP : {partnerName ?? 'aucun'} · Tarif client / kg : {rate} · Devise : {country.currency} · Délai : {delay}</p>
-      <p className="mt-0.5 text-[11px] text-ink/45">Ces valeurs se modifient dans le formulaire de la ville, juste au-dessus.</p>
+      <p className="font-medium text-ink/75">Ville {city.name}</p>
+      <p className="mt-0.5">GP : {partnerName ?? 'aucun'} · {rate}/kg · {country.currency} · {delay}</p>
     </div>
   );
 }
@@ -158,18 +156,18 @@ function PointForm({ point, city, country, partnerName, reload, onDone }: { poin
   const submit = async () => {
     if (f.name.trim().length < 2) return s.fail('Le nom du point est obligatoire.');
     const whatsapp = f.whatsapp.replace(/[\s().-]/g, '');
-    if (whatsapp && !/^\+[1-9]\d{7,14}$/.test(whatsapp)) return s.fail('WhatsApp : numéro au format international, par exemple +14187170636.');
+    if (whatsapp && !/^\+[1-9]\d{7,14}$/.test(whatsapp)) return s.fail('WhatsApp : format international (+14187170636).');
     const lat = parseCoord(f.latitude);
     const lng = parseCoord(f.longitude);
-    if ((lat === null) !== (lng === null)) return s.fail('Coordonnées GPS : saisissez la latitude et la longitude ensemble.');
+    if ((lat === null) !== (lng === null)) return s.fail('GPS : latitude et longitude ensemble.');
     if (lat !== null && lng !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)) {
-      return s.fail('Coordonnées GPS invalides : latitude entre -90 et 90, longitude entre -180 et 180 (ex. 45,8127 et -71,2245).');
+      return s.fail('GPS invalide (latitude ±90, longitude ±180).');
     }
     const mapsUrl = f.mapsUrl.trim();
-    if (mapsUrl && !/^https:\/\//i.test(mapsUrl)) return s.fail('Lien Google Maps : collez un lien https://maps.app.goo.gl/… ou https://www.google.com/maps/…');
+    if (mapsUrl && !/^https:\/\//i.test(mapsUrl)) return s.fail('Lien Google Maps invalide (https://…).');
     if (f.enabled && !point?.enabled) {
-      const extra = countryCode === 'CA' ? ' Au Canada, vérifiez d’abord l’adresse et les horaires avec le partenaire.' : '';
-      if (!window.confirm(`Valider « ${f.name.trim()} » ? Il sera proposé aux clients dès que la ville est active.${extra}`)) return;
+      const extra = countryCode === 'CA' ? ' Vérifiez d’abord avec le partenaire.' : '';
+      if (!window.confirm(`Valider « ${f.name.trim()} » ?${extra}`)) return;
     }
     const ok = await s.save('point', {
       id: point?.id ?? '', cityId, ...f, name: f.name.trim(),
@@ -178,7 +176,7 @@ function PointForm({ point, city, country, partnerName, reload, onDone }: { poin
     if (ok && !point) { setF(emptyPoint); onDone?.(); }
   };
   const remove = async () => {
-    if (!point || !window.confirm(`Supprimer « ${point.name} » ? S’il a déjà servi à une commande, il est seulement désactivé.`)) return;
+    if (!point || !window.confirm(`Supprimer « ${point.name} » ? (désactivé s’il a déjà servi)`)) return;
     await s.save('point', { id: point.id, delete: true }, 'Point supprimé ou désactivé.');
   };
 
@@ -190,17 +188,17 @@ function PointForm({ point, city, country, partnerName, reload, onDone }: { poin
         <Field label="Adresse" className="sm:col-span-2"><input className={inputSm} {...bind('address')} /></Field>
         <Field label="Code postal"><input className={inputSm} {...bind('postalCode')} /></Field>
         <Field label="Téléphone"><input className={inputSm} type="tel" inputMode="tel" {...bind('phone')} /></Field>
-        <Field label="WhatsApp" hint="Format international, seulement si le point répond sur WhatsApp"><input className={inputSm} type="tel" inputMode="tel" {...bind('whatsapp')} placeholder="+14187170636" /></Field>
+        <Field label="WhatsApp" hint="Format international"><input className={inputSm} type="tel" inputMode="tel" {...bind('whatsapp')} placeholder="+14187170636" /></Field>
         <Field label="Horaires" className="col-span-2 sm:col-span-2"><input className={inputSm} {...bind('hours')} /></Field>
-        <Field label="Latitude" hint="À saisir avec la longitude"><input className={inputSm} inputMode="decimal" {...bind('latitude')} placeholder="45,8127" /></Field>
-        <Field label="Longitude" hint="À saisir avec la latitude"><input className={inputSm} inputMode="decimal" {...bind('longitude')} placeholder="-71,2245" /></Field>
-        <Field label="Lien Google Maps" hint="Prioritaire sur le GPS et l’adresse pour l’itinéraire" className="col-span-2 sm:col-span-1"><input className={inputSm} type="url" inputMode="url" {...bind('mapsUrl')} placeholder="https://maps.app.goo.gl/…" /></Field>
+        <Field label="Latitude"><input className={inputSm} inputMode="decimal" {...bind('latitude')} placeholder="45,8127" /></Field>
+        <Field label="Longitude"><input className={inputSm} inputMode="decimal" {...bind('longitude')} placeholder="-71,2245" /></Field>
+        <Field label="Lien Google Maps" hint="Prioritaire pour l’itinéraire" className="col-span-2 sm:col-span-1"><input className={inputSm} type="url" inputMode="url" {...bind('mapsUrl')} placeholder="https://maps.app.goo.gl/…" /></Field>
         <Field label="Instructions pour le client" className="col-span-2 sm:col-span-3"><input className={inputSm} {...bind('instructions')} /></Field>
-        <Field label="Note interne (jamais montrée au client)" className="col-span-2 sm:col-span-3"><input className={inputSm} {...bind('note')} placeholder="ex. adresse à confirmer" /></Field>
+        <Field label="Note interne" className="col-span-2 sm:col-span-3"><input className={inputSm} {...bind('note')} placeholder="ex. adresse à confirmer" /></Field>
       </div>
       <label className="flex items-start gap-2 text-sm text-ink">
         <input type="checkbox" className="mt-0.5 h-4 w-4 accent-burgundy" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} />
-        <span>Point validé et actif<span className="block text-[11px] text-ink/45">Proposé aux clients seulement s’il est coché. À ne cocher qu’après vérification avec le partenaire.</span></span>
+        <span>Point validé et actif<span className="block text-[11px] text-ink/45">Après vérification avec le partenaire.</span></span>
       </label>
       <div className="flex flex-wrap gap-2">
         <button className={btnSmPrimary} disabled={s.busy} onClick={() => void submit()}>{s.busy && <Loader2 size={14} className="animate-spin" />} {point ? 'Enregistrer le point' : 'Ajouter le point'}</button>
@@ -218,18 +216,18 @@ function PickupOnArrivalToggle({ city, value, reload }: { city: AdminCity; value
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   if (value === null) {
-    return <p className="rounded-lg bg-ink/5 p-2.5 text-xs text-ink/60">Réglage « adresse de retrait communiquée à l’arrivée » illisible pour le moment : rechargez la page.</p>;
+    return <p className="rounded-lg bg-ink/5 p-2.5 text-xs text-ink/60">Réglage « adresse à l’arrivée » illisible : rechargez la page.</p>;
   }
   const change = async (next: boolean) => {
     const msg = next
-      ? `${city.name} : ne plus demander de point de retrait à la commande ? Les clientes recevront l’adresse et le numéro par e-mail à l’arrivée du colis.`
-      : `${city.name} : demander de nouveau un point de retrait à la commande ? La ville ne sera proposée qu’avec au moins un point validé.`;
+      ? `${city.name} : adresse envoyée à l’arrivée du colis, sans point de retrait ?`
+      : `${city.name} : redemander un point de retrait ? Un point validé sera exigé.`;
     if (!window.confirm(msg)) return;
     setBusy(true); setError(''); setDone('');
     const res = await adminIntlSetPickupOnArrival(city.id, next);
     if (res.error) { setError(res.error); setBusy(false); return; }
     await reload();
-    setDone(next ? 'Enregistré : adresse communiquée à l’arrivée.' : 'Enregistré : point de retrait demandé à la commande.');
+    setDone(next ? 'Adresse à l’arrivée activée.' : 'Point de retrait demandé.');
     setBusy(false);
   };
   return (
@@ -237,9 +235,9 @@ function PickupOnArrivalToggle({ city, value, reload }: { city: AdminCity; value
       <label className="flex items-start gap-2 text-sm text-ink">
         <input type="checkbox" className="mt-0.5 h-4 w-4 flex-shrink-0 accent-burgundy" checked={value} disabled={busy} onChange={(e) => void change(e.target.checked)} />
         <span>
-          Adresse de retrait communiquée à l’arrivée (pas de point de retrait à choisir)
+          Adresse communiquée à l’arrivée (sans point de retrait)
           <span className="block text-[11px] text-ink/50">
-            La cliente ne choisit pas de point : à l’arrivée du colis, saisissez l’adresse et le numéro dans Commandes (« Colis arrivé : envoyer l’adresse »), elle les reçoit par notification et par e-mail. Aucun point validé n’est alors exigé pour ouvrir la ville.
+            À envoyer depuis Commandes, à l’arrivée du colis.
           </span>
         </span>
         {busy && <Loader2 size={14} className="mt-0.5 flex-shrink-0 animate-spin text-ink/40" />}
@@ -266,7 +264,7 @@ function CityBlock({ city, country, overview, reload, pickupOnArrival }: { city:
             {pickupOnArrival ? <Badge tone="violet">Adresse à l’arrivée</Badge> : activePoints === 0 && <Badge tone="amber">Aucun point actif</Badge>}
           </span>
           <span className="mt-0.5 block text-xs text-ink/50">
-            {city.fromXof === null ? 'Prix non calculable (tarif client ou taux de change manquant)' : `À partir de ${formatXof(city.fromXof)}`} · GP : {partner?.name ?? 'aucun'} · {city.points.length} point{city.points.length > 1 ? 's' : ''}
+            {city.fromXof === null ? 'Prix non calculable' : `À partir de ${formatXof(city.fromXof)}`} · GP : {partner?.name ?? 'aucun'} · {city.points.length} point{city.points.length > 1 ? 's' : ''}
           </span>
         </span>
         <ChevronDown size={16} className={`flex-shrink-0 text-ink/35 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -278,7 +276,7 @@ function CityBlock({ city, country, overview, reload, pickupOnArrival }: { city:
           <div className="space-y-2">
             <h4 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={14} className="text-burgundy" /> Points de retrait</h4>
             {pickupOnArrival && (
-              <p className="flex items-start gap-1.5 text-[11px] text-ink/50"><Mail size={12} className="mt-0.5 flex-shrink-0" /> Non proposés à la commande tant que l’adresse est communiquée à l’arrivée.</p>
+              <p className="flex items-start gap-1.5 text-[11px] text-ink/50"><Mail size={12} className="mt-0.5 flex-shrink-0" /> Masqués : adresse communiquée à l’arrivée.</p>
             )}
             {city.points.map((p) => (
               <div key={p.id} className="rounded-lg border border-line">
@@ -322,7 +320,7 @@ function AddCity({ country, reload }: { country: AdminCountry; reload: Reload })
   const [name, setName] = useState('');
   const submit = async () => {
     if (name.trim().length < 2) return s.fail('Nom de ville obligatoire.');
-    if (await s.save('city', { countryCode: country.code, name: name.trim() }, `${name.trim()} ajoutée (désactivée, à compléter).`)) setName('');
+    if (await s.save('city', { countryCode: country.code, name: name.trim() }, `${name.trim()} ajoutée (désactivée).`)) setName('');
   };
   return (
     <div className="space-y-2">
@@ -343,7 +341,7 @@ function AddCountry({ reload }: { reload: Reload }) {
     if (!/^[A-Z]{2}$/.test(code)) return s.fail('Code pays : 2 lettres (ex. US, MA).');
     if (f.name.trim().length < 2) return s.fail('Nom du pays obligatoire.');
     if (!/^[A-Z]{3}$/.test(currency)) return s.fail('Devise : 3 lettres (ex. USD, MAD).');
-    if (await s.save('country', { code, name: f.name.trim(), currency, enabled: false }, `${f.name.trim()} ajouté (désactivé, à compléter).`)) setF({ code: '', name: '', currency: '' });
+    if (await s.save('country', { code, name: f.name.trim(), currency, enabled: false }, `${f.name.trim()} ajouté (désactivé).`)) setF({ code: '', name: '', currency: '' });
   };
   return (
     <div className="space-y-2 rounded-xl border border-dashed border-line p-3">

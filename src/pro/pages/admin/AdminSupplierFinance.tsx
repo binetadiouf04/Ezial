@@ -52,7 +52,7 @@ function OrderDetail({ order, onChanged }: { order: SupplierFinanceOrder; onChan
 
   const submit = async () => {
     const value = Number(amount);
-    if (amount.trim() === '' || !Number.isInteger(value) || value < 0) { setError('Saisissez un montant entier en FCFA (0 ou plus).'); return; }
+    if (amount.trim() === '' || !Number.isInteger(value) || value < 0) { setError('Montant entier en FCFA (0 ou plus).'); return; }
     setBusy(true); setError('');
     const res = await addOrderFinanceEntry(order.order_id, kind, value, note);
     if (res.error) setError(res.error);
@@ -77,10 +77,10 @@ function OrderDetail({ order, onChanged }: { order: SupplierFinanceOrder; onChan
         <div><dt>Frais de paiement saisis</dt><dd className="font-medium text-ink">{formatFCFA(order.payment_fees)}</dd></div>
         <div><dt>Coûts logistiques saisis</dt><dd className="font-medium text-ink">{formatFCFA(order.logistics_costs)}</dd></div>
       </dl>
-      {order.cost_missing && <p className="text-xs text-amber-800">Prix fournisseur manquant sur au moins un article : le coût d’achat est incomplet.</p>}
+      {order.cost_missing && <p className="text-xs text-amber-800">Prix fournisseur manquant : coût d’achat incomplet.</p>}
       {error && errorBox(error)}
       {loading ? <Loader2 size={16} className="animate-spin text-ink/30" /> : entries.length === 0 ? (
-        <p className="text-xs text-ink/45">Aucune saisie pour cette commande.</p>
+        <p className="text-xs text-ink/45">Aucune saisie.</p>
       ) : (
         <ul className="divide-y divide-line rounded-lg border border-line">
           {entries.map((e) => (
@@ -129,7 +129,7 @@ export default function AdminSupplierFinance() {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-ink/55">Seules les commandes payées par le client comptent dans ces chiffres. Les versements aux vendeurs partenaires ne sont pas inclus.</p>
+      <p className="text-sm text-ink/55">Commandes payées uniquement, hors vendeurs partenaires.</p>
 
       <div className="flex items-center gap-3">
         <label htmlFor="finance-period" className="text-sm text-ink/65">Période</label>
@@ -142,21 +142,21 @@ export default function AdminSupplierFinance() {
       {loading ? (
         <div className="card p-10 text-center"><Loader2 size={20} className="mx-auto animate-spin text-ink/30" /></div>
       ) : !supported ? (
-        <div className="card p-8 text-center"><p className="text-sm text-ink/55">Le suivi financier des commandes fournisseurs n’est pas encore installé en production.</p></div>
+        <div className="card p-8 text-center"><p className="text-sm text-ink/55">Module non installé en production.</p></div>
       ) : !t || !finance ? null : (
         <>
           {t.netMarginIsPartial && (
             <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-              Marge nette partielle : {t.ordersWithoutPaymentFee} commande(s) sans frais de paiement saisis, {t.ordersWithoutLogisticsCost} sans coût logistique saisi, {t.ordersWithMissingCost} avec prix fournisseur manquant. Saisissez les montants réels ci-dessous : rien n’est estimé.
+              Marge nette partielle : {t.ordersWithoutPaymentFee} sans frais de paiement, {t.ordersWithoutLogisticsCost} sans coût logistique, {t.ordersWithMissingCost} sans prix fournisseur.
             </p>
           )}
 
           <section className="space-y-3">
             <h2 className="font-display text-xl font-semibold text-ink">Synthèse</h2>
-            <p className="text-xs text-ink/55">{t.paidOrders} commande(s) payée(s) sur {t.orders} commande(s) dans la période.</p>
+            <p className="text-xs text-ink/55">{t.paidOrders} payée(s) sur {t.orders} commande(s).</p>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
               <Card label="Chiffre d’affaires produits" value={t.productRevenue} />
-              <Card label="Frais de livraison facturés" value={t.deliveryFeesBilled} hint="Présentés à part, non inclus dans le chiffre d’affaires produits" />
+              <Card label="Frais de livraison facturés" value={t.deliveryFeesBilled} hint="Hors CA produits" />
               <Card label="Coûts d’achat fournisseurs" value={t.purchaseCosts} />
               <Card label="Déjà payé aux fournisseurs" value={t.supplierPaid} />
               <Card label="Restant dû aux fournisseurs" value={t.supplierRemaining} />
@@ -172,7 +172,7 @@ export default function AdminSupplierFinance() {
           <section className="space-y-3">
             <h2 className="font-display text-xl font-semibold text-ink">Détail par commande</h2>
             {finance.orders.length === 0 ? (
-              <div className="card p-8 text-center"><p className="text-sm text-ink/45">Aucune commande fournisseur sur cette période.</p></div>
+              <div className="card p-8 text-center"><p className="text-sm text-ink/45">Aucune commande sur cette période.</p></div>
             ) : (
               <div className="card overflow-x-auto">
                 <table className="w-full text-left text-sm">
