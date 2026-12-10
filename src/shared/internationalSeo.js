@@ -427,7 +427,7 @@ function delaySentence(c) {
 const STEPS = [
   { title: 'Choisissez vos articles', text: 'Parcourez les boutiques de Dakar sur Ezial, connectez-vous à votre compte et ajoutez vos articles au panier.' },
   { title: 'Choisissez votre ville et votre point de retrait', text: 'Au moment de la commande, indiquez la ville desservie et le point de retrait partenaire où vous récupérerez votre colis.' },
-  { title: 'Payez par Orange Money, Wave ou carte', text: 'Le prix de l’expédition est calculé selon le poids estimé de la commande, avec un minimum de 1 kg facturé (moitié prix jusqu’à 500 g, hors parfums), plus 500 FCFA de collecte à Dakar par boutique, et s’ajoute au prix des articles.' },
+  { title: 'Payez par Orange Money, Wave ou carte', text: 'Le prix de l’expédition est calculé selon le poids estimé de la commande, avec un minimum de 1 kg facturé (moitié prix jusqu’à 500 g, hors parfums), plus des frais de collecte à Dakar pour chaque boutique, et s’ajoute au prix des articles.' },
   { title: 'Ezial prépare votre colis à Dakar', text: 'Ezial collecte les articles auprès des boutiques, prépare un colis par commande et l’expédie par groupage.' },
   { title: 'Récupérez votre commande', text: 'Votre commande vous attend au point de retrait. Une livraison à domicile peut être organisée sur place, à vos frais.' },
 ];
