@@ -6,6 +6,7 @@ import { getShop, type Shop } from '@/data/shops';
 import { homeCircleTiles, type HomeCircleTile } from '@/data/categories';
 import ProductCard from '@/components/ProductCard';
 import ProductCarousel from '@/components/ProductCarousel';
+import SwipeRow from '@/components/SwipeRow';
 import ShopCard from '@/components/ShopCard';
 import HeroCarousel, { type HeroSlide } from '@/components/HeroCarousel';
 import DiscoverMarquee from '@/components/DiscoverMarquee';
@@ -120,18 +121,31 @@ function HomeProductPreview({
   );
 }
 
+// Parties de l'accueil sur toute la largeur, séparées par un dégradé continu crème → blanc → beige (demande du
+// 10 déc. 2026) : chaque partie commence de la couleur où finit la précédente, la différence se voit sans coupure.
+const BAND_GRADIENTS = [
+  'bg-gradient-to-b from-cream to-white',
+  'bg-gradient-to-b from-white to-beige/35',
+  'bg-gradient-to-b from-beige/35 to-cream',
+];
+// Couleur du bord droit des rangées (milieu de la bande) pour le dégradé « il y en a d'autres ».
+const BAND_FADE = ['from-white', 'from-beige/20', 'from-cream'];
+function bandClass(i: number): string {
+  return `-mx-4 px-4 py-10 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10 lg:py-14 ${BAND_GRADIENTS[i % BAND_GRADIENTS.length]}`;
+}
+
 /** Rangée horizontale de l'accueil (Mode, Bijoux & accessoires) : titre, défilement, « Voir tout ». */
-function HomeProductRow({ eyebrow, title, products, seeAllRoute, onNavigate }: {
-  eyebrow: string; title: string; products: Product[]; seeAllRoute: string; onNavigate: (route: string) => void;
+function HomeProductRow({ eyebrow, title, products, seeAllRoute, onNavigate, band }: {
+  eyebrow: string; title: string; products: Product[]; seeAllRoute: string; onNavigate: (route: string) => void; band: number;
 }) {
   if (products.length === 0) return null;
   return (
-    <section>
+    <section className={bandClass(band)}>
       <div className="mb-5 flex items-end justify-between gap-3">
         <div><p className="eyebrow mb-1.5">{eyebrow}</p><h2 className="section-title">{title}</h2></div>
         <button onClick={() => onNavigate(seeAllRoute)} className="flex flex-shrink-0 items-center gap-1 text-sm font-medium text-burgundy">Voir tout <ChevronRight size={15} aria-hidden="true" /></button>
       </div>
-      <ProductCarousel products={products} />
+      <ProductCarousel products={products} fadeFrom={BAND_FADE[band % BAND_GRADIENTS.length]} />
     </section>
   );
 }
@@ -306,7 +320,7 @@ export default function HomePage() {
         )}
       </div>
 
-      <div className="mt-10 space-y-16 lg:mt-14 lg:space-y-24">
+      <div className="mt-6 lg:mt-10">
         {catalogLoading ? (
           // Never the demo/mock catalog while the real one is still in
           // flight — a plain loading line here instead is what stops an
@@ -314,38 +328,38 @@ export default function HomePage() {
           <section className="py-16 text-center"><p className="text-sm text-ink/45">Chargement des produits…</p></section>
         ) : (
           <>
-            <section>
+            <section className={bandClass(0)}>
               <HomeProductPreview eyebrow="Selon vos envies" title="Vous aimerez" products={vousAimerez} seeAllRoute="/pour-vous" seeAllLabel="Voir toute la sélection" onNavigate={navigate} priority keepOrder />
             </section>
 
-            <HomeProductRow eyebrow="Mode" title="Vêtements" products={fashionRow} seeAllRoute="/categorie/vetements" onNavigate={navigate} />
+            <HomeProductRow eyebrow="Mode" title="Vêtements" products={fashionRow} seeAllRoute="/categorie/vetements" onNavigate={navigate} band={1} />
 
             {promos.length > 0 && (
-              <section className="rounded-2xl bg-burgundy/5 p-6 sm:p-10">
+              <section className={bandClass(2)}>
                 <HomeProductPreview eyebrow="Promotions" title="Offres à ne pas manquer" products={promos} seeAllRoute="/promos" seeAllLabel="Voir toutes les offres" onNavigate={navigate} keepOrder />
               </section>
             )}
 
             {featuredShops.length > 0 && (
-              <section>
+              <section className={bandClass(3)}>
                 <div className="mb-5 flex items-end justify-between gap-3">
                   <div><p className="eyebrow mb-1.5">Boutiques à découvrir</p><h2 className="section-title">Les boutiques Ezial</h2></div>
                   <button onClick={() => navigate('/boutiques')} className="flex flex-shrink-0 items-center gap-1 text-sm font-medium text-burgundy">Voir tout <ChevronRight size={15} aria-hidden="true" /></button>
                 </div>
-                <div className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
+                <SwipeRow fadeFrom={BAND_FADE[0]}>
                   {featuredShops.map((shop) => <div key={shop.id} className="w-[280px] flex-shrink-0 snap-start sm:w-[320px]"><ShopCard shop={shop} /></div>)}
-                </div>
+                </SwipeRow>
               </section>
             )}
 
-            <section>
+            <section className={bandClass(4)}>
               <HomeProductPreview eyebrow="Les plus aimés" title="Tendances" products={trending} seeAllRoute="/tendances" seeAllLabel="Voir toutes les tendances" onNavigate={navigate} keepOrder />
             </section>
 
-            <HomeProductRow eyebrow="Accessoires" title="Bijoux & accessoires" products={jewelryRow} seeAllRoute="/categorie/bijoux" onNavigate={navigate} />
+            <HomeProductRow eyebrow="Accessoires" title="Bijoux & accessoires" products={jewelryRow} seeAllRoute="/categorie/bijoux" onNavigate={navigate} band={5} />
 
             {beautyProducts.length > 0 && (
-              <section>
+              <section className={bandClass(6)}>
                 <HomeProductPreview eyebrow="Beauté" title="Beauté & parfumerie" products={beautyProducts} seeAllRoute="/categorie/beaute" seeAllLabel="Voir la beauté" onNavigate={navigate} keepOrder />
               </section>
             )}
@@ -353,10 +367,12 @@ export default function HomePage() {
         )}
 
         {/* Renders nothing while the international offer is disabled. */}
-        <InternationalTeaser />
+        <div className="space-y-16 pt-12 lg:space-y-24 lg:pt-16">
+          <InternationalTeaser />
 
-        {/* Renders nothing while no article is published. */}
-        <Suspense fallback={null}><BlogHighlights /></Suspense>
+          {/* Renders nothing while no article is published. */}
+          <Suspense fallback={null}><BlogHighlights /></Suspense>
+        </div>
 
       </div>
     </div>

@@ -8,6 +8,7 @@ import { fabricSaleModeLabels } from '@/data/categories';
 import { categoryHeading } from '@/shared/seoText';
 import { ALL_SKIN_TYPES } from '@/lib/otherOption';
 import ProductGrid from '@/components/ProductGrid';
+import { interleaveByShop } from '@/lib/productRanking';
 import CategorySidebar from '@/components/CategorySidebar';
 import { FilterPanel, FilterDrawer, type SelectedFilters } from '@/components/FilterPanel';
 import { SlidersHorizontal, ChevronRight, Globe2 } from 'lucide-react';
@@ -121,7 +122,8 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
       case 'prix-asc': result.sort((a, b) => a.price - b.price); break;
       case 'prix-desc': result.sort((a, b) => b.price - a.price); break;
       case 'note': result.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)); break;
-      default: result.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+      // Par défaut : les plus récents, boutiques à tour de rôle (demande du 10 déc. 2026).
+      default: result.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')); return interleaveByShop(result);
     }
     return result;
   }, [baseProducts, selectedFilters, sort, catalogShops, allFilters]);

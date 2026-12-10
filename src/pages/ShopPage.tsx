@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useApp } from '@/store/AppContext';
 import { getShop } from '@/data/shops';
 import ProductGrid from '@/components/ProductGrid';
+import { diversifyBySubcategory } from '@/lib/productRanking';
 import Rating from '@/components/Rating';
 import { Package, MapPin, Flag, Globe2 } from 'lucide-react';
 import { ShopCover, ShopAvatar } from '@/components/ShopAvatar';
@@ -70,7 +71,8 @@ export default function ShopPage({ shopKey }: { shopKey: string }) {
       case 'prix-asc': result.sort((a, b) => a.price - b.price); break;
       case 'prix-desc': result.sort((a, b) => b.price - a.price); break;
       case 'note': result.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)); break;
-      default: result.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')); break;
+      // Par défaut : produits variés (une sous-catégorie après l'autre), les plus récents d'abord dans chacune.
+      default: result.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')); return diversifyBySubcategory(result, result.length);
     }
     return result;
   }, [filteredProducts, sort]);
