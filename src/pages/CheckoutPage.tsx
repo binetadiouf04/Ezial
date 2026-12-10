@@ -427,7 +427,9 @@ export default function CheckoutPage() {
   const estimatedUrgentFee = urgentActive && urgentOptions ? urgentOptions.fee : 0;
   const estimatedTotal = Math.max(0, cartSubtotal + estimatedDeliveryFee + estimatedUrgentFee - promoDiscount - deliveryDiscount);
   // Retrait GP : produits − remises + frais d'expédition calculés par le serveur (jamais de frais Dakar).
-  const intlTotal = intlOrderTotal(cartSubtotal, promoDiscount, intl.quote?.priceXof ?? null);
+  // Code de test interne : expédition Retrait GP offerte (la base fait de même dans create_international_order).
+  const intlShippingOffered = appliedPromo?.freeInternationalShipping === true;
+  const intlTotal = intlOrderTotal(cartSubtotal, promoDiscount, intlShippingOffered ? 0 : intl.quote?.priceXof ?? null);
   const intlLines = cart.map((item, i) => ({
     key: `${item.productId}-${item.variantId ?? ''}-${i}`,
     cartIndex: i,
@@ -754,6 +756,7 @@ export default function CheckoutPage() {
         <span className="text-right font-medium text-ink">{intl.quote ? formatFCFA(intl.quote.priceXof) : intl.quoteLoading ? <Loader2 size={14} className="inline animate-spin text-ink/40" aria-label="Calcul en cours" /> : intl.cityId ? 'Indisponible' : 'Choisissez une ville'}</span>
       </div>
       {promoDiscount > 0 && <div className="flex justify-between gap-3 text-green-700"><span>{promoLabel}</span><span className="font-medium">-{formatFCFA(promoDiscount)}</span></div>}
+      {intlShippingOffered && intl.quote && <div className="flex justify-between gap-3 text-green-700"><span>Expédition offerte</span><span className="font-medium">-{formatFCFA(intl.quote.priceXof)}</span></div>}
       <div className="flex items-baseline justify-between rounded-lg bg-burgundy/[0.06] px-3 py-3">
         <span className="text-sm font-semibold text-ink">Total</span>
         <span className="text-lg font-bold leading-none text-burgundy">{intl.quote ? formatFCFA(intlTotal) : '—'}</span>
@@ -862,7 +865,7 @@ export default function CheckoutPage() {
               {intl.offer && <ReceptionModeChoice mode={intl.mode} onChange={(m) => { setIntlShowErrors(false); intl.setMode(m); }} />}
 
               {isGp && (
-                <IntlPickupSelector intl={intl} lines={intlLines} total={intlTotal} showErrors={intlShowErrors} onGoToCart={() => navigate('/panier')} onRemoveLine={removeFromCart} />
+                <IntlPickupSelector intl={intl} lines={intlLines} total={intlTotal} shippingOffered={intlShippingOffered} showErrors={intlShowErrors} onGoToCart={() => navigate('/panier')} onRemoveLine={removeFromCart} />
               )}
 
               {!isGp && (<>
@@ -1226,7 +1229,7 @@ export default function CheckoutPage() {
                 )}
               </div>
 
-              {isGp && <IntlOrderRecap intl={intl} total={intlTotal} />}
+              {isGp && <IntlOrderRecap intl={intl} total={intlTotal} shippingOffered={intlShippingOffered} detailed />}
 
               <div className="space-y-3">
                 <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Wallet size={17} className="text-burgundy" aria-hidden="true" /> Mode de paiement</h3>
@@ -1235,16 +1238,15 @@ export default function CheckoutPage() {
                     const Icon = p.icon;
                     return (
                       <button key={p.id} onClick={() => setPayment(p.id)} className={`opt-row items-center !p-4 ${payment === p.id ? 'opt-row-active' : ''}`}>
-                        {PAYMENT_LOGOS[p.id]
-                          ? <img src={PAYMENT_LOGOS[p.id]} alt="" width={28} height={28} className="h-7 w-7 flex-shrink-0 rounded-md object-cover" />
-                          : <Icon size={19} className={`flex-shrink-0 ${payment === p.id ? 'text-burgundy' : 'text-ink/40'}`} />}
-                        <p className="text-sm font-medium text-ink">{p.label}</p>
-                        {p.id === 'card' && (
-                          <span className="flex flex-shrink-0 items-center gap-1.5" aria-label="Visa, Mastercard">
+                        {p.id === 'card' ? (
+                          <span className="flex flex-shrink-0 items-center gap-1" aria-label="Visa, Mastercard">
                             <img src="/paiement/visa.png" alt="Visa" width={31} height={12} className="h-3 w-auto" />
                             <img src="/paiement/mastercard.png" alt="Mastercard" width={28} height={18} className="h-[18px] w-auto" />
                           </span>
-                        )}
+                        ) : PAYMENT_LOGOS[p.id]
+                          ? <img src={PAYMENT_LOGOS[p.id]} alt="" width={28} height={28} className="h-7 w-7 flex-shrink-0 rounded-md object-cover" />
+                          : <Icon size={19} className={`flex-shrink-0 ${payment === p.id ? 'text-burgundy' : 'text-ink/40'}`} />}
+                        <p className="text-sm font-medium text-ink">{p.label}</p>
                         <Radio active={payment === p.id} />
                       </button>
                     );

@@ -28,6 +28,8 @@ export interface AppliedPromotion {
   productDiscount: number;
   deliveryDiscount: number;
   automatic: boolean;
+  /** Code de test interne (test_price) : l'expédition Retrait GP est aussi offerte. */
+  freeInternationalShipping?: boolean;
 }
 
 export interface PromotionPreview {
@@ -69,6 +71,7 @@ export async function previewPromotion(input: PromotionPreviewInput): Promise<Pr
       productDiscount: toInt(a.productDiscount),
       deliveryDiscount: toInt(a.deliveryDiscount),
       automatic: Boolean(a.automatic),
+      freeInternationalShipping: a.kind === 'test_price',
     } : null,
   };
 }
