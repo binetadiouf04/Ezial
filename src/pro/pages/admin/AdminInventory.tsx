@@ -22,7 +22,7 @@ function CostCell({ line, onSaved }: { line: InventoryLine; onSaved: () => void 
 
   if (!line.costEditable) {
     return (
-      <span className="whitespace-nowrap" title="Prix fournisseur : modifiable dans Fournisseurs">
+      <span className="whitespace-nowrap" title="Modifiable dans Fournisseurs">
         {money(line.purchaseCost)}{line.purchaseCost !== null && <span className="ml-1 text-[11px] text-ink/45">fournisseur</span>}
       </span>
     );
@@ -103,7 +103,7 @@ export default function AdminInventory() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold text-ink">Inventaire Ezial Boutique</h1>
-          <p className="mt-1 text-sm text-ink/60">Toujours à jour : produits, promotions, stock et ventes sont lus directement sur le site.</p>
+          <p className="mt-1 text-sm text-ink/60">Données en direct du site.</p>
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => { void load(); }} className="btn-outline inline-flex items-center gap-1.5 text-sm" disabled={loading}>
@@ -122,11 +122,11 @@ export default function AdminInventory() {
         <button type="button" onClick={() => setMissingOnly((v) => !v)} className={`card p-4 text-left ${missingOnly ? 'ring-2 ring-burgundy/40' : ''}`}>
           <p className="text-xs text-ink/55">Prix d’achat à saisir</p>
           <p className="mt-1 font-display text-xl font-semibold text-ink">{summary.missingCost}</p>
-          <p className="mt-1 text-xs text-ink/45">{missingOnly ? 'Afficher tout' : 'Voir seulement ceux-là'}</p>
+          <p className="mt-1 text-xs text-ink/45">{missingOnly ? 'Tout afficher' : 'Filtrer'}</p>
         </button>
         <div className="card p-4"><p className="text-xs text-ink/55">Unités vendues</p><p className="mt-1 font-display text-xl font-semibold text-ink">{summary.unitsSold}</p></div>
         <div className="card p-4"><p className="text-xs text-ink/55">Bénéfice réalisé</p><p className="mt-1 font-display text-xl font-semibold text-ink">{formatFCFA(summary.realizedProfit)}</p>
-          {summary.lowMargin > 0 && <p className="mt-1 text-xs text-amber-800">{summary.lowMargin} produit(s) à moins de 15 % de marge</p>}</div>
+          {summary.lowMargin > 0 && <p className="mt-1 text-xs text-amber-800">{summary.lowMargin} sous 15 % de marge</p>}</div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -181,7 +181,7 @@ export default function AdminInventory() {
           </table>
         </div>
       )}
-      <p className="text-xs text-ink/50">Bénéfice net = prix de vente actuel − prix d’achat (Ezial Boutique ne paie pas de commission), hors livraison, frais de paiement et emballage. Ventes : unités des commandes non annulées. Les prix fournisseurs se modifient dans Fournisseurs.</p>
+      <p className="text-xs text-ink/50">Bénéfice = prix de vente − prix d’achat, hors livraison et frais. Ventes hors annulations. Prix fournisseurs : page Fournisseurs.</p>
     </div>
   );
 }

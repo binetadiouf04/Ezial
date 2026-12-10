@@ -164,7 +164,7 @@ export default function AdminPayments() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold text-ink">Paiements et décaissements</h1>
-          <p className="mt-1 text-sm text-ink/55">Encaissements Wave, Orange Money et carte bancaire, numéros de réception des vendeurs et versements. Les statuts viennent uniquement des fournisseurs.</p>
+          <p className="mt-1 text-sm text-ink/55">Encaissements, numéros de réception et versements.</p>
         </div>
         {state.kind === 'ready' && (
           <button onClick={refresh} disabled={refreshing} className="btn-outline flex items-center gap-1.5">
@@ -180,8 +180,7 @@ export default function AdminPayments() {
       {state.kind === 'missing' && (
         <div className="card p-8 text-center">
           <Landmark size={28} strokeWidth={1.6} className="mx-auto text-ink/20" />
-          <p className="mt-3 text-sm font-medium text-ink/70">Module paiements pas encore installé (migration SQL à exécuter).</p>
-          <p className="mt-1 text-xs text-ink/45">Aucun encaissement ni versement automatique n'a lieu tant que la migration n'a pas été exécutée.</p>
+          <p className="mt-3 text-sm font-medium text-ink/70">Module paiements non installé (migration SQL à exécuter).</p>
         </div>
       )}
 
@@ -228,7 +227,7 @@ function ApiStatusSection({ settings, statuses, checkedAt }: { settings: Payment
     { provider: 'orange_money', capability: 'disbursement' },
   ];
   const frequency = settings?.payoutFrequency === 'instant'
-    ? 'instantané, dès que la commande est prête (livraison ou retrait)'
+    ? 'instantané'
     : settings?.payoutFrequency === 'weekly'
       ? `hebdomadaire, le ${WEEKDAYS[settings.payoutWeekday] ?? 'lundi'}`
       : 'quotidien';
@@ -283,7 +282,7 @@ function ApiStatusSection({ settings, statuses, checkedAt }: { settings: Payment
 function PendingMethodsSection({ methods, onReviewed }: { methods: PendingPayoutMethod[]; onReviewed: () => Promise<void> }) {
   return (
     <section>
-      <SectionTitle hint="Contactez le vendeur pour confirmer le changement avant de valider. D'ici là, ses versements vers ce service sont en attente.">
+      <SectionTitle hint="Confirmez avec le vendeur avant de valider. Versements en attente d'ici là.">
         Changements de numéro à vérifier
       </SectionTitle>
       {methods.length === 0 ? (
@@ -327,7 +326,7 @@ function PendingMethodCard({ method, onReviewed }: { method: PendingPayoutMethod
         <p className="text-xs text-ink/55">Titulaire : {method.holderName ?? 'non renseigné'}</p>
       </div>
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-ink/55">Motif (facultatif, transmis au vendeur)</span>
+        <span className="mb-1 block text-xs font-medium text-ink/55">Motif (facultatif, envoyé au vendeur)</span>
         <input type="text" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} className="input-field" />
       </label>
       {error && <p className="text-sm text-burgundy">{error}</p>}
@@ -354,8 +353,8 @@ function PickupsSection({ pickups, onConfirmed }: { pickups: PickupToConfirm[]; 
 
   const confirm = async (p: PickupToConfirm) => {
     const ok = window.confirm(
-      `Confirmer le retrait de la commande ${p.orderNumber ?? ''} par le client chez ${p.shopName ?? 'la boutique'} ?\n\n`
-      + `La part du vendeur (${formatFCFA(p.netAmount)}) deviendra versable si aucune réclamation n'est ouverte. Ne confirmez que si le retrait a bien eu lieu.`,
+      `Confirmer le retrait de la commande ${p.orderNumber ?? ''} chez ${p.shopName ?? 'la boutique'} ?\n\n`
+      + `Les ${formatFCFA(p.netAmount)} du vendeur deviendront versables. Seulement si le retrait a eu lieu.`,
     );
     if (!ok) return;
     setBusyId(p.orderShopId);
@@ -369,7 +368,7 @@ function PickupsSection({ pickups, onConfirmed }: { pickups: PickupToConfirm[]; 
 
   return (
     <section>
-      <SectionTitle hint="Retraits déclarés par la boutique sur des commandes payées. La vente du vendeur ne devient versable qu'après votre confirmation.">
+      <SectionTitle hint="Déclarés par la boutique ; versables après votre confirmation.">
         Retraits en boutique à confirmer
       </SectionTitle>
       {error && <p className="mb-2 text-sm text-burgundy">{error}</p>}
@@ -510,7 +509,7 @@ function TransactionsSection({ shops, reloadKey }: { shops: ShopOption[]; reload
 
   return (
     <section>
-      <SectionTitle hint="Paiements des acheteurs, un par commande. « Confirmé » uniquement après vérification auprès du fournisseur.">Encaissements</SectionTitle>
+      <SectionTitle hint="Paiements des acheteurs, confirmés par le fournisseur.">Encaissements</SectionTitle>
       <FiltersBar values={values} onChange={setValues} statusOptions={PAYMENT_STATUS_LABELS} idPrefix="tx" />
       {error && <p className="mb-2 text-sm text-burgundy">{error}</p>}
       {rows === null ? (
@@ -519,7 +518,7 @@ function TransactionsSection({ shops, reloadKey }: { shops: ShopOption[]; reload
         <div className="card p-6 text-center text-sm text-ink/45">Aucun encaissement.</div>
       ) : (
         <>
-          {rows.length >= 200 && <p className="mb-2 text-xs text-ink/45">Affichage des 200 encaissements les plus récents.</p>}
+          {rows.length >= 200 && <p className="mb-2 text-xs text-ink/45">200 plus récents.</p>}
           <div className="space-y-3 lg:hidden">
             {rows.map((t) => (
               <div key={t.id} className="card p-4">
@@ -600,13 +599,13 @@ function PayoutsSection({ shops, due, reloadKey }: { shops: ShopOption[]; due: {
 
   return (
     <section>
-      <SectionTitle hint="Versements aux vendeurs. « Versé » uniquement après confirmation du fournisseur ; un versement « Vérification en cours » n'est jamais renvoyé automatiquement.">
+      <SectionTitle hint="Versements aux vendeurs, confirmés par le fournisseur.">
         Décaissements
       </SectionTitle>
 
       {due && (
         <div className="card mb-3 p-4">
-          <p className="text-xs font-medium text-ink/50">Montants dus aux vendeurs (disponibles, pas encore dans un versement)</p>
+          <p className="text-xs font-medium text-ink/50">Dû aux vendeurs (pas encore versé)</p>
           <p className="mt-1 font-display text-2xl font-semibold text-burgundy">{formatFCFA(due.total)}</p>
           {due.shops.length > 0 && (
             <ul className="mt-3 divide-y divide-line border-t border-line text-sm">
@@ -629,7 +628,7 @@ function PayoutsSection({ shops, due, reloadKey }: { shops: ShopOption[]; due: {
         <div className="card p-6 text-center text-sm text-ink/45">Aucun versement.</div>
       ) : (
         <>
-          {rows.length >= 200 && <p className="mb-2 text-xs text-ink/45">Affichage des 200 versements les plus récents.</p>}
+          {rows.length >= 200 && <p className="mb-2 text-xs text-ink/45">200 plus récents.</p>}
           <div className="space-y-3 lg:hidden">
             {rows.map((p) => (
               <div key={p.id} className="card p-4">
@@ -693,14 +692,14 @@ function CommissionsSection({ commissions }: { commissions: { recorded: number; 
   if (!commissions) return null;
   return (
     <section>
-      <SectionTitle hint="Commissions calculées à la création de chaque commande, hors commandes boutique annulées.">Commissions Ezial</SectionTitle>
+      <SectionTitle hint="Hors commandes annulées.">Commissions Ezial</SectionTitle>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="card p-4">
-          <p className="text-xs font-medium text-ink/50">Total des commissions enregistrées</p>
+          <p className="text-xs font-medium text-ink/50">Total enregistré</p>
           <p className="mt-1.5 font-display text-xl font-semibold text-ink">{formatFCFA(commissions.recorded)}</p>
         </div>
         <div className="card p-4">
-          <p className="text-xs font-medium text-ink/50">Dont sur paiements confirmés par le fournisseur</p>
+          <p className="text-xs font-medium text-ink/50">Dont paiements confirmés</p>
           <p className="mt-1.5 font-display text-xl font-semibold text-burgundy">{formatFCFA(commissions.onConfirmedPayments)}</p>
         </div>
       </div>
@@ -711,7 +710,7 @@ function CommissionsSection({ commissions }: { commissions: { recorded: number; 
 function AnomaliesSection({ anomalies }: { anomalies: FinanceAnomaly[] }) {
   return (
     <section>
-      <SectionTitle hint="Écarts détectés automatiquement (montant différent, double paiement, annulation après versement…). À traiter avec le fournisseur.">Anomalies</SectionTitle>
+      <SectionTitle hint="Écarts détectés automatiquement, à traiter avec le fournisseur.">Anomalies</SectionTitle>
       {anomalies.length === 0 ? (
         <div className="card p-6 text-center text-sm text-ink/45">Aucune anomalie détectée.</div>
       ) : (
@@ -734,7 +733,7 @@ function AnomaliesSection({ anomalies }: { anomalies: FinanceAnomaly[] }) {
 function AuditSection({ entries }: { entries: AuditLogEntry[] }) {
   return (
     <section>
-      <SectionTitle hint="Les 100 dernières opérations financières enregistrées par le serveur.">Journal d’audit</SectionTitle>
+      <SectionTitle hint="100 dernières opérations.">Journal d’audit</SectionTitle>
       {entries.length === 0 ? (
         <div className="card p-6 text-center text-sm text-ink/45">Aucune opération enregistrée.</div>
       ) : (

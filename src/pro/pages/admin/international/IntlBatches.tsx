@@ -43,7 +43,7 @@ function BatchCard({ batch, orders, partner, defaultOpen, onChanged }: {
   const changeStatus = async (status: string) => {
     if (status === batch.status) return;
     const label = BATCH_STATUS_LABELS[status] ?? status;
-    const notify = BATCH_NOTIFY.includes(status) ? ` Les ${b.orders} commande${b.orders > 1 ? 's' : ''} du groupage suivent ce statut et les clients sont prévenus.` : '';
+    const notify = BATCH_NOTIFY.includes(status) ? ` ${b.orders} commande${b.orders > 1 ? 's' : ''} suivront, clients prévenus.` : '';
     if (!window.confirm(`Passer le groupage ${batch.reference} à « ${label} » ?${notify}`)) return;
     await update({ status }, `Groupage ${batch.reference} : ${label}.`);
   };
@@ -51,7 +51,7 @@ function BatchCard({ batch, orders, partner, defaultOpen, onChanged }: {
   const savePayment = async () => {
     const parsed = buildBatchPaymentPatch(form);
     if (!parsed.ok) { setError(parsed.error); setDone(''); return; }
-    await update(parsed.value, 'Paiement et informations de transport enregistrés.');
+    await update(parsed.value, 'Paiement enregistré.');
   };
 
   return (
@@ -102,13 +102,13 @@ function BatchCard({ batch, orders, partner, defaultOpen, onChanged }: {
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Stat label="Commandes / colis" value={`${b.orders} / ${b.parcels}`} />
               <Stat label="Poids estimé" value={formatGrams(b.estimatedWeightG)} />
-              <Stat label="Poids réel" value={formatGrams(b.realWeightG)} hint={b.missingWeights > 0 ? `${b.missingWeights} colis restant à peser` : 'Tous les colis pesés'} />
+              <Stat label="Poids réel" value={formatGrams(b.realWeightG)} hint={b.missingWeights > 0 ? `${b.missingWeights} à peser` : 'Tout pesé'} />
               <Stat label="Poids facturable GP" value={formatKg(b.billableKg)} />
               <Stat label="Tarif GP" value={b.supplierRatePerKg === null ? 'Non renseigné' : `${formatMoney(b.supplierRatePerKg, b.currency)} / kg`} />
               <Stat label="Coût GP prévisionnel" value={formatMoney(b.forecastCost, b.currency)} hint={b.forecastCostXof === null ? 'Taux de change manquant' : formatXof(b.forecastCostXof)} />
               <Stat label="Recettes d’expédition" value={formatXof(b.revenueXof)} />
               <Stat label="Coûts internes" value={formatXof(b.internalCostXof)} />
-              <Stat label="Frais de paiement (carte)" value={formatXof(b.paymentFeesXof)} hint="Estimés sur le total des commandes" />
+              <Stat label="Frais de paiement (carte)" value={formatXof(b.paymentFeesXof)} hint="Estimés" />
               <Stat label="Marge prévisionnelle" value={b.forecastMarginXof === null ? '—' : formatXof(b.forecastMarginXof)} tone={marginTone(b.forecastMarginXof)} hint={b.provisional ? 'Provisoire' : undefined} />
               <Stat label="Payé au GP" value={b.paidXof === null ? 'Pas encore' : formatXof(b.paidXof)} hint={b.extraFeesXof ? `+ ${formatXof(b.extraFeesXof)} de frais` : undefined} />
               <Stat label="Écart réel / prévu" value={b.varianceXof === null ? '—' : formatSignedXof(b.varianceXof)} tone={b.varianceXof === null || b.varianceXof === 0 ? 'neutral' : b.varianceXof > 0 ? 'negative' : 'positive'} />
@@ -143,7 +143,7 @@ function BatchCard({ batch, orders, partner, defaultOpen, onChanged }: {
               <Field label="Frais supplémentaires (FCFA)"><input className={inputSm} inputMode="numeric" value={form.extraFeesXof} onChange={set('extraFeesXof')} /></Field>
               <Field label="Notes" className="col-span-2 sm:col-span-3"><input className={inputSm} value={form.notes} onChange={set('notes')} /></Field>
             </div>
-            <p className="text-[11px] text-ink/45">Le montant en FCFA est calculé par le serveur avec le taux de change en vigueur. Laisser un champ vide l’efface.</p>
+            <p className="text-[11px] text-ink/45">Champ vide = effacé.</p>
             <div className="flex flex-wrap items-center gap-3">
               <button className={btnSmPrimary} disabled={busy} onClick={() => void savePayment()}>{busy && <Loader2 size={14} className="animate-spin" />} Enregistrer</button>
               {batch.receiptUrl && /^https?:\/\//i.test(batch.receiptUrl) && (
@@ -187,7 +187,7 @@ export default function IntlBatches({ batches, orders, partners, loading, loadEr
       <ErrorNote message={loadError} />
       {loading && batches.length === 0 ? <Spinner /> : shown.length === 0 ? (
         <div className="card p-8 text-center text-sm text-ink/45">
-          {view === 'active' ? 'Aucun groupage en cours. Créez-en un depuis « Commandes » : cochez les commandes prêtes puis « Créer un groupage ».' : 'Aucun groupage clôturé.'}
+          {view === 'active' ? 'Aucun groupage en cours. Créez-en un depuis « Commandes ».' : 'Aucun groupage clôturé.'}
         </div>
       ) : (
         <div className={`space-y-3 ${loading ? 'opacity-60' : ''}`}>
@@ -196,7 +196,6 @@ export default function IntlBatches({ batches, orders, partners, loading, loadEr
           ))}
         </div>
       )}
-      <p className="text-[11px] text-ink/40">Les commandes récupérées n’apparaissent dans un groupage que si « Inclure les commandes récupérées » est coché dans Commandes. Le budget, lui, compte toujours toutes les commandes du groupage.</p>
     </div>
   );
 }

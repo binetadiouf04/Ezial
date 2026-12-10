@@ -100,7 +100,7 @@ export default function AdminDriverDetail({ driverId }: { driverId: string }) {
 
       {pinWasReset && (
         <p className="flex items-start gap-1.5 rounded-lg bg-green-50 p-3 text-sm text-green-700">
-          <ShieldCheck size={15} className="mt-0.5 flex-shrink-0" /> NIP réinitialisé — le livreur choisira un nouveau NIP à 4 chiffres à sa prochaine connexion avec son nom d'utilisateur.
+          <ShieldCheck size={15} className="mt-0.5 flex-shrink-0" /> NIP réinitialisé : nouveau NIP à la prochaine connexion.
         </p>
       )}
 
@@ -123,7 +123,7 @@ export default function AdminDriverDetail({ driverId }: { driverId: string }) {
         <div className="flex items-center justify-between p-4">
           <span className="text-sm text-ink/55 flex items-center gap-2"><KeyRound size={15} className="text-ink/35" /> NIP configuré</span>
           <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${driver.hasPinConfigured ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-700'}`}>
-            {driver.hasPinConfigured ? 'Oui' : 'Non — première connexion en attente'}
+            {driver.hasPinConfigured ? 'Oui' : 'Non'}
           </span>
         </div>
       </div>
@@ -154,7 +154,7 @@ export default function AdminDriverDetail({ driverId }: { driverId: string }) {
             </div>
             <div className="flex items-start gap-2 mb-5">
               <AlertTriangle size={18} className="text-orange-500 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-ink/55">Le livreur ne pourra plus se connecter ni accepter de nouvelles missions. Son historique est conservé.</p>
+              <p className="text-sm text-ink/55">Il ne pourra plus se connecter ni accepter de missions.</p>
             </div>
             <div className="flex gap-3">
               <button onClick={() => setShowSuspend(false)} className="btn-outline flex-1">Retour</button>
@@ -177,7 +177,7 @@ export default function AdminDriverDetail({ driverId }: { driverId: string }) {
             <div className="flex items-start gap-2 mb-5">
               <AlertTriangle size={18} className="text-orange-500 flex-shrink-0 mt-0.5" />
               <p className="text-sm text-ink/55">
-                L'ancien NIP sera invalidé. Le livreur en choisira un nouveau (4 chiffres) à sa prochaine connexion avec son nom d'utilisateur.
+                L'ancien NIP sera invalidé. Le livreur en choisira un nouveau à sa prochaine connexion.
               </p>
             </div>
             <div className="flex gap-3">

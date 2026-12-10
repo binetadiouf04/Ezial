@@ -74,7 +74,7 @@ function SettingsBlock({ settings, loading, error, onChanged }: {
   return (
     <section className={`space-y-3 rounded-lg p-4 text-sm ${on ? 'bg-burgundy/5 text-burgundy' : 'bg-amber-50 text-amber-800'}`}>
       <p><strong>Envoi automatique : {on ? 'activé' : 'désactivé'}</strong></p>
-      <p>{on ? 'Les remboursements autorisés partent réellement.' : 'Rien ne part tout seul : vous remboursez à la main puis saisissez la référence.'}</p>
+      <p>{on ? 'Les remboursements autorisés partent réellement.' : 'Remboursez à la main, puis saisissez la référence.'}</p>
       {actionError && errorBox(actionError)}
       <div className="space-y-3 text-ink">
         <label className="flex items-start gap-3">
@@ -87,7 +87,7 @@ function SettingsBlock({ settings, loading, error, onChanged }: {
         </label>
         <label className="flex items-start gap-3 opacity-50">
           <input type="checkbox" className="mt-1" checked={false} disabled />
-          <span>Wave<span className="block text-xs">Indisponible tant que Wave n’a pas d’API de remboursement.</span></span>
+          <span>Wave<span className="block text-xs">Pas d’API de remboursement.</span></span>
         </label>
         <div>
           <label htmlFor="refund-max" className="mb-1 block text-xs font-medium text-ink/60">Plafond automatique (FCFA)</label>
@@ -129,7 +129,7 @@ function RefundCard({ r, onChanged, cardRefundApi }: { r: CustomerRefund; onChan
   const dest = r.recipient_phone ? `${who} (${r.recipient_phone})` : who;
 
   const authorize = () => {
-    if (!window.confirm(`Autoriser l’envoi automatique de ${formatFCFA(r.amount)} à ${dest} ? Le remboursement partira réellement.`)) return;
+    if (!window.confirm(`Envoyer ${formatFCFA(r.amount)} à ${dest} ? Remboursement réel.`)) return;
     void run(() => authorizeCustomerRefund(r.id));
   };
   const submitPhone = () => {
@@ -138,7 +138,7 @@ function RefundCard({ r, onChanged, cardRefundApi }: { r: CustomerRefund; onChan
   };
   const submitManual = () => {
     if (!reference.trim()) { setFormError('La référence est obligatoire.'); return; }
-    if (!window.confirm(`Confirmez-vous avoir réellement remboursé ${formatFCFA(r.amount)} à ${dest} ?`)) return;
+    if (!window.confirm(`${formatFCFA(r.amount)} réellement remboursés à ${dest} ?`)) return;
     void run(async () => {
       const res = await recordManualRefund(r.id, method, reference);
       if (!res.error) setReference('');
@@ -147,7 +147,7 @@ function RefundCard({ r, onChanged, cardRefundApi }: { r: CustomerRefund; onChan
   };
   const isCard = r.payment_method === 'card';
   const refundByCardApi = () => {
-    if (!window.confirm(`Rembourser ${formatFCFA(r.amount)} sur la carte de ${who} par l’API Bictorys ? Le remboursement partira réellement.`)) return;
+    if (!window.confirm(`Rembourser ${formatFCFA(r.amount)} sur la carte de ${who} via Bictorys ? Remboursement réel.`)) return;
     void run(async () => {
       const res = await refundCardViaApi(r.id);
       return res.info ? { error: res.info } : res;
@@ -180,7 +180,7 @@ function RefundCard({ r, onChanged, cardRefundApi }: { r: CustomerRefund; onChan
 
       {r.status === 'uncertain' && (
         <p className="flex items-start gap-1.5 rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">
-          <AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> Ne pas renvoyer : vérifiez dans l’application de paiement avant toute action
+          <AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> Ne pas renvoyer : vérifiez d’abord dans l’application de paiement.
         </p>
       )}
       {r.failure_reason && <p className="text-xs text-burgundy">Motif d’échec : {r.failure_reason}</p>}
@@ -194,8 +194,8 @@ function RefundCard({ r, onChanged, cardRefundApi }: { r: CustomerRefund; onChan
 
       {isCard && canManual && (
         <p className="rounded-lg bg-ink/5 p-3 text-xs text-ink/65">
-          Payé par carte : remboursez depuis le dashboard Bictorys (remboursement total ou partiel), puis « Marquer comme remboursé » avec la référence Bictorys.
-          {cardRefundApi ? ' Pour un remboursement total, vous pouvez aussi utiliser l’API Bictorys.' : ''}
+          Carte : remboursez sur le dashboard Bictorys, puis « Marquer comme remboursé ».
+          {cardRefundApi ? ' Ou par l’API (total).' : ''}
         </p>
       )}
 
@@ -205,8 +205,8 @@ function RefundCard({ r, onChanged, cardRefundApi }: { r: CustomerRefund; onChan
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
             {pending && <button className="btn-outline" onClick={() => toggle('phone')} disabled={busy}>Corriger le numéro</button>}
-            {canAuthorize && <button className="btn-primary" onClick={authorize} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Autoriser l’envoi automatique</button>}
-            {isCard && cardRefundApi && (pending || r.status === 'failed') && <button className="btn-primary" onClick={refundByCardApi} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Rembourser par l’API Bictorys</button>}
+            {canAuthorize && <button className="btn-primary" onClick={authorize} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Autoriser l’envoi</button>}
+            {isCard && cardRefundApi && (pending || r.status === 'failed') && <button className="btn-primary" onClick={refundByCardApi} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Rembourser via Bictorys</button>}
             {canManual && <button className="btn-outline" onClick={() => toggle('manual')} disabled={busy}>Marquer comme remboursé</button>}
             {canCancel && <button className="btn-outline" onClick={() => toggle('cancel')} disabled={busy}>Annuler</button>}
           </div>
@@ -299,7 +299,7 @@ export default function AdminRefunds() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-semibold text-ink">Remboursements</h1>
-        <p className="mt-1 text-sm text-ink/55">Le client est remboursé par le moyen qu’il a utilisé pour payer, sur le numéro de sa commande.</p>
+        <p className="mt-1 text-sm text-ink/55">Par le moyen de paiement initial.</p>
       </div>
 
       <SettingsBlock settings={settings} loading={settingsLoading} error={settingsError} onChanged={loadSettings} />
@@ -311,14 +311,14 @@ export default function AdminRefunds() {
       </div>
 
       {!supported && (
-        <div className="card p-8 text-center"><p className="text-sm text-ink/55">Le module Remboursements n’est pas encore installé en production.</p></div>
+        <div className="card p-8 text-center"><p className="text-sm text-ink/55">Module non installé en production.</p></div>
       )}
       {error && errorBox(error)}
 
       {supported && (loading ? (
         <div className="card p-10 text-center"><Loader2 size={20} className="mx-auto animate-spin text-ink/30" /></div>
       ) : shown.length === 0 ? (
-        <div className="card p-10 text-center"><p className="text-sm text-ink/45">{tab === 'todo' ? 'Aucun remboursement à effectuer.' : 'Aucun remboursement effectué pour le moment.'}</p></div>
+        <div className="card p-10 text-center"><p className="text-sm text-ink/45">{tab === 'todo' ? 'Aucun remboursement à effectuer.' : 'Aucun remboursement effectué.'}</p></div>
       ) : (
         <div className="space-y-3">
           {shown.map((r) => <RefundCard key={`${r.id}-${r.status}-${r.recipient_phone}`} r={r} cardRefundApi={cardRefundApi} onChanged={() => void load()} />)}

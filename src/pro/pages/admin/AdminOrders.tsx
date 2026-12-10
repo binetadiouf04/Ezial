@@ -31,7 +31,7 @@ export default function AdminOrders() {
     try {
       setOrders(await fetchAdminOrders());
     } catch {
-      setLoadError('Impossible de charger les commandes. Réessayez.');
+      setLoadError('Chargement impossible. Réessayez.');
     } finally {
       setLoading(false);
     }
@@ -70,7 +70,7 @@ export default function AdminOrders() {
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/30" />
         <input
           className="input-field pl-9"
-          placeholder="Rechercher (n° commande, client)"
+          placeholder="N° ou client"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -87,7 +87,7 @@ export default function AdminOrders() {
       ) : (
         <div className="card divide-y divide-line">
           {filtered.length === 0 ? (
-            <p className="p-8 text-center text-sm text-ink/45">Aucune commande trouvée</p>
+            <p className="p-8 text-center text-sm text-ink/45">Aucune commande</p>
           ) : (
             filtered.map((order) => (
               <button key={order.id} onClick={() => { rememberBeforeLeaving(); navigate(`/admin/commandes/${order.id}`); }} className="flex items-center gap-3 p-4 w-full text-left hover:bg-cream/40 transition-colors">

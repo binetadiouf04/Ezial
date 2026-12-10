@@ -33,7 +33,7 @@ export default function AdminDrivers() {
     try {
       setDrivers(await fetchAdminDrivers());
     } catch {
-      setLoadError('Impossible de charger les livreurs. Réessayez.');
+      setLoadError('Chargement impossible. Réessayez.');
     } finally {
       setLoading(false);
     }
@@ -50,7 +50,7 @@ export default function AdminDrivers() {
   const handleCreate = async () => {
     if (!form.firstName.trim()) { setFormError('Le prénom est obligatoire.'); return; }
     if (!USERNAME_PATTERN.test(form.username.trim())) {
-      setFormError("Nom d'utilisateur invalide (4 à 32 caractères : lettres, chiffres, points, tirets ou underscores, sans espace).");
+      setFormError("Nom d'utilisateur invalide (4 à 32 : lettres sans accent, chiffres, . - _).");
       return;
     }
     setFormError('');
@@ -87,13 +87,13 @@ export default function AdminDrivers() {
       {/* Search */}
       <div className="relative">
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/30" />
-        <input className="input-field pl-9" placeholder="Rechercher (nom, nom d'utilisateur)" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <input className="input-field pl-9" placeholder="Nom ou identifiant" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
       {loading ? (
         <div className="card p-10 text-center"><Loader2 size={20} className="mx-auto animate-spin text-ink/30" /></div>
       ) : filtered.length === 0 ? (
-        <div className="card p-8 text-center"><p className="text-sm text-ink/45">Aucun livreur trouvé.</p></div>
+        <div className="card p-8 text-center"><p className="text-sm text-ink/45">Aucun livreur.</p></div>
       ) : (
         <div className="space-y-3">
           {filtered.map((driver) => (
@@ -134,7 +134,7 @@ export default function AdminDrivers() {
               <div className="rounded-lg bg-cream p-3">
                 <p className="text-xs text-ink/45">Nom d'utilisateur</p>
                 <p className="font-mono text-sm font-semibold text-burgundy mt-0.5">{createdDriver.username}</p>
-                <p className="mt-2 text-xs text-ink/55">Communiquez-lui ce nom d'utilisateur : à sa première connexion, il choisira lui-même son NIP à 4 chiffres.</p>
+                <p className="mt-2 text-xs text-ink/55">À lui transmettre : il choisira son NIP à la première connexion.</p>
               </div>
             </div>
             <button onClick={() => setCreatedDriver(null)} className="btn-primary w-full mt-5">Fermer</button>
@@ -164,10 +164,10 @@ export default function AdminDrivers() {
               <div>
                 <label className="block text-xs font-medium text-ink/60 mb-1.5">Nom d'utilisateur</label>
                 <input className="input-field font-mono" placeholder="moussa01" value={form.username} onChange={(e) => { setForm({ ...form, username: e.target.value }); setFormError(''); }} />
-                <p className="mt-1 text-[11px] text-ink/40">4 à 32 caractères, sans espace. Le livreur l'utilisera pour se connecter.</p>
+                <p className="mt-1 text-[11px] text-ink/40">4 à 32 caractères, sans espace.</p>
               </div>
               <div>
-                <label className="block text-xs font-medium text-ink/60 mb-1.5">Téléphone (recommandé)</label>
+                <label className="block text-xs font-medium text-ink/60 mb-1.5">Téléphone</label>
                 <input className="input-field" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+221 ..." />
               </div>
             </div>

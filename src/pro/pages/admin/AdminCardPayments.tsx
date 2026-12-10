@@ -49,7 +49,7 @@ export default function AdminCardPayments({ reloadKey = 0 }: { reloadKey?: numbe
   useEffect(() => { void load(); }, [load, reloadKey]);
 
   const toggle = async (next: boolean) => {
-    if (next && !window.confirm('Proposer le paiement par carte bancaire à tous les clients ? Les paiements seront réels.')) return;
+    if (next && !window.confirm('Activer la carte pour tous les clients ? Paiements réels.')) return;
     setBusy(true); setError('');
     const res = await setCardEnabled(next);
     if (res.error) setError(res.error);
@@ -61,7 +61,7 @@ export default function AdminCardPayments({ reloadKey = 0 }: { reloadKey?: numbe
     const p = percent.trim() === '' ? null : Number(percent.replace(',', '.'));
     const f = fixed.trim() === '' ? null : Number(fixed.replace(/\s/g, ''));
     if ((p !== null && (!Number.isFinite(p) || p < 0 || p > 20)) || (f !== null && (!Number.isInteger(f) || f < 0 || f > 100000))) {
-      setError('Frais invalides : pourcentage entre 0 et 20, montant fixe entier entre 0 et 100 000 FCFA.');
+      setError('Frais invalides : 0 à 20 %, fixe entier de 0 à 100 000 FCFA.');
       return;
     }
     setBusy(true); setError('');
@@ -75,8 +75,8 @@ export default function AdminCardPayments({ reloadKey = 0 }: { reloadKey?: numbe
     const amount = Number(settleAmount.replace(/\s/g, ''));
     if (!Number.isInteger(amount) || amount <= 0) { setError('Montant du reversement invalide.'); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(settleDate)) { setError('Date de réception obligatoire.'); return; }
-    if (!settleRef.trim()) { setError('La référence du virement est obligatoire.'); return; }
-    if (!window.confirm(`Confirmez-vous avoir reçu ${formatFCFA(amount)} de Bictorys sur le compte d’Ezial ?`)) return;
+    if (!settleRef.trim()) { setError('Référence obligatoire.'); return; }
+    if (!window.confirm(`Reçu ${formatFCFA(amount)} de Bictorys sur le compte d’Ezial ?`)) return;
     setBusy(true); setError('');
     const res = await recordCardSettlement(amount, settleDate, settleRef);
     if (res.error) setError(res.error); else { setSettleAmount(''); setSettleDate(''); setSettleRef(''); }
@@ -89,7 +89,7 @@ export default function AdminCardPayments({ reloadKey = 0 }: { reloadKey?: numbe
     return (
       <section className="card p-5 text-sm text-ink/60">
         <p className="flex items-center gap-2 font-semibold text-ink"><CreditCard size={17} className="text-burgundy" /> Carte bancaire (Bictorys)</p>
-        <p className="mt-1">Module pas encore installé (migration SQL paiement-carte-bictorys à exécuter).</p>
+        <p className="mt-1">Module non installé (migration paiement-carte-bictorys).</p>
       </section>
     );
   }
@@ -103,7 +103,7 @@ export default function AdminCardPayments({ reloadKey = 0 }: { reloadKey?: numbe
     <section className="space-y-4">
       <div>
         <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink"><CreditCard size={18} className="text-burgundy" /> Carte bancaire (Bictorys)</h2>
-        <p className="mt-0.5 text-xs text-ink/50">Visa et Mastercard sur la page sécurisée Bictorys. Ezial ne stocke aucune donnée de carte. Wave et Orange Money restent en direct.</p>
+        <p className="mt-0.5 text-xs text-ink/50">Visa et Mastercard, sur la page Bictorys.</p>
       </div>
 
       {error && <p className="flex items-start gap-1.5 rounded-lg bg-burgundy/5 p-3 text-sm text-burgundy"><AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> {error}</p>}
@@ -116,22 +116,22 @@ export default function AdminCardPayments({ reloadKey = 0 }: { reloadKey?: numbe
               <span className="font-medium text-ink">API Bictorys : {o.apiReady && fresh ? `prête (${envLabel})` : 'non opérationnelle'}</span>
             </p>
             {o.apiError && <p className="text-xs text-burgundy">{o.apiError}</p>}
-            <p className="text-xs text-ink/50">Dernière vérification : {o.apiCheckedAt ? formatDateTime(o.apiCheckedAt) : 'jamais'} · Remboursement par API : {o.apiRefund ? 'activé' : 'désactivé (dashboard Bictorys)'}</p>
+            <p className="text-xs text-ink/50">Dernière vérification : {o.apiCheckedAt ? formatDateTime(o.apiCheckedAt) : 'jamais'} · Remboursement par API : {o.apiRefund ? 'activé' : 'désactivé'}</p>
             {o.apiEnvironment === 'test' && o.apiReady && (
-              <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800">Mode test : la carte n’est proposée qu’aux comptes testeurs de paiement.</p>
+              <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800">Mode test : carte réservée aux comptes testeurs.</p>
             )}
             <label className="flex items-start gap-3 pt-1">
               <input type="checkbox" className="mt-1" checked={o.enabled} disabled={busy || (!o.enabled && !live)} onChange={(e) => void toggle(e.target.checked)} />
               <span>
                 <span className="font-medium text-ink">Proposer la carte bancaire aux clients</span>
-                <span className="block text-xs text-ink/50">{o.enabled ? (live ? 'Activé : proposé au paiement.' : 'Allumé, mais masqué tant que l’API n’est pas prête.') : live ? 'Désactivé.' : 'Activable une fois les identifiants Bictorys de production configurés et vérifiés.'}</span>
+                <span className="block text-xs text-ink/50">{o.enabled ? (live ? 'Activé : proposé au paiement.' : 'Masqué : API non prête.') : live ? 'Désactivé.' : 'Activable après vérification des identifiants de production.'}</span>
               </span>
             </label>
           </div>
 
           <div className="card space-y-3 p-4 text-sm">
-            <p className="font-medium text-ink">Frais Bictorys (tarif contractuel)</p>
-            <p className="text-xs text-ink/50">Pour le suivi seulement : le prix payé par le client, les commissions et les versements ne changent pas. Les frais réellement prélevés, envoyés par Bictorys, s’affichent sur chaque paiement.</p>
+            <p className="font-medium text-ink">Frais Bictorys</p>
+            <p className="text-xs text-ink/50">Suivi seulement : ne change ni les prix, ni les versements.</p>
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-xs text-ink/60">Pourcentage
                 <input className="input-field mt-1 w-28" inputMode="decimal" value={percent} onChange={(e) => setPercent(e.target.value)} placeholder="ex. 3,5" />
@@ -146,13 +146,13 @@ export default function AdminCardPayments({ reloadKey = 0 }: { reloadKey?: numbe
           {o.funds && (
             <div className="card space-y-3 p-4 text-sm">
               <p className="font-medium text-ink">Fonds carte chez Bictorys</p>
-              <p className="text-xs text-ink/50">Ces fonds ne font pas partie de la trésorerie disponible tant que Bictorys ne les a pas reversés sur le compte d’Ezial. Les versements aux vendeurs et fournisseurs et les remboursements ne partent que du solde réel des comptes Wave et Orange Money.</p>
+              <p className="text-xs text-ink/50">Non disponibles tant que Bictorys ne les a pas reversés à Ezial.</p>
               <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
                   ['Encaissé par carte', formatFCFA(o.funds.collected)],
                   [o.funds.feesEstimatedCount > 0 ? 'Frais Bictorys (dont estimés)' : 'Frais Bictorys', formatFCFA(o.funds.fees)],
                   ['Reversé à Ezial', formatFCFA(o.funds.settled)],
-                  ['En attente de reversement (non disponible)', formatFCFA(o.funds.pendingSettlement)],
+                  ['À reverser', formatFCFA(o.funds.pendingSettlement)],
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-lg bg-ink/5 p-2.5"><dt className="text-xs text-ink/50">{label}</dt><dd className="mt-0.5 font-semibold text-ink">{value}</dd></div>
                 ))}
@@ -167,7 +167,7 @@ export default function AdminCardPayments({ reloadKey = 0 }: { reloadKey?: numbe
                 <label className="text-xs text-ink/60">Référence du virement
                   <input className="input-field mt-1 w-44" value={settleRef} onChange={(e) => setSettleRef(e.target.value)} />
                 </label>
-                <button className="btn-outline" onClick={() => void saveSettlement()} disabled={busy}>Enregistrer le reversement</button>
+                <button className="btn-outline" onClick={() => void saveSettlement()} disabled={busy}>Enregistrer</button>
               </div>
               {o.settlements.length > 0 && (
                 <ul className="space-y-1 text-xs text-ink/55">

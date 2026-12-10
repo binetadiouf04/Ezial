@@ -12,9 +12,9 @@ const emptyInput: BlogCategoryInput = { name: '', description: '' };
 
 function validate(input: BlogCategoryInput): string {
   const name = input.name.trim();
-  if (name.length < 2) return 'Le nom doit contenir au moins 2 caractères.';
-  if (name.length > BLOG_LIMITS.categoryName) return `Le nom ne doit pas dépasser ${BLOG_LIMITS.categoryName} caractères.`;
-  if (input.description.trim().length > BLOG_LIMITS.categoryDescription) return `La description ne doit pas dépasser ${BLOG_LIMITS.categoryDescription} caractères.`;
+  if (name.length < 2) return '2 caractères minimum.';
+  if (name.length > BLOG_LIMITS.categoryName) return `Nom : ${BLOG_LIMITS.categoryName} caractères maximum.`;
+  if (input.description.trim().length > BLOG_LIMITS.categoryDescription) return `Description : ${BLOG_LIMITS.categoryDescription} caractères maximum.`;
   return '';
 }
 
@@ -34,7 +34,7 @@ function CategoryFields({ input, onChange, idPrefix }: { input: BlogCategoryInpu
           <span className={`text-xs ${input.description.trim().length > BLOG_LIMITS.categoryDescription ? 'text-burgundy' : 'text-ink/35'}`}>{input.description.trim().length} / {BLOG_LIMITS.categoryDescription}</span>
         </div>
         <textarea id={`${idPrefix}-description`} className="input-field" rows={2} value={input.description} onChange={(e) => onChange({ ...input, description: e.target.value })} />
-        <p className="mt-1 text-xs text-ink/40">Affichée en haut de la page de la catégorie et utilisée comme description pour les moteurs de recherche.</p>
+        <p className="mt-1 text-xs text-ink/40">Affichée sur la page et pour Google.</p>
       </div>
     </div>
   );
@@ -145,7 +145,7 @@ export default function AdminBlogCategories() {
           <h2 className="text-sm font-semibold text-ink">Nouvelle catégorie</h2>
           <CategoryFields input={newInput} onChange={setNewInput} idPrefix="new-category" />
           <p className="text-xs text-ink/45">
-            Adresse : ezial.net/blog/categorie/<span className="font-mono">{slugify(newInput.name) || '…'}</span>/ — fixée à la création, elle ne change pas si vous renommez la catégorie.
+            Adresse : ezial.net/blog/categorie/<span className="font-mono">{slugify(newInput.name) || '…'}</span>/ (définitive)
           </p>
           {formError && <p className="text-xs text-burgundy">{formError}</p>}
           <div className="flex gap-2">
@@ -160,7 +160,7 @@ export default function AdminBlogCategories() {
       ) : loadError ? null : categories.length === 0 ? (
         <div className="card p-8 text-center">
           <p className="text-sm text-ink/55">Aucune catégorie pour le moment.</p>
-          <p className="mt-1 text-xs text-ink/40">Une catégorie est nécessaire pour publier un article. Seules les catégories contenant au moins un article publié apparaissent sur le site.</p>
+          <p className="mt-1 text-xs text-ink/40">Obligatoire pour publier un article.</p>
         </div>
       ) : (
         <ul className="space-y-3">
@@ -194,7 +194,7 @@ export default function AdminBlogCategories() {
                       onClick={() => setToDelete(c)}
                       disabled={c.postCount > 0}
                       className="rounded-lg p-2 text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-30"
-                      title={c.postCount > 0 ? 'Utilisée par des articles : déplacez-les avant de la supprimer' : 'Supprimer'}
+                      title={c.postCount > 0 ? 'Utilisée par des articles' : 'Supprimer'}
                       aria-label={`Supprimer « ${c.name} »`}
                     >
                       <Trash2 size={16} />
@@ -208,7 +208,7 @@ export default function AdminBlogCategories() {
       )}
 
       {categories.some((c) => c.postCount > 0) && (
-        <p className="text-xs text-ink/40">Une catégorie utilisée par des articles (brouillons compris) ne peut pas être supprimée.</p>
+        <p className="text-xs text-ink/40">Catégorie utilisée (brouillons compris) : suppression impossible.</p>
       )}
 
       {toDelete && (

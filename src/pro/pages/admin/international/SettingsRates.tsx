@@ -22,11 +22,11 @@ function RateRow({ rate, reload }: { rate: AdminFxRate; reload: Reload }) {
   const saveManual = () => {
     const r = parseNumberField(manual, { label: 'Taux manuel', min: 0.0001, max: 100000, required: true });
     if (!r.ok) return s.fail(r.error);
-    if (!window.confirm(`Utiliser 1 ${rate.currency} = ${r.value} FCFA pour tous les nouveaux prix ? Les commandes passées ne changent pas.`)) return;
-    void s.save('fx', { currency: rate.currency, manualXofPerUnit: r.value }, 'Taux manuel enregistré : il est prioritaire.');
+    if (!window.confirm(`Utiliser 1 ${rate.currency} = ${r.value} FCFA ? Commandes passées inchangées.`)) return;
+    void s.save('fx', { currency: rate.currency, manualXofPerUnit: r.value }, 'Taux manuel enregistré.');
   };
   const clearManual = async () => {
-    if (!window.confirm(`Effacer le taux manuel ${rate.currency} ? Le taux automatique (BCE) sera utilisé s’il date de moins de 7 jours.`)) return;
+    if (!window.confirm(`Effacer le taux manuel ${rate.currency} ? Retour au taux BCE.`)) return;
     if (await s.save('fx', { currency: rate.currency, manualXofPerUnit: '' }, 'Taux manuel effacé.')) setManual('');
   };
 
@@ -42,9 +42,9 @@ function RateRow({ rate, reload }: { rate: AdminFxRate; reload: Reload }) {
         <>
           <p className="text-xs text-ink/55">
             Automatique : {fmtRate(rate.auto)} · {rate.source ?? 'source inconnue'} · {fmtDate(rate.fetchedAt)}
-            {rate.auto !== null && !autoValid && <span className="text-amber-700"> · trop ancien (plus de 7 jours), ignoré</span>}
+            {rate.auto !== null && !autoValid && <span className="text-amber-700"> · ignoré (+7 jours)</span>}
           </p>
-          {rate.manual !== null && <p className="text-xs text-ink/55">Manuel : {fmtRate(rate.manual)} · saisi le {fmtDate(rate.manualAt)}</p>}
+          {rate.manual !== null && <p className="text-xs text-ink/55">Manuel : {fmtRate(rate.manual)} · {fmtDate(rate.manualAt)}</p>}
           <div className="flex flex-wrap items-end gap-2">
             <Field label={`Taux manuel (FCFA pour 1 ${rate.currency})`}><input className={`${inputSm} w-40`} inputMode="decimal" value={manual} onChange={(e) => setManual(e.target.value)} placeholder="ex. 445,20" /></Field>
             <button className={btnSmPrimary} disabled={s.busy} onClick={saveManual}>{s.busy && <Loader2 size={14} className="animate-spin" />} Enregistrer</button>
@@ -63,7 +63,7 @@ export default function SettingsRates({ overview, reload }: { overview: AdminOve
     <div className="space-y-3">
       {missing.length > 0 && (
         <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-          <AlertTriangle size={15} className="mt-0.5 flex-shrink-0" /> Aucun taux valable pour {missing.join(', ')} : les destinations concernées ne sont pas proposées aux clients. Saisissez un taux manuel ou attendez la mise à jour automatique.
+          <AlertTriangle size={15} className="mt-0.5 flex-shrink-0" /> Taux manquant pour {missing.join(', ')} : destinations masquées. Saisissez un taux manuel.
         </p>
       )}
       {overview.fx.map((r) => <RateRow key={r.currency} rate={r} reload={reload} />)}

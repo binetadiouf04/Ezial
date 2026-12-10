@@ -103,13 +103,13 @@ export default function LabelPrintDialog({ orders, title, onClose }: { orders: L
           <div className="flex items-center justify-between gap-3 border-b border-line p-4">
             <div>
               <h2 className="font-display text-lg font-semibold text-ink">{title}</h2>
-              <p className="text-xs text-ink/50">{orders.length} étiquette{orders.length > 1 ? 's' : ''} · format 4 × 6 pouces (101,6 × 152,4 mm), une par page</p>
+              <p className="text-xs text-ink/50">{orders.length} étiquette{orders.length > 1 ? 's' : ''} · 4 × 6 po</p>
             </div>
             <button onClick={onClose} className="rounded-full p-1.5 text-ink/50 hover:bg-ink/5" aria-label="Fermer"><X size={18} /></button>
           </div>
           <div className="flex-1 space-y-4 overflow-y-auto p-4">
             {error && <p className="rounded-lg bg-burgundy/5 p-3 text-sm text-burgundy">{error}</p>}
-            {missingCode > 0 && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{missingCode} commande{missingCode > 1 ? 's n’ont' : ' n’a'} pas encore de code colis (commande antérieure à la tarification au poids) : le numéro de commande reste lisible et encodé.</p>}
+            {missingCode > 0 && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{missingCode} commande{missingCode > 1 ? 's' : ''} sans code colis : le numéro de commande le remplace.</p>}
             {orders.map((o, i) => (
               <div key={o.orderId} className="mx-auto overflow-hidden rounded-lg border-2 border-ink/70 bg-white" style={{ width: 'calc(4in * 0.82)', height: 'calc(6in * 0.82)' }}>
                 <div style={{ transform: 'scale(0.82)', transformOrigin: 'top left' }}>
@@ -122,7 +122,7 @@ export default function LabelPrintDialog({ orders, title, onClose }: { orders: L
             <button onClick={() => window.print()} disabled={!ready || orders.length === 0} className="btn-primary w-full">
               {!ready ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />} Imprimer {orders.length > 1 ? `les ${orders.length} étiquettes` : 'l’étiquette'}
             </button>
-            <p className="mt-2 text-center text-[11px] text-ink/45">Dans la fenêtre d’impression : format 4 × 6 po (ou 101,6 × 152,4 mm), marges « aucune », échelle 100 %.</p>
+            <p className="mt-2 text-center text-[11px] text-ink/45">Impression : 4 × 6 po, marges aucune, échelle 100 %.</p>
           </div>
         </div>
       </div>

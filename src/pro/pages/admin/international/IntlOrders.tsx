@@ -22,9 +22,9 @@ const YOBBAL_COUNTRIES = new Set(['FR', 'MA', 'US']);
 function checkYobbalSelection(selected: AdminIntlOrder[]): { ok: true; cityName: string } | { ok: false; reason: string } {
   if (selected.length === 0) return { ok: false, reason: 'Sélectionnez au moins une commande.' };
   const outside = selected.filter((o) => !YOBBAL_COUNTRIES.has(o.countryCode.toUpperCase()));
-  if (outside.length) return { ok: false, reason: `Yóbbal ne dessert que la France, le Maroc et New York : retirez ${[...new Set(outside.map((o) => `${o.city} (${o.country})`))].join(', ')} de la sélection.` };
+  if (outside.length) return { ok: false, reason: `Yóbbal : France, Maroc et New York seulement. Retirez ${[...new Set(outside.map((o) => `${o.city} (${o.country})`))].join(', ')}.` };
   const cities = new Set(selected.map((o) => o.cityId));
-  if (cities.size > 1) return { ok: false, reason: `Un envoi Yóbbal regroupe une seule ville : la sélection mélange ${[...new Set(selected.map((o) => o.city))].join(', ')}.` };
+  if (cities.size > 1) return { ok: false, reason: `Une seule ville par envoi Yóbbal (sélection : ${[...new Set(selected.map((o) => o.city))].join(', ')}).` };
   return { ok: true, cityName: selected[0].city };
 }
 
@@ -32,7 +32,7 @@ function checkYobbalSelection(selected: AdminIntlOrder[]): { ok: true; cityName:
 function checkArrivalSelection(selected: AdminIntlOrder[]): { ok: true; cityName: string } | { ok: false; reason: string } {
   if (selected.length === 0) return { ok: false, reason: 'Sélectionnez au moins une commande.' };
   if (new Set(selected.map((o) => o.cityId)).size > 1) {
-    return { ok: false, reason: `L’adresse d’arrivée s’envoie ville par ville : la sélection mélange ${[...new Set(selected.map((o) => o.city))].join(', ')}.` };
+    return { ok: false, reason: `Adresse d’arrivée : une seule ville (sélection : ${[...new Set(selected.map((o) => o.city))].join(', ')}).` };
   }
   return { ok: true, cityName: selected[0].city };
 }
@@ -160,7 +160,7 @@ export default function IntlOrders({
     const check = checkStatusChange(selectedOrders, status);
     if (!check.ok) { setError(check.error); setDone(''); return; }
     const n = selectedOrders.length;
-    const notify = NOTIFYING.includes(status) ? ' Les clients concernés reçoivent une notification.' : '';
+    const notify = NOTIFYING.includes(status) ? ' Clients notifiés.' : '';
     if (!window.confirm(`Passer ${n} commande${n > 1 ? 's' : ''} au statut « ${ADMIN_STATUS_LABELS[status]} » ?${notify}`)) return;
     await run(() => adminIntlUpdate(selectedOrders.map((o) => o.orderId), { status }), `${n} commande${n > 1 ? 's' : ''} : ${ADMIN_STATUS_LABELS[status]}.`);
   };
@@ -170,7 +170,7 @@ export default function IntlOrders({
     if (n === 0) { setError('Sélectionnez au moins une commande.'); return; }
     const label = incident ? INCIDENT_LABELS[incident] : 'Incident résolu';
     const msg = incident
-      ? `Signaler « ${label} » pour ${n} commande${n > 1 ? 's' : ''} ? Le client est prévenu par notification.`
+      ? `Signaler « ${label} » pour ${n} commande${n > 1 ? 's' : ''} ? Client notifié.`
       : `Marquer l’incident comme résolu pour ${n} commande${n > 1 ? 's' : ''} ?`;
     if (!window.confirm(msg)) return;
     await run(() => adminIntlUpdate(selectedOrders.map((o) => o.orderId), { incident }), `${n} commande${n > 1 ? 's' : ''} : ${label}.`);
@@ -178,8 +178,8 @@ export default function IntlOrders({
 
   const removeFromBatch = async () => {
     const inBatch = selectedOrders.filter((o) => o.batchId && o.status === 'collecting');
-    if (inBatch.length === 0) { setError('Aucune commande sélectionnée n’est dans un groupage en préparation.'); return; }
-    if (!window.confirm(`Retirer ${inBatch.length} commande${inBatch.length > 1 ? 's' : ''} de leur groupage ? (possible seulement tant que le groupage est en préparation)`)) return;
+    if (inBatch.length === 0) { setError('Aucune commande dans un groupage en préparation.'); return; }
+    if (!window.confirm(`Retirer ${inBatch.length} commande${inBatch.length > 1 ? 's' : ''} de leur groupage ?`)) return;
     await run(() => adminIntlUpdate(inBatch.map((o) => o.orderId), { removeFromBatch: true }), 'Commandes retirées du groupage.');
   };
 
@@ -256,7 +256,7 @@ export default function IntlOrders({
           {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         <label className="flex items-center gap-2 text-xs text-ink/60">
-          <input type="checkbox" checked={includeDone} onChange={(e) => onIncludeDone(e.target.checked)} /> Inclure les commandes récupérées et anciennes
+          <input type="checkbox" checked={includeDone} onChange={(e) => onIncludeDone(e.target.checked)} /> Inclure récupérées et anciennes
         </label>
       </div>
 
@@ -264,7 +264,7 @@ export default function IntlOrders({
       <SuccessNote message={done} />
 
       {loading && orders.length === 0 ? <Spinner /> : visible.length === 0 ? (
-        <div className="card p-8 text-center"><p className="text-sm text-ink/45">{orders.length === 0 ? 'Aucune commande internationale pour le moment.' : 'Aucune commande dans cette catégorie.'}</p></div>
+        <div className="card p-8 text-center"><p className="text-sm text-ink/45">{orders.length === 0 ? 'Aucune commande internationale.' : 'Aucune commande dans cette catégorie.'}</p></div>
       ) : (
         <>
           <button type="button" onClick={toggleAllVisible} className="flex items-center gap-2 text-sm font-medium text-ink/70 hover:text-ink">
@@ -300,7 +300,7 @@ export default function IntlOrders({
                           <p className="text-sm text-ink/75"><span className="font-medium text-ink">{o.city}</span>, {o.country} · par la Poste</p>
                           <p className="flex items-start gap-1.5 text-xs text-ink/70">
                             <Mail size={13} className="mt-0.5 flex-shrink-0 text-ink/40" aria-hidden="true" />
-                            <span><span className="font-medium text-ink/85">{postForwardingAddress(post) ?? 'Adresse postale non renseignée'}</span>{post.estimate !== null ? ` · Poste estimée ${formatMoney(post.estimate, post.currency)}, payée à part` : ' · Poste payée à part'}</span>
+                            <span><span className="font-medium text-ink/85">{postForwardingAddress(post) ?? 'Adresse postale manquante'}</span>{post.estimate !== null ? ` · Poste à part (~${formatMoney(post.estimate, post.currency)})` : ' · Poste à part'}</span>
                           </p>
                         </>
                       ) : (

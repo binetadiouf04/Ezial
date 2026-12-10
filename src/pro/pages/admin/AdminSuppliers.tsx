@@ -68,14 +68,13 @@ function SuppliersList() {
         <h1 className="font-display text-2xl font-semibold text-ink">Fournisseurs</h1>
         <button className="btn-primary !px-4 !py-2.5" onClick={() => navigate('/admin/fournisseurs/nouveau')}><Plus size={16} /> Nouveau</button>
       </div>
-      <p className="text-sm text-ink/55">Les fournisseurs d’Ezial Boutique. Leurs coordonnées et prix ne sont jamais visibles par les clients : seul leur nom apparaît sur la fiche produit.</p>
 
       {error && <p className="flex items-start gap-1.5 rounded-lg bg-burgundy/5 p-3 text-sm text-burgundy"><AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> {error}</p>}
 
       {loading ? (
         <div className="card p-10 text-center"><Loader2 size={20} className="mx-auto animate-spin text-ink/30" /></div>
       ) : !supported ? (
-        <div className="card p-8 text-center"><p className="text-sm text-ink/55">Le module Fournisseurs n’est pas encore installé en production.</p></div>
+        <div className="card p-8 text-center"><p className="text-sm text-ink/55">Module non installé en production.</p></div>
       ) : (
         <>
           <div className="relative">
@@ -118,8 +117,8 @@ function ProductsTab({ supplierId }: { supplierId: string }) {
   return (
     <div className="space-y-3">
       {error && <p className="rounded-lg bg-burgundy/5 p-3 text-sm text-burgundy">{error}</p>}
-      {missing > 0 && <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 p-3 text-sm text-amber-800"><AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> Prix fournisseur manquant sur {missing} produit{missing > 1 ? 's' : ''} : renseignez-le sur la fiche produit pour calculer la marge.</p>}
-      {rows.length === 0 ? <div className="card p-8 text-center"><p className="text-sm text-ink/45">Aucun produit rattaché à ce fournisseur.</p></div> : rows.map((p) => (
+      {missing > 0 && <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 p-3 text-sm text-amber-800"><AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> Prix fournisseur manquant : {missing} produit{missing > 1 ? 's' : ''}.</p>}
+      {rows.length === 0 ? <div className="card p-8 text-center"><p className="text-sm text-ink/45">Aucun produit.</p></div> : rows.map((p) => (
         <div key={p.productId} className="card p-4">
           <div className="flex items-start justify-between gap-2">
             <p className="min-w-0 flex-1 text-sm font-semibold text-ink">{p.name}</p>
@@ -132,7 +131,6 @@ function ProductsTab({ supplierId }: { supplierId: string }) {
           </dl>
         </div>
       ))}
-      <p className="text-xs text-ink/45">Marge brute avant frais = prix de vente − prix fournisseur. Les prix par variante se modifient sur la fiche produit.</p>
     </div>
   );
 }
@@ -163,7 +161,7 @@ function OrdersTab({ supplierId }: { supplierId: string }) {
         <button className={`chip ${onlyOpen ? 'chip-active' : ''}`} onClick={() => setOnlyOpen(true)}>En cours</button>
         <button className={`chip ${!onlyOpen ? 'chip-active' : ''}`} onClick={() => setOnlyOpen(false)}>Toutes ({rows.length})</button>
       </div>
-      {shown.length === 0 ? <div className="card p-8 text-center"><p className="text-sm text-ink/45">Aucune ligne de commande{onlyOpen ? ' en cours' : ''} pour ce fournisseur.</p></div> : shown.map((l) => (
+      {shown.length === 0 ? <div className="card p-8 text-center"><p className="text-sm text-ink/45">Aucune commande{onlyOpen ? ' en cours' : ''}.</p></div> : shown.map((l) => (
         <div key={l.id} className="card p-4">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
@@ -174,8 +172,8 @@ function OrdersTab({ supplierId }: { supplierId: string }) {
             {l.orderStatus && <StatusChip status={l.orderStatus} />}
           </div>
           <p className="mt-2 text-xs text-ink/60">
-            {l.costMissing ? <span className="text-amber-700">Prix fournisseur manquant au moment de la commande</span>
-              : <>Prix fournisseur copié : {formatFcfa(l.unitCost)} l’unité · total {formatFcfa(l.lineCost)}</>}
+            {l.costMissing ? <span className="text-amber-700">Prix fournisseur manquant</span>
+              : <>Coût : {formatFcfa(l.unitCost)} / u · total {formatFcfa(l.lineCost)}</>}
           </p>
           <p className="mt-1 text-xs text-ink/40">{formatDateTime(l.createdAt)}{l.paymentStatus ? ` · paiement : ${l.paymentStatus}` : ''}</p>
         </div>
@@ -259,7 +257,7 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
     setSaving(false);
     if (res.error || !res.row) { setMessage({ kind: 'error', text: res.error ?? 'Vérification impossible.' }); return; }
     applyRow(res.row);
-    setMessage({ kind: 'ok', text: 'Coordonnées de paiement marquées comme vérifiées.' });
+    setMessage({ kind: 'ok', text: 'Paiement vérifié.' });
   };
 
   const toggleActive = async () => {
@@ -270,15 +268,15 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
     setSaving(false);
     if (res.error || !res.row) { setMessage({ kind: 'error', text: res.error ?? 'Changement impossible.' }); return; }
     applyRow(res.row);
-    setMessage({ kind: 'ok', text: res.row.isActive ? 'Fournisseur activé.' : 'Fournisseur désactivé : il n’est plus proposé sur les fiches produit.' });
+    setMessage({ kind: 'ok', text: res.row.isActive ? 'Fournisseur activé.' : 'Fournisseur désactivé.' });
   };
 
   const useMyPosition = () => {
-    if (!('geolocation' in navigator)) { setMessage({ kind: 'error', text: 'La localisation n’est pas disponible sur cet appareil.' }); return; }
+    if (!('geolocation' in navigator)) { setMessage({ kind: 'error', text: 'Localisation indisponible.' }); return; }
     setGeoBusy(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => { setForm((f) => ({ ...f, latitude: pos.coords.latitude.toFixed(6), longitude: pos.coords.longitude.toFixed(6) })); setGeoBusy(false); },
-      () => { setGeoBusy(false); setMessage({ kind: 'error', text: 'Position refusée ou indisponible. Saisissez les coordonnées à la main.' }); },
+      () => { setGeoBusy(false); setMessage({ kind: 'error', text: 'Position indisponible : saisissez-la à la main.' }); },
       { enableHighAccuracy: true, timeout: 10000 },
     );
   };
@@ -323,10 +321,10 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
         <div className="space-y-5">
           <section className="card space-y-4 p-4">
             <h2 className="font-display text-lg font-semibold text-ink">Coordonnées</h2>
-            <Field label="Nom du fournisseur" error={errors.name} hint="Nom affiché aux clients sur la fiche produit : jamais de téléphone, d’e-mail ni de lien.">
+            <Field label="Nom du fournisseur" error={errors.name} hint="Visible par les clients : pas de coordonnées.">
               <input className="input-field" maxLength={80} value={form.name} onChange={(e) => set('name', e.target.value)} />
             </Field>
-            <Field label="Téléphone (appel, WhatsApp, Wave et Orange Money)" error={errors.phone || errors.paymentPhone} hint="9 chiffres commençant par 7 (+221 accepté). Le même numéro sert pour tout.">
+            <Field label="Téléphone" error={errors.phone || errors.paymentPhone} hint="Sert aussi pour WhatsApp, Wave et Orange Money.">
               <input className="input-field" inputMode="tel" placeholder="77 123 45 67" value={form.phone} onChange={(e) => set('phone', e.target.value)} />
               {form.phone && <div className="mt-2"><ContactButtons phone={form.phone} /></div>}
             </Field>
@@ -334,7 +332,7 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
 
           <section className="card space-y-4 p-4">
             <h2 className="font-display text-lg font-semibold text-ink">Collecte</h2>
-            <Field label="Adresse réelle de collecte" hint="Là où le livreur récupère les produits : indépendante de l’adresse d’Ezial.">
+            <Field label="Adresse de collecte">
               <textarea className="input-field" rows={2} value={form.addressText} onChange={(e) => set('addressText', e.target.value)} />
             </Field>
             <div>
@@ -346,9 +344,9 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
               <button type="button" className="btn-outline mt-3 !px-4 !py-2" onClick={useMyPosition} disabled={geoBusy}>
                 {geoBusy ? <Loader2 size={14} className="animate-spin" /> : <MapPin size={14} />} Utiliser ma position
               </button>
-              <p className="mt-1 text-xs text-ink/45">À utiliser seulement si vous êtes sur place chez le fournisseur.</p>
+              <p className="mt-1 text-xs text-ink/45">Seulement sur place.</p>
             </div>
-            <Field label="Instructions de collecte" hint="Ex. repère, horaires, personne à demander.">
+            <Field label="Instructions de collecte" hint="Repère, horaires, contact.">
               <textarea className="input-field" rows={3} value={form.pickupInstructions} onChange={(e) => set('pickupInstructions', e.target.value)} />
             </Field>
           </section>
@@ -360,7 +358,7 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
                 <option value="">Non renseigné</option>
                 <option value="wave">Wave seulement</option>
                 <option value="orange_money">Orange Money seulement</option>
-                <option value="both">Les deux (payé comme l’acheteur a payé)</option>
+                <option value="both">Les deux</option>
               </select>
             </Field>
             <Field label="Nom du bénéficiaire">
@@ -371,10 +369,10 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
               <div className="rounded-xl bg-cream/60 p-3">
                 <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
                   <BadgeCheck size={16} className={effective.paymentVerified ? 'text-green-700' : 'text-ink/30'} />
-                  {effective.paymentVerified ? 'Coordonnées de paiement vérifiées' : 'Coordonnées de paiement non vérifiées'}
+                  {effective.paymentVerified ? 'Paiement vérifié' : 'Paiement non vérifié'}
                 </p>
-                <p className="mt-1 text-xs text-ink/55">À faire seulement après avoir appelé le fournisseur pour confirmer le numéro et le nom du bénéficiaire. Toute modification de ces trois champs retire la vérification.</p>
-                {paymentChanged && <p className="mt-1 text-xs text-amber-700">Enregistrez d’abord la fiche, puis marquez les nouvelles coordonnées comme vérifiées.</p>}
+                <p className="mt-1 text-xs text-ink/55">Après appel de confirmation. Toute modification retire la vérification.</p>
+                {paymentChanged && <p className="mt-1 text-xs text-amber-700">Enregistrez d’abord la fiche.</p>}
                 <button type="button" className="btn-outline mt-3 !px-4 !py-2" onClick={() => void verify()} disabled={saving || paymentChanged || effective.paymentVerified || !form.preferredPaymentProvider || !form.paymentPhone.trim() || !form.paymentBeneficiaryName.trim()}>
                   <BadgeCheck size={14} /> Marquer comme vérifié
                 </button>
@@ -389,12 +387,12 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
               <span className="text-sm font-medium text-ink">Fournisseur actif</span>
               <input type="checkbox" className="h-5 w-5 accent-burgundy" checked={form.isActive} onChange={(e) => set('isActive', e.target.checked)} />
             </label>
-            <p className="text-xs text-ink/45">Un fournisseur inactif n’est plus proposé sur les fiches produit. Il n’est jamais supprimé : l’historique le garde.</p>
+            <p className="text-xs text-ink/45">Inactif : plus proposé sur les fiches produit.</p>
           </section>
 
           <div className="flex flex-wrap gap-3">
             <button className="btn-primary" onClick={() => void save()} disabled={saving}>{saving && <Loader2 size={16} className="animate-spin" />} {isNew ? 'Créer le fournisseur' : 'Enregistrer'}</button>
-            {row && <button className="btn-outline" onClick={() => void toggleActive()} disabled={saving}>{row.isActive ? 'Désactiver maintenant' : 'Réactiver maintenant'}</button>}
+            {row && <button className="btn-outline" onClick={() => void toggleActive()} disabled={saving}>{row.isActive ? 'Désactiver' : 'Réactiver'}</button>}
           </div>
         </div>
       )}

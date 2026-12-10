@@ -130,13 +130,13 @@ function SwitchesBlock() {
 
   const toggleWhatsapp = (next: boolean) => {
     if (!settings) return;
-    if (next && !window.confirm('Activer l’envoi automatique des demandes aux fournisseurs par WhatsApp ?')) return;
+    if (next && !window.confirm('Activer l’envoi automatique WhatsApp ?')) return;
     // Sans envoi, le rappel n'a pas lieu d'être : on le coupe aussi.
     void apply(next, next ? settings.remindersEnabled : false);
   };
   const toggleReminders = (next: boolean) => {
     if (!settings) return;
-    if (next && !window.confirm('Activer le rappel automatique aux fournisseurs après 2 h sans réponse ?')) return;
+    if (next && !window.confirm('Activer le rappel après 2 h sans réponse ?')) return;
     void apply(settings.whatsappEnabled, next);
   };
 
@@ -147,28 +147,28 @@ function SwitchesBlock() {
       {loading ? (
         <div className="card p-6 text-center"><Loader2 size={18} className="mx-auto animate-spin text-ink/30" /></div>
       ) : !supported ? (
-        <div className="card p-6 text-center"><p className="text-sm text-ink/55">Le module Demandes aux fournisseurs n’est pas encore installé en production.</p></div>
+        <div className="card p-6 text-center"><p className="text-sm text-ink/55">Module non installé en production.</p></div>
       ) : !settings ? (
         <div className="card p-6 text-center"><p className="text-sm text-ink/45">Réglages indisponibles.</p></div>
       ) : (
         <div className="card space-y-4 p-4">
           {!settings.providerReady && (
             <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 p-3 text-sm text-amber-700">
-              <AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> WhatsApp n’est pas encore configuré : l’activation n’enverra rien tant que le fournisseur de messagerie n’est pas prêt.
+              <AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> WhatsApp non configuré : rien ne sera envoyé.
             </p>
           )}
           <label className="flex items-start gap-3 text-sm text-ink">
             <input type="checkbox" className="mt-1" checked={settings.whatsappEnabled} disabled={saving} onChange={(e) => toggleWhatsapp(e.target.checked)} />
-            <span>Envoi automatique WhatsApp<span className="block text-xs text-ink/45">Les demandes de disponibilité partent seules vers les fournisseurs.</span></span>
+            <span>Envoi automatique WhatsApp</span>
           </label>
           <label className="flex items-start gap-3 text-sm text-ink">
             <input type="checkbox" className="mt-1" checked={settings.remindersEnabled} disabled={saving || !settings.whatsappEnabled} onChange={(e) => toggleReminders(e.target.checked)} />
-            <span>Rappel à 2 h<span className="block text-xs text-ink/45">Possible seulement si l’envoi automatique est activé.</span></span>
+            <span>Rappel à 2 h</span>
           </label>
           <div className="space-y-1 border-t border-line pt-3 text-sm text-ink/70">
-            <p>Paiements automatiques : {settings.autoPaymentsEnabled ? 'activé' : 'désactivé'} — phase paiements</p>
-            <p>Versements Wave : {settings.wavePayoutsEnabled ? 'activé' : 'désactivé'} — phase paiements</p>
-            <p>Versements Orange Money : {settings.orangePayoutsEnabled ? 'activé' : 'désactivé'} — phase paiements</p>
+            <p>Paiements automatiques : {settings.autoPaymentsEnabled ? 'activé' : 'désactivé'}</p>
+            <p>Versements Wave : {settings.wavePayoutsEnabled ? 'activé' : 'désactivé'}</p>
+            <p>Versements Orange Money : {settings.orangePayoutsEnabled ? 'activé' : 'désactivé'}</p>
           </div>
           {(settings.lastDispatchAt || settings.lastDispatchError) && (
             <div className="space-y-0.5 text-xs text-ink/45">
@@ -200,7 +200,7 @@ function RequestCard({ r, onChanged }: { r: SupplierRequest; onChanged: () => vo
   };
 
   const confirm = () => {
-    if (!slotText.trim()) { setSlotError('Indiquez le créneau de retrait annoncé par le fournisseur.'); return; }
+    if (!slotText.trim()) { setSlotError('Indiquez le créneau de retrait.'); return; }
     setSlotError('');
     const start = slotStart ? new Date(slotStart) : null;
     void run(() => confirmSupplierRequest(r.id, slotText, start && !Number.isNaN(start.getTime()) ? start.toISOString() : null));
@@ -262,7 +262,7 @@ function RequestCard({ r, onChanged }: { r: SupplierRequest; onChanged: () => vo
 
           {!closed && (
             <div className="space-y-3">
-              <button className="btn-outline" onClick={() => void run(() => markSupplierRequestContacted(r.id))} disabled={busy}>J’ai contacté le fournisseur (démarre le suivi des 4 h)</button>
+              <button className="btn-outline" onClick={() => void run(() => markSupplierRequestContacted(r.id))} disabled={busy}>Fournisseur contacté (suivi 4 h)</button>
               <div className="space-y-3 rounded-lg bg-ink/5 p-3">
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-ink/60">Créneau de retrait</label>
@@ -273,7 +273,7 @@ function RequestCard({ r, onChanged }: { r: SupplierRequest; onChanged: () => vo
                   <label className="mb-1.5 block text-xs font-medium text-ink/60">Date et heure (facultatif)</label>
                   <input type="datetime-local" className="input-field" value={slotStart} onChange={(e) => setSlotStart(e.target.value)} />
                 </div>
-                <button className="btn-primary" onClick={confirm} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Confirmer disponibilité + créneau</button>
+                <button className="btn-primary" onClick={confirm} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Confirmer + créneau</button>
               </div>
               <button className="btn-outline" onClick={() => void run(() => markSupplierRequestUnavailable(r.id))} disabled={busy}>Produit indisponible</button>
             </div>
@@ -304,12 +304,11 @@ export default function AdminSupplierRequests() {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-ink/55">Les demandes de disponibilité envoyées aux fournisseurs d’Ezial Boutique pour les commandes en cours. Ces informations ne sont jamais visibles par les clients.</p>
 
       {loading ? (
         <div className="card p-10 text-center"><Loader2 size={20} className="mx-auto animate-spin text-ink/30" /></div>
       ) : !supported ? (
-        <div className="card p-8 text-center"><p className="text-sm text-ink/55">Le module Demandes aux fournisseurs n’est pas encore installé en production.</p></div>
+        <div className="card p-8 text-center"><p className="text-sm text-ink/55">Module non installé en production.</p></div>
       ) : (
         <>
           <AlertsBlock alerts={alerts} error={alertsError} onResolved={() => void load()} />

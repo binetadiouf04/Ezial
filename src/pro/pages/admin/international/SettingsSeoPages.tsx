@@ -13,7 +13,7 @@ import { Badge, ErrorNote, Field, Spinner, SuccessNote, btnSm, btnSmPrimary, inp
 const PUBLIC_BASE = 'https://www.ezial.net';
 const MAX_FAQ = 10;
 const EMPTY: IntlSeoPageData = { title: '', description: '', h1: '', intro: '', faq: [] };
-const AUTO = 'Laisser vide : texte automatique';
+const AUTO = 'Vide : texte automatique';
 
 function toForm(page: IntlSeoPage | undefined): IntlSeoPageData {
   if (!page) return EMPTY;
@@ -54,14 +54,14 @@ export default function SettingsSeoPages() {
   const page = info?.pages.find((p) => p.key === key);
   useEffect(() => { setForm(toForm(page)); }, [page]);
 
-  if (!supported) return <p className="text-sm text-ink/55">Les pages SEO internationales ne sont pas encore disponibles sur cette base.</p>;
+  if (!supported) return <p className="text-sm text-ink/55">Pages SEO non disponibles sur cette base.</p>;
   if (loadError && !info) return <ErrorNote message={loadError} />;
   if (!info) return <Spinner />;
 
   const country = key === 'main' ? null : info.countries.find((c) => c.code === key) ?? null;
   const published = key === 'main' ? info.enabled : !!country?.published;
   const publicUrl = `${PUBLIC_BASE}${INTERNATIONAL_PATH}${country ? `${countrySlug(country)}/` : ''}`;
-  const statusLabel = (isMain: boolean, ok: boolean) => (ok ? 'Publiée' : isMain ? 'Non publiée — offre désactivée' : 'Non publiée — pays inactif ou incomplet');
+  const statusLabel = (isMain: boolean, ok: boolean) => (ok ? 'Publiée' : isMain ? 'Non publiée (offre désactivée)' : 'Non publiée (pays incomplet)');
 
   const set = (k: 'title' | 'description' | 'h1' | 'intro') => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const setFaq = (i: number, patch: Partial<IntlSeoFaqItem>) => setForm((f) => ({ ...f, faq: f.faq.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
@@ -79,14 +79,14 @@ export default function SettingsSeoPages() {
     const res = await saveIntlSeoPage(key, payload);
     if (res.error) { setError(res.error); setBusy(false); return; }
     await load();
-    setDone(res.reset ? 'Textes automatiques rétablis pour cette page.' : success);
+    setDone(res.reset ? 'Textes automatiques rétablis.' : success);
     setBusy(false);
   };
 
   const reset = () => {
     const name = country ? `la page ${country.name}` : 'la page principale';
-    if (!window.confirm(`Revenir aux textes automatiques pour ${name} ? Les textes saisis (titre, description, H1, introduction, questions) seront effacés.`)) return;
-    void submit(EMPTY, 'Textes automatiques rétablis pour cette page.');
+    if (!window.confirm(`Revenir aux textes automatiques pour ${name} ? Les textes saisis seront effacés.`)) return;
+    void submit(EMPTY, 'Textes automatiques rétablis.');
   };
 
   const updatedAt = page?.updatedAt ? new Date(page.updatedAt) : null;
@@ -94,9 +94,7 @@ export default function SettingsSeoPages() {
   return (
     <div className="space-y-4 text-sm">
       <div className="space-y-1.5 rounded-lg bg-ink/5 p-3 text-xs text-ink/65">
-        <p>Les pages publiques <span className="break-all font-medium text-ink">/livraison-internationale/</span> et <span className="break-all font-medium text-ink">/livraison-internationale/&lt;pays&gt;/</span> sont générées automatiquement depuis la configuration : villes, tarifs, délais, points de retrait et catégories expédiables.</p>
-        <p>Une page pays n’est publiée que si le pays est actif, possède au moins une ville complète et que l’offre Ezial International est activée.</p>
-        <p>Les textes ci-dessous sont facultatifs et remplacent les textes automatiques. La mise en ligne des pages statiques et du sitemap se fait automatiquement dans l’heure qui suit (reconstruction du site).</p>
+        <p>Textes facultatifs : ils remplacent les textes automatiques de <span className="break-all font-medium text-ink">/livraison-internationale/</span>. Mise en ligne dans l’heure.</p>
       </div>
 
       <div className="space-y-2">
@@ -115,26 +113,25 @@ export default function SettingsSeoPages() {
             </a>
           )}
         </div>
-        {!published && <p className="text-xs text-ink/50">Vous pouvez préparer les textes dès maintenant : ils seront utilisés dès que la page sera publiée.</p>}
-        {updatedAt && <p className="text-xs text-ink/50">Dernière modification : {updatedAt.toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</p>}
+        {updatedAt && <p className="text-xs text-ink/50">Modifié le {updatedAt.toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</p>}
       </div>
 
       <p className="rounded-lg border border-line p-3 text-xs text-ink/55">
-        Bonnes pratiques : utilisez les mots réellement recherchés (Sénégal, Dakar, le nom du pays, la catégorie de produits), des phrases factuelles qui se comprennent seules, sans répéter les mots-clés. Ne promettez jamais un délai, un prix ou une ville qui ne sont pas configurés.
+        Phrases factuelles, mots recherchés (Sénégal, Dakar, pays), sans promesse non configurée.
       </p>
 
       <div className="grid gap-3">
-        <Field label={<LabelWithCounter label="Titre SEO (10 à 60 caractères)" counter={<Counter value={form.title} min={10} max={60} />} />}>
+        <Field label={<LabelWithCounter label="Titre SEO (10-60)" counter={<Counter value={form.title} min={10} max={60} />} />}>
           <input className={inputSm} value={form.title} onChange={set('title')} placeholder={AUTO} maxLength={80} />
         </Field>
-        <Field label={<LabelWithCounter label="Meta description (50 à 160 caractères)" counter={<Counter value={form.description} min={50} max={160} />} />}>
+        <Field label={<LabelWithCounter label="Meta description (50-160)" counter={<Counter value={form.description} min={50} max={160} />} />}>
           <textarea className={`${inputSm} min-h-[4.5rem]`} rows={3} value={form.description} onChange={set('description')} placeholder={AUTO} maxLength={200} />
         </Field>
-        <Field label={<LabelWithCounter label="Titre de la page H1 (5 à 90 caractères)" counter={<Counter value={form.h1} min={5} max={90} />} />}>
+        <Field label={<LabelWithCounter label="Titre H1 (5-90)" counter={<Counter value={form.h1} min={5} max={90} />} />}>
           <input className={inputSm} value={form.h1} onChange={set('h1')} placeholder={AUTO} maxLength={120} />
         </Field>
-        <Field label={<LabelWithCounter label="Introduction (1 200 caractères au plus)" counter={<Counter value={form.intro} max={1200} />} />}
-          hint="Une ligne vide sépare les paragraphes.">
+        <Field label={<LabelWithCounter label="Introduction (1 200 max)" counter={<Counter value={form.intro} max={1200} />} />}
+          hint="Ligne vide = nouveau paragraphe.">
           <textarea className={`${inputSm} min-h-[8rem]`} rows={6} value={form.intro} onChange={set('intro')} placeholder={AUTO} maxLength={1400} />
         </Field>
       </div>
@@ -144,7 +141,7 @@ export default function SettingsSeoPages() {
           <h3 className="font-medium text-ink">Questions fréquentes ajoutées</h3>
           <span className="text-[11px] text-ink/40">{form.faq.length}/{MAX_FAQ}</span>
         </div>
-        <p className="text-xs text-ink/50">Elles s’ajoutent aux questions générées automatiquement. Question : 5 à 200 caractères ; réponse : 10 à 1 000 caractères.</p>
+        <p className="text-xs text-ink/50">S’ajoutent aux questions automatiques. Question 5-200, réponse 10-1 000 caractères.</p>
         {form.faq.map((f, i) => (
           <div key={i} className="space-y-2 rounded-lg border border-line p-3">
             <div className="flex items-center justify-between gap-2">
@@ -167,7 +164,7 @@ export default function SettingsSeoPages() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={btnSmPrimary} disabled={busy} onClick={() => void submit(form, 'Textes enregistrés. Les pages en ligne seront mises à jour dans l’heure.')}>
+        <button type="button" className={btnSmPrimary} disabled={busy} onClick={() => void submit(form, 'Enregistré. Mise en ligne dans l’heure.')}>
           {busy && <Loader2 size={14} className="animate-spin" />} Enregistrer
         </button>
         <button type="button" className={btnSm} disabled={busy || !page} onClick={reset}>

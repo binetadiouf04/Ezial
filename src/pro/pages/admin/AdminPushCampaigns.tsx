@@ -74,7 +74,7 @@ export default function AdminPushCampaigns() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold text-ink">Notifications promotionnelles</h1>
-          <p className="text-sm text-ink/55 mt-1">Envoyées uniquement aux clients ayant accepté les notifications promotionnelles.</p>
+          <p className="text-sm text-ink/55 mt-1">Seulement aux clients abonnés.</p>
         </div>
         {!showComposer && (
           <button onClick={() => setShowComposer(true)} className="btn-primary flex items-center gap-1.5">
@@ -141,7 +141,7 @@ export default function AdminPushCampaigns() {
               </div>
               {sendError?.id === c.id && (
                 <p className="mt-2 text-xs text-burgundy">
-                  Envoi impossible : {sendError.message}. Si l'erreur mentionne une fonction introuvable, la fonction Edge send-push-campaign n'est probablement pas encore déployée.
+                  Envoi impossible : {sendError.message}
                 </p>
               )}
             </div>
@@ -167,8 +167,8 @@ function Composer({ onCancel, onCreated }: { onCancel: () => void; onCreated: ()
   useEffect(() => { countMarketingPushRecipients().then(setRecipientCount); }, []);
 
   const submit = async (sendNow: boolean) => {
-    if (!title.trim() || !body.trim()) { setError('Le titre et le message sont obligatoires.'); return; }
-    if (clickUrl.trim() && !clickUrl.trim().startsWith('/')) { setError('La destination doit être un chemin commençant par / (ex. /promo).'); return; }
+    if (!title.trim() || !body.trim()) { setError('Titre et message obligatoires.'); return; }
+    if (clickUrl.trim() && !clickUrl.trim().startsWith('/')) { setError('La destination doit commencer par / (ex. /promo).'); return; }
     setError('');
     setSaving(true);
     const result = await createPushCampaign({
@@ -219,7 +219,6 @@ function Composer({ onCancel, onCreated }: { onCancel: () => void; onCreated: ()
           <span className={`text-[11px] ${body.trim().length > 110 ? 'text-amber-700' : 'text-ink/40'}`}>{body.trim().length} / 110 conseillés</span>
         </div>
         <textarea id="campagne-message" className="input-field" rows={3} placeholder="-20 % sur une sélection de produits. Découvrez les offres →" value={body} onChange={(e) => setBody(e.target.value)} maxLength={200} />
-        <p className="mt-1 text-xs text-ink/40">Une seule idée, une phrase qui donne envie de toucher la notification.</p>
       </div>
       <div>
         <p className="mb-1.5 block text-xs font-medium text-ink/60">Image (Android, facultative)</p>
@@ -235,7 +234,7 @@ function Composer({ onCancel, onCreated }: { onCancel: () => void; onCreated: ()
             <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { void pickImage(e.target.files?.[0]); e.target.value = ''; }} />
           </label>
         )}
-        <p className="mt-1 text-xs text-ink/40">Format paysage (2:1, par exemple 1024 × 512), sans texte important sur les bords : Android la recadre.</p>
+        <p className="mt-1 text-xs text-ink/40">Paysage 2:1 (ex. 1024 × 512), bords recadrés.</p>
       </div>
       <div>
         <div className="mb-1.5 flex items-baseline justify-between">
@@ -243,17 +242,17 @@ function Composer({ onCancel, onCreated }: { onCancel: () => void; onCreated: ()
           <span className="text-[11px] text-ink/40">{actionLabel.trim().length} / 24</span>
         </div>
         <input id="campagne-bouton" className="input-field" placeholder="Voir les offres" value={actionLabel} onChange={(e) => setActionLabel(e.target.value)} maxLength={24} />
-        <p className="mt-1 text-xs text-ink/40">Le bouton ouvre la même page que la notification (destination ci-dessous).</p>
+        <p className="mt-1 text-xs text-ink/40">Ouvre la destination ci-dessous.</p>
       </div>
       <div>
         <label className="block text-xs font-medium text-ink/60 mb-1.5">Destination au clic (facultatif)</label>
         <input className="input-field font-mono text-sm" placeholder="/promo" value={clickUrl} onChange={(e) => setClickUrl(e.target.value)} />
-        <p className="mt-1 text-xs text-ink/40">Exemples : /promo, /categorie/mode, /produit/xxxx. Laissez vide pour ouvrir l'accueil.</p>
+        <p className="mt-1 text-xs text-ink/40">Ex. /promo, /categorie/mode. Vide : accueil.</p>
       </div>
       <div>
         <label className="block text-xs font-medium text-ink/60 mb-1.5">Programmer l'envoi (facultatif)</label>
         <input type="datetime-local" className="input-field" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} />
-        <p className="mt-1 text-xs text-ink/40">Laissez vide pour envoyer immédiatement ou garder en brouillon.</p>
+        <p className="mt-1 text-xs text-ink/40">Vide : envoi immédiat ou brouillon.</p>
       </div>
 
       </div>
@@ -265,7 +264,7 @@ function Composer({ onCancel, onCreated }: { onCancel: () => void; onCreated: ()
       </div>
 
       <p className="text-xs text-ink/50">
-        {recipientCount === null ? 'Calcul du nombre de destinataires…' : `${recipientCount} client${recipientCount > 1 ? 's' : ''} actuellement abonné${recipientCount > 1 ? 's' : ''} aux notifications promotionnelles recevront cette campagne.`}
+        {recipientCount === null ? 'Calcul des destinataires…' : `${recipientCount} destinataire${recipientCount > 1 ? 's' : ''}.`}
       </p>
 
       {error && <p className="text-sm text-burgundy">{error}</p>}

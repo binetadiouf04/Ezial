@@ -31,7 +31,7 @@ function CategoryRules({ overview, reload }: { overview: AdminOverview; reload: 
   const subs = categories.find((c) => c.id === f.category)?.subcategories ?? [];
   const submit = async () => {
     if (!f.category) return s.fail('Choisissez une catégorie.');
-    if (await s.save('category_rule', { ...f, note: f.note.trim() }, 'Règle d’éligibilité enregistrée.')) setF(empty);
+    if (await s.save('category_rule', { ...f, note: f.note.trim() }, 'Règle enregistrée.')) setF(empty);
   };
   return (
     <div className="space-y-3">
@@ -49,7 +49,7 @@ function CategoryRules({ overview, reload }: { overview: AdminOverview; reload: 
               onClick={() => setF({ country: r.country, category: r.category, subcategory: r.subcategory, eligible: r.eligible, note: r.note ?? '' })}><Pencil size={14} /></button>
           </li>
         ))}
-        {overview.categoryRules.length === 0 && <li className="px-3 py-2 text-ink/45">Aucune règle : aucun produit n’est expédiable.</li>}
+        {overview.categoryRules.length === 0 && <li className="px-3 py-2 text-ink/45">Aucune règle : rien n’est expédiable.</li>}
       </ul>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Field label="Pays"><CountrySelect overview={overview} value={f.country} onChange={(v) => setF({ ...f, country: v })} /></Field>
@@ -71,7 +71,7 @@ function CategoryRules({ overview, reload }: { overview: AdminOverview; reload: 
             <option value="no">Exclu</option>
           </select>
         </Field>
-        <Field label="Note (publique : renvoyée avec les règles aux clients)" className="col-span-2 sm:col-span-4"><input className={inputSm} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="ex. Sous réserve des restrictions du transporteur" /></Field>
+        <Field label="Note (visible des clients)" className="col-span-2 sm:col-span-4"><input className={inputSm} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="ex. Sous réserve du transporteur" /></Field>
       </div>
       <button className={btnSmPrimary} disabled={s.busy} onClick={() => void submit()}>{s.busy && <Loader2 size={14} className="animate-spin" />} Enregistrer la règle</button>
       <ErrorNote message={s.error} /><SuccessNote message={s.done} />
@@ -83,11 +83,11 @@ function ProductRules({ overview, reload }: { overview: AdminOverview; reload: R
   const s = useIntlSave(reload);
   const [f, setF] = useState({ reference: '', country: '*', eligible: false });
   const submit = async () => {
-    if (!f.reference.trim()) return s.fail('Saisissez la référence du produit.');
+    if (!f.reference.trim()) return s.fail('Référence produit obligatoire.');
     if (await s.save('product_rule', { reference: f.reference.trim(), country: f.country, eligible: f.eligible }, 'Exception enregistrée.')) setF({ ...f, reference: '' });
   };
   const remove = (productId: string, country: string, name: string) => {
-    if (window.confirm(`Supprimer l’exception pour « ${name} » (${countryLabel(overview, country)}) ? La règle de sa catégorie s’applique de nouveau.`)) {
+    if (window.confirm(`Supprimer l’exception pour « ${name} » (${countryLabel(overview, country)}) ?`)) {
       void s.save('product_rule', { productId, country, eligible: null }, 'Exception supprimée.');
     }
   };
@@ -124,7 +124,7 @@ function ProductRules({ overview, reload }: { overview: AdminOverview; reload: R
 export default function SettingsEligibility({ overview, reload }: { overview: AdminOverview; reload: Reload }) {
   return (
     <div className="space-y-6">
-      <p className="text-xs text-ink/55">Priorité : exception produit, puis sous-catégorie, puis catégorie ; une règle propre au pays l’emporte sur « Tous les pays ». Un produit sans règle n’est pas expédiable.</p>
+      <p className="text-xs text-ink/55">Priorité : produit › sous-catégorie › catégorie ; le pays prime sur « Tous les pays ». Sans règle : non expédiable.</p>
       <div><h4 className="mb-2 text-sm font-semibold text-ink">Règles par catégorie</h4><CategoryRules overview={overview} reload={reload} /></div>
       <div><h4 className="mb-2 text-sm font-semibold text-ink">Exceptions par produit</h4><ProductRules overview={overview} reload={reload} /></div>
     </div>
