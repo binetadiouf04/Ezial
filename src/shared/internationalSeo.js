@@ -18,6 +18,14 @@
 // inactif ou incomplet n'a donc ni page, ni lien, ni promesse. Jamais de tarif
 // au kilo, de coût interne ni de note interne ; le téléphone et le WhatsApp des
 // points sont donnés au client dans sa commande, pas sur les pages publiques.
+// Villes « retrait annoncé à l'arrivée » (pickupOnArrival, France depuis le
+// 10 déc. 2026, international-9-retrait-annonce.sql) : aucun point affiché,
+// l'adresse et le numéro de récupération sont envoyés par e-mail à l'arrivée.
+// Envoi par la Poste depuis une ville de départ (« Autre ville de France »,
+// livraison à domicile) : annoncé seulement si la base le propose
+// (intl_post_forwarding_info, passé dans info.postForwarding) ; jamais de tarif
+// de la Poste sur les pages publiques (frais réglés avec la personne qui
+// remet le colis, jamais facturés par Ezial).
 // Les admins peuvent remplacer titre, description, H1, introduction et
 // ajouter des questions (Ezial Admin › International › Pages SEO,
 // table intl_seo_pages) : sans texte saisi, tout est généré ici.
@@ -93,7 +101,7 @@ export function parsePublicInternationalInfo(raw) {
       minDays: numOrNull(c.minDays), maxDays: numOrNull(c.maxDays),
       cities: arr(c.cities).map((ci) => ({
         id: String(ci.id), name: String(ci.name), fromXof: num(ci.fromXof), fromDisplay: num(ci.fromDisplay),
-        minDays: numOrNull(ci.minDays), maxDays: numOrNull(ci.maxDays),
+        minDays: numOrNull(ci.minDays), maxDays: numOrNull(ci.maxDays), pickupOnArrival: ci.pickupOnArrival === true,
         pickupPoints: arr(ci.pickupPoints).map((p) => ({
           id: String(p.id), name: strOrNull(p.name), address: strOrNull(p.address), postalCode: strOrNull(p.postalCode), hours: strOrNull(p.hours),
           latitude: numOrNull(p.latitude), longitude: numOrNull(p.longitude), mapsUrl: strOrNull(p.mapsUrl),
@@ -108,6 +116,17 @@ export function parsePublicInternationalInfo(raw) {
     })),
     seo,
   };
+}
+
+/**
+ * Réponse brute de intl_post_forwarding_info → [{ countryCode, cityName }] :
+ * pays où l'envoi par la Poste depuis une ville de départ est proposé. Seuls
+ * le pays et la ville de départ sont gardés (jamais la grille de prix).
+ */
+export function parsePostForwardingCities(raw) {
+  return arr(raw)
+    .map((r) => ({ countryCode: String(r.countryCode ?? '').toUpperCase(), cityName: strOrNull(r.cityName) }))
+    .filter((r) => /^[A-Z]{2}$/.test(r.countryCode) && r.cityName);
 }
 
 const CURRENCY_NAMES = {
@@ -125,6 +144,24 @@ function vers(article) {
 
 function pointsLabel(n) {
   return n === 1 ? '1 point de retrait' : `${n} points de retrait`;
+}
+
+/** Libellé d'une ville à retrait annoncé à l'arrivée (à la place des points de retrait). */
+export const ARRIVAL_LABEL = 'adresse envoyée par e-mail à l’arrivée';
+
+/** « de France », « du Canada », « des États-Unis », « d’Italie ». */
+function countryOf(c) {
+  const w = c.withArticle;
+  if (w.startsWith('le ')) return `du ${w.slice(3)}`;
+  if (w.startsWith('les ')) return `des ${w.slice(4)}`;
+  if (w.startsWith('la ')) return `de ${w.slice(3)}`;
+  if (w.startsWith('l’') || w.startsWith("l'")) return `d’${w.slice(2)}`;
+  return `de ${w}`;
+}
+
+/** Libellé de l'option « Autre ville » du choix de la ville (même règle que IntlPickupSelector). */
+function otherCityOption(c) {
+  return c.code === 'FR' ? 'Autre ville de France' : `Autre ville (${c.name})`;
 }
 
 /**
@@ -159,8 +196,10 @@ function paragraphs(text) {
 
 // ─── Pays desservis ───
 
-function summarizeCountry(c) {
+function summarizeCountry(c, postForwarding = []) {
   const cities = (c.cities ?? []).filter((ci) => ci && ci.name);
+  const arrival = cities.filter((ci) => ci.pickupOnArrival === true);
+  const pf = postForwarding.find((x) => x.countryCode === c.code && x.cityName);
   const priced = cities.filter((ci) => ci.fromDisplay > 0);
   const pricedXof = cities.filter((ci) => ci.fromXof > 0);
   const minDisplay = priced.length > 0 ? Math.min(...priced.map((ci) => ci.fromDisplay)) : null;
@@ -183,23 +222,33 @@ function summarizeCountry(c) {
     fromLabel: minDisplay !== null ? formatMoney(minDisplay, c.currency) : null,
     fromXofLabel: minXof !== null ? formatFcfa(minXof) : null,
     delay: formatDays(minDays, maxDays),
-    cities: cities.map((ci) => ({
-      name: ci.name,
-      anchor: cityAnchor(ci.name),
-      fromDisplay: ci.fromDisplay > 0 ? ci.fromDisplay : null,
-      fromLabel: ci.fromDisplay > 0 ? formatMoney(ci.fromDisplay, c.currency) : null,
-      fromXofLabel: ci.fromXof > 0 ? formatFcfa(ci.fromXof) : null,
-      delay: formatDays(ci.minDays, ci.maxDays),
-      pickupCount: (ci.pickupPoints ?? []).length,
-      pickupLabel: pointsLabel((ci.pickupPoints ?? []).length),
-      points: (ci.pickupPoints ?? []).map((p) => summarizePoint(p, ci.name)),
-    })),
+    // 'arrival' : toutes les villes à retrait annoncé ; 'points' : aucune ; 'mixed' : les deux.
+    pickupMode: arrival.length === 0 ? 'points' : arrival.length === cities.length ? 'arrival' : 'mixed',
+    postForwarding: pf ? { fromCity: pf.cityName, optionLabel: otherCityOption(c) } : null,
+    cities: cities.map((ci) => {
+      // Retrait annoncé à l'arrivée : aucun point publié, même s'il en reste en base.
+      const onArrival = ci.pickupOnArrival === true;
+      const points = onArrival ? [] : (ci.pickupPoints ?? []);
+      return {
+        name: ci.name,
+        anchor: cityAnchor(ci.name),
+        fromDisplay: ci.fromDisplay > 0 ? ci.fromDisplay : null,
+        fromLabel: ci.fromDisplay > 0 ? formatMoney(ci.fromDisplay, c.currency) : null,
+        fromXofLabel: ci.fromXof > 0 ? formatFcfa(ci.fromXof) : null,
+        delay: formatDays(ci.minDays, ci.maxDays),
+        pickupOnArrival: onArrival,
+        pickupCount: points.length,
+        pickupLabel: onArrival ? ARRIVAL_LABEL : pointsLabel(points.length),
+        points: points.map((p) => summarizePoint(p, ci.name)),
+      };
+    }),
   };
 }
 
 /** Pays réellement proposés (au moins une ville complète), résumés. */
 export function publishedCountries(info) {
-  return (info?.countries ?? []).filter((c) => (c.cities ?? []).length > 0).map(summarizeCountry);
+  const pf = Array.isArray(info?.postForwarding) ? info.postForwarding : [];
+  return (info?.countries ?? []).filter((c) => (c.cities ?? []).length > 0).map((c) => summarizeCountry(c, pf));
 }
 
 // ─── Catégories expédiables ───
@@ -272,8 +321,89 @@ const PRODUCTS_CHECK = 'L’éligibilité de chaque article est vérifiée au mo
 
 // ─── Phrases communes ───
 
-const PROCESS_SENTENCE = 'Ezial collecte les articles auprès des boutiques à Dakar, prépare un colis par commande et l’expédie par groupage ; la commande se récupère dans un point de retrait partenaire de la ville choisie, sans livraison à domicile.';
+const PROCESS_SENTENCE = 'Ezial collecte les articles auprès des boutiques à Dakar, prépare un colis par commande et l’expédie par groupage.';
 const PICKUP_DETAILS = 'Le téléphone et le WhatsApp du point de retrait sont indiqués dans votre commande, avec l’itinéraire, dès que le colis est disponible.';
+const ARRIVAL_DETAILS = 'L’adresse et le numéro de téléphone de récupération ne sont pas affichés à l’avance : ils sont envoyés par e-mail dès que le colis est arrivé dans la ville choisie.';
+const POST_FEES = 'les frais de la Poste se règlent directement avec la personne qui remet le colis et ne sont pas facturés par Ezial';
+
+const allPoints = (countries) => countries.every((c) => c.pickupMode === 'points');
+const anyPoints = (countries) => countries.some((c) => c.pickupMode !== 'arrival');
+const withPost = (countries) => countries.filter((c) => c.postForwarding);
+
+/** Où et comment se récupère une commande dans ce pays (selon les villes). */
+function retrievalSentence(c) {
+  const arrival = c.cities.filter((ci) => ci.pickupOnArrival).map((ci) => ci.name);
+  const points = c.cities.filter((ci) => !ci.pickupOnArrival).map((ci) => ci.name);
+  const In = capitalize(c.inCountry);
+  if (arrival.length === 0) return `${In}, une commande Ezial se récupère dans un point de retrait partenaire de la ville choisie (${joinFr(points)}).`;
+  if (points.length === 0) return `${In}, une commande Ezial se récupère dans la ville choisie (${joinFr(arrival)}) : l’adresse et le numéro de téléphone de récupération sont envoyés par e-mail dès que le colis est arrivé dans la ville.`;
+  return `${In}, une commande Ezial se récupère dans un point de retrait partenaire à ${joinFr(points)} ; à ${joinFr(arrival)}, l’adresse et le numéro de téléphone de récupération sont envoyés par e-mail dès que le colis est arrivé dans la ville.`;
+}
+
+/** Livraison à domicile par la Poste depuis la ville de départ (seulement si la base la propose). */
+function homeDeliverySentence(c) {
+  return `${capitalize(c.inCountry)}, la livraison à domicile est possible : une fois le colis arrivé à ${c.postForwarding.fromCity}, la personne qui le remet peut l’envoyer par la Poste ; ${POST_FEES}.`;
+}
+
+/** Cliente d'une autre ville du pays : même commande, option « Autre ville ». */
+function otherCitySentence(c) {
+  return `Une cliente Ezial qui habite une autre ville ${countryOf(c)} commande de la même façon, avec l’option « ${c.postForwarding.optionLabel} » : le colis arrive à ${c.postForwarding.fromCity}, puis part par la Poste jusqu’à chez elle.`;
+}
+
+/** Phrases sur la livraison à domicile : proposée (Poste) ou non, pays par pays. */
+function homeSentences(countries) {
+  const none = countries.filter((c) => !c.postForwarding);
+  return [
+    ...withPost(countries).flatMap((c) => [homeDeliverySentence(c), otherCitySentence(c)]),
+    ...(none.length > 0 ? [`${capitalize(joinFr(none.map((c) => c.inCountry)))}, la livraison internationale Ezial ne livre pas à domicile.`] : []),
+  ];
+}
+
+/** Détails de récupération donnés sur la page d'un pays (sous la liste des villes). */
+function pickupText(c) {
+  return [
+    ...(c.pickupMode !== 'arrival' ? [PICKUP_DETAILS] : []),
+    ...(c.pickupMode !== 'points' ? [ARRIVAL_DETAILS] : []),
+    ...homeSentences([c]),
+  ].join(' ');
+}
+
+/** Fin des réponses sur le délai : ce qui se passe à l'arrivée. */
+function afterArrival(countries) {
+  if (allPoints(countries)) return 'Votre commande est ensuite à récupérer au point de retrait choisi.';
+  if (!anyPoints(countries)) return 'L’adresse et le numéro de téléphone de récupération vous sont ensuite envoyés par e-mail dès l’arrivée du colis dans votre ville.';
+  return 'Votre commande est ensuite à récupérer au point de retrait choisi ou, selon la ville, à l’adresse envoyée par e-mail dès l’arrivée du colis.';
+}
+
+/** « choisissez votre ville … » dans les réponses « comment commander ». */
+function chooseClause(countries) {
+  if (allPoints(countries)) return 'choisissez votre ville et un point de retrait partenaire';
+  if (!anyPoints(countries)) return 'choisissez votre ville';
+  return 'choisissez votre ville (et, selon la ville, un point de retrait partenaire)';
+}
+
+/** Questions demandées pour les pays à retrait annoncé et à envoi par la Poste (France). */
+function arrivalAndPostFaq(c) {
+  const faq = [];
+  if (c.pickupMode !== 'points') {
+    faq.push({
+      q: `Comment récupérer ma commande Ezial ${c.inCountry} ?`,
+      a: `${retrievalSentence(c)} L’adresse et le numéro de récupération ne sont pas affichés à l’avance sur le site Ezial.`,
+    });
+  }
+  if (c.postForwarding) {
+    const from = c.postForwarding.fromCity;
+    faq.push({
+      q: `Puis-je me faire livrer à domicile ${c.inCountry} ?`,
+      a: `Oui, la livraison à domicile est possible ${c.inCountry} : une fois votre colis Ezial arrivé à ${from}, la personne qui vous le remet peut l’envoyer par la Poste jusqu’à chez vous. Les frais de la Poste se règlent directement avec elle et ne sont pas facturés par Ezial.`,
+    });
+    faq.push({
+      q: `J’habite dans une autre ville ${countryOf(c)} : puis-je commander ?`,
+      a: `Oui, si vous habitez une autre ville ${countryOf(c)} que ${joinFr(c.cities.map((ci) => ci.name), 'ou')}, vous commandez sur Ezial de la même façon en choisissant l’option « ${c.postForwarding.optionLabel} » : le colis arrive de Dakar à ${from}, puis part par la Poste jusqu’à chez vous. Les frais de la Poste se règlent directement avec la personne qui remet le colis et ne sont pas facturés par Ezial.`,
+    });
+  }
+  return faq;
+}
 
 function currencyPhraseFor(countries) {
   const names = [...new Set(countries.filter((c) => c.fromLabel).map((c) => c.currencyName))];
@@ -302,6 +432,26 @@ const STEPS = [
   { title: 'Récupérez votre commande', text: 'Votre commande vous attend au point de retrait choisi : il n’y a pas de livraison à domicile.' },
 ];
 
+/** Étapes adaptées aux villes à retrait annoncé et à l'envoi par la Poste ; STEPS sinon. */
+function stepsFor(countries) {
+  const posts = withPost(countries);
+  if (allPoints(countries) && posts.length === 0) return STEPS;
+  const otherCity = posts.map((c) => `si vous habitez une autre ville ${countryOf(c)}, choisissez « ${c.postForwarding.optionLabel} »`);
+  const choose = {
+    title: allPoints(countries) ? STEPS[1].title : 'Choisissez votre ville',
+    text: `Au moment de la commande, indiquez la ville desservie où vous récupérerez votre colis${anyPoints(countries) ? (allPoints(countries) ? ' et le point de retrait partenaire' : ' et, selon la ville, le point de retrait partenaire') : ''}${otherCity.length > 0 ? ` ; ${otherCity.join(' ; ')}` : ''}.`,
+  };
+  const pickup = allPoints(countries)
+    ? 'Votre commande vous attend au point de retrait choisi.'
+    : !anyPoints(countries)
+      ? 'Dès que votre colis est arrivé dans votre ville, l’adresse et le numéro de téléphone de récupération vous sont envoyés par e-mail.'
+      : 'Votre commande vous attend au point de retrait choisi ou, selon la ville, à l’adresse envoyée par e-mail dès l’arrivée du colis.';
+  const home = posts.length > 0
+    ? posts.map((c) => `${capitalize(c.inCountry)}, la personne qui remet le colis à ${c.postForwarding.fromCity} peut aussi l’envoyer par la Poste jusqu’à chez vous (frais de la Poste réglés directement avec elle).`).join(' ')
+    : 'Il n’y a pas de livraison à domicile.';
+  return [STEPS[0], choose, STEPS[2], STEPS[3], { title: STEPS[4].title, text: `${pickup} ${home}` }];
+}
+
 /** Avantages pour la diaspora : uniquement le fonctionnement réel du service. */
 function advantagesFor(countries) {
   const currency = currencyPhraseFor(countries);
@@ -309,7 +459,12 @@ function advantagesFor(countries) {
     { title: 'Les boutiques de Dakar, en ligne', text: 'Vous commandez directement les articles des boutiques sénégalaises présentes sur Ezial, sans avoir besoin d’un proche à Dakar pour faire les achats.' },
     { title: 'Un prix d’expédition connu avant de payer', text: `Le prix de l’expédition est calculé selon le poids estimé de la commande et affiché avant le paiement, en FCFA${currency ? ` et ${currency}` : ''}.` },
     { title: 'Un seul colis préparé par Ezial', text: 'Même avec des articles de plusieurs boutiques, Ezial les rassemble à Dakar et prépare un colis par commande.' },
-    { title: 'Un retrait près de chez vous', text: 'Votre commande vous attend dans un point de retrait partenaire de votre ville, et vous suivez son acheminement depuis votre compte Ezial.' },
+    allPoints(countries) && withPost(countries).length === 0
+      ? { title: 'Un retrait près de chez vous', text: 'Votre commande vous attend dans un point de retrait partenaire de votre ville, et vous suivez son acheminement depuis votre compte Ezial.' }
+      : {
+        title: 'Une récupération dans votre ville',
+        text: `Votre commande est acheminée de Dakar jusqu’à votre ville${withPost(countries).length > 0 ? ` ; ${joinFr(withPost(countries).map((c) => c.inCountry))}, elle peut aussi partir par la Poste jusqu’à chez vous` : ''}, et vous suivez son acheminement depuis votre compte Ezial.`,
+      },
   ];
 }
 
@@ -339,6 +494,8 @@ export function buildInternationalContent(info, labels) {
   const priced = countries.filter((c) => c.fromLabel);
   const withDelay = countries.filter((c) => c.delay);
   const allCities = countries.flatMap((c) => c.cities.map((ci) => ci.name));
+  const pointsOnly = allPoints(countries);
+  const toWhere = pointsOnly ? 'en point de retrait' : 'jusqu’à votre ville';
 
   const title = firstFitting([
     `Livraison internationale depuis le Sénégal ${vers(fromAll)} | Ezial`,
@@ -347,21 +504,23 @@ export function buildInternationalContent(info, labels) {
 
   const priceClause = priced.length > 0 ? `, dès ${joinFr(priced.map((c) => (priced.length > 1 ? `${c.fromLabel} ${vers(c.withArticle)}` : c.fromLabel)))}` : '';
   const description = firstFitting([
-    `Acheter en ligne au Sénégal depuis ${fromAll} : Ezial expédie les commandes des boutiques de Dakar en point de retrait${priceClause}.`,
-    `Acheter en ligne au Sénégal depuis ${fromAll} : Ezial expédie les commandes des boutiques de Dakar en point de retrait.`,
-    'Acheter en ligne au Sénégal depuis l’étranger : Ezial expédie les commandes des boutiques de Dakar en point de retrait.',
+    `Acheter en ligne au Sénégal depuis ${fromAll} : Ezial expédie les commandes des boutiques de Dakar ${toWhere}${priceClause}.`,
+    `Acheter en ligne au Sénégal depuis ${fromAll} : Ezial expédie les commandes des boutiques de Dakar ${toWhere}.`,
+    `Acheter en ligne au Sénégal depuis l’étranger : Ezial expédie les commandes des boutiques de Dakar ${toWhere}.`,
   ], DESCRIPTION_MAX);
 
   const h1 = countries.length > 0 ? `Livraison internationale : acheter au Sénégal depuis ${fromAll}` : 'Livraison internationale : acheter au Sénégal depuis l’étranger';
 
   const intro = [
     INTERNATIONAL_POSITIONING,
-    `Depuis ${fromAll}, vous pouvez commander en ligne sur Ezial les articles des boutiques de Dakar, au Sénégal, et récupérer votre commande dans un point de retrait partenaire de votre ville.`,
+    `Depuis ${fromAll}, vous pouvez commander en ligne sur Ezial les articles des boutiques de Dakar, au Sénégal, et récupérer votre commande ${pointsOnly ? 'dans un point de retrait partenaire de votre ville' : 'dans votre ville'}.`,
   ];
 
   const summary = [
     `La livraison internationale Ezial permet d’acheter en ligne sur Ezial, la marketplace de Dakar (Sénégal), depuis ${fromAll}.`,
     PROCESS_SENTENCE,
+    ...countries.map(retrievalSentence),
+    ...(countries.length > 0 ? homeSentences(countries) : ['La livraison internationale Ezial ne livre pas à domicile.']),
     ...priced.map(priceSentence),
     ...withDelay.map(delaySentence),
     paymentSentence(countries),
@@ -374,12 +533,12 @@ export function buildInternationalContent(info, labels) {
   const faq = [];
   faq.push({
     q: 'Comment fonctionne la livraison internationale Ezial ?',
-    a: `La livraison internationale Ezial permet de commander depuis ${fromAll} les articles des boutiques de Dakar : ajoutez vos articles au panier, choisissez votre ville et un point de retrait partenaire, puis payez par carte bancaire. ${PROCESS_SENTENCE}`,
+    a: `La livraison internationale Ezial permet de commander depuis ${fromAll} les articles des boutiques de Dakar : ajoutez vos articles au panier, ${chooseClause(countries)}, puis payez par carte bancaire. ${PROCESS_SENTENCE}`,
   });
   for (const c of countries) {
     faq.push({
       q: `Est-il possible de commander sur Ezial depuis ${c.withArticle} ?`,
-      a: `Oui, il est possible de commander sur Ezial depuis ${c.withArticle} : la commande est expédiée de Dakar vers un point de retrait partenaire à ${joinFr(c.cities.map((ci) => ci.name))}${c.fromLabel ? `, à partir de ${c.fromLabel}` : ''}.`,
+      a: `Oui, il est possible de commander sur Ezial depuis ${c.withArticle} : la commande est expédiée de Dakar ${c.pickupMode === 'points' ? 'vers un point de retrait partenaire à' : 'jusqu’à'} ${joinFr(c.cities.map((ci) => ci.name))}${c.fromLabel ? `, à partir de ${c.fromLabel}` : ''}.`,
     });
   }
   faq.push({
@@ -390,12 +549,15 @@ export function buildInternationalContent(info, labels) {
   });
   faq.push({
     q: 'Où récupérer ma commande ?',
-    a: `Votre commande se récupère dans le point de retrait partenaire que vous choisissez dans votre ville${allCities.length > 0 ? ` (villes desservies : ${joinFr(allCities)})` : ''}. La livraison internationale Ezial ne livre pas à domicile.`,
+    a: (countries.length > 0 && !pointsOnly) || withPost(countries).length > 0
+      ? [...countries.map(retrievalSentence), ...homeSentences(countries)].join(' ')
+      : `Votre commande se récupère dans le point de retrait partenaire que vous choisissez dans votre ville${allCities.length > 0 ? ` (villes desservies : ${joinFr(allCities)})` : ''}. La livraison internationale Ezial ne livre pas à domicile.`,
   });
+  for (const c of countries) faq.push(...arrivalAndPostFaq(c));
   if (withDelay.length > 0) {
     faq.push({
       q: 'Quel est le délai pour recevoir ma commande ?',
-      a: `Le délai indicatif d’acheminement depuis Dakar est de ${joinFr(withDelay.map((c) => `${c.delay} ${vers(c.withArticle)}`))}. Votre commande est ensuite à récupérer au point de retrait choisi.`,
+      a: `Le délai indicatif d’acheminement depuis Dakar est de ${joinFr(withDelay.map((c) => `${c.delay} ${vers(c.withArticle)}`))}. ${afterArrival(withDelay)}`,
     });
   }
   faq.push({
@@ -417,7 +579,7 @@ export function buildInternationalContent(info, labels) {
     intro,
     summary,
     advantages: advantagesFor(countries),
-    steps: STEPS,
+    steps: stepsFor(countries),
     countries,
     products,
     faq,
@@ -441,6 +603,9 @@ export function buildCountryContent(info, countryCode, labels) {
   const { eligible, excluded, eligibleIds } = shippableCategories(info.categories ?? [], c.code, labels, info.attributeRules ?? []);
   const productLines = productLinesFor([{ countries: [], eligible, excluded }]);
   const currency = currencyPhraseFor([c]);
+  const pointsOnly = c.pickupMode === 'points';
+  const toCities = pointsOnly ? `en point de retrait à ${citiesText}` : `à ${citiesText}`;
+  const toWhere = pointsOnly ? 'en point de retrait' : 'jusqu’à votre ville';
 
   const title = firstFitting([
     `Produits sénégalais expédiés ${c.inCountry} depuis Dakar | Ezial`,
@@ -448,20 +613,22 @@ export function buildCountryContent(info, countryCode, labels) {
     `Livraison ${vers(c.withArticle)} | Ezial`,
   ], TITLE_MAX);
   const description = firstFitting([
-    `Commander des produits sénégalais depuis ${c.withArticle} : Ezial expédie les boutiques de Dakar en point de retrait à ${citiesText}${c.fromLabel ? `, dès ${c.fromLabel}` : ''}.`,
-    `Commander des produits sénégalais depuis ${c.withArticle} : Ezial expédie les boutiques de Dakar en point de retrait${c.fromLabel ? `, dès ${c.fromLabel}` : ''}.`,
-    `Commander des produits sénégalais depuis ${c.withArticle} : Ezial expédie les boutiques de Dakar en point de retrait.`,
+    `Commander des produits sénégalais depuis ${c.withArticle} : Ezial expédie les boutiques de Dakar ${toCities}${c.fromLabel ? `, dès ${c.fromLabel}` : ''}.`,
+    `Commander des produits sénégalais depuis ${c.withArticle} : Ezial expédie les boutiques de Dakar ${toWhere}${c.fromLabel ? `, dès ${c.fromLabel}` : ''}.`,
+    `Commander des produits sénégalais depuis ${c.withArticle} : Ezial expédie les boutiques de Dakar ${toWhere}.`,
   ], DESCRIPTION_MAX);
   const h1 = `Commander des produits sénégalais depuis ${c.withArticle}`;
 
   const intro = [
     INTERNATIONAL_POSITIONING,
-    `Depuis ${c.withArticle}, vous pouvez commander en ligne sur Ezial les articles des boutiques de Dakar, au Sénégal, et les récupérer dans un point de retrait partenaire à ${citiesText}.`,
+    `Depuis ${c.withArticle}, vous pouvez commander en ligne sur Ezial les articles des boutiques de Dakar, au Sénégal, et les récupérer ${pointsOnly ? `dans un point de retrait partenaire à ${citiesText}` : `à ${citiesText}`}.`,
   ];
 
   const summary = [
     `Oui, il est possible de commander sur Ezial depuis ${c.withArticle} : la livraison internationale Ezial dessert ${citiesText}.`,
     PROCESS_SENTENCE,
+    retrievalSentence(c),
+    ...homeSentences([c]),
     ...(c.fromLabel ? [priceSentence(c)] : []),
     ...(c.delay ? [delaySentence(c)] : []),
     paymentSentence([c]),
@@ -470,12 +637,12 @@ export function buildCountryContent(info, countryCode, labels) {
   const faq = [];
   faq.push({
     q: `Est-il possible de commander sur Ezial depuis ${c.withArticle} ?`,
-    a: `Oui, il est possible de commander sur Ezial depuis ${c.withArticle} : ajoutez vos articles au panier, choisissez votre ville (${citiesText}) et un point de retrait partenaire, puis payez par carte bancaire. ${PROCESS_SENTENCE}`,
+    a: `Oui, il est possible de commander sur Ezial depuis ${c.withArticle} : ajoutez vos articles au panier, ${chooseClause([c]).replace('choisissez votre ville', `choisissez votre ville (${citiesText})`)}, puis payez par carte bancaire. ${PROCESS_SENTENCE} ${retrievalSentence(c)}`,
   });
   faq.push({
     q: `Où acheter des produits sénégalais depuis ${c.withArticle} ?`,
     a: eligible.length > 0
-      ? `Sur Ezial, la marketplace sénégalaise de Dakar, vous pouvez acheter depuis ${c.withArticle} les articles des catégories ${joinFr(eligible)} des boutiques de Dakar, expédiés en point de retrait à ${citiesText}.`
+      ? `Sur Ezial, la marketplace sénégalaise de Dakar, vous pouvez acheter depuis ${c.withArticle} les articles des catégories ${joinFr(eligible)} des boutiques de Dakar, expédiés ${toCities}.`
       : `Sur Ezial, la marketplace sénégalaise de Dakar ; aucune catégorie n’est toutefois expédiable ${vers(c.withArticle)} pour le moment.`,
   });
   faq.push({
@@ -484,12 +651,20 @@ export function buildCountryContent(info, countryCode, labels) {
       ? `Une livraison du Sénégal ${vers(c.withArticle)} avec Ezial coûte à partir de ${c.fromLabel}${c.fromXofLabel ? ` (${c.fromXofLabel})` : ''} : ${joinFr(c.cities.filter((ci) => ci.fromLabel).map((ci) => `${ci.fromLabel} pour ${ci.name}`))}. Le prix dépend du poids estimé de la commande, ${MIN_BILLED}, et il est calculé avant le paiement.`
       : `Le prix d’une livraison du Sénégal ${vers(c.withArticle)} dépend du poids estimé de la commande, ${MIN_BILLED}, et il est calculé avant le paiement.`,
   });
+  faq.push(...arrivalAndPostFaq(c));
   // Grandes villes : une question par ville (3 au plus), avec ses propres chiffres — jamais de page de ville vide.
   for (const ci of c.cities.slice(0, 3)) {
     const facts = [
       ci.fromLabel ? `l’expédition coûte à partir de ${ci.fromLabel}${ci.fromXofLabel ? ` (${ci.fromXofLabel})` : ''}` : null,
       ci.delay ? `le délai indicatif d’acheminement depuis Dakar est de ${ci.delay}` : null,
     ].filter(Boolean);
+    if (ci.pickupOnArrival) {
+      faq.push({
+        q: `Comment recevoir des produits sénégalais à ${ci.name} ?`,
+        a: `Pour recevoir des produits sénégalais à ${ci.name}, commandez sur Ezial et choisissez ${ci.name} au moment de la commande : l’adresse et le numéro de téléphone de récupération vous sont envoyés par e-mail dès que le colis est arrivé à ${ci.name}${facts.length > 0 ? ` ; ${joinFr(facts)}` : ''}.`,
+      });
+      continue;
+    }
     const located = ci.points.filter((pt) => pt.address);
     const where = located.length === 1
       ? `le point de retrait ${located[0].name}, ${located[0].address}`
@@ -502,13 +677,18 @@ export function buildCountryContent(info, countryCode, labels) {
   if (c.delay) {
     faq.push({
       q: `Quel est le délai de livraison ${vers(c.withArticle)} ?`,
-      a: `Le délai indicatif d’acheminement entre Dakar et ${c.withArticle} est de ${c.delay}. Votre commande est ensuite à récupérer au point de retrait choisi.`,
+      a: `Le délai indicatif d’acheminement entre Dakar et ${c.withArticle} est de ${c.delay}. ${afterArrival([c])}`,
     });
   }
-  faq.push({
-    q: `Ezial livre-t-il à domicile ${c.inCountry} ?`,
-    a: `Non, la livraison internationale Ezial ne livre pas à domicile ${c.inCountry} : la commande se récupère dans un point de retrait partenaire à ${citiesText}. ${PICKUP_DETAILS}`,
-  });
+  // Sans envoi par la Poste proposé : pas de livraison à domicile (la question « Puis-je me faire livrer… » couvre le cas contraire).
+  if (!c.postForwarding) {
+    faq.push({
+      q: `Ezial livre-t-il à domicile ${c.inCountry} ?`,
+      a: pointsOnly
+        ? `Non, la livraison internationale Ezial ne livre pas à domicile ${c.inCountry} : la commande se récupère dans un point de retrait partenaire à ${citiesText}. ${PICKUP_DETAILS}`
+        : `Non, la livraison internationale Ezial ne livre pas à domicile ${c.inCountry}. ${retrievalSentence(c)}`,
+    });
+  }
   faq.push({
     q: `Quels produits peut-on commander sur Ezial depuis ${c.withArticle} ?`,
     a: `${productLines.join(' ')} ${PRODUCTS_CHECK}`.trim(),
@@ -529,13 +709,13 @@ export function buildCountryContent(info, countryCode, labels) {
     intro,
     summary,
     advantages: advantagesFor([c]),
-    steps: STEPS,
+    steps: stepsFor([c]),
     country: c,
     countries: [c],
     otherCountries: publishedCountries(info).filter((x) => x.code !== c.code),
     categories: { eligible, excluded, links: eligibleIds },
     products: { groups: [{ countries: [c.withArticle], eligible, excluded }], lines: productLines, check: PRODUCTS_CHECK },
-    pickup: { text: PICKUP_DETAILS },
+    pickup: { text: pickupText(c) },
     faq,
     closing: `Commandez auprès des boutiques de Dakar depuis ${c.withArticle}`,
   }, info.seo?.[c.code] ?? null);
@@ -557,7 +737,9 @@ export function internationalServiceJsonLd(content, siteUrl) {
     '@context': 'https://schema.org',
     '@type': 'Service',
     name: content.kind === 'country' ? `Livraison internationale Ezial ${vers(content.country.withArticle)}` : 'Livraison internationale Ezial',
-    serviceType: 'Expédition internationale de commandes avec retrait en point partenaire',
+    serviceType: allPoints(content.countries) && withPost(content.countries).length === 0
+      ? 'Expédition internationale de commandes avec retrait en point partenaire'
+      : 'Expédition internationale de commandes depuis Dakar (Sénégal)',
     description: content.description,
     url,
     provider: {

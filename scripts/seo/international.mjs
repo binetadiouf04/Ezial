@@ -16,7 +16,7 @@
 // src/shared/internationalSeo.js, the same module as the React page
 // (src/pages/InternationalPage.tsx).
 import {
-  INTERNATIONAL_NAME, INTERNATIONAL_PATH, parsePublicInternationalInfo, isInternationalPublished, buildInternationalContent,
+  INTERNATIONAL_NAME, INTERNATIONAL_PATH, parsePublicInternationalInfo, parsePostForwardingCities, isInternationalPublished, buildInternationalContent,
   buildCountryContent, internationalJsonLd, publishedCountries,
 } from '../../src/shared/internationalSeo.js';
 
@@ -42,6 +42,20 @@ async function fetchInfo(supabase) {
   }
 }
 
+/**
+ * Countries offering the « Autre ville » post forwarding (intl_post_forwarding_info):
+ * country + departure city only, never the rates. [] on any problem (the pages
+ * then simply don't mention home delivery by post).
+ */
+async function fetchPostForwarding(supabase) {
+  try {
+    const { data, error } = await withTimeout(supabase.rpc('intl_post_forwarding_info'));
+    return error ? [] : parsePostForwardingCities(data);
+  } catch {
+    return [];
+  }
+}
+
 /** Shippable product ids (same function as the React page); [] on any problem. */
 async function fetchProductIds(supabase, countryCode) {
   try {
@@ -64,7 +78,7 @@ export function internationalBodyHtml(content, { SITE_URL, esc, breadcrumbNav, b
           ${c.fromLabel ? `<p>Expédition ${esc(`vers ${c.withArticle}`)} à partir de ${esc(c.fromLabel)}${c.fromXofLabel ? ` (${esc(c.fromXofLabel)})` : ''}, selon le poids estimé de la commande, avec un minimum de 1 kg facturé.</p>` : ''}
           ${c.delay ? `<p>Délai indicatif d’acheminement depuis Dakar : ${esc(c.delay)}.</p>` : ''}
           <ul>${c.cities.map((ci) => `<li${isCountry ? ` id="${esc(ci.anchor)}"` : ''}>${esc(ci.name)} — ${esc([ci.fromLabel ? `à partir de ${ci.fromLabel}` : null, ci.delay, ci.pickupLabel].filter(Boolean).join(' · '))}${isCountry && ci.points.length > 0 ? `<ul>${ci.points.map((pt) => `<li>${esc(pt.name)}${pt.address ? ` — ${esc(pt.address)}` : ''}${pt.hours ? ` — ${esc(pt.hours)}` : ''}${pt.directionsUrl ? ` — <a href="${esc(pt.directionsUrl)}" rel="noopener noreferrer">Itinéraire</a>` : ''}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>
-          ${isCountry ? `<p>${esc(content.pickup.text)} Il n’y a pas de livraison à domicile.</p>` : `<p>${link(c.path, `Livraison ${c.inCountry} : tarifs, délais et FAQ`)}</p>`}
+          ${isCountry ? `<p>${esc(content.pickup.text)}</p>` : `<p>${link(c.path, `Livraison ${c.inCountry} : tarifs, délais et FAQ`)}</p>`}
         </section>`).join('');
   const productsHtml = products.length > 0
     ? `<ul>${products.map((p) => `<li><a href="${esc(`${SITE_URL}${p.path}`)}">${esc(p.name)}</a> — ${esc(p.priceLabel)}</li>`).join('')}</ul>`
@@ -130,15 +144,16 @@ function itemListJsonLd(name, products) {
 export async function buildInternationalPage(ctx) {
   const { supabase, SITE_URL, esc, renderPage, writeFile, breadcrumbNav, breadcrumbJsonLd, addSitemapUrl, CATEGORY_LABELS, SUBCATEGORY_LABELS, products: catalog, productPath, priceFor } = ctx;
 
-  const { info, error } = await fetchInfo(supabase);
+  const { info: rawInfo, error } = await fetchInfo(supabase);
   if (error) {
     console.warn(`prerender-seo: pages Livraison internationale ignorées — données indisponibles (${error}).`);
     return;
   }
-  if (!isInternationalPublished(info)) {
+  if (!isInternationalPublished(rawInfo)) {
     console.log('prerender-seo: pages Livraison internationale ignorées — offre désactivée.');
     return;
   }
+  const info = { ...rawInfo, postForwarding: await fetchPostForwarding(supabase) };
 
   const labels = { categories: CATEGORY_LABELS, subcategories: SUBCATEGORY_LABELS };
   const byId = new Map((catalog ?? []).map((p) => [p.id, p]));

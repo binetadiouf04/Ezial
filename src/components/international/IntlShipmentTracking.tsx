@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Globe2, Mail, MapPin, User } from 'lucide-react';
+import { AlertTriangle, Check, Globe2, Info, Mail, MapPin, Phone, User } from 'lucide-react';
 import { formatFCFA } from '@/data/products';
-import { CUSTOMER_STEPS, INCIDENT_LABELS, fetchPostForwardingDetails, formatDays, formatMoney, type MyShipment, type PostForwardingDetails } from '@/lib/supabaseInternational';
+import { CUSTOMER_STEPS, INCIDENT_LABELS, fetchIntlForwardingDetails, formatDays, formatMoney, telUrl, type IntlForwardingDetails, type MyShipment } from '@/lib/supabaseInternational';
 import PickupPointDetails from './PickupPointDetails';
 import YobbalTracking from './YobbalTracking';
 
@@ -16,14 +16,19 @@ export default function IntlShipmentTracking({ shipment, showSteps = true }: { s
   const delay = formatDays(shipment.minDays, shipment.maxDays);
   const pp = shipment.pickupPoint;
   const available = shipment.status === 'available';
-  // Envoi par la Poste depuis la ville de départ (« Autre ville ») : adresse postale lue par intl_post_forwarding_details.
-  const [post, setPost] = useState<PostForwardingDetails | null>(null);
+  // intl_post_forwarding_details : envoi par la Poste (« Autre ville »), retrait annoncé à l'arrivée, adresse et numéro
+  // de récupération saisis par l'équipe à l'arrivée du colis.
+  const [details, setDetails] = useState<IntlForwardingDetails | null>(null);
   useEffect(() => {
     let alive = true;
-    if (!shipment.orderId) { setPost(null); return; }
-    void fetchPostForwardingDetails(shipment.orderId).then((d) => { if (alive) setPost(d); });
+    if (!shipment.orderId) { setDetails(null); return; }
+    void fetchIntlForwardingDetails(shipment.orderId).then((d) => { if (alive) setDetails(d); });
     return () => { alive = false; };
-  }, [shipment.orderId]);
+  }, [shipment.orderId, shipment.status]);
+  const post = details?.post ?? null;
+  const arrival = details?.arrival ?? null;
+  const fromCity = post?.fromCity ?? shipment.city;
+  const arrivalTel = telUrl(arrival?.phone ?? null);
   return (
     <section className="card space-y-4 p-5" aria-labelledby="retrait-gp">
       <h2 id="retrait-gp" className="flex items-center gap-2 font-display text-xl font-semibold text-ink"><Globe2 size={18} className="text-burgundy" aria-hidden="true" /> Retrait GP</h2>
@@ -56,7 +61,7 @@ export default function IntlShipmentTracking({ shipment, showSteps = true }: { s
       )}
 
       <dl className="space-y-3 border-t border-line pt-4 text-sm">
-        <div className="flex justify-between gap-3"><dt className="text-ink/60">Destination</dt><dd className="text-right font-medium text-ink">{post ? post.city : shipment.city}, {shipment.country}</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-ink/60">Destination</dt><dd className="text-right font-medium text-ink">{post?.city || shipment.city}, {shipment.country}</dd></div>
         {delay && <div className="flex justify-between gap-3"><dt className="text-ink/60">Délai estimé</dt><dd className="text-right font-medium text-ink">{delay}</dd></div>}
         <div className="flex justify-between gap-3">
           <dt className="text-ink/60">Frais d’expédition</dt>
@@ -72,16 +77,35 @@ export default function IntlShipmentTracking({ shipment, showSteps = true }: { s
             <Mail size={13} className="text-burgundy" aria-hidden="true" /> Envoi par la Poste
           </h3>
           <p className="text-ink/80">
-            Envoi par la Poste depuis {post.fromCity ?? shipment.city} vers : <span className="font-medium text-ink">{post.address}, {post.postalCode} {post.city}</span>
+            Votre colis part de {fromCity} par la Poste vers <span className="font-medium text-ink">{post.city || 'votre ville'}</span> : convenez-en avec la personne qui vous le remet.
           </p>
-          <p className="text-xs text-ink/60">
-            Les frais de la Poste ne sont pas inclus : vous les réglez à part
-            {post.estimate !== null ? ` (estimation : ${formatMoney(post.estimate, post.currency)}, tarif Colissimo, à confirmer au moment de l’envoi)` : ''}.
-          </p>
+          {!arrival && <p className="text-ink/80">Vous recevrez un e-mail avec son contact dès l’arrivée à {fromCity}.</p>}
+          <p className="text-xs text-ink/60">Les frais de la Poste ne sont pas inclus : ils se règlent directement avec elle.</p>
         </section>
       )}
 
-      {pp && !post && (
+      {arrival ? (
+        <section className="space-y-2 rounded-lg border border-burgundy/25 bg-burgundy/[0.05] p-3.5 text-sm" aria-labelledby="adresse-recuperation-gp">
+          <h3 id="adresse-recuperation-gp" className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/55">
+            <MapPin size={13} className="text-burgundy" aria-hidden="true" /> Adresse de récupération
+          </h3>
+          <p className="whitespace-pre-line font-medium text-ink">{arrival.address}</p>
+          {arrival.phone && (arrivalTel
+            ? <a href={arrivalTel} className="inline-flex min-h-[40px] items-center gap-1.5 font-medium text-burgundy hover:underline"><Phone size={14} aria-hidden="true" /> {arrival.phone}</a>
+            : <p className="flex items-center gap-1.5 text-ink/80"><Phone size={14} aria-hidden="true" /> {arrival.phone}</p>)}
+          {arrival.note && (
+            <p className="flex items-start gap-1.5 text-ink/75"><Info size={14} className="mt-0.5 flex-shrink-0 text-ink/45" aria-hidden="true" /> <span className="whitespace-pre-line">{arrival.note}</span></p>
+          )}
+          <p className="text-xs text-ink/60">Munissez-vous de votre numéro de commande.</p>
+        </section>
+      ) : details?.pickupOnArrival && !post && (
+        <p className="flex items-start gap-1.5 rounded-lg bg-cream/60 p-3.5 text-sm text-ink/80">
+          <Mail size={15} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
+          <span>L’adresse et le numéro de récupération vous seront envoyés par e-mail à l’arrivée du colis.</span>
+        </p>
+      )}
+
+      {pp && !post && !arrival && (
         <section className={`space-y-2 rounded-lg p-3.5 text-sm ${available ? 'border border-burgundy/25 bg-burgundy/[0.05]' : 'bg-cream/60'}`} aria-labelledby="point-retrait-gp">
           <h3 id="point-retrait-gp" className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/55">
             <MapPin size={13} className="text-burgundy" aria-hidden="true" /> Votre point de retrait

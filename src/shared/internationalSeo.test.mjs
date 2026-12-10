@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   INTERNATIONAL_PATH, INTERNATIONAL_POSITIONING, INTERNATIONAL_SOON, parsePublicInternationalInfo, isInternationalPublished,
   buildInternationalContent, buildCountryContent, internationalJsonLd, shippableCategories, formatMoney, formatDays, joinFr,
-  countrySlug, countryPath, findCountryBySlug, countriesShippingCategory, publishedCountries,
+  countrySlug, countryPath, findCountryBySlug, countriesShippingCategory, publishedCountries, parsePostForwardingCities, ARRIVAL_LABEL,
 } from './internationalSeo.js';
 import { formatMoney as coreFormatMoney, formatDays as coreFormatDays } from '../lib/internationalCore.ts';
 import { internationalBodyHtml } from '../../scripts/seo/international.mjs';
@@ -317,4 +317,100 @@ test('exclusions France par caractéristique : sneakers (Baskets) sauf Made in S
   assert.ok(fr.eligible.some((e) => e.startsWith('Sacs & Maroquinerie (sauf Sacs à main non faits à la main)')), fr.eligible.join(' | '));
   const ca = shippableCategories(withRules.categories, 'CA', labels, withRules.attributeRules);
   assert.ok(ca.eligible.includes('Chaussures') && ca.eligible.includes('Sacs & Maroquinerie'), 'Canada inchangé');
+});
+
+// ─── Retrait annoncé à l'arrivée (France) et envoi par la Poste (règles du 10 déc. 2026) ───
+
+const FR_CITIES = ['Paris', 'Metz', 'Strasbourg', 'Lyon', 'Grenoble', 'Tours'];
+const RAW_V9 = {
+  ...RAW,
+  countries: [
+    {
+      code: 'FR', name: 'France', currency: 'EUR', minDays: 3, maxDays: 7,
+      // Un point resté en base pour Paris : jamais publié pour une ville à retrait annoncé.
+      cities: FR_CITIES.map((name, i) => ({ id: `fr${i}`, name, fromXof: 9184, fromDisplay: 14, minDays: 3, maxDays: 7, pickupOnArrival: true, pickupPoints: name === 'Paris' ? [{ id: 'old', name: 'Ancien point', address: '9 rue Ancienne' }] : [] })),
+    },
+    { code: 'MA', name: 'Maroc', currency: 'MAD', cities: [{ id: 'ma1', name: 'Casablanca', fromXof: 12000, fromDisplay: 180, pickupPoints: [{ id: 'pm', name: 'Point Casablanca', address: '5 bd Y' }] }] },
+    RAW.countries[1],
+  ],
+};
+const POST_RAW = [{ countryCode: 'FR', cityId: 'fr0', cityName: 'Paris', currency: 'EUR', rates: [{ maxG: 250, price: 5.49 }], note: 'Tarif Colissimo' }];
+const infoV9 = { ...parsePublicInternationalInfo(RAW_V9), postForwarding: parsePostForwardingCities(POST_RAW) };
+const mainV9 = buildInternationalContent(infoV9, LABELS);
+const frV9 = buildCountryContent(infoV9, 'FR', LABELS);
+const maV9 = buildCountryContent(infoV9, 'MA', LABELS);
+const caV9 = buildCountryContent(infoV9, 'CA', LABELS);
+
+test('envoi par la Poste : seuls le pays et la ville de départ sont gardés, jamais la grille', () => {
+  assert.deepEqual(parsePostForwardingCities(POST_RAW), [{ countryCode: 'FR', cityName: 'Paris' }]);
+  for (const raw of [null, {}, 'x', [{ countryCode: 'FR' }], [{ cityName: 'Paris' }]]) assert.deepEqual(parsePostForwardingCities(raw), []);
+  const all = [everyText(mainV9), everyText(frV9), htmlOf(frV9), htmlOf(mainV9), JSON.stringify(internationalJsonLd(frV9, 'https://ezial.net'))].join('\n');
+  assert.ok(!/Colissimo|5,49|5\.49/.test(all), 'aucun tarif de la Poste publié');
+});
+
+test('France : villes à retrait annoncé, adresse envoyée par e-mail, aucun point publié', () => {
+  assert.equal(frV9.country.pickupMode, 'arrival');
+  assert.deepEqual(frV9.country.cities.map((c) => [c.name, c.pickupLabel, c.points.length]), FR_CITIES.map((n) => [n, ARRIVAL_LABEL, 0]));
+  assert.equal(ARRIVAL_LABEL, 'adresse envoyée par e-mail à l’arrivée');
+  const all = [everyText(frV9), htmlOf(frV9), JSON.stringify(internationalJsonLd(frV9, 'https://ezial.net'))].join('\n');
+  assert.ok(!all.includes('Ancien point') && !all.includes('9 rue Ancienne'), 'point resté en base jamais publié');
+  assert.ok(!/point de retrait partenaire/.test(everyText({ ...frV9, otherCountries: [] })), 'aucune promesse de point de retrait en France');
+  const faq = Object.fromEntries(frV9.faq.map((f) => [f.q, f.a]));
+  const recup = faq['Comment récupérer ma commande Ezial en France ?'];
+  assert.ok(recup.startsWith('En France, une commande Ezial se récupère dans la ville choisie (Paris, Metz, Strasbourg, Lyon, Grenoble et Tours)'), recup);
+  assert.match(recup, /adresse et le numéro de téléphone de récupération sont envoyés par e-mail dès que le colis est arrivé/);
+  assert.ok(faq['Comment recevoir des produits sénégalais à Paris ?'].includes('envoyés par e-mail dès que le colis est arrivé à Paris'));
+  assert.ok(frV9.summary.some((s) => s.startsWith('En France, une commande Ezial se récupère dans la ville choisie')));
+  assert.ok(frV9.description.includes('Paris, Metz, Strasbourg, Lyon, Grenoble et Tours') && !frV9.description.includes('point de retrait'), frV9.description);
+});
+
+test('France : livraison à domicile par la Poste et « Autre ville de France », frais non facturés par Ezial', () => {
+  assert.deepEqual(frV9.country.postForwarding, { fromCity: 'Paris', optionLabel: 'Autre ville de France' });
+  const faq = Object.fromEntries(frV9.faq.map((f) => [f.q, f.a]));
+  const home = faq['Puis-je me faire livrer à domicile en France ?'];
+  assert.ok(home.startsWith('Oui, la livraison à domicile est possible en France'), home);
+  assert.match(home, /arrivé à Paris, la personne qui vous le remet peut l’envoyer par la Poste/);
+  assert.match(home, /ne sont pas facturés par Ezial/);
+  const other = faq['J’habite dans une autre ville de France : puis-je commander ?'];
+  assert.ok(other.startsWith('Oui, si vous habitez une autre ville de France que Paris, Metz, Strasbourg, Lyon, Grenoble ou Tours'), other);
+  assert.match(other, /« Autre ville de France »/);
+  assert.match(other, /arrive de Dakar à Paris, puis part par la Poste jusqu’à chez vous/);
+  assert.equal(faq['Ezial livre-t-il à domicile en France ?'], undefined, 'plus de « non » à la livraison à domicile en France');
+  assert.ok(!/ne livre pas à domicile en France/.test(everyText({ ...frV9, otherCountries: [] })));
+  assert.ok(frV9.pickup.text.includes('la personne qui le remet peut l’envoyer par la Poste'), frV9.pickup.text);
+  assert.ok(htmlOf(frV9).includes(frV9.pickup.text) && !htmlOf(frV9).includes('Il n’y a pas de livraison à domicile'));
+  assert.ok(frV9.steps[1].text.includes('« Autre ville de France »'), frV9.steps[1].text);
+  // Les trois questions demandées sont aussi sur la page principale, balisées FAQPage et identiques au HTML.
+  const main = Object.fromEntries(mainV9.faq.map((f) => [f.q, f.a]));
+  for (const q of ['Comment récupérer ma commande Ezial en France ?', 'Puis-je me faire livrer à domicile en France ?', 'J’habite dans une autre ville de France : puis-je commander ?']) {
+    assert.ok(main[q] && faq[q], q);
+    assert.ok(htmlOf(mainV9).includes(`<h3>${q}</h3><p>${main[q]}</p>`), q);
+  }
+  const [, faqLd] = internationalJsonLd(frV9, 'https://ezial.net');
+  assert.equal(faqLd['@type'], 'FAQPage');
+  assert.ok(faqLd.mainEntity.some((m) => m.name === 'J’habite dans une autre ville de France : puis-je commander ?'));
+});
+
+test('Maroc (Casablanca) et Canada : point de retrait inchangé, pas de livraison à domicile', () => {
+  assert.deepEqual(maV9.country.cities.map((c) => c.name), ['Casablanca']);
+  assert.equal(maV9.country.pickupMode, 'points');
+  assert.equal(maV9.country.postForwarding, null);
+  assert.ok(maV9.faq.some((f) => f.q === 'Ezial livre-t-il à domicile au Maroc ?' && f.a.startsWith('Non')));
+  assert.ok(!maV9.faq.some((f) => /Autre ville|Puis-je me faire livrer/.test(f.q)));
+  assert.deepEqual(maV9.country.cities[0].points.map((p) => [p.name, p.address]), [['Point Casablanca', '5 bd Y']]);
+  assert.deepEqual(caV9.faq.map((f) => f.q), ca.faq.map((f) => f.q), 'Canada : mêmes questions qu’avant');
+  assert.ok(mainV9.summary.includes('Au Maroc et au Canada, la livraison internationale Ezial ne livre pas à domicile.'), mainV9.summary.join('\n'));
+});
+
+test('pages à retrait annoncé : titres et descriptions dans les limites, un seul H1, phrases GEO', () => {
+  for (const c of [mainV9, frV9, maV9]) {
+    assert.ok(c.title.length <= 60, `${c.title} (${c.title.length})`);
+    assert.ok(c.description.length <= 160, `${c.description} (${c.description.length})`);
+    assert.equal((htmlOf(c).match(/<h1>/g) ?? []).length, 1);
+  }
+  for (const s of [...frV9.summary, ...mainV9.summary]) assert.match(s, /Ezial|Dakar/, s);
+  const fr = frV9.summary.join(' ');
+  for (const w of ['Ezial', 'France', 'Paris', 'Sénégal', 'Dakar', 'la Poste']) assert.ok(fr.includes(w), w);
+  // Données issues de la base : sans pickupOnArrival ni envoi par la Poste, les textes restent ceux des points de retrait.
+  assert.equal(buildCountryContent(info, 'FR', LABELS).country.pickupMode, 'points');
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ticketLabelData, ticketQrPayload, phaseLabel, paymentStatusLabel, nextGpStep, gpStatusLabel, gpIncidentLabel, itemOptionsText, kindLabel, postForwardingTitle, postForwardingAddress } from './ticketLabel.ts';
+import { ticketLabelData, ticketQrPayload, phaseLabel, paymentStatusLabel, nextGpStep, gpStatusLabel, gpIncidentLabel, itemOptionsText, kindLabel, postForwardingTitle, postForwardingAddress, arrivalPickupTitle, ARRIVAL_PENDING_TEXT } from './ticketLabel.ts';
 import { shippingLabelSvg } from '../shared/shippingLabel.js';
 
 const shop = (name, extra = {}) => ({
@@ -149,4 +149,37 @@ test('envoi La Poste : titre et adresse postale à la place du point de retrait,
   assert.deepEqual(ticketLabelData({ ...gpTicket(), postForwarding: null }), ticketLabelData(gpTicket()));
   assert.equal(postForwardingTitle(null, null), 'Envoi La Poste');
   assert.equal(postForwardingAddress(null), null);
+});
+
+test('retrait annoncé à l’arrivée : « Retrait à Paris », adresse d’arrivée ou « Adresse communiquée à l’arrivée »', () => {
+  // Avant l'arrivée : pas de point de retrait, adresse annoncée.
+  const pending = ticketLabelData({ ...gpTicket({ pickupPoint: null }), pickupOnArrival: true, arrival: null });
+  assert.equal(pending.kind, 'gp');
+  assert.equal(pending.destination, 'Paris · France');
+  assert.equal(pending.pickupName, 'Retrait à Paris');
+  assert.equal(pending.pickupAddress, ARRIVAL_PENDING_TEXT);
+  assert.equal(pending.pickupAddress, 'Adresse communiquée à l’arrivée');
+  assert.equal(pending.gpContact, 'GP Diallo');
+  // Après l'arrivée : adresse et numéro saisis par l'équipe, prioritaires sur un éventuel point.
+  const arrived = ticketLabelData({ ...gpTicket(), pickupOnArrival: true, arrival: { address: ' 10  rue de Test, 75010 Paris ', phone: '+33 6 00 00 00 00', note: 'Sonner chez Diallo' } });
+  assert.equal(arrived.pickupName, 'Retrait à Paris');
+  assert.equal(arrived.pickupAddress, '10 rue de Test, 75010 Paris');
+  assert.equal(arrived.gpContact, 'GP Diallo · +33 6 00 00 00 00');
+  assert.ok(!JSON.stringify(arrived).includes('Château-Rouge'));
+  // Adresse d'arrivée connue même si la ville n'est plus marquée « retrait annoncé ».
+  const arrivedOnly = ticketLabelData({ ...gpTicket({ pickupPoint: null, partner: null }), arrival: { address: '3 rue X', phone: null, note: null } });
+  assert.equal(arrivedOnly.pickupAddress, '3 rue X');
+  assert.equal(arrivedOnly.gpContact, null);
+  // Adresse vide : traitée comme inconnue.
+  const blank = ticketLabelData({ ...gpTicket({ pickupPoint: null }), pickupOnArrival: true, arrival: { address: '  ', phone: '+33 6', note: null } });
+  assert.equal(blank.pickupAddress, ARRIVAL_PENDING_TEXT);
+  assert.equal(blank.gpContact, 'GP Diallo');
+  // L'envoi par la Poste garde son étiquette ; un ticket sans ces informations reste inchangé.
+  const post = ticketLabelData({ ...gpTicket({ pickupPoint: null }), postForwarding: { address: '', postalCode: '', city: 'Marseille', fromCity: 'Paris' }, pickupOnArrival: true });
+  assert.equal(post.pickupName, 'Envoi La Poste depuis Paris');
+  assert.equal(post.pickupAddress, 'Marseille');
+  assert.deepEqual(ticketLabelData({ ...gpTicket(), pickupOnArrival: false, arrival: null }), ticketLabelData(gpTicket()));
+  assert.equal(arrivalPickupTitle(null), 'Retrait à l’arrivée');
+  const svg = shippingLabelSvg(pending, null, measure);
+  assert.ok(svg.includes('Retrait à Paris') && !svg.includes('undefined') && !svg.includes('null'));
 });

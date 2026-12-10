@@ -27,7 +27,7 @@ function withInternational(page: InfoPageDef, countries: string[]): InfoPageDef 
   if (page.slug === 'centre-aide') {
     const qa = `### Peut-on commander sur Ezial depuis l’étranger ?
 
-Oui, depuis ${list} : la livraison internationale Ezial expédie vos articles depuis Dakar, au Sénégal, vers un point de retrait partenaire dans une ville desservie. Les villes desservies et les catégories expédiables sont présentées sur la page [Livraison internationale](${INTERNATIONAL_PATH}) ; l’éligibilité de chaque article est vérifiée à la commande.`;
+Oui, depuis ${list} : la livraison internationale Ezial expédie vos articles depuis Dakar, au Sénégal, jusqu’à votre ville de destination, où vous les récupérez. Les villes desservies et les catégories expédiables sont présentées sur la page [Livraison internationale](${INTERNATIONAL_PATH}) ; l’éligibilité de chaque article est vérifiée à la commande.`;
     return { ...page, markdown: insertBefore(page.markdown, 'En savoir plus : [Livraison & retrait]', qa) };
   }
   if (page.slug === 'livraison') {

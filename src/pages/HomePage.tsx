@@ -190,7 +190,7 @@ function InternationalTeaser() {
           <div className="min-w-0">
             <h2 id="home-international-title" className="font-display text-2xl font-semibold leading-tight sm:text-3xl">Vous vivez à l’étranger ?</h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-cream/80 sm:text-base">
-              Commandez sur Ezial depuis {joinFr(countries.map((c) => c.withArticle), 'et')} : vos articles sont expédiés de Dakar, au Sénégal, vers un point de retrait partenaire dans une ville desservie.
+              Commandez sur Ezial depuis {joinFr(countries.map((c) => c.withArticle), 'et')} : vos articles sont expédiés de Dakar, au Sénégal, jusqu’à votre ville de destination.
             </p>
           </div>
         </div>
