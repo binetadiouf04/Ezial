@@ -129,15 +129,14 @@ function HomeProductPreview({
 // 10 déc. 2026) : chaque partie commence de la couleur où finit la précédente, la différence se voit sans coupure.
 // Couleurs de la charte Ezial (bordeaux #5A0D1E, rouge rubis #8C1024, crème #F8F3EE, beige #D8C6C2), en
 // alternance (demande du 10 déc. 2026). Les fonds foncés ont un reflet satiné, comme sur la charte.
-const SATIN = 'bg-[radial-gradient(120%_70%_at_0%_0%,rgba(255,255,255,0.14),transparent_55%),radial-gradient(90%_60%_at_100%_100%,rgba(0,0,0,0.25),transparent_60%)]';
 const BANDS = [
-  { bg: 'bg-white', fade: 'from-white', dark: false },                                                   // Vous aimerez (début : blanc)
-  { bg: 'bg-white', fade: 'from-white', dark: false },                                                   // Vêtements
-  { bg: `bg-burgundy-ruby ${SATIN}`, fade: 'from-burgundy-ruby', dark: true },                           // Promotions
-  { bg: 'bg-white', fade: 'from-white', dark: false },                                                   // Boutiques
-  { bg: 'bg-gradient-to-b from-beige/70 to-beige/40', fade: 'from-beige/60', dark: false },              // Tendances
-  { bg: `bg-burgundy ${SATIN}`, fade: 'from-burgundy', dark: true },                                     // Bijoux & accessoires
-  { bg: `bg-burgundy-ruby ${SATIN}`, fade: 'from-burgundy-ruby', dark: true },                           // Beauté & parfumerie (fin : rouge)
+  { bg: 'ez-band-white-curve', fade: 'from-white', dark: false },          // Vous aimerez (début : blanc, fine courbe rubis)
+  { bg: 'ez-band-white-motif', fade: 'from-white', dark: false },          // Vêtements (motif géométrique en filigrane)
+  { bg: 'ez-band-ruby-satin', fade: 'from-burgundy-ruby', dark: true },    // Promotions (rouge, ondulations satinées)
+  { bg: 'ez-band-white-curve-left', fade: 'from-white', dark: false },     // Boutiques (blanc, courbe)
+  { bg: 'ez-band-beige-motif', fade: 'from-beige/60', dark: false },       // Tendances (beige, motif)
+  { bg: 'ez-band-burgundy-satin', fade: 'from-burgundy', dark: true },     // Bijoux & accessoires (bordeaux satiné)
+  { bg: 'ez-band-ruby-satin', fade: 'from-burgundy-ruby', dark: true },    // Beauté & parfumerie (fin : rouge satiné)
 ];
 const BAND_FADE = BANDS.map((b) => b.fade);
 function bandClass(i: number): string {

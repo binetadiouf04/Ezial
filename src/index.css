@@ -46,6 +46,27 @@
 }
 
 @layer components {
+  /* Éléments graphiques de la charte Ezial pour les parties de l'accueil (demande du 10 déc. 2026) :
+     motif géométrique beige en filigrane, ondulations satinées sur fond foncé, fine courbe rubis sur fond blanc. */
+  .ez-band-white-curve {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200'%3E%3Cpath d='M0 196 C 150 186, 270 120, 398 4' fill='none' stroke='%238C1024' stroke-opacity='0.22' stroke-width='1.2'/%3E%3C/svg%3E") right -40px bottom 0 / 420px 210px no-repeat, #ffffff;
+  }
+  .ez-band-white-curve-left {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200'%3E%3Cpath d='M400 196 C 250 186, 130 120, 2 4' fill='none' stroke='%238C1024' stroke-opacity='0.22' stroke-width='1.2'/%3E%3C/svg%3E") left -40px bottom 0 / 420px 210px no-repeat, #ffffff;
+  }
+  .ez-band-white-motif {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23B89F99' stroke-opacity='0.2' stroke-width='1'%3E%3Ccircle cx='24' cy='12' r='12'/%3E%3Ccircle cx='24' cy='36' r='12'/%3E%3Ccircle cx='12' cy='24' r='12'/%3E%3Ccircle cx='36' cy='24' r='12'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 48px 48px repeat, #ffffff;
+  }
+  .ez-band-beige-motif {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23B89F99' stroke-opacity='0.2' stroke-width='1'%3E%3Ccircle cx='24' cy='12' r='12'/%3E%3Ccircle cx='24' cy='36' r='12'/%3E%3Ccircle cx='12' cy='24' r='12'/%3E%3Ccircle cx='36' cy='24' r='12'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 48px 48px repeat, linear-gradient(to bottom, rgba(216,198,194,0.7), rgba(216,198,194,0.4)), #ffffff;
+  }
+  .ez-band-ruby-satin {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cpath d='M0 300 C 300 170, 650 420, 1200 120 L1200 400 L0 400 Z' fill='%23ffffff' fill-opacity='0.05'/%3E%3Cpath d='M0 330 C 320 200, 680 430, 1200 170' fill='none' stroke='%23F8F3EE' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M0 360 C 380 270, 720 440, 1200 230' fill='none' stroke='%23F8F3EE' stroke-opacity='0.12' stroke-width='1'/%3E%3C/svg%3E") center bottom / 100% 100% no-repeat, radial-gradient(120% 70% at 0% 0%, rgba(255,255,255,0.14), transparent 55%), radial-gradient(90% 60% at 100% 100%, rgba(0,0,0,0.25), transparent 60%), #8C1024;
+  }
+  .ez-band-burgundy-satin {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cpath d='M0 300 C 300 170, 650 420, 1200 120 L1200 400 L0 400 Z' fill='%23ffffff' fill-opacity='0.05'/%3E%3Cpath d='M0 330 C 320 200, 680 430, 1200 170' fill='none' stroke='%23F8F3EE' stroke-opacity='0.22' stroke-width='1.4'/%3E%3Cpath d='M0 360 C 380 270, 720 440, 1200 230' fill='none' stroke='%23F8F3EE' stroke-opacity='0.12' stroke-width='1'/%3E%3C/svg%3E") center bottom / 100% 100% no-repeat, radial-gradient(120% 70% at 0% 0%, rgba(255,255,255,0.14), transparent 55%), radial-gradient(90% 60% at 100% 100%, rgba(0,0,0,0.25), transparent 60%), #5A0D1E;
+  }
+
   .container-pro {
     @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8;
   }
