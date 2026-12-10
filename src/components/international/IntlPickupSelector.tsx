@@ -33,7 +33,7 @@ export function ReceptionModeChoice({ mode, onChange }: { mode: ReceptionMode; o
         <Globe2 size={17} className={`flex-shrink-0 ${mode === 'gp' ? 'text-burgundy' : 'text-ink/40'}`} aria-hidden="true" />
         <span className="text-left">
           <span className="block text-sm font-medium text-ink">Retrait GP</span>
-          <span className="block text-xs text-ink/55">France, Canada · retrait dans un point partenaire</span>
+          <span className="block text-xs text-ink/55">France, Canada · récupération dans la ville de destination</span>
         </span>
         <Radio active={mode === 'gp'} />
       </button>
@@ -58,22 +58,38 @@ function Select({ label, value, onChange, placeholder, children }: { label: stri
 
 /** Libellé de l'option « Autre ville » dans le choix de la ville. */
 function postOptionLabel(countryCode: string, countryName: string, fromCity: string): string {
-  return `${countryCode === 'FR' ? 'Autre ville de France' : `Autre ville (${countryName})`} — envoi par la Poste depuis ${fromCity}`;
+  return `${countryCode === 'FR' ? 'Autre ville de France' : `Autre ville (${countryName})`} — votre colis part de ${fromCity} par la Poste`;
 }
 
-/** Estimation des frais de la Poste (jamais facturés par Ezial), d'après la grille enregistrée. */
-function postEstimateText(intl: IntlCheckoutState): string {
-  const currency = intl.postOption?.currency ?? 'EUR';
-  return intl.postEstimateAmount !== null
-    ? `${formatMoney(intl.postEstimateAmount, currency)} (tarif Colissimo, à confirmer au moment de l’envoi)`
-    : 'selon le poids, d’après le tarif Colissimo (à confirmer au moment de l’envoi)';
+/** Texte de l'envoi par la Poste depuis la ville de départ (frais réglés directement avec la personne qui remet le colis). */
+function postForwardingText(fromCity: string): string {
+  return `Votre colis arrive à ${fromCity}, puis la personne qui vous le remet l’envoie par la Poste jusqu’à chez vous. Vous recevrez un e-mail avec son contact dès l’arrivée à ${fromCity}. Les frais de la Poste se règlent directement avec elle.`;
+}
+
+/** Rappel pour une ville à retrait annoncé : adresse et numéro envoyés par e-mail à l'arrivée ; envoi par la Poste possible. */
+function ArrivalNotice({ cityName, postFromCity, compact = false }: { cityName: string; postFromCity: string | null; compact?: boolean }) {
+  const arrived = postFromCity && postFromCity === cityName ? `à ${cityName}` : 'arrivé';
+  return (
+    <div className={`space-y-1.5 ${compact ? 'text-xs text-ink/65' : 'rounded-lg bg-cream/60 p-3.5 text-sm leading-relaxed text-ink/80'}`} aria-live="polite">
+      <p className="flex items-start gap-1.5">
+        <Mail size={compact ? 13 : 15} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
+        <span>Vous recevrez un e-mail avec l’adresse et le numéro de téléphone de récupération dès que votre colis sera arrivé à {cityName}.</span>
+      </p>
+      {postFromCity && (
+        <p className="flex items-start gap-1.5">
+          <Truck size={compact ? 13 : 15} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
+          <span>Livraison à domicile possible : une fois le colis {arrived}, la personne qui vous le remet peut vous l’envoyer par la Poste (frais de la Poste réglés directement avec elle).</span>
+        </p>
+      )}
+    </div>
+  );
 }
 
 export interface IntlCartLine { key: string; productId: string; name: string; /** Position de la ligne dans le panier (pour la retirer). */ cartIndex?: number }
 
 /** Récapitulatif de l'expédition (étapes Livraison et Paiement) : uniquement des données du serveur. */
 export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total: number }) {
-  const { country, city, point, quote, quoteLoading, postForwarding, postAddress } = intl;
+  const { country, city, point, quote, quoteLoading, postForwarding, postAddress, postOption, pickupOnArrival } = intl;
   if (!country || !city) return null;
   const delay = formatDays(quote?.minDays ?? city.minDays ?? country.minDays, quote?.maxDays ?? city.maxDays ?? country.maxDays);
   return (
@@ -81,13 +97,16 @@ export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total
       <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Package size={17} className="text-burgundy" aria-hidden="true" /> Votre expédition</h3>
       {postForwarding ? (
         <>
-          <div className="flex justify-between gap-3"><span className="text-ink/60">Destination</span><span className="text-right font-medium text-ink">{postAddress.city.trim() || 'Votre adresse'}, {country.name}</span></div>
+          <div className="flex justify-between gap-3"><span className="text-ink/60">Destination</span><span className="text-right font-medium text-ink">{postAddress.city.trim() || 'Votre ville'}, {country.name}</span></div>
           <div className="flex justify-between gap-3"><span className="flex-shrink-0 text-ink/60">Acheminement</span><span className="text-right font-medium text-ink">GP jusqu’à {city.name}, puis la Poste</span></div>
         </>
       ) : (
         <div className="flex justify-between gap-3"><span className="text-ink/60">Destination</span><span className="text-right font-medium text-ink">{city.name}, {country.name}</span></div>
       )}
-      {!postForwarding && point && (
+      {pickupOnArrival && (
+        <div className="flex justify-between gap-3"><span className="flex-shrink-0 text-ink/60">Retrait</span><span className="text-right font-medium text-ink">Adresse envoyée par e-mail à l’arrivée</span></div>
+      )}
+      {!postForwarding && !pickupOnArrival && point && (
         <div className="flex justify-between gap-3">
           <span className="flex-shrink-0 text-ink/60">Point de retrait</span>
           <PickupPointDetails point={point} cityName={city.name} compact showActions={false} className="text-right [&_p]:justify-end" />
@@ -102,8 +121,9 @@ export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total
       </div>
       <p className="text-xs text-ink/50">Calculés selon le poids estimé du colis.</p>
       {postForwarding && (
-        <p className="text-xs text-ink/60">Frais de la Poste non inclus, à régler à part : {postEstimateText(intl)}.</p>
+        <p className="text-xs text-ink/60">Frais de la Poste non inclus : ils se règlent directement avec la personne qui vous remet le colis à {city.name}.</p>
       )}
+      {pickupOnArrival && <ArrivalNotice cityName={city.name} postFromCity={postOption?.cityName ?? null} compact />}
       <div className="flex items-baseline justify-between rounded-lg bg-burgundy/[0.06] px-3 py-3">
         <span className="text-sm font-semibold text-ink">Total de la commande</span>
         <span className="text-lg font-bold leading-none text-burgundy">{quote ? formatFCFA(total) : '—'}</span>
@@ -122,7 +142,7 @@ export default function IntlPickupSelector({ intl, lines, total, showErrors, onG
   /** Retire une ligne du panier (article non expédiable vers le pays choisi). */
   onRemoveLine?: (cartIndex: number) => void;
 }) {
-  const { offer, country, city, point, quote, postOption, postForwarding } = intl;
+  const { offer, country, city, point, quote, postOption, postForwarding, pickupOnArrival } = intl;
   const [phoneTouched, setPhoneTouched] = useState(false);
   if (!offer) return null;
   const phoneError = intlPhoneError(intl.recipientPhone);
@@ -154,46 +174,39 @@ export default function IntlPickupSelector({ intl, lines, total, showErrors, onG
         {showErrors && !intl.cityId && <p className="text-xs text-burgundy">Choisissez la ville où récupérer votre commande.</p>}
       </div>
 
-      {/* Envoi par la Poste depuis la ville de départ : adresse postale, frais de la Poste payés à part */}
+      {/* Envoi par la Poste depuis la ville de départ : seule la ville de la cliente est demandée */}
       {postForwarding && postOption && country && (
         <div className="space-y-3 rounded-lg border border-ink/15 p-4">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Mail size={16} className="text-burgundy" aria-hidden="true" /> Adresse de livraison par la Poste</h3>
-          <p className="rounded-lg bg-cream/60 p-3.5 text-sm leading-relaxed text-ink/80" aria-live="polite">
-            Ezial vous livre jusqu’à {postOption.cityName} par GP. Yóbbal GP poste ensuite votre colis par la Poste (Colissimo) à votre adresse.{' '}
-            <span className="font-medium text-ink">Les frais de la Poste ne sont pas inclus : vous les réglez à part.</span>{' '}
-            Estimation pour ce colis : {postEstimateText(intl)}.
-          </p>
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Mail size={16} className="text-burgundy" aria-hidden="true" /> Livraison par la Poste</h3>
+          <p className="rounded-lg bg-cream/60 p-3.5 text-sm leading-relaxed text-ink/80" aria-live="polite">{postForwardingText(postOption.cityName)}</p>
           <div>
-            <label className="co-label" htmlFor="intl-post-address">Adresse (numéro et rue)</label>
-            <input id="intl-post-address" className="co-input" value={intl.postAddress.address} onChange={(e) => intl.setPostAddress('address', e.target.value)} autoComplete="address-line1" placeholder="Ex. : 12 rue de la République" />
-            {showErrors && intl.postErrors.address && <p className="mt-1 text-xs text-burgundy">{intl.postErrors.address}</p>}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,10rem)_1fr]">
-            <div>
-              <label className="co-label" htmlFor="intl-post-postal-code">Code postal</label>
-              <input
-                id="intl-post-postal-code"
-                className="co-input"
-                value={intl.postAddress.postalCode}
-                onChange={(e) => intl.setPostAddress('postalCode', e.target.value)}
-                autoComplete="postal-code"
-                inputMode="numeric"
-                maxLength={country.code === 'FR' ? 6 : 12}
-                placeholder={country.code === 'FR' ? 'Ex. : 44000' : undefined}
-              />
-              {showErrors && intl.postErrors.postalCode && <p className="mt-1 text-xs text-burgundy">{intl.postErrors.postalCode}</p>}
-            </div>
-            <div>
-              <label className="co-label" htmlFor="intl-post-city">Ville</label>
-              <input id="intl-post-city" className="co-input" value={intl.postAddress.city} onChange={(e) => intl.setPostAddress('city', e.target.value)} autoComplete="address-level2" placeholder="Ex. : Nantes" />
-              {showErrors && intl.postErrors.city && <p className="mt-1 text-xs text-burgundy">{intl.postErrors.city}</p>}
-            </div>
+            <label className="co-label" htmlFor="intl-post-city">Votre ville</label>
+            <input
+              id="intl-post-city"
+              className="co-input"
+              value={intl.postAddress.city}
+              onChange={(e) => intl.setPostAddress('city', e.target.value)}
+              autoComplete="address-level2"
+              maxLength={80}
+              required
+              aria-invalid={showErrors && !!intl.postErrors.city}
+              placeholder={country.code === 'FR' ? 'Ex. : Nantes' : undefined}
+            />
+            {showErrors && intl.postErrors.city && <p className="mt-1 text-xs text-burgundy">{intl.postErrors.city}</p>}
           </div>
         </div>
       )}
 
+      {/* Ville à retrait annoncé : pas de point à choisir, adresse et numéro envoyés par e-mail à l'arrivée */}
+      {city && pickupOnArrival && (
+        <div className="space-y-3 rounded-lg border border-ink/15 p-4">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={16} className="text-burgundy" aria-hidden="true" /> Récupération à {city.name}</h3>
+          <ArrivalNotice cityName={city.name} postFromCity={postOption?.cityName ?? null} />
+        </div>
+      )}
+
       {/* Point de retrait */}
-      {city && !postForwarding && (
+      {city && !postForwarding && !pickupOnArrival && (
         <div className="space-y-3 rounded-lg border border-ink/15 p-4">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={16} className="text-burgundy" aria-hidden="true" /> Point de retrait</h3>
           {city.pickupPoints.length === 0 ? (

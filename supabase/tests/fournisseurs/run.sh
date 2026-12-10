@@ -306,6 +306,20 @@ if [ "$(P -tA -c "select position('v_post' in pg_get_functiondef('public.create_
 for t in tests12/*.sql; do T "$t"; done
 P -f $SQL/international-8-envoi-poste.sql >/dev/null
 for t in tests21/*.sql; do T "$t"; done
+echo "== International v9 : retrait annoncé à l'arrivée et e-mail, appliqué deux fois"
+P -f $SQL/international-9-retrait-annonce.sql >/dev/null
+P -f $SQL/international-9-retrait-annonce.sql >/dev/null
+for t in tests22/*.sql; do T "$t"; done
+# Parcours d'avant rejoués avec le retrait annoncé désactivé (points de retrait exigés comme avant)
+P -c "update public.intl_cities set pickup_on_arrival = false where country_code = 'FR'" >/dev/null
+for t in tests12/*.sql tests16/*.sql; do T "$t"; done
+P -c "update public.intl_cities set pickup_on_arrival = true where country_code = 'FR'" >/dev/null
+P -f $SQL/international-9-retrait-annonce-retour.sql >/dev/null
+P -f $SQL/international-9-retrait-annonce-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.email_outbox') is null and position('pickup_on_arrival' in pg_get_functiondef('public.create_international_order(jsonb)'::regprocedure)) = 0 and position('arrival_address' in pg_get_functiondef('ezial_private.intl_set_status(uuid,text,text,boolean,uuid)'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière de la v9 rejoué deux fois, fonctions d'avant rétablies"; else echo "ÉCHEC : retour arrière de la v9 incomplet"; fi
+for t in tests21/*.sql; do T "$t"; done
+P -f $SQL/international-9-retrait-annonce.sql >/dev/null
+for t in tests22/*.sql; do T "$t"; done
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

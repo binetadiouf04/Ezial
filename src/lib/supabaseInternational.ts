@@ -36,8 +36,10 @@ export interface PickupPoint {
   longitude: number | null;
   mapsUrl: string | null;
 }
-/** Ville desservie : prix « à partir de » (1 kg facturable minimum), en FCFA et dans la devise de la destination. */
-export interface IntlCity { id: string; name: string; fromXof: number; fromDisplay: number; minDays: number | null; maxDays: number | null; pickupPoints: PickupPoint[] }
+/** Ville desservie : prix « à partir de » (1 kg facturable minimum), en FCFA et dans la devise de la destination.
+ * pickupOnArrival : l'adresse et le numéro de récupération sont communiqués à l'arrivée du colis (pas de point à choisir,
+ * international-9-retrait-annonce.sql). */
+export interface IntlCity { id: string; name: string; fromXof: number; fromDisplay: number; minDays: number | null; maxDays: number | null; pickupOnArrival: boolean; pickupPoints: PickupPoint[] }
 export interface IntlCountry { code: string; name: string; currency: string; minDays: number | null; maxDays: number | null; cities: IntlCity[] }
 
 /** Point sans son identifiant (détail de commande, où il n'est pas transmis). */
@@ -62,6 +64,7 @@ export function parseCountries(raw: unknown): IntlCountry[] {
     cities: arr(c.cities).map((ci) => ({
       id: String(ci.id), name: String(ci.name), fromXof: num(ci.fromXof), fromDisplay: num(ci.fromDisplay),
       minDays: numOrNull(ci.minDays), maxDays: numOrNull(ci.maxDays),
+      pickupOnArrival: ci.pickupOnArrival === true,
       pickupPoints: arr(ci.pickupPoints).map(parsePoint),
     })),
   }));
@@ -198,7 +201,8 @@ export interface InternationalOrderInput {
   recipientName: string;
   recipientPhone: string;
   buyerResidence?: { country?: string; city?: string; address?: string; postalCode?: string };
-  /** « Autre ville » : le GP livre jusqu'à la ville de départ, puis Yóbbal GP poste le colis (international-8-envoi-poste.sql). */
+  /** « Autre ville » : le GP livre jusqu'à la ville de départ, puis la personne qui remet le colis l'envoie par la Poste
+   * (international-8-envoi-poste.sql ; depuis international-9, seule la ville est demandée). */
   postForwarding?: boolean;
   postAddress?: PostAddress;
 }
@@ -253,11 +257,96 @@ function parsePostDetails(v: Record<string, unknown>): PostForwardingDetails {
 
 /** Adresse postale d'une commande ; null si la commande est un retrait au point, inaccessible ou en cas d'erreur. */
 export async function fetchPostForwardingDetails(orderId: string): Promise<PostForwardingDetails | null> {
+  return (await fetchIntlForwardingDetails(orderId))?.post ?? null;
+}
+
+// ─── Retrait communiqué à l'arrivée (international-9-retrait-annonce.sql) ──────────────────────
+
+/** Adresse et numéro de récupération saisis par l'équipe à l'arrivée du colis. */
+export interface IntlArrival { address: string; phone: string | null; note: string | null; at: string | null }
+
+/** Détails d'une expédition pour la cliente propriétaire ou l'équipe : envoi par la Poste, retrait annoncé, arrivée. */
+export interface IntlForwardingDetails {
+  /** Envoi par la Poste depuis la ville de départ (« Autre ville ») ; null pour un retrait sur place. */
+  post: PostForwardingDetails | null;
+  /** Ville où l'adresse de récupération est communiquée à l'arrivée (pas de point de retrait choisi). */
+  pickupOnArrival: boolean;
+  /** Adresse et numéro de récupération, une fois le colis arrivé ; null avant. */
+  arrival: IntlArrival | null;
+}
+
+export function parseIntlForwardingDetails(raw: unknown): IntlForwardingDetails | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const v = raw as Record<string, unknown>;
+  const a = v.arrival && typeof v.arrival === 'object' ? (v.arrival as Record<string, unknown>) : null;
+  const address = a ? strOrNull(typeof a.address === 'string' ? a.address.trim() : null) : null;
+  return {
+    post: v.postForwarding === true ? parsePostDetails(v) : null,
+    pickupOnArrival: v.pickupOnArrival === true,
+    arrival: a && address ? { address, phone: strOrNull(a.phone), note: strOrNull(a.note), at: strOrNull(a.at) } : null,
+  };
+}
+
+/** intl_post_forwarding_details : null si la commande est inaccessible, sans expédition ou en cas d'erreur. */
+export async function fetchIntlForwardingDetails(orderId: string): Promise<IntlForwardingDetails | null> {
   try {
     const { data, error } = await supabase.rpc('intl_post_forwarding_details', { p_order_id: orderId });
+    return error ? null : parseIntlForwardingDetails(data);
+  } catch {
+    return null;
+  }
+}
+
+/** Mêmes règles que admin_intl_set_arrival ; '' si la saisie est valide. */
+export function arrivalInputError(address: string, phone: string, note: string): string {
+  const a = address.trim();
+  if (a.length < 5 || a.length > 300) return 'Indiquez l’adresse de récupération (5 à 300 caractères).';
+  if (!/^\+?[0-9][0-9 .-]{5,19}$/.test(phone.trim())) return 'Numéro de téléphone invalide (indicatif international conseillé, ex. +33 6 12 34 56 78).';
+  if (note.trim().length > 500) return 'Informations trop longues (500 caractères au plus).';
+  return '';
+}
+
+/** Arrivée : adresse et numéro de récupération pour des commandes d'une même ville (colis « disponible », notification et e-mail). */
+export async function adminIntlSetArrival(orderIds: string[], address: string, phone: string, note: string): Promise<{ updated: number; emails: number } | { error: string }> {
+  try {
+    const { data, error } = await supabase.rpc('admin_intl_set_arrival', {
+      p_order_ids: orderIds, p_address: address.trim(), p_phone: phone.trim(), p_note: note.trim() || null,
+    });
+    if (error) return { error: friendly(error, 'Enregistrement de l’arrivée impossible.') };
     const v = (data ?? {}) as Record<string, unknown>;
-    if (error || v.postForwarding !== true) return null;
-    return parsePostDetails(v);
+    return { updated: num(v.updated), emails: num(v.emails) };
+  } catch {
+    return { error: 'Enregistrement de l’arrivée impossible. Vérifiez votre connexion et réessayez.' };
+  }
+}
+
+/** Demande l'envoi des e-mails en file (fonction serveur email-dispatch). sent = false si l'envoi n'est pas configuré ou a échoué. */
+export async function dispatchQueuedEmails(): Promise<{ sent: boolean }> {
+  try {
+    const { data, error } = await supabase.functions.invoke('email-dispatch', { body: {} });
+    if (error) return { sent: false };
+    return { sent: !(data && typeof data === 'object' && (data as { configured?: unknown }).configured === false) };
+  } catch {
+    return { sent: false };
+  }
+}
+
+/** Réglage par ville (administrateurs) : adresse de retrait communiquée à l'arrivée, sans point à choisir. */
+export async function adminIntlSetPickupOnArrival(cityId: string, value: boolean): Promise<{ error?: string }> {
+  try {
+    const { error } = await supabase.rpc('admin_intl_set_pickup_on_arrival', { p_city_id: cityId, p_value: value });
+    return error ? { error: friendly(error, 'Enregistrement impossible.') } : {};
+  } catch {
+    return { error: 'Enregistrement impossible. Vérifiez votre connexion et réessayez.' };
+  }
+}
+
+/** Villes à retrait annoncé (cityId → true/false), lues sous RLS (lecture réservée aux administrateurs) ; null en cas d'erreur. */
+export async function fetchAdminPickupOnArrival(): Promise<Record<string, boolean> | null> {
+  try {
+    const { data, error } = await supabase.from('intl_cities').select('id, pickup_on_arrival');
+    if (error || !Array.isArray(data)) return null;
+    return Object.fromEntries((data as { id: string; pickup_on_arrival: boolean | null }[]).map((r) => [String(r.id), r.pickup_on_arrival === true]));
   } catch {
     return null;
   }

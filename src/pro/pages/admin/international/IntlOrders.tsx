@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckSquare, Layers, Loader2, Mail, Printer, Square, Truck, Undo2, X } from 'lucide-react';
+import { CheckSquare, Layers, Loader2, Mail, MapPin, Printer, Square, Truck, Undo2, X } from 'lucide-react';
 import {
   ADMIN_STATUS_LABELS, INCIDENT_LABELS, adminIntlCreateBatch, adminIntlUpdate, fetchAdminPostForwardings, formatMoney,
   type AdminIntlOrder, type AdminPartner, type PostForwardingDetails, type ShipmentIncident, type ShipmentStatus,
 } from '@/lib/supabaseInternational';
-import { postForwardingAddress, postForwardingTitle } from '@/lib/ticketLabel';
+import { ARRIVAL_PENDING_TEXT, arrivalPickupTitle, postForwardingAddress, postForwardingTitle } from '@/lib/ticketLabel';
 import {
   INTL_ORDER_FILTERS, SHIPMENT_FLOW, checkBatchSelection, checkStatusChange, countIntlOrders, destinationOptions, filterIntlOrders,
   formatGrams, formatSignedXof, marginTone, nextWeightTargetId, parseGramsInput, shopStatusLabel, summarizeSelection, weightGap, type IntlOrderFilter,
@@ -13,6 +13,7 @@ import { formatDateTime } from '../../../data';
 import LabelPrintDialog from './IntlLabels';
 import { Badge, ErrorNote, Spinner, SuccessNote, inputSm } from './ui';
 import YobbalLinkModal from './YobbalLinkModal';
+import ArrivalModal, { type ArrivalSent } from './ArrivalModal';
 
 /** Yóbbal GP ne transporte que vers la France, le Maroc et New York (le Canada passe par Keur Rassoul GP Cargo). */
 const YOBBAL_COUNTRIES = new Set(['FR', 'MA', 'US']);
@@ -27,10 +28,29 @@ function checkYobbalSelection(selected: AdminIntlOrder[]): { ok: true; cityName:
   return { ok: true, cityName: selected[0].city };
 }
 
-/** Étiquette d'un envoi par la Poste : « Envoi La Poste depuis Paris » et l'adresse postale à la place du point de retrait. */
-function withPostLabel(o: AdminIntlOrder, post: PostForwardingDetails | undefined): AdminIntlOrder {
-  if (!post) return o;
-  return { ...o, pickupPoint: postForwardingTitle(null, o.city), pickupAddress: postForwardingAddress(post), pickupPostalCode: null, pickupPhone: null };
+/** Sélection à laquelle envoyer une adresse d'arrivée : une seule ville (règle de admin_intl_set_arrival). */
+function checkArrivalSelection(selected: AdminIntlOrder[]): { ok: true; cityName: string } | { ok: false; reason: string } {
+  if (selected.length === 0) return { ok: false, reason: 'Sélectionnez au moins une commande.' };
+  if (new Set(selected.map((o) => o.cityId)).size > 1) {
+    return { ok: false, reason: `L’adresse d’arrivée s’envoie ville par ville : la sélection mélange ${[...new Set(selected.map((o) => o.city))].join(', ')}.` };
+  }
+  return { ok: true, cityName: selected[0].city };
+}
+
+/** Commande sans point de retrait ni envoi par la Poste : depuis international-9, la base ne l'accepte que pour une ville
+ * à retrait annoncé (adresse et numéro communiqués à l'arrivée). */
+function isArrivalOrder(o: AdminIntlOrder, post: PostForwardingDetails | undefined): boolean {
+  return !post && !o.pickupPoint;
+}
+
+/** Étiquette d'un envoi par la Poste : « Envoi La Poste depuis Paris » et l'adresse postale à la place du point de retrait.
+ * Retrait annoncé : « Retrait à Paris » et l'adresse saisie à l'arrivée (sinon « Adresse communiquée à l'arrivée »). */
+function withPostLabel(o: AdminIntlOrder, post: PostForwardingDetails | undefined, arrival: ArrivalSent | undefined): AdminIntlOrder {
+  if (post) return { ...o, pickupPoint: postForwardingTitle(null, o.city), pickupAddress: postForwardingAddress(post), pickupPostalCode: null, pickupPhone: null };
+  if (isArrivalOrder(o, post)) {
+    return { ...o, pickupPoint: arrivalPickupTitle(o.city), pickupAddress: arrival?.address ?? ARRIVAL_PENDING_TEXT, pickupPostalCode: null, pickupPhone: arrival?.phone ?? null };
+  }
+  return o;
 }
 
 // Commandes Retrait GP : filtres, sélection, actions groupées et saisie rapide du poids réel (une ligne = un colis).
@@ -64,6 +84,9 @@ export default function IntlOrders({
   const [done, setDone] = useState('');
   const [labels, setLabels] = useState<AdminIntlOrder[] | null>(null);
   const [yobbalLink, setYobbalLink] = useState<{ orderIds: string[]; cityName: string } | null>(null);
+  const [arrivalFor, setArrivalFor] = useState<{ orderIds: string[]; cityName: string } | null>(null);
+  // Adresses d'arrivée envoyées depuis cette page (admin_intl_orders ne les renvoie pas) : affichées sous la commande.
+  const [sentArrivals, setSentArrivals] = useState<Record<string, ArrivalSent>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [weightState, setWeightState] = useState<Record<string, WeightState>>({});
   const inputs = useRef(new Map<string, HTMLInputElement>());
@@ -89,6 +112,7 @@ export default function IntlOrders({
   const selectedOrders = useMemo(() => orders.filter((o) => selected.has(o.orderId)), [orders, selected]);
   const summary = summarizeSelection(selectedOrders);
   const yobbalCheck = checkYobbalSelection(selectedOrders);
+  const arrivalCheck = checkArrivalSelection(selectedOrders);
   const allVisibleSelected = visible.length > 0 && visible.every((o) => selected.has(o.orderId));
 
   // Une commande qui disparaît de la liste (rechargement) sort aussi de la sélection.
@@ -193,6 +217,18 @@ export default function IntlOrders({
     setError(''); setDone('');
     setYobbalLink({ orderIds: selectedOrders.map((o) => o.orderId), cityName: yobbalCheck.cityName });
   };
+  const closeArrival = useCallback(() => setArrivalFor(null), []);
+  const onArrivalSent = useCallback(async (arrival: ArrivalSent) => {
+    const ids = arrivalFor?.orderIds ?? [];
+    setSentArrivals((prev) => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, arrival])) }));
+    setSelected(new Set());
+    await onReload();
+  }, [arrivalFor, onReload]);
+  const openArrival = () => {
+    if (!arrivalCheck.ok) return;
+    setError(''); setDone('');
+    setArrivalFor({ orderIds: selectedOrders.map((o) => o.orderId), cityName: arrivalCheck.cityName });
+  };
   const shipmentStatuses = SHIPMENT_FLOW as readonly ShipmentStatus[];
 
   return (
@@ -242,6 +278,9 @@ export default function IntlOrders({
               const draft = drafts[o.orderId] ?? (o.weightGrams === null ? '' : String(o.weightGrams));
               const gap = weightGap(o);
               const post = posts[o.orderId] ?? null;
+              const sentArrival = sentArrivals[o.orderId] ?? null;
+              const arrivalOrder = isArrivalOrder(o, post ?? undefined);
+              const addressSent = (arrivalOrder || post) && (o.status === 'available' || o.status === 'picked_up');
               return (
                 <li key={o.orderId} className={`card p-3.5 transition-colors ${isSel ? 'border-burgundy/50 bg-burgundy/[0.03]' : ''}`}>
                   <div className="flex items-start gap-3">
@@ -254,6 +293,7 @@ export default function IntlOrders({
                         {o.incident && <Badge tone="red">{INCIDENT_LABELS[o.incident] ?? o.incident}</Badge>}
                         {!o.paid ? <Badge tone="red">Non payée</Badge> : o.readyToShip ? <Badge tone="green">Prête</Badge> : <Badge tone="amber">Pas prête</Badge>}
                         {post && <Badge tone="violet">Envoi La Poste</Badge>}
+                        {(addressSent || sentArrival) && <Badge tone="green">Adresse envoyée</Badge>}
                       </div>
                       {post ? (
                         <>
@@ -264,7 +304,13 @@ export default function IntlOrders({
                           </p>
                         </>
                       ) : (
-                        <p className="text-sm text-ink/75"><span className="font-medium text-ink">{o.city}</span>, {o.country}{o.pickupPoint ? ` · ${o.pickupPoint}` : ' · point à confirmer'}</p>
+                        <p className="text-sm text-ink/75"><span className="font-medium text-ink">{o.city}</span>, {o.country}{o.pickupPoint ? ` · ${o.pickupPoint}` : ` · ${ARRIVAL_PENDING_TEXT.toLowerCase()}`}</p>
+                      )}
+                      {sentArrival && (
+                        <p className="flex items-start gap-1.5 text-xs text-ink/70">
+                          <MapPin size={13} className="mt-0.5 flex-shrink-0 text-ink/40" aria-hidden="true" />
+                          <span><span className="font-medium text-ink/85">{sentArrival.address}</span> · {sentArrival.phone}{sentArrival.note ? ` · ${sentArrival.note}` : ''}</span>
+                        </p>
                       )}
                       <p className="text-xs text-ink/55">Destinataire : <span className="font-medium text-ink/80">{o.recipientName || '—'}</span>{o.recipientPhone ? ` · ${o.recipientPhone}` : ''}{o.partnerName ? ` · GP : ${o.partnerName}` : ''}</p>
                       {o.shops.length > 0 && (
@@ -347,7 +393,16 @@ export default function IntlOrders({
             >
               <Truck size={15} /> Associer à un envoi Yóbbal
             </button>
-            <button onClick={() => setLabels(selectedOrders.map((o) => withPostLabel(o, posts[o.orderId])))} disabled={busy} className="inline-flex items-center justify-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-sm font-medium text-ink hover:border-ink/30 disabled:opacity-40">
+            <button
+              type="button"
+              onClick={openArrival}
+              disabled={busy || !arrivalCheck.ok}
+              aria-describedby={arrivalCheck.ok ? undefined : 'arrival-reason'}
+              className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-full border border-burgundy/40 bg-white px-3.5 py-2 text-sm font-medium text-burgundy hover:border-burgundy disabled:opacity-40 sm:col-span-1"
+            >
+              <MapPin size={15} /> Colis arrivé : envoyer l’adresse
+            </button>
+            <button onClick={() => setLabels(selectedOrders.map((o) => withPostLabel(o, posts[o.orderId], sentArrivals[o.orderId])))} disabled={busy} className="inline-flex items-center justify-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-sm font-medium text-ink hover:border-ink/30 disabled:opacity-40">
               <Printer size={15} /> Étiquettes
             </button>
             {selectedOrders.some((o) => o.batchId && o.status === 'collecting') && (
@@ -357,10 +412,12 @@ export default function IntlOrders({
             )}
           </div>
           {!yobbalCheck.ok && <p id="yobbal-link-reason" className="mt-2 text-[11px] text-ink/55">{yobbalCheck.reason}</p>}
+          {!arrivalCheck.ok && <p id="arrival-reason" className="mt-1 text-[11px] text-ink/55">{arrivalCheck.reason}</p>}
         </div>
       )}
 
       {labels && <LabelPrintDialog orders={labels} title="Étiquettes des commandes sélectionnées" onClose={closeLabels} />}
+      {arrivalFor && <ArrivalModal orderIds={arrivalFor.orderIds} cityName={arrivalFor.cityName} onClose={closeArrival} onSent={onArrivalSent} />}
       {yobbalLink && <YobbalLinkModal orderIds={yobbalLink.orderIds} cityName={yobbalLink.cityName} onClose={closeYobbal} onLinked={onYobbalLinked} />}
     </div>
   );

@@ -1,6 +1,9 @@
-import { useState } from 'react';
-import { ChevronDown, Loader2, MapPin, Navigation, Plus, Trash2 } from 'lucide-react';
-import { formatDays, formatMoney, pickupDirectionsUrl, type AdminCity, type AdminCountry, type AdminOverview, type AdminPoint } from '@/lib/supabaseInternational';
+import { useEffect, useState } from 'react';
+import { ChevronDown, Loader2, Mail, MapPin, Navigation, Plus, Trash2 } from 'lucide-react';
+import {
+  adminIntlSetPickupOnArrival, fetchAdminPickupOnArrival, formatDays, formatMoney, pickupDirectionsUrl,
+  type AdminCity, type AdminCountry, type AdminOverview, type AdminPoint,
+} from '@/lib/supabaseInternational';
 import { cityState, formatXof, numToField, parseNumberField } from '@/lib/adminInternationalCore';
 import { Badge, ErrorNote, Field, SuccessNote, btnSm, btnSmPrimary, inputSm } from './ui';
 import { useIntlSave } from './useIntlSave';
@@ -208,7 +211,45 @@ function PointForm({ point, city, country, partnerName, reload, onDone }: { poin
   );
 }
 
-function CityBlock({ city, country, overview, reload }: { city: AdminCity; country: AdminCountry; overview: AdminOverview; reload: Reload }) {
+/** Réglage par ville : adresse de retrait communiquée à l'arrivée (admin_intl_set_pickup_on_arrival), enregistré aussitôt.
+ * value = null : réglage illisible (lecture impossible) ; la case n'est alors pas proposée pour ne rien afficher de faux. */
+function PickupOnArrivalToggle({ city, value, reload }: { city: AdminCity; value: boolean | null; reload: Reload }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+  if (value === null) {
+    return <p className="rounded-lg bg-ink/5 p-2.5 text-xs text-ink/60">Réglage « adresse de retrait communiquée à l’arrivée » illisible pour le moment : rechargez la page.</p>;
+  }
+  const change = async (next: boolean) => {
+    const msg = next
+      ? `${city.name} : ne plus demander de point de retrait à la commande ? Les clientes recevront l’adresse et le numéro par e-mail à l’arrivée du colis.`
+      : `${city.name} : demander de nouveau un point de retrait à la commande ? La ville ne sera proposée qu’avec au moins un point validé.`;
+    if (!window.confirm(msg)) return;
+    setBusy(true); setError(''); setDone('');
+    const res = await adminIntlSetPickupOnArrival(city.id, next);
+    if (res.error) { setError(res.error); setBusy(false); return; }
+    await reload();
+    setDone(next ? 'Enregistré : adresse communiquée à l’arrivée.' : 'Enregistré : point de retrait demandé à la commande.');
+    setBusy(false);
+  };
+  return (
+    <div className="space-y-2 rounded-lg border border-line bg-white p-3">
+      <label className="flex items-start gap-2 text-sm text-ink">
+        <input type="checkbox" className="mt-0.5 h-4 w-4 flex-shrink-0 accent-burgundy" checked={value} disabled={busy} onChange={(e) => void change(e.target.checked)} />
+        <span>
+          Adresse de retrait communiquée à l’arrivée (pas de point de retrait à choisir)
+          <span className="block text-[11px] text-ink/50">
+            La cliente ne choisit pas de point : à l’arrivée du colis, saisissez l’adresse et le numéro dans Commandes (« Colis arrivé : envoyer l’adresse »), elle les reçoit par notification et par e-mail. Aucun point validé n’est alors exigé pour ouvrir la ville.
+          </span>
+        </span>
+        {busy && <Loader2 size={14} className="mt-0.5 flex-shrink-0 animate-spin text-ink/40" />}
+      </label>
+      <ErrorNote message={error} /><SuccessNote message={done} />
+    </div>
+  );
+}
+
+function CityBlock({ city, country, overview, reload, pickupOnArrival }: { city: AdminCity; country: AdminCountry; overview: AdminOverview; reload: Reload; pickupOnArrival: boolean | null }) {
   const [open, setOpen] = useState(false);
   const [openPoint, setOpenPoint] = useState<string | null>(null);
   const state = cityState(city);
@@ -222,7 +263,7 @@ function CityBlock({ city, country, overview, reload }: { city: AdminCity; count
           <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
             {city.name}
             {state === 'incomplete' ? <Badge tone="amber">Incomplète</Badge> : state === 'active' ? <Badge tone="green">Active</Badge> : <Badge>Désactivée</Badge>}
-            {activePoints === 0 && <Badge tone="amber">Aucun point actif</Badge>}
+            {pickupOnArrival ? <Badge tone="violet">Adresse à l’arrivée</Badge> : activePoints === 0 && <Badge tone="amber">Aucun point actif</Badge>}
           </span>
           <span className="mt-0.5 block text-xs text-ink/50">
             {city.fromXof === null ? 'Prix non calculable (tarif client ou taux de change manquant)' : `À partir de ${formatXof(city.fromXof)}`} · GP : {partner?.name ?? 'aucun'} · {city.points.length} point{city.points.length > 1 ? 's' : ''}
@@ -233,8 +274,12 @@ function CityBlock({ city, country, overview, reload }: { city: AdminCity; count
       {open && (
         <div className="space-y-4 border-t border-line p-3">
           <CityForm city={city} country={country} overview={overview} reload={reload} />
+          <PickupOnArrivalToggle city={city} value={pickupOnArrival} reload={reload} />
           <div className="space-y-2">
             <h4 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={14} className="text-burgundy" /> Points de retrait</h4>
+            {pickupOnArrival && (
+              <p className="flex items-start gap-1.5 text-[11px] text-ink/50"><Mail size={12} className="mt-0.5 flex-shrink-0" /> Non proposés à la commande tant que l’adresse est communiquée à l’arrivée.</p>
+            )}
             {city.points.map((p) => (
               <div key={p.id} className="rounded-lg border border-line">
                 <div className="flex items-start gap-1">
@@ -315,6 +360,13 @@ function AddCountry({ reload }: { reload: Reload }) {
 }
 
 export default function SettingsDestinations({ overview, reload }: { overview: AdminOverview; reload: Reload }) {
+  // Retrait annoncé à l'arrivée, par ville (absent de admin_intl_overview) : relu à chaque rechargement des réglages.
+  const [arrivalByCity, setArrivalByCity] = useState<Record<string, boolean> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void fetchAdminPickupOnArrival().then((m) => { if (alive) setArrivalByCity(m); });
+    return () => { alive = false; };
+  }, [overview]);
   return (
     <div className="space-y-5">
       {overview.countries.map((c) => (
@@ -325,7 +377,9 @@ export default function SettingsDestinations({ overview, reload }: { overview: A
           </h4>
           <CountryForm country={c} reload={reload} />
           <div className="space-y-2">
-            {c.cities.map((ci) => <CityBlock key={ci.id} city={ci} country={c} overview={overview} reload={reload} />)}
+            {c.cities.map((ci) => (
+              <CityBlock key={ci.id} city={ci} country={c} overview={overview} reload={reload} pickupOnArrival={arrivalByCity ? arrivalByCity[ci.id] === true : null} />
+            ))}
           </div>
           <AddCity country={c} reload={reload} />
         </div>

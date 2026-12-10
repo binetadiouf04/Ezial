@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  fetchCountryIneligibleIds, fetchInternationalOffer, fetchInternationalQuote, fetchPostForwardingInfo, matchServedCity, postEstimate,
+  fetchCountryIneligibleIds, fetchInternationalOffer, fetchInternationalQuote, fetchPostForwardingInfo, matchServedCity,
   type IntlCountry, type InternationalOrderInput, type InternationalQuote, type PostAddress, type PostForwardingInfo,
 } from '@/lib/supabaseInternational';
 import { defaultPickupPointId, initialSelection, intlBlockReason } from '@/lib/intlCheckoutCore';
@@ -27,18 +27,11 @@ export const POST_FORWARDING_OPTION = '__envoi_poste__';
 
 export type PostAddressErrors = Partial<Record<keyof PostAddress, string>>;
 
-/** Mêmes règles que create_international_order (international-8-envoi-poste.sql) ; {} si l'adresse est complète. */
-export function postAddressErrors(a: PostAddress, countryCode: string): PostAddressErrors {
-  const errors: PostAddressErrors = {};
-  const address = a.address.trim();
-  const cp = a.postalCode.replace(/\s+/g, '');
+/** Mêmes règles que create_international_order (international-9-retrait-annonce.sql) : seule la ville de la cliente est
+ * demandée, l'envoi par la Poste se règle ensuite avec la personne qui remet le colis. {} si la ville est valide. */
+export function postAddressErrors(a: Pick<PostAddress, 'city'>): PostAddressErrors {
   const city = a.city.trim();
-  if (address.length < 5 || address.length > 200) errors.address = 'Indiquez le numéro et la rue (adresse postale complète).';
-  if (countryCode === 'FR' ? !/^[0-9]{5}$/.test(cp) : cp.length < 3 || cp.length > 12) {
-    errors.postalCode = countryCode === 'FR' ? 'Code postal invalide : 5 chiffres, par exemple 44000.' : 'Code postal invalide.';
-  }
-  if (city.length < 2 || city.length > 80) errors.city = 'Indiquez la ville de livraison.';
-  return errors;
+  return city.length < 2 || city.length > 80 ? { city: 'Indiquez votre ville (2 à 80 caractères).' } : {};
 }
 
 const EMPTY_POST_ADDRESS: PostAddress = { address: '', postalCode: '', city: '' };
@@ -78,6 +71,8 @@ export function useIntlCheckout({ enabled, cart, buyerName, buyerPhone }: { enab
   // Proposé seulement si la ville de départ fait partie des villes ouvertes au paiement pour ce pays.
   const postOption = country ? postInfo.find((p) => p.countryCode === country.code && country.cities.some((c) => c.id === p.cityId)) ?? null : null;
   const postForwarding = postChosen && !!postOption && cityId === postOption.cityId;
+  // Ville à retrait annoncé (France) : pas de point à choisir, l'adresse et le numéro arrivent par e-mail avec le colis.
+  const pickupOnArrival = !postForwarding && !!city?.pickupOnArrival;
 
   const setMode = (next: ReceptionMode) => {
     if (next === 'gp' && offer && !preselected.current) {
@@ -170,36 +165,34 @@ export function useIntlCheckout({ enabled, cart, buyerName, buyerPhone }: { enab
   const ineligibleIds = [...new Set([...countryIneligible, ...(quote?.ineligibleProductIds ?? [])])];
 
   const setPostAddress = (field: keyof PostAddress, value: string) => setPostAddressState((a) => ({ ...a, [field]: value }));
-  const postErrors = postForwarding ? postAddressErrors(postAddress, countryCode) : {};
-  /** Estimation indicative des frais de la Poste (grille enregistrée, poids estimé du devis) ; null si inconnue. */
-  const postEstimateAmount = postForwarding && postOption ? postEstimate(postOption.rates, quote?.weightG) : null;
+  const postErrors = postForwarding ? postAddressErrors(postAddress) : {};
 
   /** Raison qui empêche de valider la commande (null si tout est prêt), y compris l'adresse postale. */
   const blockReason = (() => {
     const base = intlBlockReason({
       cityId,
-      // Envoi par la Poste : aucun point de retrait n'est demandé.
-      pickupPointId: postForwarding ? POST_FORWARDING_OPTION : point ? pickupPointId : '',
+      // Envoi par la Poste ou retrait annoncé à l'arrivée : aucun point de retrait n'est demandé.
+      pickupPointId: postForwarding || pickupOnArrival ? POST_FORWARDING_OPTION : point ? pickupPointId : '',
       recipientName, recipientPhone, quoteLoading,
       quotePriceXof: quote?.priceXof ?? null,
       ineligibleCount: ineligibleIds.length,
     });
     if (cityId && postForwarding) {
-      const first = postErrors.address ?? postErrors.postalCode ?? postErrors.city;
-      if (first) return first;
+      if (postErrors.city) return postErrors.city;
     }
     return base;
   })();
 
-  /** Données propres au Retrait GP pour create_international_order (point de retrait OU envoi par la Poste). */
+  /** Données propres au Retrait GP pour create_international_order : point de retrait, envoi par la Poste (ville seule)
+   * ou rien de plus pour une ville à retrait annoncé à l'arrivée. */
   const orderInput = (): InternationalOrderInput => ({
     cityId,
     recipientName: recipientName.trim(),
     recipientPhone: recipientPhone.trim(),
     ...(residenceCity.trim() ? { buyerResidence: { city: residenceCity.trim() } } : {}),
     ...(postForwarding
-      ? { postForwarding: true, postAddress: { address: postAddress.address.trim(), postalCode: postAddress.postalCode.replace(/\s+/g, ''), city: postAddress.city.trim() } }
-      : { pickupPointId }),
+      ? { postForwarding: true, postAddress: { address: '', postalCode: '', city: postAddress.city.trim() } }
+      : pickupOnArrival ? {} : { pickupPointId }),
   });
 
   return {
@@ -211,8 +204,10 @@ export function useIntlCheckout({ enabled, cart, buyerName, buyerPhone }: { enab
     quote, quoteLoading,
     /** Articles non expédiables vers le pays choisi (vérification du pays et devis de la ville). */
     ineligibleIds,
-    /** Envoi par la Poste depuis la ville de départ : option proposée (ou null), choix, adresse, estimation. */
-    postOption, postForwarding, postAddress, setPostAddress, postErrors, postEstimateAmount,
+    /** Envoi par la Poste depuis la ville de départ : option proposée (ou null), choix, ville de la cliente. */
+    postOption, postForwarding, postAddress, setPostAddress, postErrors,
+    /** Adresse et numéro de récupération communiqués à l'arrivée (pas de point de retrait à choisir). */
+    pickupOnArrival,
     blockReason, orderInput,
   };
 }

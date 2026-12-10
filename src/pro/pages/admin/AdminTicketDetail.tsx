@@ -3,9 +3,9 @@ import { usePro } from '../../ProContext';
 import { fetchTicket, updateTicketGp, type GpIncident, type GpStatus, type TicketDetail, type TicketItem } from '@/lib/supabaseOps';
 import {
   GP_INCIDENTS, gpIncidentLabel, gpStatusLabel, itemOptionsText, kindLabel, missionStatusLabel, nextGpStep,
-  paymentStatusLabel, phaseLabel, postForwardingAddress, postForwardingTitle, shopStatusLabel, type TicketWithPost,
+  ARRIVAL_PENDING_TEXT, arrivalPickupTitle, paymentStatusLabel, phaseLabel, postForwardingAddress, postForwardingTitle, shopStatusLabel, type TicketWithPost,
 } from '@/lib/ticketLabel';
-import { fetchPostForwardingDetails, formatMoney, pickupDirectionsUrl, telUrl, whatsappUrl, type PostForwardingDetails } from '@/lib/supabaseInternational';
+import { fetchIntlForwardingDetails, pickupDirectionsUrl, telUrl, whatsappUrl, type IntlForwardingDetails } from '@/lib/supabaseInternational';
 import { paymentLabels } from '@/data/payments';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
 import { formatWaistCm } from '@/lib/waistMeasure';
@@ -90,17 +90,18 @@ export default function AdminTicketDetail({ orderId }: { orderId: string }) {
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState('');
   const [actionDone, setActionDone] = useState('');
-  // Envoi par la Poste depuis la ville de départ : adresse postale à la place du point de retrait.
-  const [post, setPost] = useState<PostForwardingDetails | null>(null);
+  // intl_post_forwarding_details : envoi par la Poste (adresse postale à la place du point), retrait annoncé à l'arrivée,
+  // adresse et numéro de récupération saisis à l'arrivée.
+  const [intlDetails, setIntlDetails] = useState<IntlForwardingDetails | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError('');
     const result = await fetchTicket(orderId);
-    if ('error' in result) { setLoadError(result.error); setTicket(null); setPost(null); }
+    if ('error' in result) { setLoadError(result.error); setTicket(null); setIntlDetails(null); }
     else {
       setTicket(result);
-      setPost(result.kind === 'gp' ? await fetchPostForwardingDetails(result.orderId) : null);
+      setIntlDetails(result.kind === 'gp' ? await fetchIntlForwardingDetails(result.orderId) : null);
     }
     setLoading(false);
   }, [orderId]);
@@ -145,7 +146,10 @@ export default function AdminTicketDetail({ orderId }: { orderId: string }) {
   const gpClosed = !gp || gp.status === 'picked_up' || t.phase === 'cancelled';
   const directions = pp ? pickupDirectionsUrl(pp, gp?.city) : null;
   const wish = r.date || r.slot ? formatDeliveryWish(r.date, r.slot) : null;
-  const labelTicket: TicketWithPost = post ? { ...t, postForwarding: post } : t;
+  const post = intlDetails?.post ?? null;
+  const arrival = intlDetails?.arrival ?? null;
+  const pickupOnArrival = intlDetails?.pickupOnArrival === true;
+  const labelTicket: TicketWithPost = intlDetails ? { ...t, postForwarding: post, pickupOnArrival, arrival } : t;
 
   return (
     <div className="space-y-5">
@@ -213,14 +217,29 @@ export default function AdminTicketDetail({ orderId }: { orderId: string }) {
             <div className="mt-2 space-y-1.5 text-sm text-ink">
               <p className="font-semibold">{postForwardingAddress(post) ?? 'Adresse postale non renseignée.'}</p>
               <p className="text-xs text-ink/65">
-                Acheminé par GP jusqu’à {post.fromCity ?? gp?.city ?? 'la ville de départ'}, puis posté par Yóbbal GP (Colissimo) à cette adresse. Frais de la Poste payés à part par la cliente
-                {post.estimate !== null ? ` (estimation ${formatMoney(post.estimate, post.currency)})` : ''}.
+                Acheminé par GP jusqu’à {post.fromCity ?? gp?.city ?? 'la ville de départ'}, puis envoyé par la Poste par la personne qui remet le colis. Frais de la Poste réglés directement avec elle par la cliente.
               </p>
             </div>
             {gp?.partner && <p className="mt-2 text-xs text-ink/55">GP : {gp.partner}</p>}
           </div>
         )}
-        {t.kind === 'gp' && !post && (
+        {t.kind === 'gp' && (arrival || (pickupOnArrival && !post)) && (
+          <div className="rounded-xl border border-line bg-cream/60 p-3">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink/55"><MapPin size={13} /> {arrivalPickupTitle(gp?.city)}</p>
+            {arrival ? (
+              <div className="mt-2 space-y-1.5 text-sm text-ink">
+                <p className="whitespace-pre-line font-semibold">{arrival.address}</p>
+                <PhoneLinks phone={arrival.phone} />
+                {arrival.note && <p className="whitespace-pre-line text-xs text-ink/65">{arrival.note}</p>}
+                {arrival.at && <p className="text-xs text-ink/45">Envoyée à la cliente le {formatDateTime(arrival.at)}</p>}
+              </div>
+            ) : (
+              <p className="mt-1 text-sm text-ink/65">{ARRIVAL_PENDING_TEXT} : à saisir dans Admin › International › Commandes quand le colis est arrivé.</p>
+            )}
+            {gp?.partner && <p className="mt-2 text-xs text-ink/55">GP : {gp.partner}</p>}
+          </div>
+        )}
+        {t.kind === 'gp' && !post && !arrival && !pickupOnArrival && (
           <div className="rounded-xl border border-line bg-cream/60 p-3">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink/55"><MapPin size={13} /> Point de retrait choisi</p>
             {pp ? (

@@ -110,6 +110,20 @@ function useShippableProducts(countryCode: string | null, active: boolean) {
   }, [ids, catalogProducts]);
 }
 
+/** Envoi par la Poste proposé (« Autre ville », livraison à domicile) : pays et ville de départ seulement, [] sinon. */
+function usePostForwardingCities(active: boolean) {
+  const [list, setList] = useState<{ countryCode: string; cityName: string }[]>([]);
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    void import('@/lib/supabaseInternational')
+      .then((m) => m.fetchPostForwardingInfo())
+      .then((rows) => { if (!cancelled) setList(rows.map((r) => ({ countryCode: r.countryCode, cityName: r.cityName })).filter((r) => r.countryCode && r.cityName)); });
+    return () => { cancelled = true; };
+  }, [active]);
+  return list;
+}
+
 function SectionTitle({ id, eyebrow, children }: { id: string; eyebrow?: string; children: ReactNode }) {
   return (
     <div className="max-w-2xl">
@@ -120,7 +134,9 @@ function SectionTitle({ id, eyebrow, children }: { id: string; eyebrow?: string;
 }
 
 export default function InternationalPage({ countrySlug }: { countrySlug?: string }) {
-  const info = usePublicInternationalInfo();
+  const baseInfo = usePublicInternationalInfo();
+  const postForwarding = usePostForwardingCities(Boolean(baseInfo?.enabled));
+  const info = useMemo(() => (baseInfo ? { ...baseInfo, postForwarding } : null), [baseInfo, postForwarding]);
   const country = useMemo(() => (countrySlug && info?.enabled ? findCountryBySlug(info, countrySlug) : null), [info, countrySlug]);
   const content: AnyInternationalContent | null = useMemo(() => {
     if (!info?.enabled) return null;
@@ -216,7 +232,7 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
       {/* Villes desservies, tarifs, délais et points de retrait */}
       <section aria-labelledby="international-countries" className="border-y border-line bg-white">
         <div className="container-pro py-14 sm:py-20">
-          <SectionTitle id="international-countries" eyebrow="Tarifs, délais et points de retrait">
+          <SectionTitle id="international-countries" eyebrow={content.countries.every((c) => c.pickupMode === 'points') ? 'Tarifs, délais et points de retrait' : 'Villes, tarifs et délais'}>
             {isCountry ? `Villes desservies ${content.country.inCountry}` : 'Pays et villes desservis'}
           </SectionTitle>
           <div className={`mt-8 grid gap-4 lg:gap-5 ${isCountry ? '' : 'md:grid-cols-2'}`}>
@@ -262,7 +278,7 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
                   ))}
                 </ul>
                 {isCountry ? (
-                  <p className="mt-4 text-xs leading-relaxed text-ink/60">{content.pickup.text} Il n’y a pas de livraison à domicile.</p>
+                  <p className="mt-4 text-xs leading-relaxed text-ink/60">{content.pickup.text}</p>
                 ) : (
                   <p className="mt-4">
                     <AppLink route={c.path} className="inline-flex items-center gap-1 text-sm font-semibold text-burgundy hover:underline">

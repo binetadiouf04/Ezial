@@ -6,10 +6,24 @@
 import { labelDestination, labelQrPayload } from '../shared/shippingLabel.js';
 import type { ShippingLabelData } from '../shared/shippingLabel.js';
 import type { GpIncident, GpStatus, TicketDetail, TicketFilter, TicketPhase } from './supabaseOps';
-import type { PostForwardingDetails } from './supabaseInternational';
+import type { IntlArrival, PostForwardingDetails } from './supabaseInternational';
 
-/** Ticket complété, pour un envoi par la Poste, par l'adresse postale (intl_post_forwarding_details). */
-export type TicketWithPost = TicketDetail & { postForwarding?: Pick<PostForwardingDetails, 'address' | 'postalCode' | 'city' | 'fromCity'> | null };
+/** Ticket complété par intl_post_forwarding_details : adresse postale (envoi par la Poste), retrait annoncé à l'arrivée,
+ * adresse et numéro de récupération saisis à l'arrivée. */
+export type TicketWithPost = TicketDetail & {
+  postForwarding?: Pick<PostForwardingDetails, 'address' | 'postalCode' | 'city' | 'fromCity'> | null;
+  pickupOnArrival?: boolean;
+  arrival?: Pick<IntlArrival, 'address' | 'phone' | 'note'> | null;
+};
+
+/** Texte affiché tant que l'adresse de récupération n'est pas connue (villes à retrait annoncé). */
+export const ARRIVAL_PENDING_TEXT = 'Adresse communiquée à l’arrivée';
+
+/** « Retrait à Paris » (ville inconnue : « Retrait à l'arrivée »). */
+export function arrivalPickupTitle(city: string | null | undefined): string {
+  const c = clean(city);
+  return c ? `Retrait à ${c}` : 'Retrait à l’arrivée';
+}
 
 /** « Envoi La Poste depuis Paris » (ville de départ, sinon ville de la commande). */
 export function postForwardingTitle(fromCity: string | null | undefined, city: string | null | undefined): string {
@@ -30,7 +44,9 @@ function clean(v: string | null | undefined): string | null {
 
 /** Données de l'étiquette d'un ticket (déterministes : une réimpression donne la même étiquette).
  * Envoi par la Poste : « Envoi La Poste depuis Paris » et l'adresse postale à la place du point de retrait
- * (la destination reste la ville de départ du GP, ex. « Paris · France »). */
+ * (la destination reste la ville de départ du GP, ex. « Paris · France »).
+ * Adresse saisie à l'arrivée ou retrait annoncé : « Retrait à Paris » et l'adresse d'arrivée (sinon « Adresse communiquée
+ * à l'arrivée ») ; l'adresse d'arrivée prime sur un éventuel point de retrait, comme dans la notification de la cliente. */
 export function ticketLabelData(t: TicketWithPost): ShippingLabelData {
   const shops = [...new Set(t.shops.map((s) => clean(s.name)).filter((n): n is string => n !== null))];
   const base = {
@@ -55,6 +71,17 @@ export function ticketLabelData(t: TicketWithPost): ShippingLabelData {
         pickupAddress: postForwardingAddress(post),
         postForwarding: true,
         gpContact: clean(g?.partner),
+      };
+    }
+    const arrival = t.arrival && clean(t.arrival.address) ? t.arrival : null;
+    if (arrival || t.pickupOnArrival) {
+      return {
+        ...base,
+        kind: 'gp',
+        destination: labelDestination('gp', g?.city ?? null, g?.country ?? null),
+        pickupName: arrivalPickupTitle(g?.city),
+        pickupAddress: arrival ? clean(arrival.address) : ARRIVAL_PENDING_TEXT,
+        gpContact: clean([clean(g?.partner), clean(arrival?.phone)].filter(Boolean).join(' · ')),
       };
     }
     return {
