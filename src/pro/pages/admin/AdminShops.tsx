@@ -8,6 +8,8 @@ import FlagModal from '../../components/FlagModal';
 import { Search, Loader2, AlertCircle, Check, Ban, Crown, Gift } from 'lucide-react';
 import { formatDate } from '../../data';
 import SmartImage from '@/components/SmartImage';
+import { fetchSellerContacts, NO_PAYOUT_CONTACT, type SellerContact } from '@/lib/supabaseAdminSellerContacts';
+import { PayoutBadge, SellerContactButtons } from '../../components/SellerContact';
 
 const suspensionReasons = ['Produits suspects ou contrefaits', 'Informations trompeuses', 'Comportement inapproprié', 'Non-conformité répétée'];
 
@@ -74,14 +76,19 @@ export default function AdminShops() {
   const [suspendTarget, setSuspendTarget] = useState<string | null>(null);
   // Annulations par la boutique (information seulement, sans pénalité) ; null tant que la migration n'est pas en production.
   const [cancelStats, setCancelStats] = useState<Map<string, ShopCancellationStats> | null>(null);
+  // Contact et état du paiement ; null si la lecture a échoué (rien n'est affiché).
+  const [contacts, setContacts] = useState<Map<string, SellerContact> | null>(null);
+  const [payoutMissingOnly, setPayoutMissingOnly] = useState(false);
+  const contactOf = (shopId: string): SellerContact | null => (contacts ? (contacts.get(shopId) ?? NO_PAYOUT_CONTACT) : null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError('');
     try {
-      const [list, stats] = await Promise.all([fetchAdminShops(), fetchShopCancellationStats()]);
+      const [list, stats, contactMap] = await Promise.all([fetchAdminShops(), fetchShopCancellationStats(), fetchSellerContacts()]);
       setShops(list);
       setCancelStats(stats);
+      setContacts(contactMap);
     } catch {
       setLoadError('Impossible de charger les boutiques. Réessayez.');
     } finally {
@@ -108,6 +115,7 @@ export default function AdminShops() {
 
   const filtered = shops.filter((s) => {
     if (!matchesPlan(s, planFilter)) return false;
+    if (payoutMissingOnly && contactOf(s.id)?.payout !== 'missing') return false;
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return s.name.toLowerCase().includes(q) || (s.sellerCode ?? '').toLowerCase().includes(q);
@@ -143,14 +151,22 @@ export default function AdminShops() {
                 </button>
               );
             })}
+            {contacts && (
+              <button onClick={() => setPayoutMissingOnly((v) => !v)} className={`chip ${payoutMissingOnly ? 'chip-active' : ''}`}>
+                Paiement manquant ({shops.filter((s) => contactOf(s.id)?.payout === 'missing').length})
+              </button>
+            )}
           </div>
 
           <div className="space-y-3">
             {filtered.length === 0 ? (
               <div className="card p-8 text-center"><p className="text-sm text-ink/45">Aucune boutique trouvée.</p></div>
             ) : (
-              filtered.map((shop) => (
-                <div key={shop.id} className="card w-full p-4 flex items-center gap-3">
+              filtered.map((shop) => {
+                const contact = contactOf(shop.id);
+                return (
+                <div key={shop.id} className="card w-full p-4 space-y-3">
+                <div className="flex items-center gap-3">
                   <button onClick={() => { rememberBeforeLeaving(); navigate(`/admin/boutiques/${shop.id}`); }} className="flex flex-1 min-w-0 items-center gap-3 text-left">
                     {shop.logoUrl && <SmartImage src={shop.logoUrl} alt="" className="h-12 w-12 rounded-lg bg-white object-contain flex-shrink-0" />}
                     <div className="flex-1 min-w-0">
@@ -162,6 +178,7 @@ export default function AdminShops() {
                         <p className="mt-1 text-xs text-amber-700">Annulations par la boutique : {cancelStats?.get(shop.id)?.last30Days} sur 30 jours · {cancelStats?.get(shop.id)?.total} au total</p>
                       )}
                       {shop.status === 'suspended' && shop.suspensionReason && <p className="text-xs text-burgundy mt-1">Motif : {shop.suspensionReason}</p>}
+                      {contact && <p className="mt-1.5 flex flex-wrap items-center gap-1.5"><PayoutBadge state={contact.payout} />{contact.payoutMethods && <span className="text-xs text-ink/45">{contact.payoutMethods}</span>}</p>}
                     </div>
                   </button>
                   <StatusChip status={shop.status} size="md" label={shop.status === 'paused' ? PAUSED_BY_SELLER_LABEL : shop.status === 'draft' ? DRAFT_LABEL : undefined} />
@@ -172,7 +189,10 @@ export default function AdminShops() {
                     <button onClick={() => void act(shop.id, 'active')} disabled={acting === shop.id} title="Activer" className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-ink/40 hover:bg-green-50 hover:text-green-700"><Check size={16} /></button>
                   )}
                 </div>
-              ))
+                {contact && <SellerContactButtons phone={contact.ownerPhone ?? contact.shopPhone ?? shop.phone} email={contact.ownerEmail} payout={contact.payout} />}
+                </div>
+                );
+              })
             )}
           </div>
         </>

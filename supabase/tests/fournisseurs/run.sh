@@ -330,6 +330,17 @@ if [ "$(P -tA -c "select position('card_payment_open' in pg_get_functiondef('ezi
 for t in tests22/*.sql; do T "$t"; done
 P -f $SQL/international-10-paiements.sql >/dev/null
 for t in tests23/*.sql; do T "$t"; done
+echo "== Règles vendeurs : acceptation versionnée, appliquée deux fois"
+P -f $SQL/regles-vendeurs-acceptation.sql >/dev/null
+P -f $SQL/regles-vendeurs-acceptation.sql >/dev/null
+for t in tests24/*.sql; do T "$t"; done
+P -f $SQL/regles-vendeurs-acceptation-retour.sql >/dev/null
+P -f $SQL/regles-vendeurs-acceptation-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.seller_rules_acceptances') is null and to_regprocedure('public.accept_seller_rules(text)') is null and to_regprocedure('public.my_seller_rules_status()') is null and to_regprocedure('ezial_private.seller_rules_version()') is null")" = "t" ]; then echo "OK    : retour arrière des règles vendeurs rejoué deux fois"; else echo "ÉCHEC : retour arrière des règles vendeurs incomplet"; fi
+for t in tests23/*.sql; do T "$t"; done
+P -f $SQL/regles-vendeurs-acceptation.sql >/dev/null
+for t in tests24/*.sql; do T "$t"; done
+echo "OK    : règles vendeurs réappliquées après retour arrière"
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

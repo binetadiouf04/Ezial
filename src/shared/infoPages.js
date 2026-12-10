@@ -20,12 +20,15 @@ import {
   PLUS_SAME_BENEFITS_NOTE, TRIAL_RULES, PLAN_END_RULES, CANCELLATION_RULES, formatFcfa,
 } from './plans.js';
 import { parseMarkdown } from './markdown.js';
+import { SELLER_RULES_MARKDOWN, SELLER_RULES_HREF, SELLER_RULES_UPDATED, SELLER_RULES_VERSION } from './sellerRules.js';
 
 const LEGAL_UPDATED = '6 novembre 2026';
 const LEGAL_UPDATED_ISO = '2026-11-06';
 // Pages modifiées pour la politique de résiliation des abonnements vendeurs.
 const SUBSCRIPTION_POLICY_UPDATED = '8 novembre 2026';
 const SUBSCRIPTION_POLICY_UPDATED_ISO = '2026-11-08';
+// Conditions générales : règles de vente et d'hygiène des vendeurs (src/shared/sellerRules.js).
+const SELLER_RULES_UPDATED_ISO = SELLER_RULES_VERSION;
 
 const QUARTERLY = formatFcfa(PLUS_BILLING.quarterly.priceFcfa);
 const ANNUAL = formatFcfa(PLUS_BILLING.annual.priceFcfa);
@@ -505,9 +508,9 @@ const conditionsGenerales = {
   title: 'Conditions générales de vente et d’utilisation',
   breadcrumb: 'Conditions générales',
   metaTitle: 'Conditions générales de vente et d’utilisation — Ezial',
-  description: 'Conditions générales de vente et d’utilisation d’Ezial : commandes, prix, paiement, livraison, retours, comptes, formules et commissions des vendeurs.',
-  updated: SUBSCRIPTION_POLICY_UPDATED,
-  updatedIso: SUBSCRIPTION_POLICY_UPDATED_ISO,
+  description: 'Conditions générales de vente et d’utilisation d’Ezial : commandes, paiement, livraison, retours, comptes, règles de vente et commissions des vendeurs.',
+  updated: SELLER_RULES_UPDATED,
+  updatedIso: SELLER_RULES_UPDATED_ISO,
   markdown: `## Présentation d’Ezial
 
 Ezial est une marketplace sénégalaise permettant aux consommateurs de découvrir et d’acheter des produits proposés par différentes boutiques partenaires ainsi que par la boutique exploitée directement par Ezial.
@@ -597,7 +600,9 @@ Chaque vendeur partenaire est responsable des informations qu’il communique co
 - les disponibilités et les stocks ;
 - la conformité, l’authenticité et la qualité des produits.
 
-Les vendeurs garantissent disposer des droits ou autorisations nécessaires à l’utilisation des contenus qu’ils publient sur Ezial. Ezial se réserve le droit de vérifier, modifier, suspendre ou supprimer toute annonce qui ne respecte pas les règles de la plateforme ou la réglementation applicable.
+Les vendeurs garantissent disposer des droits ou autorisations nécessaires à l’utilisation des contenus qu’ils publient sur Ezial. Ezial se réserve le droit de vérifier, modifier, suspendre ou supprimer toute annonce qui ne respecte pas les règles de la plateforme ou la réglementation applicable. Les règles de vente et d’hygiène figurent dans la section suivante.
+
+${SELLER_RULES_MARKDOWN}
 
 ## Réclamations et litiges
 
@@ -1078,6 +1083,10 @@ Par Wave ou Orange Money, depuis votre espace « Mon abonnement ». Le paiement 
 ### Comment suis-je payé pour mes ventes ?
 
 Depuis l’espace Finances : vous y voyez vos ventes, la commission Ezial et votre montant net, et vous demandez le paiement de votre solde disponible.
+
+### Peut-on vendre des copies de parfums ou de cosmétiques de marque ?
+
+Non. Les contrefaçons sont interdites sur Ezial, notamment les parfums et cosmétiques qui copient une marque connue. Voir les [règles de vente et d’hygiène](${SELLER_RULES_HREF}).
 
 Les règles applicables aux vendeurs figurent dans les [conditions générales](/info/conditions-generales/?section=vendeurs-formules-et-commissions).`,
 };

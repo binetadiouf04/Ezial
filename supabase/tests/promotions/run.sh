@@ -63,8 +63,18 @@ for m in promotions-1-structure promotions-2-commande promotions-3-admin; do P -
 T tests/20-migrations.sql
 
 echo "== Tests fonctionnels"
-for t in tests/3*.sql tests/4*.sql tests/5*.sql tests/6*.sql tests/7*.sql; do T "$t"; done
+for t in tests/3*.sql tests/4*.sql tests/5[0-6]*.sql tests/6*.sql tests/7*.sql; do T "$t"; done
 echo "-- tests/80-concurrence.sh"; ./tests/80-concurrence.sh || true
+
+echo "== Code de test interne (promotions-4), appliqué deux fois"
+P -f $SQL/promotions-4-code-test.sql >/dev/null
+P -f $SQL/promotions-4-code-test.sql >/dev/null
+P -c "delete from public.promotions where code = 'EZIALTEST500'" >/dev/null
+for t in tests/57-code-test.sql tests/30-calculs.sql tests/40-eligibilite.sql tests/50-livraison-multiboutique.sql tests/55-part-vendeur.sql tests/56-livraison-urgente.sql tests/61-apercu-public.sql tests/70-non-regression.sql; do T "$t"; done
+P -f $SQL/promotions-4-code-test-retour.sql >/dev/null
+P -f $SQL/promotions-4-code-test-retour.sql >/dev/null
+if [ "$(P -tA -c "select position('test_price' in pg_get_functiondef('ezial_private.promotion_compute(public.promotions,jsonb,uuid,integer,uuid,jsonb)'::regprocedure)) = 0 and position('v_qty, ''delivery''' in pg_get_functiondef('public.promotions_preview(jsonb)'::regprocedure)) = 0 and not exists (select 1 from public.promotions where kind = 'test_price')")" = "t" ]; then echo "OK    : retour arrière du code de test rejoué deux fois, fonctions d'avant rétablies"; else echo "ÉCHEC : retour arrière du code de test incomplet"; fi
+T tests/30-calculs.sql
 
 echo "== Retours arrière : refus tant qu'une commande utilise une campagne"
 ./build-rollback.sh >/dev/null
@@ -91,6 +101,8 @@ P -c "drop table tests.after_first; create table tests.after_first as select p.o
 T tests/20-migrations.sql
 T tests/70-non-regression.sql
 T tests/56-livraison-urgente.sql
+P -f $SQL/promotions-4-code-test.sql >/dev/null
+T tests/57-code-test.sql
 
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)

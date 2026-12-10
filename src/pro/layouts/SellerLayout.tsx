@@ -5,6 +5,8 @@ import { Home, ShoppingBag, Package, Wallet, Store, LogOut, ArrowLeft, Menu, X, 
 import { fetchSellerSubscription, chooseFreePlan, subscriptionPaymentRoute } from '@/lib/supabaseSellerSubscription';
 import { readSellerIntent, clearSellerIntent } from '@/lib/sellerIntent';
 import { scheduleAutoLightening, readLastLighteningReport, clearLastLighteningReport, type LightenResult } from '@/lib/supabasePhotoLightening';
+import { sellerRulesPending } from '@/lib/supabaseSellerRules';
+import SellerRulesModal from '../components/SellerRulesModal';
 import SellerChoosePlan from '../pages/seller/SellerChoosePlan';
 import SellerDashboard from '../pages/seller/SellerDashboard';
 import SellerOrders from '../pages/seller/SellerOrders';
@@ -97,6 +99,18 @@ export default function SellerLayout() {
     // navigate is stable (useCallback in ProContext).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sellerSupabaseShopId, sellerShopIsOfficial]);
+  // Règles de vente et d'hygiène : fenêtre bloquante tant que la version en
+  // vigueur n'est pas acceptée (nouvelles boutiques comme existantes). Jamais
+  // affichée si la migration n'est pas encore exécutée, ni pour Ezial Boutique.
+  const [rulesPending, setRulesPending] = useState(false);
+  useEffect(() => {
+    if (!sellerSupabaseShopId || sellerShopIsOfficial) { setRulesPending(false); return; }
+    let cancelled = false;
+    void sellerRulesPending().then((pending) => { if (!cancelled) setRulesPending(pending); });
+    return () => { cancelled = true; };
+  }, [sellerSupabaseShopId, sellerShopIsOfficial]);
+  const rulesModal = rulesPending ? <SellerRulesModal onAccepted={() => setRulesPending(false)} /> : null;
+
   const choosingViaTrialOrPayment = clean === '/seller/abonnement/essai' || clean === '/seller/abonnement/paiement';
   const goTo = (r: string) => { setMenuOpen(false); navigate(r); };
 
@@ -160,11 +174,12 @@ export default function SellerLayout() {
   }
 
   if (planChosen === false && !choosingViaTrialOrPayment) {
-    return <SellerChoosePlan onChosen={() => setPlanChosen(true)} />;
+    return <>{rulesModal}<SellerChoosePlan onChosen={() => setPlanChosen(true)} /></>;
   }
 
   return (
     <div className="min-h-screen bg-cream/30 lg:flex">
+      {rulesModal}
       {/* Sidebar — desktop */}
       <aside className="hidden lg:flex w-64 flex-shrink-0 flex-col border-r border-line bg-white lg:sticky lg:top-0 lg:z-30 lg:h-screen lg:self-start">
         <div className="p-5 border-b border-line">

@@ -10,6 +10,8 @@ import { fetchShopReports, type AdminShopReport, type ShopReportReason } from '@
 import { fetchShopCancellationStats, type ShopCancellationStats } from '@/lib/supabaseAdminRefunds';
 import { ArrowLeft, Phone, MapPin, Loader2, Flag, Check, User, Ban, AlertOctagon } from 'lucide-react';
 import SmartImage from '@/components/SmartImage';
+import { fetchSellerContacts, NO_PAYOUT_CONTACT, type SellerContact } from '@/lib/supabaseAdminSellerContacts';
+import { PayoutBadge, SellerContactButtons } from '../../components/SellerContact';
 
 const suspensionReasons = ['Produits suspects ou contrefaits', 'Informations trompeuses', 'Comportement inapproprié', 'Non-conformité répétée'];
 
@@ -49,6 +51,7 @@ export default function AdminShopDetail({ shopId }: { shopId: string }) {
   const [flags, setFlags] = useState<ModerationFlagRow[]>([]);
   const [reports, setReports] = useState<AdminShopReport[]>([]);
   const [cancelStats, setCancelStats] = useState<ShopCancellationStats | null>(null);
+  const [contact, setContact] = useState<SellerContact | null>(null);
   const [showFlagModal, setShowFlagModal] = useState(false);
   const [showSuspendModal, setShowSuspendModal] = useState(false);
   const [acting, setActing] = useState(false);
@@ -58,8 +61,9 @@ export default function AdminShopDetail({ shopId }: { shopId: string }) {
     setLoading(true);
     setLoadError('');
     try {
-      const [detail, flagRows, reportRows, stats] = await Promise.all([fetchAdminShopDetail(shopId), fetchModerationFlags('shop', shopId), fetchShopReports(shopId), fetchShopCancellationStats()]);
+      const [detail, flagRows, reportRows, stats, contacts] = await Promise.all([fetchAdminShopDetail(shopId), fetchModerationFlags('shop', shopId), fetchShopReports(shopId), fetchShopCancellationStats(), fetchSellerContacts()]);
       setShop(detail);
+      setContact(contacts ? (contacts.get(shopId) ?? NO_PAYOUT_CONTACT) : null);
       setCancelStats(stats ? (stats.get(shopId) ?? { last30Days: 0, total: 0, lastCancelledAt: null }) : null);
       setFlags(flagRows);
       setReports(reportRows);
@@ -135,6 +139,16 @@ export default function AdminShopDetail({ shopId }: { shopId: string }) {
       </div>
 
       {actionError && <p className="text-sm text-burgundy">{actionError}</p>}
+
+      {/* Contact de la vendeuse et état de ses informations de paiement. */}
+      <div className="card p-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-sm font-semibold text-ink">Contacter la vendeuse</h2>
+          {contact && <PayoutBadge state={contact.payout} />}
+          {contact?.payoutMethods && <span className="text-xs text-ink/45">{contact.payoutMethods}</span>}
+        </div>
+        <SellerContactButtons phone={contact?.ownerPhone ?? contact?.shopPhone ?? shop.phone} email={contact?.ownerEmail ?? shop.ownerEmail} payout={contact?.payout ?? null} />
+      </div>
 
       {/* Annulations de commandes par la boutique : information seulement, aucune pénalité automatique. */}
       {cancelStats && (
