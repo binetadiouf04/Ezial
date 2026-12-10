@@ -5,6 +5,7 @@ import { searchProducts, type Product } from '@/data/products';
 import { getShop, type Shop } from '@/data/shops';
 import { homeCircleTiles, type HomeCircleTile } from '@/data/categories';
 import ProductCard from '@/components/ProductCard';
+import ProductCarousel from '@/components/ProductCarousel';
 import ShopCard from '@/components/ShopCard';
 import HeroCarousel, { type HeroSlide } from '@/components/HeroCarousel';
 import DiscoverMarquee from '@/components/DiscoverMarquee';
@@ -37,11 +38,10 @@ const isPlusShop = (shopId: string): boolean => {
 // ordinateur (2 lignes de 5) ; toujours des lignes complètes.
 // « Voir tout » mène à la liste complète, sans limite, sur sa propre page. Ce
 // plafond ne concerne que l'aperçu de l'accueil, jamais le catalogue.
-const HOME_SECTION_LIMIT = 10;
-const HOME_MOBILE_LIMIT = 8;
-// Tablette (3 par ligne) : 9 produits, 3 lignes complètes ; le 10e seulement sur ordinateur.
-const HOME_TABLET_LIMIT = 9;
-const HOME_SHOPS_LIMIT = 6;
+const HOME_SECTION_LIMIT = 6;
+// Rangées horizontales (Mode, Bijoux & accessoires) : produits proposés au défilement.
+const HOME_ROW_LIMIT = 12;
+const HOME_SHOPS_LIMIT = 12;
 
 // "À découvrir" tiles (static or admin-managed) only point at real content:
 // a tile is shown when the page it opens has at least one product of the
@@ -105,11 +105,9 @@ function HomeProductPreview({
       {preview.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center"><p className="text-sm text-ink/50">Aucun produit trouvé.</p></div>
       ) : (
-        // Lignes complètes : 8 produits sur téléphone (2 par ligne), 9 sur tablette (3), 10 sur ordinateur (5).
-        <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-5">
-          {preview.map((p, i) => i < HOME_MOBILE_LIMIT
-            ? <ProductCard key={p.id} product={p} priority={priority && i < 4} />
-            : <div key={p.id} className={i < HOME_TABLET_LIMIT ? 'hidden sm:block' : 'hidden lg:block'}><ProductCard product={p} /></div>)}
+        // 6 produits, lignes complètes : 3 lignes de 2 (téléphone), 2 de 3 (tablette), 1 de 6 (ordinateur).
+        <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-6">
+          {preview.map((p, i) => <ProductCard key={p.id} product={p} priority={priority && i < 4} />)}
         </div>
       )}
       {/* Un seul « Voir tout » par section : centré en bas, sur toutes les tailles d'écran (demande du 4 déc. 2026). */}
@@ -119,6 +117,22 @@ function HomeProductPreview({
         </div>
       )}
     </>
+  );
+}
+
+/** Rangée horizontale de l'accueil (Mode, Bijoux & accessoires) : titre, défilement, « Voir tout ». */
+function HomeProductRow({ eyebrow, title, products, seeAllRoute, onNavigate }: {
+  eyebrow: string; title: string; products: Product[]; seeAllRoute: string; onNavigate: (route: string) => void;
+}) {
+  if (products.length === 0) return null;
+  return (
+    <section>
+      <div className="mb-5 flex items-end justify-between gap-3">
+        <div><p className="eyebrow mb-1.5">{eyebrow}</p><h2 className="section-title">{title}</h2></div>
+        <button onClick={() => onNavigate(seeAllRoute)} className="flex flex-shrink-0 items-center gap-1 text-sm font-medium text-burgundy">Voir tout <ChevronRight size={15} aria-hidden="true" /></button>
+      </div>
+      <ProductCarousel products={products} />
+    </section>
   );
 }
 
@@ -247,6 +261,10 @@ export default function HomePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above
     [products, purchasedCount],
   );
+  // Rangées horizontales : Ezial Boutique d'abord, puis les boutiques à tour de rôle.
+  const fashionRow = useMemo(() => leadWithShop(interleaveByShop(products.filter((p) => p.category === 'vetements')), isOfficialShop).slice(0, HOME_ROW_LIMIT), [products]);
+  const beautyProducts = useMemo(() => leadWithShop(interleaveByShop(products.filter((p) => p.category === 'beaute' || p.category === 'parfums')), isOfficialShop), [products]);
+  const jewelryRow = useMemo(() => leadWithShop(interleaveByShop(products.filter((p) => p.category === 'bijoux')), isOfficialShop).slice(0, HOME_ROW_LIMIT), [products]);
   // "Les boutiques Ezial": only active shops (catalogShops is already
   // filtered to status 'active') with at least one product in the public
   // catalog — never an empty storefront.
@@ -300,26 +318,38 @@ export default function HomePage() {
               <HomeProductPreview eyebrow="Selon vos envies" title="Vous aimerez" products={vousAimerez} seeAllRoute="/pour-vous" seeAllLabel="Voir toute la sélection" onNavigate={navigate} priority keepOrder />
             </section>
 
+            <HomeProductRow eyebrow="Mode" title="Vêtements" products={fashionRow} seeAllRoute="/categorie/vetements" onNavigate={navigate} />
+
             {promos.length > 0 && (
               <section className="rounded-2xl bg-burgundy/5 p-6 sm:p-10">
                 <HomeProductPreview eyebrow="Promotions" title="Offres à ne pas manquer" products={promos} seeAllRoute="/promos" seeAllLabel="Voir toutes les offres" onNavigate={navigate} keepOrder />
               </section>
             )}
 
+            {featuredShops.length > 0 && (
+              <section>
+                <div className="mb-5 flex items-end justify-between gap-3">
+                  <div><p className="eyebrow mb-1.5">Boutiques à découvrir</p><h2 className="section-title">Les boutiques Ezial</h2></div>
+                  <button onClick={() => navigate('/boutiques')} className="flex flex-shrink-0 items-center gap-1 text-sm font-medium text-burgundy">Voir tout <ChevronRight size={15} aria-hidden="true" /></button>
+                </div>
+                <div className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
+                  {featuredShops.map((shop) => <div key={shop.id} className="w-[280px] flex-shrink-0 snap-start sm:w-[320px]"><ShopCard shop={shop} /></div>)}
+                </div>
+              </section>
+            )}
+
             <section>
               <HomeProductPreview eyebrow="Les plus aimés" title="Tendances" products={trending} seeAllRoute="/tendances" seeAllLabel="Voir toutes les tendances" onNavigate={navigate} keepOrder />
             </section>
-          </>
-        )}
 
-        {featuredShops.length > 0 && (
-          <section>
-            <div className="mb-6"><p className="eyebrow mb-1.5">Boutiques à découvrir</p><h2 className="section-title">Les boutiques Ezial</h2></div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{featuredShops.map((shop) => <ShopCard key={shop.id} shop={shop} />)}</div>
-            <div className="mt-6 flex justify-center">
-              <button onClick={() => navigate('/boutiques')} className="btn-see-all-bottom">Voir toutes les boutiques <ChevronRight size={15} aria-hidden="true" /></button>
-            </div>
-          </section>
+            <HomeProductRow eyebrow="Accessoires" title="Bijoux & accessoires" products={jewelryRow} seeAllRoute="/categorie/bijoux" onNavigate={navigate} />
+
+            {beautyProducts.length > 0 && (
+              <section>
+                <HomeProductPreview eyebrow="Beauté" title="Beauté & parfumerie" products={beautyProducts} seeAllRoute="/categorie/beaute" seeAllLabel="Voir la beauté" onNavigate={navigate} keepOrder />
+              </section>
+            )}
+          </>
         )}
 
         {/* Renders nothing while the international offer is disabled. */}
