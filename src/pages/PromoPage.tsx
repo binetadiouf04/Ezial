@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
 import { useApp } from '@/store/AppContext';
 import ProductGrid from '@/components/ProductGrid';
+import { interleaveByShop } from '@/lib/productRanking';
 import CategorySidebar from '@/components/CategorySidebar';
 import { ChevronRight } from 'lucide-react';
 
 export default function PromoPage() {
   const { navigate, catalogProducts } = useApp();
-  const promoProducts = useMemo(() => catalogProducts.filter((p) => p.isPromo), [catalogProducts]);
+  // Boutiques à tour de rôle (demande du 10 déc. 2026).
+  const promoProducts = useMemo(() => interleaveByShop(catalogProducts.filter((p) => p.isPromo)), [catalogProducts]);
 
   return (
     <div className="container-pro flex gap-8 py-6">

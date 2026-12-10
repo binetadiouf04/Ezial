@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useApp } from '@/store/AppContext';
 import { getShop } from '@/data/shops';
-import { rankForTrendingByPopularity } from '@/lib/productRanking';
+import { rankForTrendingByPopularity, interleaveByShop } from '@/lib/productRanking';
 import { useProductPopularity } from '@/lib/supabasePopularity';
 import ProductGrid from '@/components/ProductGrid';
 import CategorySidebar from '@/components/CategorySidebar';
@@ -19,7 +19,7 @@ export default function TrendingPage() {
   // purchases), Ezial Plus shops first — see rankForTrendingByPopularity.
   const popularity = useProductPopularity();
   const trendingProducts = useMemo(
-    () => rankForTrendingByPopularity(catalogProducts, popularity, isPlusShop),
+    () => interleaveByShop(rankForTrendingByPopularity(catalogProducts, popularity, isPlusShop)),
     [catalogProducts, popularity],
   );
 
