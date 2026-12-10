@@ -341,6 +341,15 @@ for t in tests23/*.sql; do T "$t"; done
 P -f $SQL/regles-vendeurs-acceptation.sql >/dev/null
 for t in tests24/*.sql; do T "$t"; done
 echo "OK    : règles vendeurs réappliquées après retour arrière"
+echo "== International v11 : petits colis à moitié prix, frais fixes supprimés, appliqué deux fois"
+P -f $SQL/international-11-petits-colis.sql >/dev/null
+P -f $SQL/international-11-petits-colis.sql >/dev/null
+for t in tests25/*.sql tests23/*.sql tests22/*.sql; do T "$t"; done
+P -f $SQL/international-11-petits-colis-retour.sql >/dev/null
+P -f $SQL/international-11-petits-colis-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regprocedure('ezial_private.intl_quote_cart(uuid,integer,boolean)') is null and position('intl_quote_cart' in pg_get_functiondef('public.create_international_order(jsonb)'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière de la v11 rejoué deux fois"; else echo "ÉCHEC : retour arrière de la v11 incomplet"; fi
+P -f $SQL/international-11-petits-colis.sql >/dev/null
+for t in tests25/*.sql; do T "$t"; done
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
