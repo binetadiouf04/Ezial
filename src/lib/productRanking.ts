@@ -95,7 +95,7 @@ export interface ShoppingSignals {
 
 const SIGNAL_WEIGHTS = { purchased: 4, favorite: 3, cart: 3, viewed: 1 } as const;
 
-function shuffled<T>(items: T[]): T[] {
+export function shuffled<T>(items: T[]): T[] {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -242,4 +242,18 @@ export function leadWithShop(products: Product[], isLead: (shopId: string) => bo
   const lead = products.filter((p) => isLead(p.shopId)).slice(0, count);
   const ids = new Set(lead.map((p) => p.id));
   return [...lead, ...products.filter((p) => !ids.has(p.id))];
+}
+
+/**
+ * Accueil (demande du 10 déc. 2026) : ordre varié à chaque visite — produits mélangés au hasard, puis les
+ * boutiques à tour de rôle. Une boutique avec beaucoup de produits montre des articles différents d'une visite à l'autre.
+ */
+export function variedByShop(products: Product[]): Product[] {
+  return interleaveByShop(shuffled(products));
+}
+
+/** Retire les produits déjà montrés plus haut sur la page ; garde la liste entière s'il en resterait moins de `min`. */
+export function withoutShown(products: Product[], shown: Set<string>, min = 4): Product[] {
+  const rest = products.filter((p) => !shown.has(p.id));
+  return rest.length >= min ? rest : products;
 }

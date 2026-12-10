@@ -1,7 +1,7 @@
 // « Vous aimerez » : équité entre boutiques (décision du 5 déc. 2026).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rankForYou, interleaveByShop, rankForTrendingByPopularity, leadWithShop } from './productRanking.ts';
+import { rankForYou, interleaveByShop, rankForTrendingByPopularity, leadWithShop, variedByShop, withoutShown } from './productRanking.ts';
 
 const p = (id, shopId, category = 'beaute', subcategory = 'skincare') => ({ id, shopId, category, subcategory });
 // Une grande boutique (20 fiches) et trois petites (3, 2, 1) : situation de la production.
@@ -50,4 +50,17 @@ test('Accueil : 2 produits Ezial Boutique en tête, puis le tour de rôle, sans 
   assert.deepEqual(out.slice(0, 2).map((x) => x.id), ['e1', 'e2']);
   assert.deepEqual(out.slice(2, 5).map((x) => x.shopId), ['A', 'B', 'C']);
   assert.equal(new Set(out.map((x) => x.id)).size, list.length);
+});
+
+test('Accueil : ordre varié, toutes les boutiques au premier tour, aucun produit perdu', () => {
+  const list = [p('a1', 'A'), p('a2', 'A'), p('a3', 'A'), p('b1', 'B'), p('c1', 'C')];
+  const out = variedByShop(list);
+  assert.equal(new Set(out.slice(0, 3).map((x) => x.shopId)).size, 3);
+  assert.equal(new Set(out.map((x) => x.id)).size, list.length);
+});
+
+test('Accueil : un produit déjà montré plus haut n’est pas répété (sauf s’il n’en reste presque plus)', () => {
+  const list = [p('a1', 'A'), p('a2', 'A'), p('a3', 'A'), p('a4', 'A'), p('a5', 'A')];
+  assert.deepEqual(withoutShown(list, new Set(['a1'])).map((x) => x.id), ['a2', 'a3', 'a4', 'a5']);
+  assert.equal(withoutShown(list, new Set(['a1', 'a2', 'a3'])).length, 5);
 });

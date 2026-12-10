@@ -10,7 +10,7 @@ import SwipeRow from '@/components/SwipeRow';
 import ShopCard from '@/components/ShopCard';
 import HeroCarousel, { type HeroSlide } from '@/components/HeroCarousel';
 import DiscoverMarquee from '@/components/DiscoverMarquee';
-import { rankProducts, rankForYou, rankForTrendingByPopularity, diversifyBySubcategory, capPerSubcategory, interleaveByShop, leadWithShop } from '@/lib/productRanking';
+import { rankForYou, rankForTrendingByPopularity, diversifyBySubcategory, capPerSubcategory, interleaveByShop, variedByShop, withoutShown } from '@/lib/productRanking';
 import { fetchHeroSlides, fetchDiscoverTiles } from '@/lib/supabaseHomeContent';
 import { useShoppingSignals } from '@/lib/useShoppingSignals';
 import { useProductPopularity } from '@/lib/supabasePopularity';
@@ -27,7 +27,6 @@ const BlogHighlights = lazy(() => import('@/components/BlogHighlights'));
 // (via getShop's registry) — never a hardcoded id/slug/name. Phase 2 will
 // extend RankingContext with buyer-behavior signals; this function itself
 // won't need to change.
-const isOfficialShop = (shopId: string): boolean => getShop(shopId)?.isOfficial === true;
 // Ezial Plus shops (the official Ezial shop is Ezial Plus by default).
 const isPlusShop = (shopId: string): boolean => {
   const shop = getShop(shopId);
@@ -81,6 +80,7 @@ function HomeProductPreview({
   onNavigate,
   priority = false,
   keepOrder = false,
+  dark = false,
 }: {
   eyebrow: string;
   title: string;
@@ -96,25 +96,29 @@ function HomeProductPreview({
   /** The list is already ranked (personalised / popularity): keep its order,
    * only capping each subcategory, instead of round-robin diversification. */
   keepOrder?: boolean;
+  /** Section sur fond rouge (Promotions) : titres en blanc, fiches sur fond blanc. */
+  dark?: boolean;
 }) {
   const preview = keepOrder
     ? capPerSubcategory(products, HOME_SECTION_LIMIT, 4)
     : diversifyBySubcategory(products, HOME_SECTION_LIMIT);
   return (
     <>
-      <div className="mb-6"><p className="eyebrow mb-1.5">{eyebrow}</p><h2 className="section-title">{title}</h2></div>
+      <div className="mb-6"><p className={`eyebrow mb-1.5 ${dark ? '!text-white/80' : ''}`}>{eyebrow}</p><h2 className={`section-title ${dark ? '!text-white' : ''}`}>{title}</h2></div>
       {preview.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center"><p className="text-sm text-ink/50">Aucun produit trouvé.</p></div>
       ) : (
         // 6 produits, lignes complètes : 3 lignes de 2 (téléphone), 2 de 3 (tablette), 1 de 6 (ordinateur).
         <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-6">
-          {preview.map((p, i) => <ProductCard key={p.id} product={p} priority={priority && i < 4} />)}
+          {preview.map((p, i) => dark
+            ? <div key={p.id} className="rounded-2xl bg-white p-2 sm:p-3"><ProductCard product={p} priority={priority && i < 4} /></div>
+            : <ProductCard key={p.id} product={p} priority={priority && i < 4} />)}
         </div>
       )}
       {/* Un seul « Voir tout » par section : centré en bas, sur toutes les tailles d'écran (demande du 4 déc. 2026). */}
       {preview.length > 0 && (
         <div className="mt-6 flex justify-center">
-          <button onClick={() => onNavigate(seeAllRoute)} className="btn-see-all-bottom">{seeAllLabel} <ChevronRight size={15} aria-hidden="true" /></button>
+          <button onClick={() => onNavigate(seeAllRoute)} className={`btn-see-all-bottom ${dark ? '!bg-white !text-burgundy hover:!bg-cream' : ''}`}>{seeAllLabel} <ChevronRight size={15} aria-hidden="true" /></button>
         </div>
       )}
     </>
@@ -124,12 +128,16 @@ function HomeProductPreview({
 // Parties de l'accueil sur toute la largeur, séparées par un dégradé continu crème → blanc → beige (demande du
 // 10 déc. 2026) : chaque partie commence de la couleur où finit la précédente, la différence se voit sans coupure.
 const BAND_GRADIENTS = [
-  'bg-gradient-to-b from-cream to-white',
-  'bg-gradient-to-b from-white to-beige/35',
-  'bg-gradient-to-b from-beige/35 to-cream',
+  'bg-white',
+  'bg-gradient-to-b from-cream via-cream to-beige/60',
+  'bg-gradient-to-br from-burgundy-ruby via-burgundy-ruby to-burgundy', // Promotions : rouge
+  'bg-gradient-to-b from-beige/60 via-cream to-cream',
+  'bg-white',
+  'bg-gradient-to-b from-cream via-cream to-beige/60',
+  'bg-gradient-to-b from-beige/50 via-cream to-white',
 ];
-// Couleur du bord droit des rangées (milieu de la bande) pour le dégradé « il y en a d'autres ».
-const BAND_FADE = ['from-white', 'from-beige/20', 'from-cream'];
+// Couleur du bord droit des rangées horizontales (fond de la bande) pour le dégradé « il y en a d'autres ».
+const BAND_FADE = ['from-white', 'from-cream', 'from-burgundy-ruby', 'from-cream', 'from-white', 'from-cream', 'from-cream'];
 function bandClass(i: number): string {
   return `-mx-4 px-4 py-10 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10 lg:py-14 ${BAND_GRADIENTS[i % BAND_GRADIENTS.length]}`;
 }
@@ -253,15 +261,9 @@ export default function HomePage() {
     return () => { cancelled = true; };
   }, []);
 
-  const rankingContext = { isOfficialShop };
   // « Tendances »: what people like most (favorites + purchases, see
   // product_popularity), Ezial Plus shops first; recency for the rest.
   const popularity = useProductPopularity();
-  // Équité entre boutiques (10 déc. 2026) : un produit de chaque boutique, puis un deuxième… L'ordre
-  // (popularité, Ezial Plus, boutique officielle) décide seulement qui passe en premier à chaque tour.
-  // Ezial Boutique d'abord (2 produits), puis le tour de rôle (demande du 10 déc. 2026).
-  const trending = useMemo(() => leadWithShop(interleaveByShop(rankForTrendingByPopularity(products, popularity, isPlusShop)), isOfficialShop), [products, popularity]);
-  const promos = leadWithShop(interleaveByShop(rankProducts(products.filter((p) => p.isPromo), rankingContext)), isOfficialShop);
   // « Vous aimerez »: from the visitor's own habits (purchases, favorites,
   // cart, recently viewed). Re-ranked when the catalog or the purchase
   // history arrives — not on every favorite/cart toggle, so the section
@@ -270,15 +272,26 @@ export default function HomePage() {
   const signalsRef = useRef(signals);
   signalsRef.current = signals;
   const purchasedCount = signals.purchasedIds.length;
-  const vousAimerez = useMemo(
-    () => leadWithShop(rankForYou(products, signalsRef.current), isOfficialShop),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above
-    [products, purchasedCount],
-  );
-  // Rangées horizontales : Ezial Boutique d'abord, puis les boutiques à tour de rôle.
-  const fashionRow = useMemo(() => leadWithShop(interleaveByShop(products.filter((p) => p.category === 'vetements')), isOfficialShop).slice(0, HOME_ROW_LIMIT), [products]);
-  const beautyProducts = useMemo(() => leadWithShop(interleaveByShop(products.filter((p) => p.category === 'beaute' || p.category === 'parfums')), isOfficialShop), [products]);
-  const jewelryRow = useMemo(() => leadWithShop(interleaveByShop(products.filter((p) => p.category === 'bijoux')), isOfficialShop).slice(0, HOME_ROW_LIMIT), [products]);
+  // Sections de l'accueil (demande du 10 déc. 2026) : boutiques à tour de rôle, produits variés à chaque visite
+  // (Tendances garde l'ordre de popularité), et jamais deux fois le même produit sur la page. Plus de priorité
+  // à Ezial Boutique.
+  const sections = useMemo(() => {
+    const shown = new Set<string>();
+    const take = (list: Product[], n: number) => {
+      const picked = capPerSubcategory(withoutShown(list, shown), n, 4);
+      picked.forEach((p) => shown.add(p.id));
+      return picked;
+    };
+    const vousAimerez = take(rankForYou(products, signalsRef.current), HOME_SECTION_LIMIT);
+    const fashionRow = take(variedByShop(products.filter((p) => p.category === 'vetements')), HOME_ROW_LIMIT);
+    const promos = take(variedByShop(products.filter((p) => p.isPromo)), HOME_SECTION_LIMIT);
+    const trending = take(interleaveByShop(rankForTrendingByPopularity(products, popularity, isPlusShop)), HOME_SECTION_LIMIT);
+    const jewelryRow = take(variedByShop(products.filter((p) => p.category === 'bijoux')), HOME_ROW_LIMIT);
+    const beautyProducts = take(variedByShop(products.filter((p) => p.category === 'beaute' || p.category === 'parfums')), HOME_SECTION_LIMIT);
+    return { vousAimerez, fashionRow, promos, trending, jewelryRow, beautyProducts };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above (signals read through the ref)
+  }, [products, popularity, purchasedCount]);
+  const { vousAimerez, fashionRow, promos, trending, jewelryRow, beautyProducts } = sections;
   // "Les boutiques Ezial": only active shops (catalogShops is already
   // filtered to status 'active') with at least one product in the public
   // catalog — never an empty storefront.
@@ -336,7 +349,7 @@ export default function HomePage() {
 
             {promos.length > 0 && (
               <section className={bandClass(2)}>
-                <HomeProductPreview eyebrow="Promotions" title="Offres à ne pas manquer" products={promos} seeAllRoute="/promos" seeAllLabel="Voir toutes les offres" onNavigate={navigate} keepOrder />
+                <HomeProductPreview eyebrow="Promotions" title="Offres à ne pas manquer" products={promos} seeAllRoute="/promos" seeAllLabel="Voir toutes les offres" onNavigate={navigate} keepOrder dark />
               </section>
             )}
 
