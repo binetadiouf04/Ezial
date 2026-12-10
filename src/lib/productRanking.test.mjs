@@ -1,7 +1,7 @@
 // « Vous aimerez » : équité entre boutiques (décision du 5 déc. 2026).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rankForYou, interleaveByShop, rankForTrendingByPopularity } from './productRanking.ts';
+import { rankForYou, interleaveByShop, rankForTrendingByPopularity, leadWithShop } from './productRanking.ts';
 
 const p = (id, shopId, category = 'beaute', subcategory = 'skincare') => ({ id, shopId, category, subcategory });
 // Une grande boutique (20 fiches) et trois petites (3, 2, 1) : situation de la production.
@@ -42,4 +42,12 @@ test('Tendances à l’accueil : une boutique Ezial Plus avec beaucoup de produi
   const ranked = interleaveByShop(rankForTrendingByPopularity(products, new Map(), (shop) => shop === 'A'));
   assert.deepEqual(ranked.slice(0, 3).map((x) => x.shopId), ['A', 'B', 'C'], 'un produit par boutique d’abord, la boutique Plus en tête');
   assert.equal(ranked.length, products.length);
+});
+
+test('Accueil : 2 produits Ezial Boutique en tête, puis le tour de rôle, sans doublon', () => {
+  const list = interleaveByShop([p('a1', 'A'), p('b1', 'B'), p('e1', 'E'), p('a2', 'A'), p('e2', 'E'), p('e3', 'E'), p('c1', 'C')]);
+  const out = leadWithShop(list, (s) => s === 'E');
+  assert.deepEqual(out.slice(0, 2).map((x) => x.id), ['e1', 'e2']);
+  assert.deepEqual(out.slice(2, 5).map((x) => x.shopId), ['A', 'B', 'C']);
+  assert.equal(new Set(out.map((x) => x.id)).size, list.length);
 });

@@ -8,7 +8,7 @@ import ProductCard from '@/components/ProductCard';
 import ShopCard from '@/components/ShopCard';
 import HeroCarousel, { type HeroSlide } from '@/components/HeroCarousel';
 import DiscoverMarquee from '@/components/DiscoverMarquee';
-import { rankProducts, rankForYou, rankForTrendingByPopularity, diversifyBySubcategory, capPerSubcategory, interleaveByShop } from '@/lib/productRanking';
+import { rankProducts, rankForYou, rankForTrendingByPopularity, diversifyBySubcategory, capPerSubcategory, interleaveByShop, leadWithShop } from '@/lib/productRanking';
 import { fetchHeroSlides, fetchDiscoverTiles } from '@/lib/supabaseHomeContent';
 import { useShoppingSignals } from '@/lib/useShoppingSignals';
 import { useProductPopularity } from '@/lib/supabasePopularity';
@@ -231,8 +231,9 @@ export default function HomePage() {
   const popularity = useProductPopularity();
   // Équité entre boutiques (10 déc. 2026) : un produit de chaque boutique, puis un deuxième… L'ordre
   // (popularité, Ezial Plus, boutique officielle) décide seulement qui passe en premier à chaque tour.
-  const trending = useMemo(() => interleaveByShop(rankForTrendingByPopularity(products, popularity, isPlusShop)), [products, popularity]);
-  const promos = interleaveByShop(rankProducts(products.filter((p) => p.isPromo), rankingContext));
+  // Ezial Boutique d'abord (2 produits), puis le tour de rôle (demande du 10 déc. 2026).
+  const trending = useMemo(() => leadWithShop(interleaveByShop(rankForTrendingByPopularity(products, popularity, isPlusShop)), isOfficialShop), [products, popularity]);
+  const promos = leadWithShop(interleaveByShop(rankProducts(products.filter((p) => p.isPromo), rankingContext)), isOfficialShop);
   // « Vous aimerez »: from the visitor's own habits (purchases, favorites,
   // cart, recently viewed). Re-ranked when the catalog or the purchase
   // history arrives — not on every favorite/cart toggle, so the section
@@ -242,7 +243,7 @@ export default function HomePage() {
   signalsRef.current = signals;
   const purchasedCount = signals.purchasedIds.length;
   const vousAimerez = useMemo(
-    () => rankForYou(products, signalsRef.current),
+    () => leadWithShop(rankForYou(products, signalsRef.current), isOfficialShop),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above
     [products, purchasedCount],
   );
