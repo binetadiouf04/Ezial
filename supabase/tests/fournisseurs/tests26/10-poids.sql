@@ -24,3 +24,15 @@ begin
   perform tests.check((ezial_private.intl_cart_weight(jsonb_build_array(jsonb_build_object('productId', e1, 'quantity', 2)))->>'totalG')::int = 350,
     'Deux tops : 2 × 150 g + 50 g d''emballage = 350 g (petit colis)');
 end $$;
+-- v13 : style « Mode africaine » / « Mode modeste » = lourd (ignoré tant que la v13 n'est pas appliquée)
+do $$
+declare e1 uuid := '00000000-0000-4000-8000-0000000000e1';
+begin
+  if position('''Style''' in pg_get_functiondef('ezial_private.intl_item_weight(uuid,uuid)'::regprocedure)) = 0 then return; end if;
+  update public.products set category = 'vetements', subcategory = 'femme', name = 'Robe fluide', descriptive_attributes = jsonb_build_object('Style', '["Mode africaine"]') where id = e1;
+  perform tests.check((ezial_private.intl_item_weight(e1, null)->>'weightG')::int = 600, 'Style Mode africaine : lourd (600 g)');
+  update public.products set descriptive_attributes = jsonb_build_object('Style', '["Mode modeste"]') where id = e1;
+  perform tests.check((ezial_private.intl_item_weight(e1, null)->>'weightG')::int = 500, 'Style Mode modeste : lourd (500 g)');
+  update public.products set descriptive_attributes = jsonb_build_object('Style', '["Mode moderne"]') where id = e1;
+  perform tests.check((ezial_private.intl_item_weight(e1, null)->>'weightG')::int = 200, 'Style Mode moderne : robe légère (200 g)');
+end $$;

@@ -120,6 +120,9 @@ export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total
           {quoteLoading ? <Loader2 size={14} className="inline animate-spin text-ink/40" aria-label="Calcul en cours" /> : quote ? `${formatMoney(quote.priceDisplay, quote.currency)} · ${formatFCFA(quote.priceXof)}` : '—'}
         </span>
       </div>
+      {quote && quote.collectXof > 0 && (
+        <p className="text-xs text-ink/55">Dont collecte à Dakar : {formatFCFA(quote.collectXof)}{quote.shopCount > 1 ? ` (${quote.shopCount} boutiques)` : ''}</p>
+      )}
       {postForwarding && <p className="text-xs text-ink/60">Frais de la Poste non inclus.</p>}
       <div className="flex items-baseline justify-between rounded-lg bg-burgundy/[0.06] px-3 py-3">
         <span className="text-sm font-semibold text-ink">Total de la commande</span>
