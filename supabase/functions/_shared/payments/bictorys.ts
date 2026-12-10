@@ -222,6 +222,7 @@ export class BictorysCard {
     const missing = [BICTORYS_ENV.apiUrl, BICTORYS_ENV.apiKey, BICTORYS_ENV.webhookSecret].filter((k) => !get(k));
     if (missing.length > 0) this.problem = `Secrets manquants : ${missing.join(', ')}.`;
     else if (!environment) this.problem = `${BICTORYS_ENV.apiUrl} doit valoir ${BICTORYS_URLS.test} ou ${BICTORYS_URLS.live}.`;
+    else if (!/^[\x21-\x7E]+$/.test(this.apiKey)) this.problem = 'La clé publique contient un caractère invalide (espace, retour à la ligne ou caractère invisible) : recopiez-la directement depuis Bictorys.';
     else if (!this.apiKey.startsWith(KEY_PREFIX[environment])) this.problem = `La clé publique ne correspond pas à l'environnement ${environment} (préfixe attendu « ${KEY_PREFIX[environment]} »).`;
     else if (this.privateKey && !this.privateKey.startsWith(PRIVATE_PREFIX[environment])) this.problem = `La clé privée ne correspond pas à l'environnement ${environment}.`;
     else this.problem = null;

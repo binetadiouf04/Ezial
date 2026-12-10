@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { AlertCircle, AlertTriangle, ChevronDown, Clock, CreditCard, Globe2, Loader2, Mail, MapPin, Package, Phone, Trash2, Truck, User } from 'lucide-react';
+import { AlertCircle, AlertTriangle, ChevronDown, Clock, Globe2, Loader2, Mail, MapPin, Package, Phone, Trash2, Truck, User } from 'lucide-react';
 import { countryIn } from '@/shared/internationalLinks';
 import PhoneField from '@/components/PhoneField';
 import { formatFCFA } from '@/data/products';
@@ -25,7 +25,7 @@ export function ReceptionModeChoice({ mode, onChange }: { mode: ReceptionMode; o
         <Truck size={17} className={`flex-shrink-0 ${mode === 'dakar' ? 'text-burgundy' : 'text-ink/40'}`} aria-hidden="true" />
         <span className="text-left">
           <span className="block text-sm font-medium text-ink">Livraison à Dakar</span>
-          <span className="block text-xs text-ink/55">Livraison Ezial ou retrait en boutique</span>
+          <span className="block text-xs text-ink/55">Livraison ou retrait en boutique</span>
         </span>
         <Radio active={mode === 'dakar'} />
       </button>
@@ -33,7 +33,7 @@ export function ReceptionModeChoice({ mode, onChange }: { mode: ReceptionMode; o
         <Globe2 size={17} className={`flex-shrink-0 ${mode === 'gp' ? 'text-burgundy' : 'text-ink/40'}`} aria-hidden="true" />
         <span className="text-left">
           <span className="block text-sm font-medium text-ink">Retrait GP</span>
-          <span className="block text-xs text-ink/55">France, Canada · récupération dans la ville de destination</span>
+          <span className="block text-xs text-ink/55">Hors du Sénégal</span>
         </span>
         <Radio active={mode === 'gp'} />
       </button>
@@ -57,31 +57,32 @@ function Select({ label, value, onChange, placeholder, children }: { label: stri
 }
 
 /** Libellé de l'option « Autre ville » dans le choix de la ville. */
-function postOptionLabel(countryCode: string, countryName: string, fromCity: string): string {
-  return `${countryCode === 'FR' ? 'Autre ville de France' : `Autre ville (${countryName})`} — votre colis part de ${fromCity} par la Poste`;
+function postOptionLabel(countryCode: string, countryName: string): string {
+  return countryCode === 'FR' ? 'Autre ville de France' : `Autre ville (${countryName})`;
 }
 
 /** Texte de l'envoi par la Poste depuis la ville de départ (frais réglés directement avec la personne qui remet le colis). */
 function postForwardingText(fromCity: string): string {
-  return `Votre colis arrive à ${fromCity}, puis la personne qui vous le remet l’envoie par la Poste jusqu’à chez vous. Vous recevrez un e-mail avec son contact dès l’arrivée à ${fromCity}. Les frais de la Poste se règlent directement avec elle.`;
+  return `Votre colis arrive à ${fromCity}, puis part chez vous par la Poste. Frais de la Poste à régler sur place.`;
 }
 
-/** Rappel pour une ville à retrait annoncé : adresse et numéro envoyés par e-mail à l'arrivée ; envoi par la Poste possible. */
-function ArrivalNotice({ cityName, postFromCity, compact = false }: { cityName: string; postFromCity: string | null; compact?: boolean }) {
-  const arrived = postFromCity && postFromCity === cityName ? `à ${cityName}` : 'arrivé';
+/** Livraison à domicile possible une fois le colis arrivé (tous les pays), à organiser sur place. */
+function HomeDeliveryNote() {
   return (
-    <div className={`space-y-1.5 ${compact ? 'text-xs text-ink/65' : 'rounded-lg bg-cream/60 p-3.5 text-sm leading-relaxed text-ink/80'}`} aria-live="polite">
-      <p className="flex items-start gap-1.5">
-        <Mail size={compact ? 13 : 15} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
-        <span>Vous recevrez un e-mail avec l’adresse et le numéro de téléphone de récupération dès que votre colis sera arrivé à {cityName}.</span>
-      </p>
-      {postFromCity && (
-        <p className="flex items-start gap-1.5">
-          <Truck size={compact ? 13 : 15} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
-          <span>Livraison à domicile possible : une fois le colis {arrived}, la personne qui vous le remet peut vous l’envoyer par la Poste (frais de la Poste réglés directement avec elle).</span>
-        </p>
-      )}
-    </div>
+    <p className="flex items-start gap-1.5 text-xs text-ink/60">
+      <Truck size={13} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
+      <span>Livraison à domicile possible une fois le colis arrivé (frais à part).</span>
+    </p>
+  );
+}
+
+/** Rappel pour une ville à retrait annoncé : adresse et numéro envoyés par e-mail à l'arrivée. */
+function ArrivalNotice({ compact = false }: { compact?: boolean }) {
+  return (
+    <p className={`flex items-start gap-1.5 ${compact ? 'text-xs text-ink/65' : 'text-sm text-ink/80'}`} aria-live="polite">
+      <Mail size={compact ? 13 : 15} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
+      <span>Adresse de retrait envoyée par e-mail à l’arrivée.</span>
+    </p>
   );
 }
 
@@ -89,7 +90,7 @@ export interface IntlCartLine { key: string; productId: string; name: string; /*
 
 /** Récapitulatif de l'expédition (étapes Livraison et Paiement) : uniquement des données du serveur. */
 export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total: number }) {
-  const { country, city, point, quote, quoteLoading, postForwarding, postAddress, postOption, pickupOnArrival } = intl;
+  const { country, city, point, quote, quoteLoading, postForwarding, postAddress, pickupOnArrival } = intl;
   if (!country || !city) return null;
   const delay = formatDays(quote?.minDays ?? city.minDays ?? country.minDays, quote?.maxDays ?? city.maxDays ?? country.maxDays);
   return (
@@ -103,8 +104,8 @@ export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total
       ) : (
         <div className="flex justify-between gap-3"><span className="text-ink/60">Destination</span><span className="text-right font-medium text-ink">{city.name}, {country.name}</span></div>
       )}
-      {pickupOnArrival && (
-        <div className="flex justify-between gap-3"><span className="flex-shrink-0 text-ink/60">Retrait</span><span className="text-right font-medium text-ink">Adresse envoyée par e-mail à l’arrivée</span></div>
+      {pickupOnArrival && !postForwarding && (
+        <div className="flex justify-between gap-3"><span className="flex-shrink-0 text-ink/60">Retrait</span><span className="text-right font-medium text-ink">Adresse envoyée par e-mail</span></div>
       )}
       {!postForwarding && !pickupOnArrival && point && (
         <div className="flex justify-between gap-3">
@@ -119,11 +120,7 @@ export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total
           {quoteLoading ? <Loader2 size={14} className="inline animate-spin text-ink/40" aria-label="Calcul en cours" /> : quote ? `${formatMoney(quote.priceDisplay, quote.currency)} · ${formatFCFA(quote.priceXof)}` : '—'}
         </span>
       </div>
-      <p className="text-xs text-ink/50">Calculés selon le poids estimé du colis.</p>
-      {postForwarding && (
-        <p className="text-xs text-ink/60">Frais de la Poste non inclus : ils se règlent directement avec la personne qui vous remet le colis à {city.name}.</p>
-      )}
-      {pickupOnArrival && <ArrivalNotice cityName={city.name} postFromCity={postOption?.cityName ?? null} compact />}
+      {postForwarding && <p className="text-xs text-ink/60">Frais de la Poste non inclus.</p>}
       <div className="flex items-baseline justify-between rounded-lg bg-burgundy/[0.06] px-3 py-3">
         <span className="text-sm font-semibold text-ink">Total de la commande</span>
         <span className="text-lg font-bold leading-none text-burgundy">{quote ? formatFCFA(total) : '—'}</span>
@@ -164,14 +161,15 @@ export default function IntlPickupSelector({ intl, lines, total, showErrors, onG
           <Select label="Pays" value={intl.countryCode} onChange={intl.chooseCountry} placeholder="Choisir un pays">
             {offer.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
           </Select>
-          {country && (
+          {country && (country.cities.length > 1 || postOption) && (
             <Select label="Ville" value={postForwarding ? POST_FORWARDING_OPTION : intl.cityId} onChange={intl.chooseCity} placeholder="Choisir une ville">
               {country.cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              {postOption && <option value={POST_FORWARDING_OPTION}>{postOptionLabel(country.code, country.name, postOption.cityName)}</option>}
+              {postOption && <option value={POST_FORWARDING_OPTION}>{postOptionLabel(country.code, country.name)}</option>}
             </Select>
           )}
         </div>
         {showErrors && !intl.cityId && <p className="text-xs text-burgundy">Choisissez la ville où récupérer votre commande.</p>}
+        {country && <HomeDeliveryNote />}
       </div>
 
       {/* Envoi par la Poste depuis la ville de départ : seule la ville de la cliente est demandée */}
@@ -201,7 +199,7 @@ export default function IntlPickupSelector({ intl, lines, total, showErrors, onG
       {city && pickupOnArrival && (
         <div className="space-y-3 rounded-lg border border-ink/15 p-4">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={16} className="text-burgundy" aria-hidden="true" /> Récupération à {city.name}</h3>
-          <ArrivalNotice cityName={city.name} postFromCity={postOption?.cityName ?? null} />
+          <ArrivalNotice />
         </div>
       )}
 
@@ -250,7 +248,7 @@ export default function IntlPickupSelector({ intl, lines, total, showErrors, onG
           <div className="co-phone" onBlur={() => setPhoneTouched(true)}><PhoneField className="co-input" value={intl.recipientPhone} onChange={intl.setRecipientPhone} /></div>
           {(showErrors || phoneTouched) && phoneError
             ? <p className="mt-1 text-xs text-burgundy">{phoneError}</p>
-            : <p className="mt-1 text-xs text-ink/50">Numéro joignable sur place, par exemple +33… ou +1….</p>}
+            : null}
         </div>
       </div>
 
@@ -273,7 +271,6 @@ export default function IntlPickupSelector({ intl, lines, total, showErrors, onG
               </li>
             ))}
           </ul>
-          <p className="text-xs text-ink/60">Retirez ces articles pour poursuivre votre commande avec les articles admissibles, ou choisissez une autre destination.</p>
           <button type="button" onClick={onGoToCart} className="text-xs font-medium text-burgundy underline underline-offset-2">Modifier mon panier</button>
         </div>
       )}
@@ -284,7 +281,6 @@ export default function IntlPickupSelector({ intl, lines, total, showErrors, onG
 
       <IntlOrderRecap intl={intl} total={total} />
 
-      <p className="flex items-center gap-1.5 text-xs text-ink/55"><CreditCard size={13} className="text-ink/40" aria-hidden="true" /> Paiement par carte bancaire uniquement pour le Retrait GP.</p>
     </div>
   );
 }

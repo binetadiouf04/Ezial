@@ -105,7 +105,7 @@ function CheckoutAccountStep({ onBackToCart }: { onBackToCart: () => void }) {
       <div className="mx-auto max-w-sm py-10 text-center">
         <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-burgundy/10 text-burgundy"><UserCheck size={26} /></div>
         <h1 className="font-display text-2xl font-semibold text-ink">Un compte pour commander</h1>
-        <p className="mt-2 text-sm text-ink/55">Votre compte Ezial vous permet de recevoir votre facture et de suivre votre commande jusqu'à la livraison.</p>
+        <p className="mt-2 text-sm text-ink/55">Pour suivre votre commande et recevoir votre facture.</p>
         <div className="mt-8 flex flex-col gap-2.5">
           <button onClick={() => setAuthStep('signup')} className="btn-primary w-full">Créer mon compte</button>
           <button onClick={() => setAuthStep('login')} className="btn-outline w-full">J'ai déjà un compte</button>
@@ -659,8 +659,8 @@ export default function CheckoutPage() {
         deliveryQuoteId: hasDeliveryShops ? deliveryQuote?.quoteId : undefined,
         preferredDeliveryDate: hasDeliveryShops && preference.type === 'preferred' ? preference.date ?? null : null,
         preferredDeliverySlot: hasDeliveryShops && preference.type === 'preferred' ? preference.window ?? null : null,
-        // Retrait GP : carte bancaire imposée (le serveur la force aussi).
-        paymentMethod: isGp ? 'card' : payment,
+        // Retrait GP : Wave, Orange Money ou carte, comme à Dakar (le serveur n'accepte que ces trois-là).
+        paymentMethod: payment,
         isGift,
         giftRecipientName: isGift ? giftRecipientName.trim() : undefined,
         giftRecipientPhone: isGift ? giftRecipientPhone.trim() : undefined,
@@ -679,7 +679,7 @@ export default function CheckoutPage() {
         })),
       };
 
-      // Retrait GP : même payload ; la base ignore les champs de Dakar, impose la carte et recalcule le prix.
+      // Retrait GP : même payload ; la base ignore les champs de Dakar et recalcule le prix.
       const outcome = isGp
         ? await createInternationalOrder(payload as unknown as Record<string, unknown>, intl.orderInput()) as { result: CreatedOrderResult } | { error: string }
         : await createOrderInSupabase(payload);
@@ -692,7 +692,7 @@ export default function CheckoutPage() {
       }
 
       const order = isGp
-        ? { ...mapToLocalOrder(outcome.result), payment: 'card', preference: undefined }
+        ? { ...mapToLocalOrder(outcome.result), preference: undefined }
         : mapToLocalOrder(outcome.result);
       // Best-effort: the order itself is already placed by this point, so a
       // failure here is never shown as a checkout error — it would just
@@ -1130,7 +1130,7 @@ export default function CheckoutPage() {
                           </div>
                         </div>
                       </div>
-                      <p className="text-xs text-ink/55">Seuls les créneaux encore réalisables sont proposés. Supplément fixe de {formatFCFA(urgentOptions.fee)} par commande, ajouté au total.</p>
+                      <p className="text-xs text-ink/55">Supplément de {formatFCFA(urgentOptions.fee)}.</p>
                       {errors.urgent && <p className="text-xs text-burgundy">{errors.urgent}</p>}
                     </div>
                   )}
@@ -1220,7 +1220,7 @@ export default function CheckoutPage() {
                 )}
                 {promoError && <p className="text-xs text-burgundy">{promoError}</p>}
                 {!promoCode && appliedPromo?.automatic && (appliedPromo.productDiscount > 0 || appliedPromo.deliveryDiscount > 0) && (
-                  <p className="text-xs text-green-700">Offre appliquée automatiquement : {appliedPromo.name}. Saisir un code la remplace (une seule offre par commande).</p>
+                  <p className="text-xs text-green-700">Offre appliquée : {appliedPromo.name}</p>
                 )}
               </div>
 
@@ -1228,13 +1228,6 @@ export default function CheckoutPage() {
 
               <div className="space-y-3">
                 <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Wallet size={17} className="text-burgundy" aria-hidden="true" /> Mode de paiement</h3>
-                {isGp ? (
-                  <div className="opt-row opt-row-active items-center !p-4">
-                    <CreditCard size={19} className="flex-shrink-0 text-burgundy" aria-hidden="true" />
-                    <p className="text-sm font-medium text-ink">{cardOption.label}<span className="block text-xs font-normal text-ink/55">Le Retrait GP se paie uniquement par carte bancaire.</span></p>
-                    <Radio active />
-                  </div>
-                ) : (
                 <div className="space-y-2">
                   {(cardAvailable ? [...paymentMethods, cardOption] : paymentMethods).map((p) => {
                     const Icon = p.icon;
@@ -1247,7 +1240,6 @@ export default function CheckoutPage() {
                     );
                   })}
                 </div>
-                )}
               </div>
 
 
@@ -1273,7 +1265,7 @@ export default function CheckoutPage() {
                   <div role="alert" className="mb-2.5 flex flex-col items-center gap-1.5 text-center text-xs font-medium text-red-700">
                     <p className="flex items-start justify-center gap-1.5">
                       <AlertTriangle size={14} className="mt-px flex-shrink-0" aria-hidden="true" />
-                      Le prix de livraison doit être confirmé avant de commander : vérifiez votre adresse de livraison.
+                      Vérifiez votre adresse pour calculer la livraison.
                     </p>
                     {location && <button type="button" onClick={retryDeliveryQuote} className="text-burgundy underline underline-offset-2">Recalculer</button>}
                   </div>
@@ -1281,13 +1273,13 @@ export default function CheckoutPage() {
                 {hasStockIssue && (
                   <p role="alert" className="mb-2.5 flex items-start justify-center gap-1.5 text-center text-xs font-medium text-red-700">
                     <AlertTriangle size={14} className="mt-px flex-shrink-0" aria-hidden="true" />
-                    Un article de votre panier est épuisé ou n’est plus disponible en quantité suffisante. Modifiez votre panier pour commander.
+                    Un article de votre panier n’est plus disponible en quantité suffisante.
                   </p>
                 )}
                 <div className="grid grid-cols-[auto_1fr] gap-3">
                   <button onClick={() => setStep(1)} className="btn-shop-line" disabled={processing}>Retour</button>
                   <button onClick={placeOrder} className="btn-shop" disabled={processing || hasStockIssue || orderingClosed || (isGp && !!intlBlock) || deliveryBlocked}>
-                    {processing ? <><Loader2 size={17} className="animate-spin" /> Traitement...</> : <><Lock size={16} aria-hidden="true" /> {isGp ? `Payer ${formatFCFA(intlTotal)} par carte` : deliveryBlocked ? (deliveryQuoteLoading ? 'Calcul du prix de livraison…' : 'Prix de livraison à confirmer') : `Payer ${formatFCFA(estimatedTotal)} (estimé)`}</>}
+                    {processing ? <><Loader2 size={17} className="animate-spin" /> Traitement...</> : <><Lock size={16} aria-hidden="true" /> {isGp ? `Payer ${formatFCFA(intlTotal)}` : deliveryBlocked ? (deliveryQuoteLoading ? 'Calcul du prix de livraison…' : 'Prix de livraison à confirmer') : `Payer ${formatFCFA(estimatedTotal)} (estimé)`}</>}
                   </button>
                 </div>
               </div>

@@ -60,6 +60,8 @@ test('configuration : rien n’est prêt sans les trois secrets, ni avec une adr
   assert.match(new BictorysCard({ ...ENV, BICTORYS_API_URL: 'https://evil.example.com' }).status().reason ?? '', /doit valoir/);
   assert.match(new BictorysCard({ ...ENV, BICTORYS_API_URL: BICTORYS_URLS.live }).status().reason ?? '', /préfixe attendu « public- »/);
   assert.match(new BictorysCard({ ...ENV, BICTORYS_PRIVATE_KEY: 'secret-PROD' }).status().reason ?? '', /clé privée/);
+  assert.match(new BictorysCard({ ...ENV, BICTORYS_API_KEY: 'test_public-abc\ndef' }).status().reason ?? '', /caractère invalide/);
+  assert.match(new BictorysCard({ ...ENV, BICTORYS_API_KEY: 'test_public-abc\u00a0def' }).status().reason ?? '', /caractère invalide/);
   const ok = new BictorysCard(ENV).status();
   assert.deepEqual([ok.ready, ok.environment, ok.refundApi], [true, 'test', false]);
   const live = new BictorysCard({ BICTORYS_API_URL: 'https://api.bictorys.com/', BICTORYS_API_KEY: 'public-x', BICTORYS_WEBHOOK_SECRET: WHS }).status();

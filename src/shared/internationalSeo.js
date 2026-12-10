@@ -355,7 +355,7 @@ function homeSentences(countries) {
   const none = countries.filter((c) => !c.postForwarding);
   return [
     ...withPost(countries).flatMap((c) => [homeDeliverySentence(c), otherCitySentence(c)]),
-    ...(none.length > 0 ? [`${capitalize(joinFr(none.map((c) => c.inCountry)))}, la livraison internationale Ezial ne livre pas à domicile.`] : []),
+    ...(none.length > 0 ? [`${capitalize(joinFr(none.map((c) => c.inCountry)))}, une livraison à domicile peut être organisée une fois le colis Ezial arrivé, à la charge de la cliente.`] : []),
   ];
 }
 
@@ -413,7 +413,7 @@ function currencyPhraseFor(countries) {
 
 function paymentSentence(countries) {
   const phrase = currencyPhraseFor(countries);
-  return `Le paiement d’une commande internationale Ezial se fait en ligne par carte bancaire ; le montant est débité en francs CFA (FCFA), la monnaie du Sénégal${phrase ? `, et le prix de l’expédition est aussi indiqué ${phrase}` : ''}.`;
+  return `Le paiement d’une commande internationale Ezial se fait en ligne par Orange Money, Wave ou carte bancaire ; le montant est débité en francs CFA (FCFA), la monnaie du Sénégal${phrase ? `, et le prix de l’expédition est aussi indiqué ${phrase}` : ''}.`;
 }
 
 function priceSentence(c) {
@@ -427,9 +427,9 @@ function delaySentence(c) {
 const STEPS = [
   { title: 'Choisissez vos articles', text: 'Parcourez les boutiques de Dakar sur Ezial, connectez-vous à votre compte et ajoutez vos articles au panier.' },
   { title: 'Choisissez votre ville et votre point de retrait', text: 'Au moment de la commande, indiquez la ville desservie et le point de retrait partenaire où vous récupérerez votre colis.' },
-  { title: 'Payez par carte bancaire', text: 'Le prix de l’expédition est calculé selon le poids estimé de la commande, avec un minimum de 1 kg facturé, et s’ajoute au prix des articles.' },
+  { title: 'Payez par Orange Money, Wave ou carte', text: 'Le prix de l’expédition est calculé selon le poids estimé de la commande, avec un minimum de 1 kg facturé, et s’ajoute au prix des articles.' },
   { title: 'Ezial prépare votre colis à Dakar', text: 'Ezial collecte les articles auprès des boutiques, prépare un colis par commande et l’expédie par groupage.' },
-  { title: 'Récupérez votre commande', text: 'Votre commande vous attend au point de retrait choisi : il n’y a pas de livraison à domicile.' },
+  { title: 'Récupérez votre commande', text: 'Votre commande vous attend au point de retrait. Une livraison à domicile peut être organisée sur place, à vos frais.' },
 ];
 
 /** Étapes adaptées aux villes à retrait annoncé et à l'envoi par la Poste ; STEPS sinon. */
@@ -448,7 +448,7 @@ function stepsFor(countries) {
       : 'Votre commande vous attend au point de retrait choisi ou, selon la ville, à l’adresse envoyée par e-mail dès l’arrivée du colis.';
   const home = posts.length > 0
     ? posts.map((c) => `${capitalize(c.inCountry)}, la personne qui remet le colis à ${c.postForwarding.fromCity} peut aussi l’envoyer par la Poste jusqu’à chez vous (frais de la Poste réglés directement avec elle).`).join(' ')
-    : 'Il n’y a pas de livraison à domicile.';
+    : 'Une livraison à domicile peut être organisée une fois le colis arrivé, à vos frais.';
   return [STEPS[0], choose, STEPS[2], STEPS[3], { title: STEPS[4].title, text: `${pickup} ${home}` }];
 }
 
@@ -520,7 +520,7 @@ export function buildInternationalContent(info, labels) {
     `La livraison internationale Ezial permet d’acheter en ligne sur Ezial, la marketplace de Dakar (Sénégal), depuis ${fromAll}.`,
     PROCESS_SENTENCE,
     ...countries.map(retrievalSentence),
-    ...(countries.length > 0 ? homeSentences(countries) : ['La livraison internationale Ezial ne livre pas à domicile.']),
+    ...(countries.length > 0 ? homeSentences(countries) : ['Une livraison à domicile peut être organisée une fois le colis Ezial arrivé, à la charge de la cliente.']),
     ...priced.map(priceSentence),
     ...withDelay.map(delaySentence),
     paymentSentence(countries),
@@ -533,7 +533,7 @@ export function buildInternationalContent(info, labels) {
   const faq = [];
   faq.push({
     q: 'Comment fonctionne la livraison internationale Ezial ?',
-    a: `La livraison internationale Ezial permet de commander depuis ${fromAll} les articles des boutiques de Dakar : ajoutez vos articles au panier, ${chooseClause(countries)}, puis payez par carte bancaire. ${PROCESS_SENTENCE}`,
+    a: `La livraison internationale Ezial permet de commander depuis ${fromAll} les articles des boutiques de Dakar : ajoutez vos articles au panier, ${chooseClause(countries)}, puis payez par Orange Money, Wave ou carte bancaire. ${PROCESS_SENTENCE}`,
   });
   for (const c of countries) {
     faq.push({
@@ -551,7 +551,7 @@ export function buildInternationalContent(info, labels) {
     q: 'Où récupérer ma commande ?',
     a: (countries.length > 0 && !pointsOnly) || withPost(countries).length > 0
       ? [...countries.map(retrievalSentence), ...homeSentences(countries)].join(' ')
-      : `Votre commande se récupère dans le point de retrait partenaire que vous choisissez dans votre ville${allCities.length > 0 ? ` (villes desservies : ${joinFr(allCities)})` : ''}. La livraison internationale Ezial ne livre pas à domicile.`,
+      : `Votre commande se récupère dans le point de retrait partenaire que vous choisissez dans votre ville${allCities.length > 0 ? ` (villes desservies : ${joinFr(allCities)})` : ''}. Une livraison à domicile peut être organisée une fois le colis arrivé, à la charge de la cliente.`,
   });
   for (const c of countries) faq.push(...arrivalAndPostFaq(c));
   if (withDelay.length > 0) {
@@ -562,7 +562,7 @@ export function buildInternationalContent(info, labels) {
   }
   faq.push({
     q: 'Comment payer une commande depuis l’étranger ?',
-    a: `Une commande internationale Ezial se paie en ligne par carte bancaire. Le montant est débité en francs CFA (FCFA), la monnaie du Sénégal${currencyPhraseFor(countries) ? ` ; le prix de l’expédition est aussi indiqué ${currencyPhraseFor(countries)}` : ''}.`,
+    a: `Une commande internationale Ezial se paie en ligne par Orange Money, Wave ou carte bancaire. Le montant est débité en francs CFA (FCFA), la monnaie du Sénégal${currencyPhraseFor(countries) ? ` ; le prix de l’expédition est aussi indiqué ${currencyPhraseFor(countries)}` : ''}.`,
   });
   faq.push({
     q: 'Quels produits peut-on commander sur Ezial depuis l’étranger ?',
@@ -637,7 +637,7 @@ export function buildCountryContent(info, countryCode, labels) {
   const faq = [];
   faq.push({
     q: `Est-il possible de commander sur Ezial depuis ${c.withArticle} ?`,
-    a: `Oui, il est possible de commander sur Ezial depuis ${c.withArticle} : ajoutez vos articles au panier, ${chooseClause([c]).replace('choisissez votre ville', `choisissez votre ville (${citiesText})`)}, puis payez par carte bancaire. ${PROCESS_SENTENCE} ${retrievalSentence(c)}`,
+    a: `Oui, il est possible de commander sur Ezial depuis ${c.withArticle} : ajoutez vos articles au panier, ${chooseClause([c]).replace('choisissez votre ville', `choisissez votre ville (${citiesText})`)}, puis payez par Orange Money, Wave ou carte bancaire. ${PROCESS_SENTENCE} ${retrievalSentence(c)}`,
   });
   faq.push({
     q: `Où acheter des produits sénégalais depuis ${c.withArticle} ?`,
@@ -680,13 +680,13 @@ export function buildCountryContent(info, countryCode, labels) {
       a: `Le délai indicatif d’acheminement entre Dakar et ${c.withArticle} est de ${c.delay}. ${afterArrival([c])}`,
     });
   }
-  // Sans envoi par la Poste proposé : pas de livraison à domicile (la question « Puis-je me faire livrer… » couvre le cas contraire).
+  // Sans envoi par la Poste proposé : livraison à domicile organisée sur place, à la charge de la cliente.
   if (!c.postForwarding) {
     faq.push({
       q: `Ezial livre-t-il à domicile ${c.inCountry} ?`,
       a: pointsOnly
-        ? `Non, la livraison internationale Ezial ne livre pas à domicile ${c.inCountry} : la commande se récupère dans un point de retrait partenaire à ${citiesText}. ${PICKUP_DETAILS}`
-        : `Non, la livraison internationale Ezial ne livre pas à domicile ${c.inCountry}. ${retrievalSentence(c)}`,
+        ? `Oui, une fois le colis arrivé ${c.inCountry}, une livraison à domicile peut être organisée, à la charge de la cliente ; sinon la commande se récupère dans un point de retrait partenaire à ${citiesText}. ${PICKUP_DETAILS}`
+        : `Oui, une fois le colis arrivé ${c.inCountry}, une livraison à domicile peut être organisée, à la charge de la cliente. ${retrievalSentence(c)}`,
     });
   }
   faq.push({
@@ -695,7 +695,7 @@ export function buildCountryContent(info, countryCode, labels) {
   });
   faq.push({
     q: `Comment payer une commande depuis ${c.withArticle} ?`,
-    a: `Une commande Ezial passée depuis ${c.withArticle} se paie en ligne par carte bancaire. Le montant est débité en francs CFA (FCFA), la monnaie du Sénégal${currency ? ` ; le prix de l’expédition est aussi indiqué ${currency}` : ''}.`,
+    a: `Une commande Ezial passée depuis ${c.withArticle} se paie en ligne par Orange Money, Wave ou carte bancaire. Le montant est débité en francs CFA (FCFA), la monnaie du Sénégal${currency ? ` ; le prix de l’expédition est aussi indiqué ${currency}` : ''}.`,
   });
 
   return withOverrides({
