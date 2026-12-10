@@ -350,6 +350,15 @@ P -f $SQL/international-11-petits-colis-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regprocedure('ezial_private.intl_quote_cart(uuid,integer,boolean)') is null and position('intl_quote_cart' in pg_get_functiondef('public.create_international_order(jsonb)'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière de la v11 rejoué deux fois"; else echo "ÉCHEC : retour arrière de la v11 incomplet"; fi
 P -f $SQL/international-11-petits-colis.sql >/dev/null
 for t in tests25/*.sql; do T "$t"; done
+echo "== International v12 : poids estimés, appliqué deux fois"
+P -f $SQL/international-12-poids.sql >/dev/null
+P -f $SQL/international-12-poids.sql >/dev/null
+for t in tests26/*.sql tests25/*.sql tests23/*.sql; do T "$t"; done
+P -f $SQL/international-12-poids-retour.sql >/dev/null
+P -f $SQL/international-12-poids-retour.sql >/dev/null
+if [ "$(P -tA -c "select position('r.weight_g end desc' in pg_get_functiondef('ezial_private.intl_item_weight(uuid,uuid)'::regprocedure)) = 0 and not exists (select 1 from public.intl_weight_rules where keyword = 'abaya')")" = "t" ]; then echo "OK    : retour arrière de la v12 rejoué deux fois"; else echo "ÉCHEC : retour arrière de la v12 incomplet"; fi
+P -f $SQL/international-12-poids.sql >/dev/null
+for t in tests26/*.sql; do T "$t"; done
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
