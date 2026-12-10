@@ -89,7 +89,13 @@ function ArrivalNotice({ compact = false }: { compact?: boolean }) {
 export interface IntlCartLine { key: string; productId: string; name: string; /** Position de la ligne dans le panier (pour la retirer). */ cartIndex?: number }
 
 /** Récapitulatif de l'expédition (étapes Livraison et Paiement) : uniquement des données du serveur. */
-export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total: number }) {
+export function IntlOrderRecap({ intl, total, shippingOffered = false, detailed = false }: {
+  intl: IntlCheckoutState; total: number;
+  /** Code de test interne : expédition offerte. */
+  shippingOffered?: boolean;
+  /** Étape Paiement : adresse complète du lieu de retrait. Étape Livraison : la ville seulement (déjà choisie plus haut). */
+  detailed?: boolean;
+}) {
   const { country, city, point, quote, quoteLoading, postForwarding, postAddress, pickupOnArrival } = intl;
   if (!country || !city) return null;
   const delay = formatDays(quote?.minDays ?? city.minDays ?? country.minDays, quote?.maxDays ?? city.maxDays ?? country.maxDays);
@@ -101,13 +107,15 @@ export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total
           <div className="flex justify-between gap-3"><span className="text-ink/60">Destination</span><span className="text-right font-medium text-ink">{postAddress.city.trim() || 'Votre ville'}, {country.name}</span></div>
           <div className="flex justify-between gap-3"><span className="flex-shrink-0 text-ink/60">Acheminement</span><span className="text-right font-medium text-ink">GP jusqu’à {city.name}, puis la Poste</span></div>
         </>
-      ) : (
+      ) : detailed ? (
         <div className="flex justify-between gap-3"><span className="text-ink/60">Destination</span><span className="text-right font-medium text-ink">{city.name}, {country.name}</span></div>
+      ) : (
+        <div className="flex justify-between gap-3"><span className="text-ink/60">Point de retrait</span><span className="text-right font-medium text-ink">{city.name}, {country.name}</span></div>
       )}
       {pickupOnArrival && !postForwarding && (
         <div className="flex justify-between gap-3"><span className="flex-shrink-0 text-ink/60">Retrait</span><span className="text-right font-medium text-ink">Adresse envoyée par e-mail</span></div>
       )}
-      {!postForwarding && !pickupOnArrival && point && (
+      {detailed && !postForwarding && !pickupOnArrival && point && (
         <div className="flex justify-between gap-3">
           <span className="flex-shrink-0 text-ink/60">Point de retrait</span>
           <PickupPointDetails point={point} cityName={city.name} compact showActions={false} className="text-right [&_p]:justify-end" />
@@ -120,6 +128,7 @@ export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total
           {quoteLoading ? <Loader2 size={14} className="inline animate-spin text-ink/40" aria-label="Calcul en cours" /> : quote ? `${formatMoney(quote.priceDisplay, quote.currency)} · ${formatFCFA(quote.priceXof)}` : '—'}
         </span>
       </div>
+      {shippingOffered && quote && <p className="text-xs font-medium text-green-700">Expédition offerte avec votre code.</p>}
       {quote && quote.collectXof > 0 && (
         <p className="text-xs text-ink/55">Dont collecte à Dakar : {formatFCFA(quote.collectXof)}{quote.shopCount > 1 ? ` (${quote.shopCount} boutiques)` : ''}</p>
       )}
@@ -133,10 +142,11 @@ export function IntlOrderRecap({ intl, total }: { intl: IntlCheckoutState; total
 }
 
 /** Étape Livraison en mode « Retrait GP » : destination, point de retrait, personne qui récupère, prix. */
-export default function IntlPickupSelector({ intl, lines, total, showErrors, onGoToCart, onRemoveLine }: {
+export default function IntlPickupSelector({ intl, lines, total, shippingOffered = false, showErrors, onGoToCart, onRemoveLine }: {
   intl: IntlCheckoutState;
   lines: IntlCartLine[];
   total: number;
+  shippingOffered?: boolean;
   showErrors: boolean;
   onGoToCart: () => void;
   /** Retire une ligne du panier (article non expédiable vers le pays choisi). */
@@ -228,12 +238,6 @@ export default function IntlPickupSelector({ intl, lines, total, showErrors, onG
               ))}
             </div>
           )}
-          {point && (
-            <div className="rounded-lg bg-cream/60 p-3.5" aria-live="polite">
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/55">Point choisi</p>
-              <PickupPointDetails point={point} cityName={city.name} showContact={false} />
-            </div>
-          )}
           {showErrors && city.pickupPoints.length > 0 && !point && <p className="text-xs text-burgundy">Choisissez un point de retrait.</p>}
         </div>
       )}
@@ -282,7 +286,7 @@ export default function IntlPickupSelector({ intl, lines, total, showErrors, onG
         <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> L’expédition vers cette ville est momentanément indisponible.</p>
       )}
 
-      <IntlOrderRecap intl={intl} total={total} />
+      <IntlOrderRecap intl={intl} total={total} shippingOffered={shippingOffered} />
 
     </div>
   );
