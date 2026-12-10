@@ -32,13 +32,15 @@ const isPlusShop = (shopId: string): boolean => {
   return shop?.isPremium === true || shop?.isOfficial === true;
 };
 
-// Chaque section de produits de l'accueil en montre 15 au maximum sur iPad
-// (3 par ligne) et ordinateur (5 par ligne) : 15 remplit les lignes à tout
-// coup. Sur mobile (2 par ligne) le 15e est masqué : 14 remplit 7 lignes.
+// Aperçu de chaque section de l'accueil (demande du 10 déc. 2026) : 8 produits
+// sur téléphone (4 lignes de 2), 9 sur tablette (3 lignes de 3), 10 sur
+// ordinateur (2 lignes de 5) ; toujours des lignes complètes.
 // « Voir tout » mène à la liste complète, sans limite, sur sa propre page. Ce
 // plafond ne concerne que l'aperçu de l'accueil, jamais le catalogue.
-const HOME_SECTION_LIMIT = 15;
-const HOME_MOBILE_LIMIT = 14;
+const HOME_SECTION_LIMIT = 10;
+const HOME_MOBILE_LIMIT = 8;
+// Tablette (3 par ligne) : 9 produits, 3 lignes complètes ; le 10e seulement sur ordinateur.
+const HOME_TABLET_LIMIT = 9;
 const HOME_SHOPS_LIMIT = 6;
 
 // "À découvrir" tiles (static or admin-managed) only point at real content:
@@ -105,11 +107,11 @@ function HomeProductPreview({
       ) : (
         // 2 par ligne sur mobile (photos plus grandes : 14 produits = 7 lignes
         // complètes), 3 sur tablette, 5 sur ordinateur (15 produits = 5 ou 3
-        // lignes complètes ; le 15e n'apparaît pas sur mobile).
+        // lignes complètes : 8 sur téléphone, 9 sur tablette, 10 sur ordinateur).
         <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-5">
           {preview.map((p, i) => i < HOME_MOBILE_LIMIT
             ? <ProductCard key={p.id} product={p} priority={priority && i < 4} />
-            : <div key={p.id} className="hidden sm:block"><ProductCard product={p} /></div>)}
+            : <div key={p.id} className={i < HOME_TABLET_LIMIT ? 'hidden sm:block' : 'hidden lg:block'}><ProductCard product={p} /></div>)}
         </div>
       )}
       {/* Un seul « Voir tout » par section : centré en bas, sur toutes les tailles d'écran (demande du 4 déc. 2026). */}
