@@ -33,7 +33,7 @@ export function ReceptionModeChoice({ mode, onChange }: { mode: ReceptionMode; o
         <Globe2 size={17} className={`flex-shrink-0 ${mode === 'gp' ? 'text-burgundy' : 'text-ink/40'}`} aria-hidden="true" />
         <span className="text-left">
           <span className="block text-sm font-medium text-ink">Retrait GP</span>
-          <span className="block text-xs text-ink/55">France, Canada · retrait dans un point partenaire</span>
+          <span className="block text-xs text-ink/55">France, Canada · récupération dans la ville de destination</span>
         </span>
         <Radio active={mode === 'gp'} />
       </button>
