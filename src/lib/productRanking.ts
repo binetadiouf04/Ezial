@@ -232,3 +232,14 @@ export function rankForTrending(products: Product[], ctx: RankingContext): Produ
   });
   return rankProducts(byRecency, ctx);
 }
+
+/**
+ * Accueil (demande du 10 déc. 2026) : les `count` premiers produits d'une boutique (Ezial Boutique, la
+ * boutique officielle) passent en tête, dans l'ordre de la liste ; le reste garde son ordre (tour de rôle
+ * entre boutiques), sans doublon.
+ */
+export function leadWithShop(products: Product[], isLead: (shopId: string) => boolean, count = 2): Product[] {
+  const lead = products.filter((p) => isLead(p.shopId)).slice(0, count);
+  const ids = new Set(lead.map((p) => p.id));
+  return [...lead, ...products.filter((p) => !ids.has(p.id))];
+}
