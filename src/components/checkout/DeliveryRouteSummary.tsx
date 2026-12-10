@@ -25,7 +25,7 @@ export default function DeliveryRouteSummary({ quote }: { quote: DeliveryFeeQuot
   if (quote.stops.length === 0) {
     return (
       <p className="mt-1 text-[11px] leading-relaxed text-ink/50">
-        Distance totale : {formatKm(quote.totalMeters)}. Prix calculé une seule fois sur la distance totale du trajet.
+        Distance totale : {formatKm(quote.totalMeters)}
       </p>
     );
   }
@@ -48,7 +48,6 @@ export default function DeliveryRouteSummary({ quote }: { quote: DeliveryFeeQuot
         <span>Distance totale</span>
         <span className="tabular-nums">{formatKm(quote.totalMeters)}</span>
       </p>
-      <p className="mt-0.5">Prix calculé une seule fois sur la distance totale du trajet.</p>
     </div>
   );
 }

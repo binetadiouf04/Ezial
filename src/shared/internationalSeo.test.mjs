@@ -162,7 +162,7 @@ test('FAQ JSON-LD valide (FAQPage) et Service avec areaServed et offres minimum'
 
 test('GEO : phrases autonomes qui nomment Ezial, Dakar, Sénégal, les pays, FCFA et les devises', () => {
   const text = [...content.intro, ...content.summary].join(' ');
-  for (const w of ['Ezial', 'Dakar', 'Sénégal', 'France', 'Canada', 'FCFA', 'euros', 'dollars canadiens', 'carte bancaire', 'groupage', 'point de retrait']) assert.ok(text.includes(w), w);
+  for (const w of ['Ezial', 'Dakar', 'Sénégal', 'France', 'Canada', 'FCFA', 'euros', 'dollars canadiens', 'Orange Money', 'carte bancaire', 'groupage', 'point de retrait']) assert.ok(text.includes(w), w);
   for (const s of content.summary) assert.match(s, /Ezial|Dakar/, s);
 });
 
@@ -391,15 +391,15 @@ test('France : livraison à domicile par la Poste et « Autre ville de France »
   assert.ok(faqLd.mainEntity.some((m) => m.name === 'J’habite dans une autre ville de France : puis-je commander ?'));
 });
 
-test('Maroc (Casablanca) et Canada : point de retrait inchangé, pas de livraison à domicile', () => {
+test('Maroc (Casablanca) et Canada : point de retrait inchangé, livraison à domicile organisée sur place', () => {
   assert.deepEqual(maV9.country.cities.map((c) => c.name), ['Casablanca']);
   assert.equal(maV9.country.pickupMode, 'points');
   assert.equal(maV9.country.postForwarding, null);
-  assert.ok(maV9.faq.some((f) => f.q === 'Ezial livre-t-il à domicile au Maroc ?' && f.a.startsWith('Non')));
+  assert.ok(maV9.faq.some((f) => f.q === 'Ezial livre-t-il à domicile au Maroc ?' && f.a.startsWith('Oui') && f.a.includes('à la charge de la cliente')));
   assert.ok(!maV9.faq.some((f) => /Autre ville|Puis-je me faire livrer/.test(f.q)));
   assert.deepEqual(maV9.country.cities[0].points.map((p) => [p.name, p.address]), [['Point Casablanca', '5 bd Y']]);
   assert.deepEqual(caV9.faq.map((f) => f.q), ca.faq.map((f) => f.q), 'Canada : mêmes questions qu’avant');
-  assert.ok(mainV9.summary.includes('Au Maroc et au Canada, la livraison internationale Ezial ne livre pas à domicile.'), mainV9.summary.join('\n'));
+  assert.ok(mainV9.summary.includes('Au Maroc et au Canada, une livraison à domicile peut être organisée une fois le colis Ezial arrivé, à la charge de la cliente.'), mainV9.summary.join('\n'));
 });
 
 test('pages à retrait annoncé : titres et descriptions dans les limites, un seul H1, phrases GEO', () => {
