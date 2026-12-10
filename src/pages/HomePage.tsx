@@ -7,6 +7,7 @@ import { homeCircleTiles, type HomeCircleTile } from '@/data/categories';
 import ProductCard from '@/components/ProductCard';
 import ProductCarousel from '@/components/ProductCarousel';
 import SwipeRow from '@/components/SwipeRow';
+import HomeRibbon from '@/components/HomeRibbon';
 import ShopCard from '@/components/ShopCard';
 import HeroCarousel, { type HeroSlide } from '@/components/HeroCarousel';
 import DiscoverMarquee from '@/components/DiscoverMarquee';
@@ -129,18 +130,19 @@ function HomeProductPreview({
 // 10 déc. 2026) : chaque partie commence de la couleur où finit la précédente, la différence se voit sans coupure.
 // Couleurs de la charte Ezial (bordeaux #5A0D1E, rouge rubis #8C1024, crème #F8F3EE, beige #D8C6C2), en
 // alternance (demande du 10 déc. 2026). Les fonds foncés ont un reflet satiné, comme sur la charte.
+// Parties claires transparentes : le ruban continu (HomeRibbon) passe derrière elles ; parties foncées opaques.
 const BANDS = [
-  { bg: 'ez-band-white-curve', fade: 'from-white', dark: false },          // Vous aimerez (début : blanc, fine courbe rubis)
-  { bg: 'ez-band-white-motif', fade: 'from-white', dark: false },          // Vêtements (motif géométrique en filigrane)
-  { bg: 'ez-band-ruby-satin', fade: 'from-burgundy-ruby', dark: true },    // Promotions (rouge, ondulations satinées)
-  { bg: 'ez-band-white-curve-left', fade: 'from-white', dark: false },     // Boutiques (blanc, courbe)
-  { bg: 'ez-band-beige-motif', fade: 'from-beige/60', dark: false },       // Tendances (beige, motif)
+  { bg: 'bg-transparent', fade: 'from-white', dark: false },               // Vous aimerez (début : blanc)
+  { bg: 'bg-transparent', fade: 'from-white', dark: false },               // Vêtements
+  { bg: 'ez-band-ruby-satin', fade: 'from-burgundy-ruby', dark: true },    // Promotions (rouge satiné)
+  { bg: 'bg-transparent', fade: 'from-white', dark: false },               // Boutiques
+  { bg: 'bg-beige/40', fade: 'from-beige/40', dark: false },               // Tendances (beige)
   { bg: 'ez-band-burgundy-satin', fade: 'from-burgundy', dark: true },     // Bijoux & accessoires (bordeaux satiné)
-  { bg: 'ez-band-ruby-satin', fade: 'from-burgundy-ruby', dark: true },    // Beauté & parfumerie (fin : rouge satiné)
+  { bg: 'bg-transparent', fade: 'from-white', dark: false },               // Beauté & parfumerie (fin : blanc)
 ];
 const BAND_FADE = BANDS.map((b) => b.fade);
 function bandClass(i: number): string {
-  return `-mx-4 px-4 py-10 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10 lg:py-14 ${BANDS[i % BANDS.length].bg}`;
+  return `relative z-[1] -mx-4 px-4 py-10 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10 lg:py-14 ${BANDS[i % BANDS.length].bg}`;
 }
 
 /** Rangée horizontale de l'accueil (Mode, Bijoux & accessoires) : titre, défilement, « Voir tout ». */
@@ -335,7 +337,8 @@ export default function HomePage() {
         )}
       </div>
 
-      <div className="mt-6 lg:mt-10">
+      <div className="relative mt-6 lg:mt-10">
+        <HomeRibbon />
         {catalogLoading ? (
           // Never the demo/mock catalog while the real one is still in
           // flight — a plain loading line here instead is what stops an
@@ -375,7 +378,7 @@ export default function HomePage() {
 
             {beautyProducts.length > 0 && (
               <section className={bandClass(6)}>
-                <HomeProductPreview eyebrow="Beauté" title="Beauté & parfumerie" products={beautyProducts} seeAllRoute="/categorie/beaute" seeAllLabel="Voir la beauté" onNavigate={navigate} keepOrder dark />
+                <HomeProductPreview eyebrow="Beauté" title="Beauté & parfumerie" products={beautyProducts} seeAllRoute="/categorie/beaute" seeAllLabel="Voir la beauté" onNavigate={navigate} keepOrder />
               </section>
             )}
           </>
