@@ -132,10 +132,10 @@ function HomeProductPreview({
 const BANDS = [
   { bg: 'ez-band-white-curve', fade: 'from-white', dark: false },          // Vous aimerez (début : blanc, fine courbe rubis)
   { bg: 'ez-band-white-motif', fade: 'from-white', dark: false },          // Vêtements (motif géométrique en filigrane)
-  { bg: 'ez-band-ruby-satin', fade: 'from-burgundy-ruby', dark: true },    // Promotions (rouge, ondulations satinées)
+  { bg: 'ez-band-ruby-satin', fade: '', dark: true },    // Promotions (rouge, ondulations satinées)
   { bg: 'ez-band-white-curve-left', fade: 'from-white', dark: false },     // Boutiques (blanc, courbe)
   { bg: 'ez-band-beige-motif', fade: 'from-beige/60', dark: false },       // Tendances (beige, motif)
-  { bg: 'ez-band-burgundy-satin', fade: 'from-burgundy', dark: true },     // Bijoux & accessoires (bordeaux satiné)
+  { bg: 'ez-band-burgundy-satin', fade: '', dark: true },     // Bijoux & accessoires (bordeaux satiné)
   { bg: 'ez-band-white-motif', fade: 'from-white', dark: false },          // Beauté & parfumerie (fin : blanc avec motif)
 ];
 const BAND_FADE = BANDS.map((b) => b.fade);
@@ -390,6 +390,13 @@ export default function HomePage() {
         </div>
 
       </div>
+        {/* Transition vers le pied de page : vague bordeaux soulignée d'un fil champagne (charte Ezial). */}
+        <div aria-hidden="true" className="ez-band-white-motif pointer-events-none -mx-4 -mb-6 sm:-mx-6 lg:-mx-10">
+          <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="block h-16 w-full sm:h-20 lg:h-24">
+            <path d="M0 70 C 240 20, 480 20, 720 60 S 1200 110, 1440 40 L1440 120 L0 120 Z" fill="#4A1223" />
+            <path d="M0 70 C 240 20, 480 20, 720 60 S 1200 110, 1440 40" fill="none" stroke="#C4A46B" strokeOpacity="0.7" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+          </svg>
+        </div>
     </div>
   );
 }

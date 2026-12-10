@@ -47,7 +47,7 @@ export default function SwipeRow({ children, fadeFrom = 'from-white', auto = tru
       <div ref={ref} onScroll={update} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
         {children}
       </div>
-      {!atEnd && <div aria-hidden="true" className={`pointer-events-none absolute right-0 top-0 h-full w-12 bg-gradient-to-l ${fadeFrom} to-transparent`} />}
+      {!atEnd && fadeFrom && <div aria-hidden="true" className={`pointer-events-none absolute right-0 top-0 h-full w-12 bg-gradient-to-l ${fadeFrom} to-transparent`} />}
       <button type="button" onClick={() => { pause(); scrollBy(-1); }} aria-label="Précédent"
         className={`${arrow} left-1 sm:-left-3 ${atStart ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
         <ChevronLeft size={24} strokeWidth={2.25} />
