@@ -105,9 +105,7 @@ function HomeProductPreview({
       {preview.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center"><p className="text-sm text-ink/50">Aucun produit trouvé.</p></div>
       ) : (
-        // 2 par ligne sur mobile (photos plus grandes : 14 produits = 7 lignes
-        // complètes), 3 sur tablette, 5 sur ordinateur (15 produits = 5 ou 3
-        // lignes complètes : 8 sur téléphone, 9 sur tablette, 10 sur ordinateur).
+        // Lignes complètes : 8 produits sur téléphone (2 par ligne), 9 sur tablette (3), 10 sur ordinateur (5).
         <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-5">
           {preview.map((p, i) => i < HOME_MOBILE_LIMIT
             ? <ProductCard key={p.id} product={p} priority={priority && i < 4} />
