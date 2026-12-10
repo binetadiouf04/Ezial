@@ -136,7 +136,7 @@ const BANDS = [
   { bg: 'ez-band-white-curve-left', fade: 'from-white', dark: false },     // Boutiques (blanc, courbe)
   { bg: 'ez-band-beige-motif', fade: 'from-beige/60', dark: false },       // Tendances (beige, motif)
   { bg: 'ez-band-burgundy-satin', fade: 'from-burgundy', dark: true },     // Bijoux & accessoires (bordeaux satiné)
-  { bg: 'ez-band-ruby-satin', fade: 'from-burgundy-ruby', dark: true },    // Beauté & parfumerie (fin : rouge satiné)
+  { bg: 'ez-band-white-motif', fade: 'from-white', dark: false },          // Beauté & parfumerie (fin : blanc avec motif)
 ];
 const BAND_FADE = BANDS.map((b) => b.fade);
 function bandClass(i: number): string {
@@ -375,7 +375,7 @@ export default function HomePage() {
 
             {beautyProducts.length > 0 && (
               <section className={bandClass(6)}>
-                <HomeProductPreview eyebrow="Beauté" title="Beauté & parfumerie" products={beautyProducts} seeAllRoute="/categorie/beaute" seeAllLabel="Voir la beauté" onNavigate={navigate} keepOrder dark />
+                <HomeProductPreview eyebrow="Beauté" title="Beauté & parfumerie" products={beautyProducts} seeAllRoute="/categorie/beaute" seeAllLabel="Voir la beauté" onNavigate={navigate} keepOrder />
               </section>
             )}
           </>
