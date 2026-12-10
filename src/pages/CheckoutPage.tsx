@@ -1238,7 +1238,13 @@ export default function CheckoutPage() {
                         {PAYMENT_LOGOS[p.id]
                           ? <img src={PAYMENT_LOGOS[p.id]} alt="" width={28} height={28} className="h-7 w-7 flex-shrink-0 rounded-md object-cover" />
                           : <Icon size={19} className={`flex-shrink-0 ${payment === p.id ? 'text-burgundy' : 'text-ink/40'}`} />}
-                        <p className="text-sm font-medium text-ink">{p.label}{p.id === 'card' && <span className="ml-1.5 text-xs font-normal text-ink/50">{p.description}</span>}</p>
+                        <p className="text-sm font-medium text-ink">{p.label}</p>
+                        {p.id === 'card' && (
+                          <span className="flex flex-shrink-0 items-center gap-1.5" aria-label="Visa, Mastercard">
+                            <img src="/paiement/visa.png" alt="Visa" width={31} height={12} className="h-3 w-auto" />
+                            <img src="/paiement/mastercard.png" alt="Mastercard" width={28} height={18} className="h-[18px] w-auto" />
+                          </span>
+                        )}
                         <Radio active={payment === p.id} />
                       </button>
                     );
