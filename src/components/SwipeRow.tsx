@@ -1,41 +1,61 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
+const AUTO_DELAY_MS = 3500;
+
 /**
- * Rangée horizontale qui se fait glisser (accueil, fiche produit) : la carte suivante dépasse à droite, un
- * dégradé sur le bord et l'indication « Faites glisser » (téléphone et tablette, masquée dès le premier
- * glissement) montrent qu'il y a d'autres éléments. Flèches sur ordinateur.
+ * Rangée horizontale (accueil, fiche produit) : deux grandes flèches aux extrémités (téléphone compris), un
+ * défilement automatique lent (une carte toutes les 3,5 s, en pause dès que la personne touche ou survole la
+ * rangée, désactivé si « réduire les animations » est demandé), et un dégradé sur le bord droit.
  */
-export default function SwipeRow({ children, step = 320, fadeFrom = 'from-white' }: { children: ReactNode; step?: number; fadeFrom?: string }) {
+export default function SwipeRow({ children, fadeFrom = 'from-white', auto = true }: { children: ReactNode; fadeFrom?: string; auto?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [scrolled, setScrolled] = useState(false);
+  const paused = useRef(false);
+  const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
-  const onScroll = () => {
+
+  const update = () => {
     const el = ref.current;
     if (!el) return;
-    if (el.scrollLeft > 8) setScrolled(true);
+    setAtStart(el.scrollLeft <= 8);
     setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8);
   };
-  const scrollBy = (dir: number) => ref.current?.scrollBy({ left: dir * step, behavior: 'smooth' });
+  const cardStep = () => {
+    const el = ref.current;
+    const first = el?.firstElementChild as HTMLElement | null;
+    return first ? first.offsetWidth + 16 : 240;
+  };
+  const scrollBy = (dir: number) => ref.current?.scrollBy({ left: dir * cardStep(), behavior: 'smooth' });
+
+  useEffect(() => {
+    update();
+    if (!auto || typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setInterval(() => {
+      const el = ref.current;
+      if (!el || paused.current || document.hidden) return;
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 8) el.scrollTo({ left: 0, behavior: 'smooth' });
+      else el.scrollBy({ left: cardStep(), behavior: 'smooth' });
+    }, AUTO_DELAY_MS);
+    return () => window.clearInterval(id);
+  }, [auto]);
+
+  const pause = () => { paused.current = true; };
+  const arrow = 'absolute top-[38%] z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-burgundy shadow-md ring-1 ring-black/5 transition-opacity';
   return (
-    <div>
-      <div className="relative">
-        <div ref={ref} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
-          {children}
-        </div>
-        {!atEnd && <div aria-hidden="true" className={`pointer-events-none absolute right-0 top-0 h-full w-12 bg-gradient-to-l ${fadeFrom} to-transparent`} />}
-        <button onClick={() => scrollBy(-1)} className="absolute -left-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white shadow-sm transition-shadow hover:shadow-md lg:flex" aria-label="Précédent">
-          <ChevronLeft size={18} className="text-ink/60" />
-        </button>
-        <button onClick={() => scrollBy(1)} className="absolute -right-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white shadow-sm transition-shadow hover:shadow-md lg:flex" aria-label="Suivant">
-          <ChevronRight size={18} className="text-ink/60" />
-        </button>
+    <div className="relative" onPointerDown={pause} onMouseEnter={pause} onFocus={pause}>
+      <div ref={ref} onScroll={update} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
+        {children}
       </div>
-      {!scrolled && (
-        <p className="mt-2 flex items-center justify-end gap-1 text-xs font-medium text-ink/50 lg:hidden" aria-hidden="true">
-          Faites glisser <ChevronRight size={14} className="animate-swipe-hint" />
-        </p>
-      )}
+      {!atEnd && <div aria-hidden="true" className={`pointer-events-none absolute right-0 top-0 h-full w-12 bg-gradient-to-l ${fadeFrom} to-transparent`} />}
+      <button type="button" onClick={() => { pause(); scrollBy(-1); }} aria-label="Précédent"
+        className={`${arrow} left-1 sm:-left-3 ${atStart ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
+        <ChevronLeft size={24} strokeWidth={2.25} />
+      </button>
+      <button type="button" onClick={() => { pause(); scrollBy(1); }} aria-label="Suivant"
+        className={`${arrow} right-1 sm:-right-3 ${atEnd ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
+        <ChevronRight size={24} strokeWidth={2.25} />
+      </button>
     </div>
   );
 }
