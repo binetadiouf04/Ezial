@@ -35,6 +35,8 @@ import IntlPickupSelector, { IntlOrderRecap, ReceptionModeChoice } from '@/compo
 const InfoSheet = lazy(() => import('@/components/info/InfoSheet'));
 
 const paymentIcons: Record<string, typeof Smartphone> = { wave: Smartphone, orange_money: Smartphone, card: CreditCard };
+// Logos des moyens de paiement (fournis par la propriétaire). Carte : icône en attendant les logos Visa / Mastercard.
+const PAYMENT_LOGOS: Record<string, string> = { wave: '/paiement/wave.png', orange_money: '/paiement/orange-money.png' };
 const paymentMethods = paymentMethodsData.map((p) => ({ ...p, icon: paymentIcons[p.id] ?? Smartphone }));
 const cardOption = { ...cardPaymentMethod, icon: CreditCard };
 
@@ -1233,7 +1235,9 @@ export default function CheckoutPage() {
                     const Icon = p.icon;
                     return (
                       <button key={p.id} onClick={() => setPayment(p.id)} className={`opt-row items-center !p-4 ${payment === p.id ? 'opt-row-active' : ''}`}>
-                        <Icon size={19} className={`flex-shrink-0 ${payment === p.id ? 'text-burgundy' : 'text-ink/40'}`} />
+                        {PAYMENT_LOGOS[p.id]
+                          ? <img src={PAYMENT_LOGOS[p.id]} alt="" width={28} height={28} className="h-7 w-7 flex-shrink-0 rounded-md object-cover" />
+                          : <Icon size={19} className={`flex-shrink-0 ${payment === p.id ? 'text-burgundy' : 'text-ink/40'}`} />}
                         <p className="text-sm font-medium text-ink">{p.label}{p.id === 'card' && <span className="ml-1.5 text-xs font-normal text-ink/50">{p.description}</span>}</p>
                         <Radio active={payment === p.id} />
                       </button>

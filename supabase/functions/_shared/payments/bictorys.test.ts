@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { BICTORYS_URLS, BictorysCard, mapBictorysStatus, normalizeSenegalPhone, toAmount } from './bictorys.ts';
+import { BICTORYS_URLS, BictorysCard, cleanKey, mapBictorysStatus, normalizeSenegalPhone, toAmount } from './bictorys.ts';
 import type { FetchLike } from './orange-money.ts';
 import { handleCardWebhook, initiateCardPayment, reconcileCardPayments } from './card.ts';
 import type { CardDb, CardEventInput, CardTransactionRow, CardVerificationInput } from './card.ts';
@@ -60,8 +60,10 @@ test('configuration : rien n’est prêt sans les trois secrets, ni avec une adr
   assert.match(new BictorysCard({ ...ENV, BICTORYS_API_URL: 'https://evil.example.com' }).status().reason ?? '', /doit valoir/);
   assert.match(new BictorysCard({ ...ENV, BICTORYS_API_URL: BICTORYS_URLS.live }).status().reason ?? '', /préfixe attendu « public- »/);
   assert.match(new BictorysCard({ ...ENV, BICTORYS_PRIVATE_KEY: 'secret-PROD' }).status().reason ?? '', /clé privée/);
-  assert.match(new BictorysCard({ ...ENV, BICTORYS_API_KEY: 'test_public-abc\ndef' }).status().reason ?? '', /caractère invalide/);
-  assert.match(new BictorysCard({ ...ENV, BICTORYS_API_KEY: 'test_public-abc\u00a0def' }).status().reason ?? '', /caractère invalide/);
+  assert.equal(new BictorysCard({ ...ENV, BICTORYS_API_KEY: 'test_public-abc\ndef' }).status().ready, true, 'retour à la ligne retiré');
+  assert.equal(new BictorysCard({ ...ENV, BICTORYS_API_KEY: 'test_public-abc\u00a0d\u200bef' }).status().ready, true, 'espaces insécables et invisibles retirés');
+  assert.equal(cleanKey('test_public\u2011abc \r\n def'), 'test_public-abcdef');
+  assert.match(new BictorysCard({ ...ENV, BICTORYS_API_KEY: 'test_public-abcé' }).status().reason ?? '', /caractère invalide/);
   const ok = new BictorysCard(ENV).status();
   assert.deepEqual([ok.ready, ok.environment, ok.refundApi], [true, 'test', false]);
   const live = new BictorysCard({ BICTORYS_API_URL: 'https://api.bictorys.com/', BICTORYS_API_KEY: 'public-x', BICTORYS_WEBHOOK_SECRET: WHS }).status();

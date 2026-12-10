@@ -1,7 +1,7 @@
 // « Vous aimerez » : équité entre boutiques (décision du 5 déc. 2026).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rankForYou, interleaveByShop } from './productRanking.ts';
+import { rankForYou, interleaveByShop, rankForTrendingByPopularity } from './productRanking.ts';
 
 const p = (id, shopId, category = 'beaute', subcategory = 'skincare') => ({ id, shopId, category, subcategory });
 // Une grande boutique (20 fiches) et trois petites (3, 2, 1) : situation de la production.
@@ -35,4 +35,11 @@ test('avec historique : la boutique et la catégorie préférées passent en pre
 test('déjà achetés ou dans le panier : toujours à la fin', () => {
   const out = rankForYou(catalog, { ...noSignal, cartIds: ['c1'], purchasedIds: ['b1'] });
   assert.deepEqual(out.slice(-2).map((x) => x.id).sort(), ['b1', 'c1']);
+});
+
+test('Tendances à l’accueil : une boutique Ezial Plus avec beaucoup de produits ne remplit pas la section', () => {
+  const products = [p('a1', 'A'), p('a2', 'A'), p('a3', 'A'), p('a4', 'A'), p('b1', 'B'), p('c1', 'C')];
+  const ranked = interleaveByShop(rankForTrendingByPopularity(products, new Map(), (shop) => shop === 'A'));
+  assert.deepEqual(ranked.slice(0, 3).map((x) => x.shopId), ['A', 'B', 'C'], 'un produit par boutique d’abord, la boutique Plus en tête');
+  assert.equal(ranked.length, products.length);
 });
