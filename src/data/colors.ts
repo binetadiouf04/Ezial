@@ -21,6 +21,7 @@ export const colorPalette: ColorDef[] = [
   { name: 'Ivoire', hex: '#fffff0', light: true },
   { name: 'Crème', hex: '#fffef5', light: true },
   { name: 'Écru', hex: '#f5f0e1', light: true },
+  { name: 'Blanc cassé', hex: '#f2eee3', light: true },
   { name: 'Beige', hex: '#d8c4a8', light: true },
   { name: 'Sable', hex: '#c2a878' },
   { name: 'Taupe', hex: '#8b8078' },
@@ -31,6 +32,7 @@ export const colorPalette: ColorDef[] = [
   { name: 'Marron', hex: '#5c4033' },
   { name: 'Café', hex: '#4a3526' },
   { name: 'Cognac', hex: '#8b5a2b' },
+  { name: 'Tabac', hex: '#9c7238' },
   { name: 'Nude', hex: '#e8c4a0', light: true },
   { name: 'Gris clair', hex: '#c0c0c0', light: true },
   { name: 'Gris', hex: '#808080' },
@@ -80,6 +82,7 @@ export const colorPalette: ColorDef[] = [
   // Greens
   { name: 'Vert', hex: '#3a7d44' },
   { name: 'Vert pastel', hex: '#aee6c4', light: true },
+  { name: 'Vert d’eau', hex: '#cfe6c6', light: true },
   { name: 'Vert menthe', hex: '#9ee6c4' },
   { name: 'Vert sauge', hex: '#9caf88' },
   { name: 'Vert olive', hex: '#708238' },
@@ -92,6 +95,7 @@ export const colorPalette: ColorDef[] = [
   // Blues
   { name: 'Bleu ciel', hex: '#87ceeb', light: true },
   { name: 'Bleu pastel', hex: '#a8c4ea', light: true },
+  { name: 'Bleu glacier', hex: '#c6d0e6', light: true },
   { name: 'Bleu', hex: '#2b6cb0' },
   { name: 'Bleu roi', hex: '#2455a4' },
   { name: 'Bleu marine', hex: '#1a2744' },
@@ -153,12 +157,12 @@ export const colorMap: Record<string, ColorDef> = colorPalette.reduce((acc, c) =
 // couleur : les anciens synonymes (« Kaki », « Anthracite », « Rose fuchsia »)
 // restent reconnus via COLOR_ALIASES mais ne sont plus proposés.
 export const COMMON_COLOR_NAMES: string[] = [
-  'Noir', 'Blanc', 'Ivoire', 'Crème', 'Écru', 'Beige', 'Taupe', 'Camel', 'Champagne', 'Marron', 'Chocolat', 'Terracotta',
-  'Gris', 'Gris anthracite', 'Or', 'Argent', 'Bronze', 'Cuivre',
-  'Rouge', 'Bordeaux', 'Bordeaux foncé', 'Rose', 'Rose poudré', 'Rose bonbon', 'Fuchsia', 'Corail', 'Saumon',
-  'Orange', 'Jaune', 'Moutarde',
-  'Vert', 'Vert menthe', 'Vert sauge', 'Vert olive', 'Vert kaki', 'Vert émeraude',
-  'Turquoise', 'Bleu canard', 'Bleu pétrole', 'Bleu ciel', 'Bleu', 'Bleu roi', 'Bleu marine',
+  'Noir', 'Blanc', 'Blanc cassé', 'Ivoire', 'Crème', 'Écru', 'Beige', 'Taupe', 'Camel', 'Tabac', 'Caramel', 'Champagne', 'Marron', 'Chocolat', 'Terracotta',
+  'Gris clair', 'Gris', 'Gris anthracite', 'Or', 'Argent', 'Bronze', 'Cuivre',
+  'Rouge', 'Brique', 'Rouille', 'Bordeaux', 'Bordeaux foncé', 'Rose pâle', 'Vieux rose', 'Rose', 'Rose poudré', 'Rose bonbon', 'Fuchsia', 'Corail', 'Saumon', 'Pêche',
+  'Orange', 'Jaune', 'Ocre', 'Moutarde',
+  'Vert', 'Vert d’eau', 'Vert pastel', 'Vert menthe', 'Vert sauge', 'Vert olive', 'Vert kaki', 'Vert émeraude', 'Vert bouteille',
+  'Turquoise', 'Bleu canard', 'Bleu pétrole', 'Bleu glacier', 'Bleu pastel', 'Bleu ciel', 'Bleu', 'Bleu roi', 'Bleu marine', 'Bleu nuit',
   'Lavande', 'Mauve', 'Lilas', 'Violet', 'Prune', 'Aubergine',
 ];
 

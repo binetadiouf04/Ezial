@@ -56,3 +56,10 @@ test('ancien nom : même pastille que le nom de référence, nom d’origine con
 test('palette : codes hexadécimaux valides', () => {
   for (const c of colorPalette) assert.match(c.hex, /^#[0-9a-f]{6}$/i, c.name);
 });
+
+test('couleurs ajoutées le 10 déc. 2026 (chemises rayées : tabac, vert d’eau, brique, blanc cassé, bleu glacier)', () => {
+  for (const name of ['Tabac', 'Vert d’eau', 'Brique', 'Blanc cassé', 'Bleu glacier', 'Caramel', 'Ocre', 'Rouille', 'Gris clair', 'Vert pastel', 'Bleu pastel', 'Bleu nuit', 'Vert bouteille', 'Vieux rose', 'Rose pâle', 'Pêche']) {
+    assert.ok(COMMON_COLOR_NAMES.includes(name), name);
+    assert.ok(getColor(name), `pastille : ${name}`);
+  }
+});
