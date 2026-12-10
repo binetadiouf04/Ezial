@@ -3,7 +3,10 @@ import { useApp } from '@/store/AppContext';
 import { searchProducts } from '@/data/products';
 import { categories } from '@/data/categories';
 import ProductGrid from '@/components/ProductGrid';
-import { interleaveByShop } from '@/lib/productRanking';
+import { interleaveByShop, isPlusShopOf } from '@/lib/productRanking';
+import { getShop } from '@/data/shops';
+
+const isPlusShop = isPlusShopOf(getShop);
 import ShopCard from '@/components/ShopCard';
 import { Search as SearchIcon, X } from 'lucide-react';
 
@@ -36,7 +39,7 @@ export default function SearchPage({ query }: { query: string }) {
       case 'prix-desc': result.sort((a, b) => b.price - a.price); break;
       case 'recent': result.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')); break;
       case 'note': result.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)); break;
-      default: return interleaveByShop(result); // 'pertinence' : ordre de pertinence, boutiques à tour de rôle
+      default: return interleaveByShop(result, new Set(), isPlusShop); // 'pertinence' : ordre de pertinence, boutiques à tour de rôle
     }
     return result;
   }, [exactRaw, sort, enStock, enPromotion]);

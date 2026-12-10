@@ -1,6 +1,9 @@
 import { useMemo, useRef } from 'react';
 import { useApp } from '@/store/AppContext';
-import { rankForYou } from '@/lib/productRanking';
+import { rankForYou, isPlusShopOf } from '@/lib/productRanking';
+import { getShop } from '@/data/shops';
+
+const isPlusShop = isPlusShopOf(getShop);
 import { useShoppingSignals } from '@/lib/useShoppingSignals';
 import ProductGrid from '@/components/ProductGrid';
 import CategorySidebar from '@/components/CategorySidebar';
@@ -17,7 +20,7 @@ export default function ForYouPage() {
   signalsRef.current = signals;
   const purchasedCount = signals.purchasedIds.length;
   const forYouProducts = useMemo(
-    () => rankForYou(catalogProducts, signalsRef.current),
+    () => rankForYou(catalogProducts, signalsRef.current, isPlusShop),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above
     [catalogProducts, purchasedCount],
   );

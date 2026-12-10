@@ -19,7 +19,7 @@ export default function TrendingPage() {
   // purchases), Ezial Plus shops first — see rankForTrendingByPopularity.
   const popularity = useProductPopularity();
   const trendingProducts = useMemo(
-    () => interleaveByShop(rankForTrendingByPopularity(catalogProducts, popularity, isPlusShop)),
+    () => interleaveByShop(rankForTrendingByPopularity(catalogProducts, popularity, isPlusShop), new Set(), isPlusShop),
     [catalogProducts, popularity],
   );
 

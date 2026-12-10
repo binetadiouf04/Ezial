@@ -127,19 +127,21 @@ function HomeProductPreview({
 
 // Parties de l'accueil sur toute la largeur, séparées par un dégradé continu crème → blanc → beige (demande du
 // 10 déc. 2026) : chaque partie commence de la couleur où finit la précédente, la différence se voit sans coupure.
-const BAND_GRADIENTS = [
-  'bg-white',
-  'bg-gradient-to-b from-cream via-cream to-beige/60',
-  'bg-gradient-to-br from-burgundy-ruby via-burgundy-ruby to-burgundy', // Promotions : rouge
-  'bg-gradient-to-b from-beige/60 via-cream to-cream',
-  'bg-white',
-  'bg-gradient-to-b from-cream via-cream to-beige/60',
-  'bg-gradient-to-b from-beige/50 via-cream to-white',
+// Couleurs de la charte Ezial (bordeaux #5A0D1E, rouge rubis #8C1024, crème #F8F3EE, beige #D8C6C2), en
+// alternance (demande du 10 déc. 2026). Les fonds foncés ont un reflet satiné, comme sur la charte.
+const SATIN = 'bg-[radial-gradient(120%_70%_at_0%_0%,rgba(255,255,255,0.14),transparent_55%),radial-gradient(90%_60%_at_100%_100%,rgba(0,0,0,0.25),transparent_60%)]';
+const BANDS = [
+  { bg: 'bg-cream', fade: 'from-cream', dark: false },                                                   // Vous aimerez
+  { bg: 'bg-white', fade: 'from-white', dark: false },                                                   // Vêtements
+  { bg: `bg-burgundy-ruby ${SATIN}`, fade: 'from-burgundy-ruby', dark: true },                           // Promotions
+  { bg: 'bg-white', fade: 'from-white', dark: false },                                                   // Boutiques
+  { bg: 'bg-gradient-to-b from-beige/70 to-beige/40', fade: 'from-beige/60', dark: false },              // Tendances
+  { bg: `bg-burgundy ${SATIN}`, fade: 'from-burgundy', dark: true },                                     // Bijoux & accessoires
+  { bg: 'bg-cream', fade: 'from-cream', dark: false },                                                   // Beauté & parfumerie
 ];
-// Couleur du bord droit des rangées horizontales (fond de la bande) pour le dégradé « il y en a d'autres ».
-const BAND_FADE = ['from-white', 'from-cream', 'from-burgundy-ruby', 'from-cream', 'from-white', 'from-cream', 'from-cream'];
+const BAND_FADE = BANDS.map((b) => b.fade);
 function bandClass(i: number): string {
-  return `-mx-4 px-4 py-10 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10 lg:py-14 ${BAND_GRADIENTS[i % BAND_GRADIENTS.length]}`;
+  return `-mx-4 px-4 py-10 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10 lg:py-14 ${BANDS[i % BANDS.length].bg}`;
 }
 
 /** Rangée horizontale de l'accueil (Mode, Bijoux & accessoires) : titre, défilement, « Voir tout ». */
@@ -147,13 +149,14 @@ function HomeProductRow({ eyebrow, title, products, seeAllRoute, onNavigate, ban
   eyebrow: string; title: string; products: Product[]; seeAllRoute: string; onNavigate: (route: string) => void; band: number;
 }) {
   if (products.length === 0) return null;
+  const dark = BANDS[band % BANDS.length].dark;
   return (
     <section className={bandClass(band)}>
       <div className="mb-5 flex items-end justify-between gap-3">
-        <div><p className="eyebrow mb-1.5">{eyebrow}</p><h2 className="section-title">{title}</h2></div>
-        <button onClick={() => onNavigate(seeAllRoute)} className="flex flex-shrink-0 items-center gap-1 text-sm font-medium text-burgundy">Voir tout <ChevronRight size={15} aria-hidden="true" /></button>
+        <div><p className={`eyebrow mb-1.5 ${dark ? '!text-white/80' : ''}`}>{eyebrow}</p><h2 className={`section-title ${dark ? '!text-white' : ''}`}>{title}</h2></div>
+        <button onClick={() => onNavigate(seeAllRoute)} className={`flex flex-shrink-0 items-center gap-1 text-sm font-medium ${dark ? 'text-white' : 'text-burgundy'}`}>Voir tout <ChevronRight size={15} aria-hidden="true" /></button>
       </div>
-      <ProductCarousel products={products} fadeFrom={BAND_FADE[band % BAND_GRADIENTS.length]} />
+      <ProductCarousel products={products} fadeFrom={BAND_FADE[band % BANDS.length]} onDark={dark} />
     </section>
   );
 }
@@ -282,12 +285,12 @@ export default function HomePage() {
       picked.forEach((p) => shown.add(p.id));
       return picked;
     };
-    const vousAimerez = take(rankForYou(products, signalsRef.current), HOME_SECTION_LIMIT);
-    const fashionRow = take(variedByShop(products.filter((p) => p.category === 'vetements')), HOME_ROW_LIMIT);
-    const promos = take(variedByShop(products.filter((p) => p.isPromo)), HOME_SECTION_LIMIT);
-    const trending = take(interleaveByShop(rankForTrendingByPopularity(products, popularity, isPlusShop)), HOME_SECTION_LIMIT);
-    const jewelryRow = take(variedByShop(products.filter((p) => p.category === 'bijoux')), HOME_ROW_LIMIT);
-    const beautyProducts = take(variedByShop(products.filter((p) => p.category === 'beaute' || p.category === 'parfums')), HOME_SECTION_LIMIT);
+    const vousAimerez = take(rankForYou(products, signalsRef.current, isPlusShop), HOME_SECTION_LIMIT);
+    const fashionRow = take(variedByShop(products.filter((p) => p.category === 'vetements'), isPlusShop), HOME_ROW_LIMIT);
+    const promos = take(variedByShop(products.filter((p) => p.isPromo), isPlusShop), HOME_SECTION_LIMIT);
+    const trending = take(interleaveByShop(rankForTrendingByPopularity(products, popularity, isPlusShop), new Set(), isPlusShop), HOME_SECTION_LIMIT);
+    const jewelryRow = take(variedByShop(products.filter((p) => p.category === 'bijoux'), isPlusShop), HOME_ROW_LIMIT);
+    const beautyProducts = take(variedByShop(products.filter((p) => p.category === 'beaute' || p.category === 'parfums'), isPlusShop), HOME_SECTION_LIMIT);
     return { vousAimerez, fashionRow, promos, trending, jewelryRow, beautyProducts };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above (signals read through the ref)
   }, [products, popularity, purchasedCount]);

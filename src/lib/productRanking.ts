@@ -104,7 +104,7 @@ export function shuffled<T>(items: T[]): T[] {
   return result;
 }
 
-export function rankForYou(products: Product[], signals: ShoppingSignals): Product[] {
+export function rankForYou(products: Product[], signals: ShoppingSignals, isPriority?: (shopId: string) => boolean): Product[] {
   const byId = new Map(products.map((p) => [p.id, p]));
   const subWeight = new Map<string, number>();
   const catWeight = new Map<string, number>();
@@ -146,7 +146,7 @@ export function rankForYou(products: Product[], signals: ShoppingSignals): Produ
     })
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .map((entry) => entry.product);
-  return interleaveByShop(ranked, alreadyTaken);
+  return interleaveByShop(ranked, alreadyTaken, isPriority);
 }
 
 /**
@@ -157,7 +157,7 @@ export function rankForYou(products: Product[], signals: ShoppingSignals): Produ
  * fiches ne remplit donc plus la section à elle seule. Les produits déjà
  * achetés ou dans le panier restent à la fin.
  */
-export function interleaveByShop(products: Product[], lastIds: Set<string> = new Set()): Product[] {
+export function interleaveByShop(products: Product[], lastIds: Set<string> = new Set(), isPriority?: (shopId: string) => boolean): Product[] {
   const tail = products.filter((p) => lastIds.has(p.id));
   const groups = new Map<string, Product[]>();
   for (const p of products) {
@@ -165,9 +165,15 @@ export function interleaveByShop(products: Product[], lastIds: Set<string> = new
     const list = groups.get(p.shopId);
     if (list) list.push(p); else groups.set(p.shopId, [p]);
   }
+  // Boutiques Ezial Plus (et Ezial Boutique) en tête de chaque tour : la visibilité promise par l'abonnement,
+  // sans jamais priver les autres boutiques de leur place à chaque tour (demande du 10 déc. 2026).
+  const lists = [...groups.entries()]
+    .map(([shopId, list], i) => ({ list, i, prio: isPriority?.(shopId) ? 1 : 0 }))
+    .sort((a, b) => b.prio - a.prio || a.i - b.i)
+    .map((g) => g.list);
   const result: Product[] = [];
   for (let round = 0; result.length + tail.length < products.length; round++) {
-    for (const list of groups.values()) if (round < list.length) result.push(list[round]);
+    for (const list of lists) if (round < list.length) result.push(list[round]);
   }
   return [...result, ...tail];
 }
@@ -248,8 +254,16 @@ export function leadWithShop(products: Product[], isLead: (shopId: string) => bo
  * Accueil (demande du 10 déc. 2026) : ordre varié à chaque visite — produits mélangés au hasard, puis les
  * boutiques à tour de rôle. Une boutique avec beaucoup de produits montre des articles différents d'une visite à l'autre.
  */
-export function variedByShop(products: Product[]): Product[] {
-  return interleaveByShop(shuffled(products));
+export function variedByShop(products: Product[], isPriority?: (shopId: string) => boolean): Product[] {
+  return interleaveByShop(shuffled(products), new Set(), isPriority);
+}
+
+/** Boutique Ezial Plus ou boutique officielle (priorité à chaque tour de rotation). */
+export function isPlusShopOf(getShop: (id: string) => { isPremium?: boolean; isOfficial?: boolean } | undefined) {
+  return (shopId: string): boolean => {
+    const shop = getShop(shopId);
+    return shop?.isPremium === true || shop?.isOfficial === true;
+  };
 }
 
 /** Retire les produits déjà montrés plus haut sur la page ; garde la liste entière s'il en resterait moins de `min`. */
