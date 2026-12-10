@@ -244,7 +244,7 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
                 {c.fromLabel ? (
                   <p className="mt-2 text-sm text-ink/75">
                     Expédition vers {c.withArticle} à partir de <strong className="font-semibold text-burgundy">{c.fromLabel}</strong>
-                    {c.fromXofLabel ? ` (${c.fromXofLabel})` : ''}, selon le poids estimé de la commande, avec un minimum de 1 kg facturé.
+                    {c.fromXofLabel ? ` (${c.fromXofLabel})` : ''}, selon le poids estimé de la commande, avec un minimum de 1 kg facturé (moitié prix jusqu’à 500 g, hors parfums).
                   </p>
                 ) : null}
                 {c.delay ? <p className="mt-1 text-sm text-ink/60">Délai indicatif d’acheminement depuis Dakar : {c.delay}.</p> : null}
