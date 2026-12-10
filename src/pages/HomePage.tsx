@@ -131,13 +131,13 @@ function HomeProductPreview({
 // alternance (demande du 10 déc. 2026). Les fonds foncés ont un reflet satiné, comme sur la charte.
 const SATIN = 'bg-[radial-gradient(120%_70%_at_0%_0%,rgba(255,255,255,0.14),transparent_55%),radial-gradient(90%_60%_at_100%_100%,rgba(0,0,0,0.25),transparent_60%)]';
 const BANDS = [
-  { bg: 'bg-cream', fade: 'from-cream', dark: false },                                                   // Vous aimerez
+  { bg: 'bg-white', fade: 'from-white', dark: false },                                                   // Vous aimerez (début : blanc)
   { bg: 'bg-white', fade: 'from-white', dark: false },                                                   // Vêtements
   { bg: `bg-burgundy-ruby ${SATIN}`, fade: 'from-burgundy-ruby', dark: true },                           // Promotions
   { bg: 'bg-white', fade: 'from-white', dark: false },                                                   // Boutiques
   { bg: 'bg-gradient-to-b from-beige/70 to-beige/40', fade: 'from-beige/60', dark: false },              // Tendances
   { bg: `bg-burgundy ${SATIN}`, fade: 'from-burgundy', dark: true },                                     // Bijoux & accessoires
-  { bg: 'bg-cream', fade: 'from-cream', dark: false },                                                   // Beauté & parfumerie
+  { bg: `bg-burgundy-ruby ${SATIN}`, fade: 'from-burgundy-ruby', dark: true },                           // Beauté & parfumerie (fin : rouge)
 ];
 const BAND_FADE = BANDS.map((b) => b.fade);
 function bandClass(i: number): string {
@@ -376,14 +376,14 @@ export default function HomePage() {
 
             {beautyProducts.length > 0 && (
               <section className={bandClass(6)}>
-                <HomeProductPreview eyebrow="Beauté" title="Beauté & parfumerie" products={beautyProducts} seeAllRoute="/categorie/beaute" seeAllLabel="Voir la beauté" onNavigate={navigate} keepOrder />
+                <HomeProductPreview eyebrow="Beauté" title="Beauté & parfumerie" products={beautyProducts} seeAllRoute="/categorie/beaute" seeAllLabel="Voir la beauté" onNavigate={navigate} keepOrder dark />
               </section>
             )}
           </>
         )}
 
         {/* Renders nothing while the international offer is disabled. */}
-        <div className="space-y-16 pt-12 lg:space-y-24 lg:pt-16">
+        <div className="space-y-16 pt-12 empty:hidden lg:space-y-24 lg:pt-16">
           <InternationalTeaser />
 
           {/* Renders nothing while no article is published. */}
