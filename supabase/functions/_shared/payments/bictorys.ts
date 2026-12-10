@@ -306,7 +306,7 @@ export class BictorysCard {
         return { ok: true, transactionId, checkoutUrl: link };
       }
       const detail = scrub(res.text, this.secrets());
-      if (res.status === 401) return { ok: false, retryable: false, error: 'Clé API Bictorys refusée (401).' };
+      if (res.status === 401) return { ok: false, retryable: false, error: `Clé API Bictorys refusée (401) : ${detail}` };
       if (res.status === 403) return { ok: false, retryable: false, error: `Accès refusé par Bictorys (403) : ${detail}` };
       if (res.status === 400) return { ok: false, retryable: false, error: `Requête refusée par Bictorys (400) : ${detail}` };
       return { ok: false, retryable: res.status >= 500 || res.status === 429, error: `Erreur Bictorys (${res.status}) : ${detail}` };
