@@ -10,7 +10,7 @@ import SwipeRow from '@/components/SwipeRow';
 import ShopCard from '@/components/ShopCard';
 import HeroCarousel, { type HeroSlide } from '@/components/HeroCarousel';
 import DiscoverMarquee from '@/components/DiscoverMarquee';
-import { rankForYou, rankForTrendingByPopularity, diversifyBySubcategory, capPerSubcategory, interleaveByShop, variedByShop, withoutShown } from '@/lib/productRanking';
+import { rankForYou, rankForTrendingByPopularity, diversifyBySubcategory, capPerSubcategory, variedByShop, withoutShown } from '@/lib/productRanking';
 import { fetchHeroSlides, fetchDiscoverTiles } from '@/lib/supabaseHomeContent';
 import { useShoppingSignals } from '@/lib/useShoppingSignals';
 import { useProductPopularity } from '@/lib/supabasePopularity';
