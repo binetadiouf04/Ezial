@@ -397,6 +397,15 @@ P -f $SQL/signalements-boutiques-retour.sql >/dev/null
 P -f $SQL/signalements-boutiques-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regclass('public.shop_reports') is null")" = "t" ]; then echo "OK    : retour arrière des signalements rejoué deux fois"; else echo "ÉCHEC : retour arrière des signalements incomplet"; fi
 P -f $SQL/signalements-boutiques.sql >/dev/null
+echo "== Wave refusé tant qu'il n'est pas activé, appliqué deux fois"
+P -f $SQL/wave-refus-tant-que-inactif.sql >/dev/null
+P -f $SQL/wave-refus-tant-que-inactif.sql >/dev/null
+for t in tests30/*.sql; do T "$t"; done
+P -f $SQL/wave-refus-tant-que-inactif-retour.sql >/dev/null
+P -f $SQL/wave-refus-tant-que-inactif-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regprocedure('public.payment_methods_open()') is null")" = "t" ]; then echo "OK    : retour arrière Wave rejoué deux fois"; else echo "ÉCHEC : retour arrière Wave incomplet"; fi
+P -f $SQL/wave-refus-tant-que-inactif.sql >/dev/null
+for t in tests27/*.sql tests28/*.sql; do T "$t"; done
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
