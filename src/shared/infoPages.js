@@ -22,8 +22,8 @@ import {
 import { parseMarkdown } from './markdown.js';
 import { SELLER_RULES_MARKDOWN, SELLER_RULES_HREF, SELLER_RULES_UPDATED, SELLER_RULES_VERSION } from './sellerRules.js';
 
-const LEGAL_UPDATED = '6 novembre 2026';
-const LEGAL_UPDATED_ISO = '2026-11-06';
+const LEGAL_UPDATED = '11 décembre 2026';
+const LEGAL_UPDATED_ISO = '2026-12-11';
 // Pages modifiées pour la politique de résiliation des abonnements vendeurs.
 const SUBSCRIPTION_POLICY_UPDATED = '8 novembre 2026';
 const SUBSCRIPTION_POLICY_UPDATED_ISO = '2026-11-08';
@@ -543,6 +543,16 @@ ${DELIVERY_LEGAL}
 
 Lorsqu’une commande comprend plusieurs boutiques, Ezial coordonne la collecte des articles et organise leur livraison selon les modalités annoncées au client. Lorsque la boutique le propose, le client peut choisir le retrait en boutique. Les modalités pratiques sont détaillées sur la page [Livraison & retrait](/info/livraison/).
 
+## Livraison internationale (Retrait GP)
+
+Pour les destinations ouvertes, indiquées sur la page [Livraison internationale](/livraison-internationale), Ezial expédie les commandes hors du Sénégal par groupage, avec des transporteurs partenaires (GP). Ezial collecte les articles auprès des boutiques à Dakar, prépare un colis par commande et l’expédie vers la ville choisie par le client.
+
+Les frais d’expédition dépendent de la ville choisie et du poids estimé du colis, avec un minimum de 1 kg facturé et moitié prix pour un colis de 500 g ou moins (hors parfums). Des frais de collecte à Dakar s’ajoutent pour chaque boutique de la commande. Le montant total est affiché avant le paiement.
+
+L’éligibilité de chaque article est vérifiée au moment de la commande : un article non expédiable vers la destination choisie est signalé avant le paiement. Les délais affichés sont des estimations à compter du départ de Dakar.
+
+Le client récupère son colis dans la ville choisie : au point de retrait indiqué dans sa commande, ou à l’adresse qui lui est communiquée à l’arrivée du colis. Une livraison à domicile peut être possible une fois le colis arrivé ; son coût se règle directement avec la personne qui l’effectue et n’est pas facturé par Ezial. Le client doit indiquer un nom de destinataire et un numéro de téléphone exacts.
+
 ## Retours et remboursements
 
 Les conditions applicables sont détaillées dans la [politique de retours, d’échanges et de remboursements](/info/retours/) d’Ezial, accessible avant l’achat.
@@ -736,6 +746,7 @@ Ezial s’appuie sur les prestataires techniques suivants :
 - **Google Maps Platform** : affichage de la carte, recherche d’adresse et calcul de la distance de livraison.
 - **OpenStreetMap (service Nominatim)** : affichage d’une adresse lisible à partir du point choisi sur la carte.
 - **Google Fonts** : affichage des polices de caractères du site.
+- **Transporteurs partenaires de la livraison internationale (GP)** : pour une commande expédiée hors du Sénégal uniquement, le nom et le téléphone du destinataire, la ville de destination et le contenu du colis, transmis pour l’envoi et la remise du colis.
 - **Notifications push** : si vous les activez, elles sont acheminées par le service de notifications de votre navigateur ou de votre appareil.
 
 Certains de ces prestataires traitent des données en dehors du Sénégal. Pour ces transferts, Ezial s’attache à vérifier les garanties applicables et à accomplir les formalités prévues par la législation sénégalaise.
