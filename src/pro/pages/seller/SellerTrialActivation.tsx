@@ -18,7 +18,7 @@ export default function SellerTrialActivation({ onActivated }: { onActivated?: (
     const result = await activateSellerTrial(sellerSupabaseShopId);
     setActivating(false);
     if (result.error) { setError(result.error); return; }
-    if (result.alreadyUsed) { setError('L’essai gratuit a déjà été utilisé pour cette boutique.'); return; }
+    if (result.alreadyUsed) { setError('Essai déjà utilisé pour cette boutique.'); return; }
     setTrialEnd(result.trialEnd ?? null);
     // activate_seller_trial() also records plan_chosen=true server-side —
     // this just keeps SellerLayout's own gate in sync immediately, instead
@@ -33,9 +33,9 @@ export default function SellerTrialActivation({ onActivated }: { onActivated?: (
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-50 text-green-700"><Check size={26} /></div>
         <div>
           <h1 className="font-display text-xl font-semibold text-ink">Essai Ezial Plus activé !</h1>
-          <p className="mt-1.5 text-sm text-ink/60">Vos avantages Ezial Plus sont actifs jusqu'au <strong>{formatDate(trialEnd)}</strong>.</p>
+          <p className="mt-1.5 text-sm text-ink/60">Actif jusqu'au <strong>{formatDate(trialEnd)}</strong>.</p>
         </div>
-        <button onClick={() => navigate('/seller')} className="btn-primary w-full">Aller à mon tableau de bord</button>
+        <button onClick={() => navigate('/seller')} className="btn-primary w-full">Tableau de bord</button>
       </div>
     );
   }
@@ -49,11 +49,11 @@ export default function SellerTrialActivation({ onActivated }: { onActivated?: (
       <div className="text-center">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-burgundy/10 text-burgundy"><Crown size={26} /></div>
         <h1 className="mt-4 font-display text-xl font-semibold text-ink">Essayez Ezial Plus gratuitement</h1>
-        <p className="mt-1.5 text-sm text-ink/60">{TRIAL_DAYS} jours avec tous les avantages Ezial Plus, sans paiement.</p>
+        <p className="mt-1.5 text-sm text-ink/60">{TRIAL_DAYS} jours, sans paiement.</p>
       </div>
 
       <div className="card p-5">
-        <p className="text-sm font-semibold text-ink mb-4">Vos avantages pendant l’essai</p>
+        <p className="text-sm font-semibold text-ink mb-4">Inclus</p>
         <ul className="space-y-2.5">
           {PLUS_CARD_ITEMS.map((item) => (
             <li key={item.id} className="flex items-start gap-2.5 text-sm leading-snug">
@@ -73,20 +73,20 @@ export default function SellerTrialActivation({ onActivated }: { onActivated?: (
       <div className="card p-5 space-y-3">
         <div className="flex items-start gap-2.5 text-sm text-ink/70">
           <ShieldCheck size={15} className="mt-0.5 flex-shrink-0 text-ink/40" />
-          <span>Aucun paiement demandé, aucun numéro Wave ou Orange Money obligatoire.</span>
+          <span>Aucun paiement ni numéro demandé.</span>
         </div>
         <div className="flex items-start gap-2.5 text-sm text-ink/70">
           <Calendar size={15} className="mt-0.5 flex-shrink-0 text-ink/40" />
-          <span>Vos avantages Ezial Plus sont actifs dès l’activation de l’essai.</span>
+          <span>Actif dès l’activation.</span>
         </div>
         <div className="flex items-start gap-2.5 text-sm text-ink/70">
           <Smartphone size={15} className="mt-0.5 flex-shrink-0 text-ink/40" />
-          <span>Une seule période d'essai par boutique.</span>
+          <span>Un seul essai par boutique.</span>
         </div>
       </div>
 
       <p className="text-xs text-ink/50 text-center">
-        À la fin de l’essai, vous choisissez : vous abonner à Ezial Plus pour le conserver, ou continuer avec Ezial Free. Sans abonnement, votre boutique repasse au forfait Free ({FREE_PRODUCT_LIMIT} produits publiés, commission de {FREE_COMMISSION_PERCENT} %) ; vos données et vos produits sont conservés.
+        Ensuite, sans abonnement : forfait Free ({FREE_PRODUCT_LIMIT} produits, commission {FREE_COMMISSION_PERCENT} %), données conservées.
       </p>
 
       {error && <p className="flex items-start gap-1.5 text-sm text-burgundy"><AlertCircle size={14} className="mt-0.5 flex-shrink-0" /> {error}</p>}

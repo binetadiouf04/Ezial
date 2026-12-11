@@ -51,7 +51,7 @@ export default function UrgentDeliverySettingsCard() {
 
   if (state === 'hidden' || state === 'loading') return null;
   if (state === 'error') {
-    return <p className="flex items-start gap-1.5 rounded-lg bg-burgundy/5 p-3 text-sm text-burgundy"><AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> Impossible de lire les réglages de la livraison urgente.</p>;
+    return <p className="flex items-start gap-1.5 rounded-lg bg-burgundy/5 p-3 text-sm text-burgundy"><AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> Réglages indisponibles.</p>;
   }
   if (!draft || !saved) return null;
 
@@ -68,7 +68,7 @@ export default function UrgentDeliverySettingsCard() {
     if ('error' in res) { setMessage({ kind: 'error', text: res.error }); return; }
     setSaved(res.settings);
     setDraft(toDraft(res.settings));
-    setMessage({ kind: 'ok', text: 'Réglages enregistrés. Le site les applique immédiatement.' });
+    setMessage({ kind: 'ok', text: 'Enregistré, appliqué immédiatement.' });
   };
 
   const activeSlots = saved.slots.filter((s) => s.enabled).length;
@@ -83,7 +83,7 @@ export default function UrgentDeliverySettingsCard() {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-ink">Livraison urgente</p>
           <p className="text-xs text-ink/50">
-            {saved.enabled ? `Proposée aux clients · ${activeSlots} créneau${activeSlots > 1 ? 'x' : ''} · +${formatFCFA(URGENT_DELIVERY_FEE_FCFA)} par commande` : 'Non proposée aux clients'}
+            {saved.enabled ? `Proposée · ${activeSlots} créneau${activeSlots > 1 ? 'x' : ''} · +${formatFCFA(URGENT_DELIVERY_FEE_FCFA)} par commande` : 'Non proposée'}
           </p>
         </div>
         <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${saved.enabled ? 'bg-green-50 text-green-700' : 'bg-ink/5 text-ink/55'}`}>{saved.enabled ? 'Ouverte' : 'Fermée'}</span>
@@ -94,15 +94,15 @@ export default function UrgentDeliverySettingsCard() {
         <div className="mt-4 space-y-4 border-t border-line pt-4">
           <label className="flex cursor-pointer items-center gap-2.5">
             <input type="checkbox" className="h-4 w-4 rounded border-ink/30 text-burgundy focus:ring-burgundy/30" checked={draft.enabled} onChange={(e) => { setDraft({ ...draft, enabled: e.target.checked }); setMessage(null); }} />
-            <span className="text-sm text-ink">Proposer la livraison urgente au paiement</span>
+            <span className="text-sm text-ink">Proposer au paiement</span>
           </label>
           <p className="text-xs text-ink/50">
-            Supplément fixe de {formatFCFA(URGENT_DELIVERY_FEE_FCFA)} par commande, fixé par le serveur et versé à Ezial (jamais aux vendeurs). Proposé seulement si au moins une boutique est livrée à domicile.
+            +{formatFCFA(URGENT_DELIVERY_FEE_FCFA)} par commande, versés à Ezial. Seulement avec livraison à domicile.
           </p>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-ink/60" htmlFor="urgent-lead">Délai minimal avant le début du créneau (minutes)</label>
+              <label className="mb-1 block text-xs font-medium text-ink/60" htmlFor="urgent-lead">Délai minimal (minutes)</label>
               <input id="urgent-lead" type="number" min={0} max={1440} step={15} className="input-field" value={draft.minLeadMinutes}
                 onChange={(e) => { setDraft({ ...draft, minLeadMinutes: Math.max(0, Math.round(Number(e.target.value) || 0)) }); setMessage(null); }} />
             </div>
@@ -115,7 +115,7 @@ export default function UrgentDeliverySettingsCard() {
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-medium text-ink/60">Créneaux (heure de Dakar). L’heure limite est la dernière heure, le jour même, pour commander ce créneau.</p>
+            <p className="text-xs font-medium text-ink/60">Créneaux (heure de Dakar). Heure limite : dernière heure de commande le jour même.</p>
             {draft.slots.length === 0 && <p className="text-sm text-ink/45">Aucun créneau.</p>}
             {draft.slots.map((slot, i) => (
               <div key={i} className="space-y-2 rounded-lg border border-line p-3">

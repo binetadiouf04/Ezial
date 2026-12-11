@@ -76,7 +76,7 @@ export default function SellerSubscription() {
     return (
       <div className="card p-10 text-center">
         <Crown size={36} className="mx-auto text-ink/20" />
-        <p className="mt-3 text-sm text-ink/55">Votre compte vendeur n'est relié à aucune boutique Supabase réelle. Contactez EZIAL.</p>
+        <p className="mt-3 text-sm text-ink/55">Aucune boutique liée à ce compte. Contactez Ezial.</p>
       </div>
     );
   }
@@ -151,7 +151,6 @@ export default function SellerSubscription() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-semibold text-ink">Mon abonnement</h1>
-        <p className="mt-1 text-sm text-ink/55">Votre forfait Ezial</p>
       </div>
 
       {/* Current plan, compact */}
@@ -163,14 +162,14 @@ export default function SellerSubscription() {
 
         {hasPendingPayment && (
           <p className="mt-3 rounded-lg bg-amber-50 border border-amber-100 px-3 py-2 text-xs text-amber-700">
-            Votre demande de paiement est en cours de vérification par Ezial.
+            Paiement en vérification par Ezial.
           </p>
         )}
 
         {renewalDue && renewalDays !== null && (
           <div className="mt-4 rounded-lg border border-amber-100 bg-amber-50 px-3.5 py-3 text-sm text-amber-800" role="status">
-            <p className="font-medium">Votre {info.isTrialActive ? 'essai' : 'abonnement'} se termine dans {renewalDays} jour{renewalDays > 1 ? 's' : ''}</p>
-            <p className="mt-1 text-xs leading-relaxed">Payez avec Wave ou Orange Money pour conserver vos {info.productLimit} produits et vos avantages. Aucun prélèvement automatique : sans paiement, {PLUS_PLAN_NAME} n’est pas prolongé.</p>
+            <p className="font-medium">{info.isTrialActive ? 'Essai' : 'Abonnement'} : fin dans {renewalDays} jour{renewalDays > 1 ? 's' : ''}</p>
+            <p className="mt-1 text-xs leading-relaxed">Payez par Wave ou Orange Money pour garder vos {info.productLimit} produits. Pas de prélèvement automatique.</p>
             <button onClick={() => navigate(subscribeRoute)} className="btn-primary mt-3 w-full sm:w-auto">{info.isTrialActive ? `S’abonner à ${PLUS_PLAN_NAME}` : 'Renouveler'}</button>
           </div>
         )}
@@ -198,19 +197,19 @@ export default function SellerSubscription() {
         {gift && !subscriptionTakesOver && (
           <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
             <button onClick={() => navigate(subscribeRoute)} className="btn-outline w-full sm:w-auto">
-              S’abonner pour continuer après le {formatDate(gift.endsAt)}
+              S’abonner après le {formatDate(gift.endsAt)}
             </button>
           </div>
         )}
         {info.isTrialActive && info.proUntil && (
-          <p className="mt-3 text-xs text-ink/50">Sans abonnement, votre boutique repasse à Ezial Free le {formatDate(info.proUntil)}.</p>
+          <p className="mt-3 text-xs text-ink/50">Sans abonnement : Ezial Free le {formatDate(info.proUntil)}.</p>
         )}
 
         {isCancelled && info.proUntil && (
           <div className="mt-4 rounded-lg border border-amber-100 bg-amber-50 px-3.5 py-3 text-sm text-amber-800">
             <p className="font-medium">Abonnement résilié</p>
             <p className="mt-1 text-xs leading-relaxed">
-              {PLUS_PLAN_NAME} reste actif jusqu’au {formatDate(info.proUntil)}, puis ne sera pas renouvelé : votre boutique repassera alors à Ezial Free. La résiliation n’est pas remboursable.
+              {PLUS_PLAN_NAME} actif jusqu’au {formatDate(info.proUntil)}, puis Ezial Free. Non remboursable.
             </p>
             <button onClick={() => void resume()} disabled={cancelBusy} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold underline underline-offset-2 disabled:opacity-60">
               {cancelBusy && <Loader2 size={12} className="animate-spin" />} Annuler la résiliation
@@ -229,7 +228,7 @@ export default function SellerSubscription() {
       {/* Avertissement permanent sur les abonnements (voir la politique de résiliation) */}
       {!isOfficial && !gift && (
         <p className="text-xs leading-relaxed text-ink/45">
-          {PLUS_PLAN_NAME} est résiliable à tout moment, mais non remboursable : l’abonnement payé reste actif jusqu’à la fin de la durée prévue.{' '}
+          Résiliable à tout moment, non remboursable : actif jusqu’à la fin de la période payée.{' '}
           <a href="/info/politique-de-resiliation/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-burgundy">Politique de résiliation</a>
         </p>
       )}
@@ -239,17 +238,17 @@ export default function SellerSubscription() {
           <div role="dialog" aria-modal="true" aria-labelledby="cancel-title" className="card w-full max-w-sm p-5" onClick={(e) => e.stopPropagation()}>
             <h2 id="cancel-title" className="font-display text-lg font-semibold text-ink">Résilier mon abonnement ?</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink/70">{CANCELLATION_RULES}</p>
-            <p className="mt-2 text-sm font-medium text-ink">Votre abonnement reste actif jusqu’au {formatDate(info.proUntil)}.</p>
+            <p className="mt-2 text-sm font-medium text-ink">Actif jusqu’au {formatDate(info.proUntil)}.</p>
             <label className="mt-4 flex items-start gap-2.5 text-sm text-ink/75">
               <input type="checkbox" checked={cancelAccepted} onChange={(e) => setCancelAccepted(e.target.checked)} className="mt-0.5 h-5 w-5 flex-shrink-0 accent-burgundy" />
               <span>
-                J’ai compris que la résiliation n’est pas remboursable. Voir la{' '}
+                Je comprends : non remboursable. Voir la{' '}
                 <a href="/info/politique-de-resiliation/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">politique de résiliation</a>.
               </span>
             </label>
             {cancelError && <p className="mt-3 text-sm text-burgundy">{cancelError}</p>}
             <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
-              <button onClick={closeCancel} disabled={cancelBusy} className="btn-outline w-full sm:w-auto">Garder mon abonnement</button>
+              <button onClick={closeCancel} disabled={cancelBusy} className="btn-outline w-full sm:w-auto">Garder</button>
               <button onClick={() => void confirmCancel()} disabled={!cancelAccepted || cancelBusy} className="btn-primary w-full sm:w-auto disabled:opacity-50">
                 {cancelBusy ? <><Loader2 size={16} className="animate-spin" /> Résiliation…</> : 'Résilier'}
               </button>
@@ -272,7 +271,7 @@ export default function SellerSubscription() {
       {/* Payment history */}
       {payments.length > 0 && (
         <div>
-          <h2 className="text-sm font-semibold text-ink mb-3">Historique des paiements</h2>
+          <h2 className="text-sm font-semibold text-ink mb-3">Paiements</h2>
           <div className="card divide-y divide-line">
             {payments.map((p) => (
               <div key={p.id} className="flex items-center justify-between gap-3 p-4">

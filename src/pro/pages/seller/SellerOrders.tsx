@@ -41,7 +41,7 @@ export default function SellerOrders() {
       const rows = await fetchSellerOrders(sellerSupabaseShopId);
       setOrders(rows);
     } catch {
-      setLoadError("Impossible de charger les commandes. Réessayez.");
+      setLoadError("Chargement impossible. Réessayez.");
     } finally {
       setLoading(false);
     }
@@ -62,19 +62,18 @@ export default function SellerOrders() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-semibold text-ink">Commandes</h1>
-        <p className="mt-1 text-sm text-ink/55">Les commandes contenant vos produits</p>
       </div>
 
       {!sellerSupabaseShopId ? (
         <div className="card p-10 text-center">
-          <p className="text-sm text-ink/45">Disponible une fois votre boutique connectée à votre compte vendeur.</p>
+          <p className="text-sm text-ink/45">Aucune boutique liée à ce compte.</p>
         </div>
       ) : (
         <>
           {/* Search */}
           <div className="relative">
             <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink/35" />
-            <input className="input-field pl-10" placeholder="Rechercher par n° de commande..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input className="input-field pl-10" placeholder="N° de commande" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
 
           {/* Filters */}
@@ -105,7 +104,7 @@ export default function SellerOrders() {
             <div className="space-y-3">
               {filtered.length === 0 ? (
                 <div className="card p-10 text-center">
-                  <p className="text-sm text-ink/45">Aucune commande pour le moment.</p>
+                  <p className="text-sm text-ink/45">Aucune commande</p>
                 </div>
               ) : (
                 filtered.map((order) => (

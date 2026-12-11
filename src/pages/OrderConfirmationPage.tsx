@@ -43,7 +43,7 @@ export default function OrderConfirmationPage({ orderId }: { orderId: string }) 
   const hero = cancelled
     ? { icon: <AlertTriangle size={30} className="text-burgundy" />, title: 'Commande annulée' }
     : phase === 'awaiting'
-      ? { icon: <Clock size={30} className="text-burgundy" />, title: 'Plus qu’une étape : le paiement' }
+      ? { icon: <Clock size={30} className="text-burgundy" />, title: 'Dernière étape : le paiement' }
       : phase === 'verifying'
         ? { icon: <Clock size={30} className="text-burgundy" />, title: 'Vérification du paiement' }
         : { icon: <CheckCircle2 size={32} className="text-burgundy" />, title: 'Commande validée' };

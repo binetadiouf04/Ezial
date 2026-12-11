@@ -550,7 +550,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
     fetchProductForEdit(productId, sellerSupabaseShopId).then((data) => {
       if (cancelled) return;
       if (!data) {
-        setLoadError("Produit introuvable, ou vous n'avez pas accès à ce produit.");
+        setLoadError("Produit introuvable ou inaccessible.");
         setLoadingExisting(false);
         return;
       }
@@ -706,7 +706,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
       setLoadingExisting(false);
     }).catch(() => {
       if (cancelled) return;
-      setLoadError('Erreur lors du chargement du produit.');
+      setLoadError('Chargement impossible.');
       setLoadingExisting(false);
     });
     return () => { cancelled = true; };
@@ -788,9 +788,9 @@ export default function SellerProductForm({ productId }: { productId?: string })
     if (!files) return;
     const imageFiles = Array.from(files).filter((f) => f.type.startsWith('image/'));
     const room = MAX_PRODUCT_MEDIA_ITEMS - totalMediaCount;
-    if (room <= 0) { setImageActionError(`Limite de ${MAX_PRODUCT_MEDIA_ITEMS} photos/vidéos par produit atteinte.`); return; }
+    if (room <= 0) { setImageActionError(`Limite de ${MAX_PRODUCT_MEDIA_ITEMS} médias atteinte.`); return; }
     const accepted = imageFiles.slice(0, room);
-    setImageActionError(accepted.length < imageFiles.length ? `Seules ${accepted.length} photo(s) ont été ajoutées (limite de ${MAX_PRODUCT_MEDIA_ITEMS} atteinte).` : '');
+    setImageActionError(accepted.length < imageFiles.length ? `${accepted.length} photo(s) ajoutée(s) : limite de ${MAX_PRODUCT_MEDIA_ITEMS} atteinte.` : '');
     if (accepted.length > 0) setPendingCropFiles((prev) => [...prev, ...accepted]);
   };
 
@@ -808,14 +808,14 @@ export default function SellerProductForm({ productId }: { productId?: string })
     setVideoNotice('');
     setLongVideo(null);
     if (videoJob) return;
-    if (videoCount >= MAX_PRODUCT_VIDEOS) { setImageActionError('Une seule vidéo par produit est autorisée.'); return; }
-    if (totalMediaCount >= MAX_PRODUCT_MEDIA_ITEMS) { setImageActionError(`Limite de ${MAX_PRODUCT_MEDIA_ITEMS} photos/vidéos par produit atteinte.`); return; }
+    if (videoCount >= MAX_PRODUCT_VIDEOS) { setImageActionError('Une seule vidéo par produit.'); return; }
+    if (totalMediaCount >= MAX_PRODUCT_MEDIA_ITEMS) { setImageActionError(`Limite de ${MAX_PRODUCT_MEDIA_ITEMS} médias atteinte.`); return; }
     // iPhone/iPad can hand over 'video/x-m4v' or an empty file.type: the
     // format is then recognised from the extension (.mp4, .m4v, .mov, .webm).
     const contentType = resolveVideoContentType(file);
-    if (!contentType) { setImageActionError('Format vidéo non supporté (MP4, MOV, M4V ou WebM uniquement).'); return; }
+    if (!contentType) { setImageActionError('Formats acceptés : MP4, MOV, M4V, WebM.'); return; }
     if (file.size > MAX_VIDEO_SOURCE_MB * 1024 * 1024) {
-      setImageActionError(`La vidéo fait ${formatMo(file.size)} : choisissez une vidéo plus courte (${MAX_VIDEO_SECONDS} secondes maximum).`);
+      setImageActionError(`Vidéo trop lourde (${formatMo(file.size)}) : ${MAX_VIDEO_SECONDS} s maximum.`);
       return;
     }
     await optimizeAndAddVideo(file, false);
@@ -846,16 +846,16 @@ export default function SellerProductForm({ productId }: { productId?: string })
         coverUrl: result.cover ? URL.createObjectURL(result.cover) : undefined,
       }]);
       const parts: string[] = [];
-      if (result.keptOriginal) parts.push(`Votre appareil ne peut pas optimiser cette vidéo, mais elle est déjà légère (${formatMo(result.afterBytes)}) : elle est gardée telle quelle.`);
-      else if (result.plan === 'keep') parts.push(`Vidéo ajoutée (${formatMo(result.afterBytes)}) : elle est déjà légère.`);
+      if (result.keptOriginal) parts.push(`Vidéo gardée telle quelle (${formatMo(result.afterBytes)}).`);
+      else if (result.plan === 'keep') parts.push(`Vidéo ajoutée (${formatMo(result.afterBytes)}).`);
       else parts.push(`Vidéo optimisée : ${sizeSummary(result.beforeBytes, result.afterBytes)}.`);
-      if (result.audioDropped) parts.push('Le son n’a pas pu être conservé sur cet appareil : la vidéo sera muette.');
+      if (result.audioDropped) parts.push('Son non conservé : vidéo muette.');
       setVideoNotice(parts.join(' '));
     } catch (err) {
       const failure = err as Partial<VideoOptimizeError>;
       if (failure.code === 'canceled') setVideoNotice('Optimisation annulée.');
       else if (failure.code === 'too_long') setLongVideo({ file, durationSec: failure.durationSec ?? 0 });
-      else setImageActionError(err instanceof Error && failure.code ? err.message : 'La vidéo n’a pas pu être préparée. Réessayez avec une vidéo plus courte (30 secondes maximum).');
+      else setImageActionError(err instanceof Error && failure.code ? err.message : 'Vidéo non préparée. Essayez plus court (30 s max).');
     } finally {
       if (videoAbort.current === controller) videoAbort.current = null;
       setVideoJob(null);
@@ -947,7 +947,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
         setBrandingBaseFile(new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' }));
         setBrandingTargetKey(item.key);
       } catch {
-        setImageActionError('Impossible de charger la photo pour appliquer le logo.');
+        setImageActionError('Photo non chargée.');
       } finally {
         setBrandingLoading(false);
       }
@@ -1014,7 +1014,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
         setRecropSourceFile(new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' }));
         setRecropTargetKey(item.key);
       } catch {
-        setImageActionError('Impossible de charger la photo pour la recadrer.');
+        setImageActionError('Photo non chargée.');
       } finally {
         setRecropLoading(false);
       }
@@ -1167,30 +1167,30 @@ export default function SellerProductForm({ productId }: { productId?: string })
   // reported them as a problem.
   const validate = (status: 'draft' | 'published'): Record<string, string> => {
     const e: Record<string, string> = {};
-    if (!categoryId) e.category = 'Veuillez choisir une catégorie';
-    if (!name.trim()) e.name = 'Le nom du produit est obligatoire';
-    if (!description.trim()) e.description = 'La description est obligatoire';
-    if (!price || parseInt(price) <= 0) e.price = 'Le prix est obligatoire';
+    if (!categoryId) e.category = 'Catégorie obligatoire';
+    if (!name.trim()) e.name = 'Nom obligatoire';
+    if (!description.trim()) e.description = 'Description obligatoire';
+    if (!price || parseInt(price) <= 0) e.price = 'Prix obligatoire';
     if (isPromo) {
       const promo = parseInt(promoPrice) || 0;
       const base = parseInt(price) || 0;
-      if (!promoPrice || promo <= 0) e.promoPrice = 'Le prix promotionnel est obligatoire.';
-      else if (base > 0 && promo >= base) e.promoPrice = 'Le prix promotionnel doit être inférieur au prix de base.';
-      if (promoStart && promoEnd && promoStart > promoEnd) e.promoEnd = 'La date de fin doit être après la date de début.';
+      if (!promoPrice || promo <= 0) e.promoPrice = 'Prix promo obligatoire.';
+      else if (base > 0 && promo >= base) e.promoPrice = 'Doit être inférieur au prix de base.';
+      if (promoStart && promoEnd && promoStart > promoEnd) e.promoEnd = 'La fin doit suivre le début.';
     }
-    if (status === 'published' && !images.some((img) => img.kind === 'image')) e.images = 'Ajoutez au moins une photo.';
+    if (status === 'published' && !images.some((img) => img.kind === 'image')) e.images = 'Ajoutez une photo.';
     // Pas de bijoux en or véritable (la base le refuse aussi : règle non contournable).
     if (isRealGoldJewelry({ category: categoryId, name, description, descriptiveAttributes: { ...buildDescriptiveAttributes(), Couleur: selections.couleur ?? [] } })) e.gold = GOLD_JEWELRY_MESSAGE;
     if (isTissus) {
-      if (!fabricType) e.fabricType = 'Le type de tissu est obligatoire';
-      if (!saleMode) e.saleMode = 'Le mode de vente est obligatoire';
-      if (!availabilityStatus) e.availabilityStatus = 'La disponibilité est obligatoire';
+      if (!fabricType) e.fabricType = 'Type de tissu obligatoire';
+      if (!saleMode) e.saleMode = 'Mode de vente obligatoire';
+      if (!availabilityStatus) e.availabilityStatus = 'Disponibilité obligatoire';
     }
     if (sellerShopIsOfficial) {
       if (supplierId) {
         const parsed = parseUnitCost(supplierCost);
         if (parsed.error) e.supplierCost = parsed.error;
-        else if (parsed.value === null) e.supplierCost = 'Le prix fournisseur est obligatoire quand un fournisseur est choisi.';
+        else if (parsed.value === null) e.supplierCost = 'Prix fournisseur obligatoire.';
         if (costPerVariant) {
           for (const raw of Object.values(variantCosts)) {
             const pv = parseUnitCost(raw);
@@ -1286,7 +1286,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
 
   const handleSubmit = async (status: 'draft' | 'published') => {
     if (videoJob) {
-      setSubmitError('La vidéo est en cours d’optimisation : patientez quelques secondes, puis enregistrez.');
+      setSubmitError('Vidéo en cours d’optimisation : patientez.');
       return;
     }
     const validationErrors = validate(status);
@@ -1300,11 +1300,11 @@ export default function SellerProductForm({ productId }: { productId?: string })
         return;
       }
       const missing = Object.keys(validationErrors).map((key) => VALIDATION_FIELD_LABELS[key] ?? key);
-      setSubmitError(`Impossible d'enregistrer : vérifiez ${missing.join(', ')}.`);
+      setSubmitError(`À vérifier : ${missing.join(', ')}.`);
       return;
     }
     if (!sellerSupabaseShopId) {
-      setSubmitError("Votre compte vendeur n'est relié à aucune boutique Supabase réelle. Contactez EZIAL.");
+      setSubmitError("Compte non relié à une boutique. Contactez EZIAL.");
       return;
     }
     setSubmitError('');
@@ -1427,7 +1427,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
     const add = () => {
       const { values, added } = addCustomColor(selected, customColorInput);
       if (!added) {
-        setCustomColorError(customColorInput.trim() ? 'Combinaison déjà ajoutée ou invalide (40 caractères maximum).' : '');
+        setCustomColorError(customColorInput.trim() ? 'Déjà ajoutée ou invalide (40 caractères max).' : '');
         return;
       }
       setSelections((prev) => ({ ...prev, [groupId]: values }));
@@ -1436,7 +1436,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
     };
     return (
       <div className="mt-4 space-y-2">
-        <p className="text-xs text-ink/55">Autre combinaison (cadran / bracelet) : chacune a son propre stock.</p>
+        <p className="text-xs text-ink/55">Autre combinaison (stock séparé) :</p>
         {customs.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {customs.map((v) => (
@@ -1505,7 +1505,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
             onClick={() => setShowAllColors((prev) => ({ ...prev, [group.id]: true }))}
             className="mt-3 flex items-center gap-1 text-xs font-medium text-burgundy hover:underline"
           >
-            Voir plus de couleurs <ChevronDown size={13} />
+            Plus de couleurs <ChevronDown size={13} />
           </button>
         )}
         {group.id === 'couleur' && allowsCustomColorCombos(categoryId, subId) && renderCustomColorCombos(group.id)}
@@ -1637,12 +1637,12 @@ export default function SellerProductForm({ productId }: { productId?: string })
   };
 
   const nameExample = (subId && examplesBySubcategory[`${categoryId}/${subId}`]?.name) || (categoryId && examplesByCategory[categoryId]?.name) || 'Ex. Nom du produit';
-  const descriptionExample = (subId && examplesBySubcategory[`${categoryId}/${subId}`]?.description) || (categoryId && examplesByCategory[categoryId]?.description) || 'Ex. Décrivez le produit : matière, usage, points forts…';
+  const descriptionExample = (subId && examplesBySubcategory[`${categoryId}/${subId}`]?.description) || (categoryId && examplesByCategory[categoryId]?.description) || 'Ex. Matière, usage, points forts…';
 
   if (isEditing && loadingExisting) {
     return (
       <div className="space-y-5">
-        <div className="card p-10 text-center text-sm text-ink/50">Chargement du produit…</div>
+        <div className="card p-10 text-center text-sm text-ink/50">Chargement…</div>
       </div>
     );
   }
@@ -1658,7 +1658,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
   // In edit mode, an already-published (active) product keeps "Publier" as
   // a confusing label for a save that isn't really publishing anything new
   // — "Enregistrer les modifications" better matches what's happening.
-  const primaryLabel = isSaving ? 'Enregistrement…' : (isEditing && existingStatus === 'active') ? 'Enregistrer les modifications' : 'Publier';
+  const primaryLabel = isSaving ? 'Enregistrement…' : (isEditing && existingStatus === 'active') ? 'Enregistrer' : 'Publier';
 
   return (
     <div className="space-y-5">
@@ -1718,7 +1718,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
           <div>
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-ink">Mode de vente</label>
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">Choix unique</span>
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">Unique</span>
             </div>
             <div className="mt-2.5 flex flex-wrap gap-2">
               {fabricSaleModes.map((m) => (
@@ -1742,7 +1742,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
 
           {classificationGroups.map((group) => {
             const isSingle = SINGLE_CHOICE_IDS.has(group.id) && !isVetementsTypeGroup(categoryId, subId, group.id);
-            const choiceLabel = isSingle ? 'Choix unique' : 'Choix multiple';
+            const choiceLabel = isSingle ? 'Unique' : 'Multiple';
 
             return (
               <div key={group.id} className="space-y-2.5">
@@ -1761,7 +1761,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
                       type="text"
                       className="input-field"
                       maxLength={OTHER_DETAIL_MAX_LENGTH}
-                      placeholder={group.id === FASHION_ACCESSORY_GROUP_ID ? 'Ex. turban en wax' : 'Ex. ce qui décrit le mieux le produit'}
+                      placeholder={group.id === FASHION_ACCESSORY_GROUP_ID ? 'Ex. turban en wax' : 'Précision'}
                       value={otherDetails[group.id] ?? ''}
                       onChange={(e) => setOtherDetails((prev) => ({ ...prev, [group.id]: e.target.value }))}
                     />
@@ -1781,7 +1781,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
                 value={notesInput}
                 onChange={(e) => setNotesInput(e.target.value)}
               />
-              <p className="text-xs text-ink/45">Séparez les notes par des virgules.</p>
+              <p className="text-xs text-ink/45">Séparez par des virgules.</p>
             </div>
           )}
         </div>
@@ -1789,7 +1789,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
 
       {/* 3. Nom + 4. Description */}
       <div className="card p-5 space-y-4">
-        <h2 className="text-sm font-semibold text-ink">Informations du produit</h2>
+        <h2 className="text-sm font-semibold text-ink">Informations</h2>
         <div>
           <label className="block text-xs font-medium text-ink/60 mb-1.5">Nom du produit</label>
           <input className="input-field" placeholder={nameExample} value={name} onChange={(e) => setName(e.target.value)} />
@@ -1798,7 +1798,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
         <div>
           <label className="block text-xs font-medium text-ink/60 mb-1.5">Description</label>
           <textarea className="input-field" rows={5} placeholder={descriptionExample} value={description} onChange={(e) => setDescription(e.target.value)} />
-          <p className="mt-1 text-xs text-ink/45">Les retours à la ligne et les paragraphes sont conservés sur la fiche produit.</p>
+          <p className="mt-1 text-xs text-ink/45">Retours à la ligne conservés.</p>
           {errors.description && <p className="mt-1 text-xs text-burgundy">{errors.description}</p>}
         </div>
         {sellerShopIsOfficial && suppliersLoaded && (() => {
@@ -1816,14 +1816,14 @@ export default function SellerProductForm({ productId }: { productId?: string })
                   {supplierChoices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
                 {errors.supplier && <p className="mt-1 text-xs text-burgundy">{errors.supplier}</p>}
-                <p className="mt-1 text-xs text-ink/45">Son nom est affiché aux clients ; ses coordonnées et votre prix d’achat restent privés.</p>
+                <p className="mt-1 text-xs text-ink/45">Nom visible des clients ; le reste est privé.</p>
                 {!newSupplierOpen ? (
                   <button type="button" className="mt-1 text-xs font-medium text-burgundy underline" onClick={() => setNewSupplierOpen(true)}>Nouveau fournisseur</button>
                 ) : (
                   <div className="mt-2 rounded-xl bg-cream/60 p-3 space-y-2">
-                    <input className="input-field" placeholder="Nom du nouveau fournisseur" maxLength={SUPPLIER_NAME_MAX_LENGTH} value={newSupplierName} onChange={(e) => setNewSupplierName(e.target.value)} />
+                    <input className="input-field" placeholder="Nom du fournisseur" maxLength={SUPPLIER_NAME_MAX_LENGTH} value={newSupplierName} onChange={(e) => setNewSupplierName(e.target.value)} />
                     {newSupplierError && <p className="text-xs text-burgundy">{newSupplierError}</p>}
-                    <p className="text-xs text-ink/45">Nom seulement (sans téléphone, e-mail ni lien) : l’administration complétera la fiche.</p>
+                    <p className="text-xs text-ink/45">Nom seul (ni téléphone, ni e-mail, ni lien).</p>
                     <div className="flex gap-2">
                       <button type="button" className="btn-primary !px-4 !py-2" disabled={newSupplierBusy} onClick={() => void addNewSupplier()}>Créer</button>
                       <button type="button" className="btn-ghost" onClick={() => { setNewSupplierOpen(false); setNewSupplierError(''); }}>Annuler</button>
@@ -1834,15 +1834,14 @@ export default function SellerProductForm({ productId }: { productId?: string })
               {supplierId && (
                 <div className="space-y-3">
                   <div>
-                    <label htmlFor="product-supplier-cost" className="block text-xs font-medium text-ink/60 mb-1.5">Prix fournisseur (FCFA par unité)</label>
+                    <label htmlFor="product-supplier-cost" className="block text-xs font-medium text-ink/60 mb-1.5">Prix fournisseur (FCFA/unité)</label>
                     <input id="product-supplier-cost" className="input-field" inputMode="numeric" placeholder="Ex. 7500" value={supplierCost} onChange={(e) => setSupplierCost(e.target.value)} />
                     {errors.supplierCost && <p className="mt-1 text-xs text-burgundy">{errors.supplierCost}</p>}
                     {margin !== null && (
                       <p className={`mt-1 text-xs font-medium ${margin <= 0 ? 'text-red-700' : 'text-green-700'}`}>
-                        Marge brute avant frais : {formatMargin(salePrice, parsedCost)}{margin <= 0 ? ' — le prix de vente ne couvre pas le prix fournisseur.' : ''}
+                        Marge brute : {formatMargin(salePrice, parsedCost)}{margin <= 0 ? ' — vente à perte.' : ''}
                       </p>
                     )}
-                    <p className="mt-1 text-xs text-ink/45">Privé : jamais visible par les clients.</p>
                   </div>
                   {canPerVariant && (
                     <div>
@@ -1852,7 +1851,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
                       </label>
                       {costPerVariant && (
                         <div className="mt-2 space-y-2">
-                          <p className="text-xs text-ink/45">Une variante laissée vide prend le prix fournisseur du produit.</p>
+                          <p className="text-xs text-ink/45">Vide = prix fournisseur du produit.</p>
                           {variantRows.map((r) => {
                             const key = variantKey(r.attributes);
                             const own = parseUnitCost(variantCosts[key] ?? '').value;
@@ -1898,9 +1897,9 @@ export default function SellerProductForm({ productId }: { productId?: string })
       {/* 5. Photos & vidéo */}
       <div className="card p-5 space-y-4">
         <div>
-          <h2 className="text-sm font-semibold text-ink">Photos et vidéo du produit</h2>
+          <h2 className="text-sm font-semibold text-ink">Photos et vidéo</h2>
           <p className="mt-1 text-xs text-ink/45">
-            Jusqu'à {MAX_PRODUCT_MEDIA_ITEMS} photos et {MAX_PRODUCT_VIDEOS} vidéo. L'étoile choisit la photo principale.
+            Jusqu'à {MAX_PRODUCT_MEDIA_ITEMS} photos et {MAX_PRODUCT_VIDEOS} vidéo.
           </p>
         </div>
 
@@ -1925,7 +1924,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-ink truncate">{img.kind === 'video' ? 'Vidéo' : `Photo ${i + 1}`}</p>
                     {img.key === firstImageKey && (
-                      <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-burgundy"><Star size={11} fill="currentColor" /> Photo principale</p>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-burgundy"><Star size={11} fill="currentColor" /> Principale</p>
                     )}
                   </div>
                 </div>
@@ -2000,26 +1999,26 @@ export default function SellerProductForm({ productId }: { productId?: string })
         {videoJob && (
           <div className="rounded-xl border border-line bg-white p-3" role="status" aria-live="polite">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-medium text-ink">Optimisation de la vidéo… {Math.round(videoJob.progress * 100)} %</p>
+              <p className="text-sm font-medium text-ink">Optimisation… {Math.round(videoJob.progress * 100)} %</p>
               <button type="button" onClick={() => videoAbort.current?.abort()} className="rounded-full border border-line px-3 py-1 text-xs font-semibold text-ink hover:bg-cream">Annuler</button>
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-cream" aria-hidden="true">
               <div className="h-full rounded-full bg-burgundy transition-[width]" style={{ width: `${Math.round(videoJob.progress * 100)}%` }} />
             </div>
-            <p className="mt-1.5 text-xs text-ink/50">Vous pouvez continuer à remplir le formulaire ; gardez cette page ouverte.</p>
+            <p className="mt-1.5 text-xs text-ink/50">Gardez cette page ouverte.</p>
           </div>
         )}
 
         {longVideo && (
           <div className="rounded-xl border border-burgundy/30 bg-cream p-3" role="alert">
             <p className="text-sm text-ink">
-              Cette vidéo dure {Math.ceil(longVideo.durationSec)} secondes : la durée maximale est de {MAX_VIDEO_SECONDS} secondes pour qu’elle se charge vite chez vos clients.
+              Vidéo de {Math.ceil(longVideo.durationSec)} s : maximum {MAX_VIDEO_SECONDS} s.
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" onClick={() => { const f = longVideo.file; setLongVideo(null); void optimizeAndAddVideo(f, true); }} className="rounded-full bg-burgundy px-3 py-1.5 text-xs font-semibold text-cream hover:bg-burgundy-ruby">
-                Garder les {MAX_VIDEO_SECONDS} premières secondes
+                Couper à {MAX_VIDEO_SECONDS} s
               </button>
-              <button type="button" onClick={() => setLongVideo(null)} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:bg-white">Choisir une autre vidéo</button>
+              <button type="button" onClick={() => setLongVideo(null)} className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:bg-white">Autre vidéo</button>
             </div>
           </div>
         )}
@@ -2034,7 +2033,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
           <label className={`flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-line py-6 transition-colors ${videoCount >= MAX_PRODUCT_VIDEOS || videoJob ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer hover:border-burgundy/30'}`}>
             <Video size={22} className="text-ink/30" />
             <span className="mt-2 text-sm font-medium text-ink/60">Ajouter une vidéo</span>
-            <span className="mt-0.5 text-xs text-ink/35">{MAX_VIDEO_SECONDS} s max, optimisée automatiquement</span>
+            <span className="mt-0.5 text-xs text-ink/35">{MAX_VIDEO_SECONDS} s max</span>
             <input type="file" accept={VIDEO_INPUT_ACCEPT} disabled={videoCount >= MAX_PRODUCT_VIDEOS || Boolean(videoJob)} className="hidden" onChange={(e) => { void handleAddVideo(e.target.files); e.target.value = ''; }} />
           </label>
         </div>
@@ -2042,7 +2041,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
         {errors.images && <p className="text-xs text-burgundy">{errors.images}</p>}
         {images.length === 0 && (
           <div className="flex h-20 items-center justify-center rounded-lg border-2 border-dashed border-line">
-            <p className="text-xs text-ink/35 flex items-center gap-1.5"><Package size={14} /> Ajoutez au moins une image</p>
+            <p className="text-xs text-ink/35 flex items-center gap-1.5"><Package size={14} /> Au moins une photo</p>
           </div>
         )}
       </div>
@@ -2064,12 +2063,12 @@ export default function SellerProductForm({ productId }: { productId?: string })
           earlier, right under Catégorie — see classificationGroups above. */}
       {variantGroups.length > 0 && (
         <div className="card p-5 space-y-5">
-          <h2 className="text-sm font-semibold text-ink">Options du produit</h2>
+          <h2 className="text-sm font-semibold text-ink">Options</h2>
 
           {variantGroups.map((group) => {
             const isColor = COLOR_GROUP_IDS.has(group.id);
             const isSingle = SINGLE_CHOICE_IDS.has(group.id) && !isVetementsTypeGroup(categoryId, subId, group.id);
-            const choiceLabel = isSingle ? 'Choix unique' : 'Choix multiple';
+            const choiceLabel = isSingle ? 'Unique' : 'Multiple';
             const showsCustomVolume = group.id === 'volume' && (selections.volume ?? []).includes('Autre');
 
             return (
@@ -2103,13 +2102,13 @@ export default function SellerProductForm({ productId }: { productId?: string })
 
           {colorPrintMerged && (
             <p className="rounded-lg bg-cream px-3 py-2.5 text-xs text-ink/60">
-              Chaque imprimé a son propre stock, comme une couleur.
+              Chaque imprimé a son stock.
             </p>
           )}
           {showsLegacyColorPrintNotice && (
             <div className="space-y-2 rounded-lg bg-cream px-3 py-2.5">
               <p className="text-xs text-ink/70">
-                Ce produit a été enregistré avec l'ancien format : chaque couleur est combinée avec chaque imprimé (ex. Noir × Léopard). Il est conservé tel quel, avec ses stocks actuels.
+                Ancien format : couleurs × imprimés (ex. Noir × Léopard). Stocks conservés.
               </p>
               <button
                 type="button"
@@ -2119,7 +2118,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
                 Séparer couleurs et imprimés
               </button>
               <p className="text-[11px] text-ink/45">
-                Chaque imprimé deviendra une variante à part, comme une couleur. Les quantités de ces nouvelles lignes seront à saisir dans « En stock » avant d'enregistrer.
+                Saisissez ensuite le stock des nouvelles lignes dans « En stock ».
               </p>
             </div>
           )}
@@ -2148,7 +2147,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
             >
               <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${priceByOption ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>
-            <span className="text-sm text-ink/70">Le prix change selon les options</span>
+            <span className="text-sm text-ink/70">Prix selon les options</span>
           </label>
         )}
       </div>
@@ -2168,7 +2167,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
         {isPromo && (
           <div className="space-y-4 fade-in">
             <div>
-              <label className="block text-xs font-medium text-ink/60 mb-1.5">Prix promotionnel (FCFA)</label>
+              <label className="block text-xs font-medium text-ink/60 mb-1.5">Prix promo (FCFA)</label>
               <input className="input-field" type="number" value={promoPrice} onChange={(e) => setPromoPrice(e.target.value)} onWheel={blurOnWheel} />
               {errors.promoPrice && <p className="mt-1 text-xs text-burgundy">{errors.promoPrice}</p>}
             </div>
@@ -2196,7 +2195,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
                 {errors.promoEnd && <p className="mt-1 text-xs text-burgundy">{errors.promoEnd}</p>}
               </div>
             </div>
-            <p className="text-xs text-ink/40">Sans dates, la promotion reste active.</p>
+            <p className="text-xs text-ink/40">Sans dates : toujours active.</p>
           </div>
         )}
       </div>
@@ -2236,7 +2235,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
             </>
           ) : (
             <div className="flex items-center gap-3">
-              <label className="text-sm text-ink/60 flex-1">Quantité disponible</label>
+              <label className="text-sm text-ink/60 flex-1">Quantité</label>
               <input
                 type="number"
                 min="0"
@@ -2253,7 +2252,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
 
       {!sellerSupabaseShopId && (
         <p className="rounded-lg bg-burgundy/5 px-4 py-3 text-sm text-burgundy">
-          Votre compte vendeur n'est relié à aucune boutique Supabase réelle. Contactez EZIAL avant de publier un produit.
+          Compte non relié à une boutique : contactez EZIAL avant de publier.
         </p>
       )}
       {submitError && <p className="rounded-lg bg-burgundy/5 px-4 py-3 text-sm text-burgundy">{submitError}</p>}

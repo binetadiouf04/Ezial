@@ -29,23 +29,21 @@ export default function GiftAccessNotice({ gift, subscriptionTakesOver = false }
       <div className="flex items-start gap-3">
         <Gift size={20} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
         <p className="min-w-0 text-sm font-semibold leading-snug text-ink">
-          Votre accès {PLUS_PLAN_NAME} offert est actif jusqu’au {endDate}.
+          {PLUS_PLAN_NAME} offert jusqu’au {endDate}.
         </p>
       </div>
 
       {expiresSoon && !subscriptionTakesOver && (
         <p className="mt-3 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          Votre accès offert se termine dans {giftDaysLabel(gift.daysRemaining)}.
+          Fin dans {giftDaysLabel(gift.daysRemaining)}.
         </p>
       )}
 
       <ul className="mt-3 space-y-1.5">
         {[
-          `Forfait ${PLUS_PLAN_NAME} actif`,
-          `Date d’expiration : ${endDate}`,
           `${giftDaysLabel(gift.daysRemaining)} restant${gift.daysRemaining > 1 ? 's' : ''}`,
-          `Jusqu’à ${PREMIUM_PRODUCT_LIMIT} produits publiés`,
-          `Commission de ${PREMIUM_COMMISSION_PERCENT} % sur vos ventes`,
+          `${PREMIUM_PRODUCT_LIMIT} produits max`,
+          `Commission ${PREMIUM_COMMISSION_PERCENT} %`,
         ].map((line) => (
           <li key={line} className="flex items-start gap-2 text-sm leading-snug text-ink/70">
             <Check size={14} strokeWidth={3} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
@@ -55,10 +53,10 @@ export default function GiftAccessNotice({ gift, subscriptionTakesOver = false }
       </ul>
 
       <p className="mt-3 text-xs leading-relaxed text-ink/55">
-        Cet accès est offert par Ezial : aucun paiement ni moyen de paiement n’est demandé.{' '}
+        Offert par Ezial, sans paiement.{' '}
         {subscriptionTakesOver
-          ? 'Votre abonnement prend le relais à la fin de cette période ; vos produits ne sont jamais supprimés.'
-          : `À la fin de la période, votre boutique repasse automatiquement à Ezial Free (${FREE_PRODUCT_LIMIT} produits publiés, commission de ${FREE_COMMISSION_PERCENT} %) sans prélèvement, sauf si vous vous abonnez ; vos produits ne sont jamais supprimés.`}
+          ? 'Ensuite, votre abonnement prend le relais. Vos produits restent.'
+          : `Ensuite : Ezial Free (${FREE_PRODUCT_LIMIT} produits, ${FREE_COMMISSION_PERCENT} %) sans prélèvement, sauf abonnement. Vos produits restent.`}
       </p>
     </div>
   );

@@ -64,14 +64,13 @@ export default function ProEntryPage() {
       <div className="flex min-h-screen items-center justify-center bg-cream p-4">
         <div className="card w-full max-w-sm p-6 text-center" role="alert" aria-live="polite">
           <WifiOff size={28} strokeWidth={1.5} className="mx-auto text-burgundy/70" aria-hidden="true" />
-          <h1 className="mt-3 font-display text-2xl text-ink">Connexion impossible pour le moment</h1>
+          <h1 className="mt-3 font-display text-2xl text-ink">Connexion impossible</h1>
           <p className="mt-2 text-sm text-ink/70">
-            Votre session est conservée sur cet appareil : inutile de vous reconnecter.
-            Votre boutique s’ouvrira automatiquement dès le retour du réseau.
+            Session conservée : votre boutique s’ouvrira au retour du réseau.
           </p>
           <button type="button" onClick={retryAuthRestore} className="btn-primary mt-5 w-full">Réessayer</button>
           <button type="button" onClick={abandonAuthRestore} className="mt-3 text-xs text-ink/60 underline underline-offset-2">
-            Se connecter avec un autre compte
+            Autre compte
           </button>
         </div>
       </div>

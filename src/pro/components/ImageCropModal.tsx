@@ -231,7 +231,7 @@ export default function ImageCropModal({ file, onCancel, onConfirm }: Props) {
           <button onClick={onCancel} aria-label="Fermer"><X size={18} className="text-ink/40" /></button>
         </div>
         <p className="mb-3 text-xs text-ink/45">
-          Format standard Ezial (4:5). Un doigt pour déplacer, pincez pour zoomer — seul l'intérieur du cadre sera conservé.
+          Format 4:5. Glissez pour déplacer, pincez pour zoomer.
         </p>
 
         <div

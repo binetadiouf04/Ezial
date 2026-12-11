@@ -106,9 +106,9 @@ export default function CardPayment({ order, autoStart = false, autoOpen = false
       <div className="card mb-5 flex items-start gap-3 p-5" role="status">
         <AlertTriangle size={20} className="mt-0.5 flex-shrink-0 text-red-700" />
         <div>
-          <p className="text-sm font-semibold text-ink">Commande annulée : paiement non reçu</p>
-          <p className="mt-0.5 text-sm text-ink/60">Le paiement par carte n’a pas été reçu dans le délai. Les articles ont été remis en vente.</p>
-          <p className="mt-2 text-sm text-ink/60">Un montant a été débité ? <button type="button" onClick={() => navigate('/info/contact')} className="font-medium text-burgundy hover:underline">Contactez-nous</button> : nous vérifions avec Bictorys.</p>
+          <p className="text-sm font-semibold text-ink">Commande annulée</p>
+          <p className="mt-0.5 text-sm text-ink/60">Paiement non reçu dans le délai.</p>
+          <p className="mt-2 text-sm text-ink/60">Débité quand même ? <button type="button" onClick={() => navigate('/info/contact')} className="font-medium text-burgundy hover:underline">Contactez-nous</button>.</p>
         </div>
       </div>
     );
@@ -117,8 +117,8 @@ export default function CardPayment({ order, autoStart = false, autoOpen = false
   if (phase === 'verifying') {
     return (
       <div className="card mb-5 p-5" role="status" aria-live="polite">
-        <p className="flex items-center gap-2 text-sm font-semibold text-ink"><Loader2 size={16} className="animate-spin text-burgundy" /> Vérification du paiement par carte</p>
-        <p className="mt-1.5 text-sm text-ink/60">Le délai de paiement est passé. Si vous avez payé, votre commande sera confirmée automatiquement dès que Bictorys nous l’aura confirmé. Sinon, elle sera annulée et vous en serez informé.</p>
+        <p className="flex items-center gap-2 text-sm font-semibold text-ink"><Loader2 size={16} className="animate-spin text-burgundy" /> Vérification du paiement</p>
+        <p className="mt-1.5 text-sm text-ink/60">Si vous avez payé, la commande sera confirmée automatiquement. Sinon, elle sera annulée.</p>
         <button type="button" onClick={() => void checkNow()} disabled={checking} className="btn-outline mt-4 w-full gap-2">
           {checking ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Actualiser
         </button>
@@ -138,7 +138,7 @@ export default function CardPayment({ order, autoStart = false, autoOpen = false
         </span>
       </div>
       <p className="mt-1 text-2xl font-semibold text-ink">{formatFCFA(order.total)}</p>
-      <p className="mt-1 flex items-center gap-1.5 text-xs text-ink/55"><Lock size={12} aria-hidden="true" /> Visa ou Mastercard, sur la page sécurisée de notre partenaire Bictorys. Ezial ne voit jamais votre carte.</p>
+      <p className="mt-1 flex items-center gap-1.5 text-xs text-ink/55"><Lock size={12} aria-hidden="true" /> Visa ou Mastercard, page sécurisée Bictorys.</p>
 
       {error && <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-red-50 p-3 text-sm text-red-700"><AlertTriangle size={15} className="mt-0.5 flex-shrink-0" /> {error}</p>}
 
@@ -149,7 +149,7 @@ export default function CardPayment({ order, autoStart = false, autoOpen = false
               {loading ? <><Loader2 size={16} className="animate-spin" /> Un instant…</> : 'Payer par carte'}
             </button>
           ) : (
-            <p className="text-sm text-ink/60">Le délai de paiement est presque terminé : il n’est plus possible de payer cette commande.</p>
+            <p className="text-sm text-ink/60">Délai presque écoulé : paiement impossible.</p>
           )}
         </div>
       )}

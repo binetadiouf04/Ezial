@@ -17,10 +17,10 @@ import { Loader2, Check, Clock, Smartphone } from 'lucide-react';
 // suivantes montrent où en est l'argent (à verser, en transfert, versé, annulé).
 export function SellerPaymentCards({ summary }: { summary: SellerPaymentSummary }) {
   const cards: { label: string; value: number }[] = [
-    { label: 'Disponible au versement', value: summary.available },
-    { label: 'En cours de transfert', value: summary.inTransfer },
+    { label: 'À verser', value: summary.available },
+    { label: 'En transfert', value: summary.inTransfer },
     { label: 'Déjà versé', value: summary.paidOut },
-    { label: 'Annulé ou remboursé', value: summary.cancelledOrRefunded },
+    { label: 'Annulé / remboursé', value: summary.cancelledOrRefunded },
   ];
   return (
     <section className="space-y-3">
@@ -28,7 +28,7 @@ export function SellerPaymentCards({ summary }: { summary: SellerPaymentSummary 
       <div className="card bg-burgundy/5 p-4 sm:p-5">
         <p className="text-xs font-medium text-ink/50">Total des ventes</p>
         <p className="mt-1.5 font-display text-3xl font-semibold text-burgundy">{formatFCFA(summary.netEarned)}</p>
-        <p className="mt-1 text-[11px] leading-snug text-ink/45">Ce que vous avez gagné, commission Ezial déduite</p>
+        <p className="mt-1 text-[11px] leading-snug text-ink/45">Commission Ezial déduite</p>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map((c) => (
@@ -63,10 +63,10 @@ export function PayoutStatusBadge({ status }: { status: SellerPayoutStatus }) {
 export function SellerPayoutHistory({ payouts }: { payouts: SellerPayout[] }) {
   return (
     <section>
-      <h2 className="mb-3 text-sm font-semibold text-ink">Historique des versements</h2>
+      <h2 className="mb-3 text-sm font-semibold text-ink">Versements</h2>
       <div className="card divide-y divide-line">
         {payouts.length === 0 ? (
-          <p className="p-6 text-center text-sm text-ink/45">Aucun versement pour le moment</p>
+          <p className="p-6 text-center text-sm text-ink/45">Aucun versement</p>
         ) : (
           payouts.map((p) => (
             <div key={p.id} className="flex items-center justify-between gap-3 p-4">
@@ -94,9 +94,9 @@ export function SellerPayoutMethodCard({
   return (
     <section className="card space-y-4 p-5">
       <div>
-        <h2 className="text-sm font-semibold text-ink">Mes informations de paiement</h2>
+        <h2 className="text-sm font-semibold text-ink">Comptes de versement</h2>
         <p className="mt-1 text-xs leading-relaxed text-ink/55">
-          Les ventes payées par Wave vous sont versées sur Wave, celles payées par Orange Money sur Orange Money. Avec un seul compte, tout y est versé.
+          Chaque vente est versée sur le compte du même moyen de paiement. Un seul compte : tout y est versé.
         </p>
       </div>
       <div className="divide-y divide-line">
@@ -128,13 +128,13 @@ function ProviderAccount({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!consent) { setError('Votre autorisation est nécessaire pour recevoir les versements.'); return; }
+    if (!consent) { setError('Cochez l’autorisation.'); return; }
     if (!phone.trim()) { setError(`Indiquez votre numéro ${label}.`); return; }
     setSubmitting(true);
     setError('');
     const result = await submitPayoutMethod({ provider, phone, holderName, consent });
     setSubmitting(false);
-    if (!result.supported) { setError('Cette fonctionnalité n’est pas encore disponible.'); return; }
+    if (!result.supported) { setError('Pas encore disponible.'); return; }
     if ('error' in result) { setError(result.error); return; }
     setPhone('');
     setHolderName('');
@@ -164,7 +164,7 @@ function ProviderAccount({
                 {!approved && <p className="font-mono text-ink/80">{maskWalletPhone(pending.phone)}</p>}
                 <p className="mt-1 text-xs font-medium text-amber-700">
                   <Clock size={13} className="mr-1 inline-block align-[-2px]" />
-                  {approved ? <>Nouveau numéro <span className="whitespace-nowrap font-mono">{maskWalletPhone(pending.phone)}</span> en cours de vérification : versements {label} en attente</> : 'En cours de vérification'}
+                  {approved ? <>Nouveau numéro <span className="whitespace-nowrap font-mono">{maskWalletPhone(pending.phone)}</span> en vérification : versements {label} en attente</> : 'En vérification'}
                 </p>
               </>
             )}
@@ -179,7 +179,7 @@ function ProviderAccount({
       {sent && !formOpen && (
         <p className="flex items-start gap-1.5 text-sm text-green-700">
           <Check size={15} className="mt-0.5 flex-shrink-0" />
-          {sent === 'approved' ? 'Numéro enregistré.' : `Changement enregistré : Ezial vous contactera pour le confirmer. Vos versements ${label} sont en attente d’ici là.`}
+          {sent === 'approved' ? 'Numéro enregistré.' : `Enregistré : Ezial vous contactera pour confirmer. Versements ${label} en attente d’ici là.`}
         </p>
       )}
 

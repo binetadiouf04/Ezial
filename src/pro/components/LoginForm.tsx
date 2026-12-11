@@ -21,16 +21,16 @@ interface LoginFormProps {
 const roleConfig: Record<Role, { title: string; subtitle: string; placeholder: string; hint: string; demoName: string }> = {
   admin: {
     title: 'Administration',
-    subtitle: "Accès réservé à l'équipe EZIAL.",
+    subtitle: 'Équipe EZIAL uniquement.',
     placeholder: 'admin@ezial.net',
-    hint: 'Saisissez votre email et mot de passe.',
+    hint: '',
     demoName: 'Admin EZIAL',
   },
   seller: {
     title: 'Espace Vendeur',
-    subtitle: 'Connectez-vous avec votre identifiant boutique.',
+    subtitle: 'Identifiant boutique.',
     placeholder: 'Identifiant vendeur',
-    hint: 'Utilisez l\'identifiant et le mot de passe de votre boutique.',
+    hint: '',
     demoName: 'Vendeur EZIAL',
   },
   driver: {
@@ -54,7 +54,7 @@ export default function LoginForm({ role, onBack, onLogin, verifySeller, verifyA
     e.preventDefault();
     if (role === 'admin') {
       if (!email.trim() || !password.trim()) {
-        setError('Veuillez remplir tous les champs.');
+        setError('Champs obligatoires.');
         return;
       }
       setIsVerifying(true);
@@ -71,7 +71,7 @@ export default function LoginForm({ role, onBack, onLogin, verifySeller, verifyA
       onLogin(email.trim(), result.name);
     } else if (role === 'seller') {
       if (!identifier.trim() || !password.trim()) {
-        setError('Veuillez saisir votre identifiant et votre mot de passe.');
+        setError('Identifiant et mot de passe requis.');
         return;
       }
       setIsVerifying(true);
@@ -119,7 +119,6 @@ export default function LoginForm({ role, onBack, onLogin, verifySeller, verifyA
                   leftIcon={<Lock size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink/35" />}
                 />
               </div>
-              <p className="text-xs text-ink/45">{cfg.hint}</p>
             </>
           ) : (
             <div className="space-y-4">
@@ -150,7 +149,6 @@ export default function LoginForm({ role, onBack, onLogin, verifySeller, verifyA
                   />
                 </div>
               </div>
-              <p className="text-xs text-ink/45">{cfg.hint}</p>
             </div>
           )}
 

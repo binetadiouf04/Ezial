@@ -173,7 +173,7 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
         <CheckCircle2 size={22} className="mt-0.5 flex-shrink-0 text-green-700" />
         <div>
           <p className="text-base font-semibold text-ink">Paiement reçu, merci !</p>
-          <p className="mt-0.5 text-sm text-ink/60">Orange Money a confirmé votre paiement de {formatFCFA(order.total)}. Votre commande {order.id} est confirmée.</p>
+          <p className="mt-0.5 text-sm text-ink/60">{formatFCFA(order.total)} reçus. Commande {order.id} confirmée.</p>
         </div>
       </div>
     );
@@ -184,9 +184,9 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
       <div className="card mb-5 flex items-start gap-3 p-5" role="status">
         <AlertTriangle size={20} className="mt-0.5 flex-shrink-0 text-red-700" />
         <div>
-          <p className="text-sm font-semibold text-ink">Commande annulée : paiement non reçu</p>
-          <p className="mt-0.5 text-sm text-ink/60">Le paiement Orange Money n’a pas été reçu dans le délai. Les articles ont été remis en vente.</p>
-          <p className="mt-2 text-sm text-ink/60">Un montant a été débité ? <button type="button" onClick={() => navigate('/info/contact')} className="font-medium text-burgundy hover:underline">Contactez-nous</button> : nous vérifions avec Orange Money.</p>
+          <p className="text-sm font-semibold text-ink">Commande annulée</p>
+          <p className="mt-0.5 text-sm text-ink/60">Paiement non reçu dans le délai.</p>
+          <p className="mt-2 text-sm text-ink/60">Débité quand même ? <button type="button" onClick={() => navigate('/info/contact')} className="font-medium text-burgundy hover:underline">Contactez-nous</button>.</p>
         </div>
       </div>
     );
@@ -195,8 +195,8 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
   if (phase === 'verifying') {
     return (
       <div className="card mb-5 p-5" role="status" aria-live="polite">
-        <p className="flex items-center gap-2 text-sm font-semibold text-ink"><Loader2 size={16} className="animate-spin text-burgundy" /> Vérification du paiement auprès d’Orange Money</p>
-        <p className="mt-1.5 text-sm text-ink/60">Le délai de paiement est passé. Si vous avez payé, votre commande sera confirmée automatiquement dès qu’Orange Money nous l’aura confirmé. Sinon, elle sera annulée et vous en serez informé.</p>
+        <p className="flex items-center gap-2 text-sm font-semibold text-ink"><Loader2 size={16} className="animate-spin text-burgundy" /> Vérification du paiement</p>
+        <p className="mt-1.5 text-sm text-ink/60">Si vous avez payé, la commande sera confirmée automatiquement. Sinon, elle sera annulée.</p>
         <button type="button" onClick={() => void checkNow()} disabled={checking} className="btn-outline mt-4 w-full gap-2">
           {checking ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Actualiser
         </button>
@@ -211,7 +211,7 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
   if (view === 'loading') {
     return (
       <div className="card mb-5 flex items-center justify-center gap-2 p-5 text-sm text-ink/60" role="status">
-        <Loader2 size={16} className="animate-spin text-burgundy" /> Chargement du paiement…
+        <Loader2 size={16} className="animate-spin text-burgundy" /> Chargement…
       </div>
     );
   }
@@ -222,17 +222,17 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
     return (
       <section className="card mb-5 p-5" aria-labelledby="om-verif-title" aria-live="polite">
         <h2 id="om-verif-title" className="flex items-center gap-2 text-base font-semibold text-ink">
-          <Loader2 size={17} className="animate-spin text-burgundy" aria-hidden="true" /> Paiement en cours de vérification
+          <Loader2 size={17} className="animate-spin text-burgundy" aria-hidden="true" /> Vérification en cours
         </h2>
         {!late ? (
           <>
-            <p className="mt-1.5 text-sm text-ink/70">Cela peut prendre 1 à 2 minutes. Cette page se met à jour toute seule dès qu’Orange Money confirme votre paiement : inutile de payer à nouveau.</p>
+            <p className="mt-1.5 text-sm text-ink/70">1 à 2 minutes. Ne payez pas à nouveau : la page se met à jour seule.</p>
             <p className="mt-1 text-sm text-ink/55">Montant : {formatFCFA(order.total)}</p>
           </>
         ) : (
           <>
-            <p className="mt-1.5 text-sm text-ink/70">Votre paiement n’est toujours pas confirmé. Si vous avez été débité, ne payez pas une seconde fois : la confirmation peut encore arriver, sinon <button type="button" onClick={() => navigate('/info/contact')} className="font-medium text-burgundy hover:underline">contactez-nous</button>.</p>
-            <p className="mt-1 text-sm text-ink/70">Si vous n’avez pas validé le paiement dans Max It, vous pouvez réessayer.</p>
+            <p className="mt-1.5 text-sm text-ink/70">Débité ? Ne repayez pas : la confirmation peut encore arriver, sinon <button type="button" onClick={() => navigate('/info/contact')} className="font-medium text-burgundy hover:underline">contactez-nous</button>.</p>
+            <p className="mt-1 text-sm text-ink/70">Pas validé dans Max It ? Réessayez.</p>
           </>
         )}
         <button type="button" onClick={() => void checkNow()} disabled={checking} className="btn-outline mt-4 w-full gap-2">
@@ -249,7 +249,7 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
         )}
         {!late && launch?.local && qr && (
           <button type="button" onClick={backToPayment} className="mx-auto mt-3 block min-h-[44px] text-sm text-ink/55 underline">
-            Max It ne s’est pas ouvert ? Revenir au paiement
+            Max It ne s’ouvre pas ? Revenir au paiement
           </button>
         )}
         {error && <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-red-50 p-3 text-sm text-red-700"><AlertTriangle size={15} className="mt-0.5 flex-shrink-0" /> {error}</p>}
@@ -277,7 +277,7 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
 
       {view === 'failed' && (
         <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="status">
-          <span className="font-semibold">Paiement non abouti.</span> Orange Money n’a confirmé aucun paiement pour cette tentative. Vous pouvez réessayer.
+          <span className="font-semibold">Paiement non abouti.</span> Réessayez.
         </p>
       )}
 
@@ -288,7 +288,7 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
               {loading ? <><Loader2 size={16} className="animate-spin" /> Un instant…</> : view === 'failed' ? 'Réessayer le paiement' : 'Payer maintenant'}
             </button>
           ) : (
-            <p className="text-sm text-ink/60">Le délai de paiement est presque terminé : il n’est plus possible de payer cette commande.</p>
+            <p className="text-sm text-ink/60">Délai presque écoulé : paiement impossible.</p>
           )}
         </div>
       )}
@@ -309,8 +309,8 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
             >
               <QrCode size={26} strokeWidth={1.25} className="flex-shrink-0 text-burgundy" aria-hidden="true" />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm text-ink/70">{showQr ? 'Code QR affiché ci-dessous.' : `Vous n’avez pas ${appName} sur cet appareil ?`}</span>
-                <span className="mt-0.5 block text-sm font-semibold text-burgundy">{showQr ? 'Masquer le code QR' : 'Afficher le code QR'}</span>
+                <span className="block text-sm text-ink/70">{showQr ? 'Code QR ci-dessous.' : `Pas de ${appName} ici ?`}</span>
+                <span className="mt-0.5 block text-sm font-semibold text-burgundy">{showQr ? 'Masquer le QR' : 'Afficher le QR'}</span>
               </span>
               <ChevronRight size={18} strokeWidth={1.5} className={`flex-shrink-0 text-burgundy transition-transform ${showQr ? 'rotate-90' : ''}`} aria-hidden="true" />
             </button>
@@ -318,7 +318,7 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
           {showImage && qr.qrCode && (
             <div className="flex flex-col items-center gap-2">
               <img src={`data:image/png;base64,${qr.qrCode}`} alt={`QR code de paiement Orange Money de ${formatFCFA(order.total)}`} width={220} height={220} className="h-[220px] w-[220px] object-contain [image-rendering:pixelated]" />
-              <p className="text-center text-sm text-ink/60">{handheld ? 'Scannez ce code avec Max It ou Orange Money depuis un autre téléphone.' : 'Scannez avec Max It ou Orange Money.'}</p>
+              <p className="text-center text-sm text-ink/60">{handheld ? 'Scannez depuis un autre téléphone (Max It ou Orange Money).' : 'Scannez avec Max It ou Orange Money.'}</p>
             </div>
           )}
           <p className="flex items-center justify-center gap-2 text-center text-sm text-ink/60" aria-live="polite">

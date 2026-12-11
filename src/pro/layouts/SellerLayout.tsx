@@ -49,10 +49,10 @@ export default function SellerLayout() {
   // the background, automatically (see supabasePhotoLightening.ts).
   const [photoProgress, setPhotoProgress] = useState<{ done: number; total: number } | null>(null);
   const describeReport = (r: LightenResult | { error: string }): string => {
-    if ('error' in r) return `Optimisation des photos impossible : ${r.error}`;
+    if ('error' in r) return `Photos non optimisées : ${r.error}`;
     if (r.lightened === 0 && r.failed === 0) return '';
     const mo = (r.savedBytes / (1024 * 1024)).toFixed(1).replace('.', ',');
-    return `Photos optimisées : ${r.lightened} allégée${r.lightened > 1 ? 's' : ''} (${mo} Mo gagnés)${r.failed ? `, ${r.failed} en échec (${r.firstError ?? 'erreur inconnue'}) : elles seront retentées à la prochaine ouverture` : ''}.`;
+    return `${r.lightened} photo${r.lightened > 1 ? 's' : ''} allégée${r.lightened > 1 ? 's' : ''} (${mo} Mo gagnés)${r.failed ? `, ${r.failed} en échec (${r.firstError ?? 'erreur inconnue'}), nouvel essai à la prochaine ouverture` : ''}.`;
   };
   // Result of the previous run, if the seller had left before it ended.
   const [photoReport, setPhotoReport] = useState(() => { const last = readLastLighteningReport(); return last ? describeReport(last) : ''; });
@@ -217,7 +217,7 @@ export default function SellerLayout() {
         </nav>
         <div className="p-3 border-t border-line space-y-1">
           <button onClick={() => (isOnProductForm ? navigate('/seller/produits') : goToMarketplace())} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-ink/50 hover:bg-cream hover:text-ink transition-colors">
-            <ArrowLeft size={18} /> {isOnProductForm ? 'Retour' : 'Retourner sur Ezial Marketplace'}
+            <ArrowLeft size={18} /> {isOnProductForm ? 'Retour' : 'Ezial Marketplace'}
           </button>
           <button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-ink/50 hover:bg-burgundy/5 hover:text-burgundy transition-colors">
             <LogOut size={18} /> Déconnexion
@@ -248,7 +248,7 @@ export default function SellerLayout() {
               <span>Retour</span>
             ) : (
               <>
-                <span className="hidden sm:inline">Retourner sur Ezial Marketplace</span>
+                <span className="hidden sm:inline">Ezial Marketplace</span>
                 <span className="sm:hidden">Marketplace</span>
               </>
             )}
@@ -306,7 +306,7 @@ export default function SellerLayout() {
                 onClick={() => { setMenuOpen(false); if (isOnProductForm) navigate('/seller/produits'); else goToMarketplace(); }}
                 className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-ink/60 hover:bg-cream hover:text-ink transition-colors"
               >
-                <ArrowLeft size={18} /> {isOnProductForm ? 'Retour' : 'Retourner sur Ezial Marketplace'}
+                <ArrowLeft size={18} /> {isOnProductForm ? 'Retour' : 'Ezial Marketplace'}
               </button>
               <button
                 onClick={() => { setMenuOpen(false); logout(); }}
@@ -329,7 +329,7 @@ export default function SellerLayout() {
         {photoProgress && (
           <div role="status" className="border-b border-line bg-cream px-4 py-2 text-center text-xs text-ink/65">
             <Loader2 size={12} className="mr-1.5 inline animate-spin align-[-2px]" aria-hidden="true" />
-            Optimisation de vos photos en cours ({photoProgress.done}/{photoProgress.total}) : gardez cette page ouverte.
+            Photos en optimisation ({photoProgress.done}/{photoProgress.total}) : gardez la page ouverte.
           </div>
         )}
         <main className="mx-auto max-w-5xl p-4 pb-8 sm:p-6 lg:px-8 lg:py-7">

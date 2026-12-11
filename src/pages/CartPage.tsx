@@ -45,7 +45,7 @@ export default function CartPage() {
 
       {cart.length === 0 ? (
         <div className="card p-8 text-center mb-6">
-          <p className="text-sm text-ink/60">Votre panier est vide, mais vous avez des articles sauvegardés ci-dessous.</p>
+          <p className="text-sm text-ink/60">Panier vide. Vos articles sauvegardés sont ci-dessous.</p>
         </div>
       ) : (
         <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
@@ -77,7 +77,7 @@ export default function CartPage() {
                             <button onClick={() => navigate(productPath(product))} className="text-sm font-medium text-ink leading-snug line-clamp-2 hover:text-burgundy">{product.name}</button>
                             {isMock && (
                               <p className="mt-1 flex items-center gap-1 text-xs font-medium text-burgundy">
-                                <AlertTriangle size={12} /> Produit de démonstration — à retirer avant de commander
+                                <AlertTriangle size={12} /> Démo : à retirer
                               </p>
                             )}
                             {Object.entries(item.variants).map(([k, v]) => <p key={k} className="text-xs text-ink/45 mt-0.5">{k}: {v}</p>)}
@@ -127,25 +127,25 @@ export default function CartPage() {
           <div className="lg:sticky lg:top-[90px] lg:self-start">
             <div className="card p-5 space-y-3">
               <h2 className="font-display text-lg font-semibold">Récapitulatif</h2>
-              <div className="flex justify-between text-sm"><span className="text-ink/60">Sous-total produits</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal)}</span></div>
-              <div className="flex justify-between text-sm"><span className="text-ink/60">Livraison</span><span className="text-ink/50">Calculée à l'étape suivante</span></div>
+              <div className="flex justify-between text-sm"><span className="text-ink/60">Sous-total</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal)}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-ink/60">Livraison</span><span className="text-ink/50">À l'étape suivante</span></div>
               <div className="border-t border-line pt-3 flex justify-between"><span className="font-medium text-ink">Total estimé</span><span className="font-semibold text-ink">{formatFCFA(cartSubtotal)}</span></div>
               {hasMockItem && (
                 <p className="flex items-start gap-1.5 rounded-lg bg-burgundy/5 p-2.5 text-xs text-burgundy">
                   <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />
-                  Un ou plusieurs produits de démonstration sont dans votre panier et doivent être retirés avant de commander.
+                  Retirez les produits de démonstration pour commander.
                 </p>
               )}
               {missingWaist && (
                 <p role="alert" className="flex items-start gap-1.5 rounded-lg bg-burgundy/5 p-2.5 text-xs text-burgundy">
                   <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />
-                  Indiquez le tour de taille de votre baya pour passer la commande.
+                  Indiquez le tour de taille de la baya.
                 </p>
               )}
               {hasStockIssue && (
                 <p role="alert" className="flex items-start gap-1.5 rounded-lg bg-burgundy/5 p-2.5 text-xs text-burgundy">
                   <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />
-                  Un article de votre panier est épuisé ou n'est plus disponible dans cette quantité : retirez-le ou réduisez la quantité pour commander.
+                  Article épuisé ou stock insuffisant : retirez-le ou réduisez la quantité.
                 </p>
               )}
               {orderingClosed && (
@@ -163,7 +163,7 @@ export default function CartPage() {
       {/* Saved items section */}
       {savedItems.length > 0 && (
         <div className="mt-10">
-          <h2 className="font-display text-lg font-semibold mb-4 flex items-center gap-2"><Bookmark size={18} className="text-ink/40" /> Sauvegardés pour plus tard</h2>
+          <h2 className="font-display text-lg font-semibold mb-4 flex items-center gap-2"><Bookmark size={18} className="text-ink/40" /> Sauvegardés</h2>
           <div className="space-y-3">
             {savedItems.map((saved, idx) => {
               const product = catalogProducts.find((p) => p.id === saved.productId);
@@ -187,7 +187,7 @@ export default function CartPage() {
                   </div>
                   <div className="flex flex-col gap-2 flex-shrink-0">
                     <button onClick={() => moveToCart(idx)} className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-medium text-ink hover:border-ink/30 transition-colors">
-                      <ArrowLeftRight size={13} /> Remettre au panier
+                      <ArrowLeftRight size={13} /> Au panier
                     </button>
                     <button onClick={() => removeFromSaved(idx)} className="flex items-center gap-1 text-xs text-ink/40 hover:text-burgundy transition-colors">
                       <Trash2 size={13} /> Retirer

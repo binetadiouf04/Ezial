@@ -25,7 +25,7 @@ export default function SellerClaims() {
     try {
       setClaims(await fetchSellerClaims());
     } catch {
-      setLoadError('Impossible de charger les réclamations. Réessayez.');
+      setLoadError('Chargement impossible. Réessayez.');
     } finally {
       setLoading(false);
     }
@@ -37,7 +37,7 @@ export default function SellerClaims() {
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-2xl font-semibold text-ink">Réclamations</h1>
-        <p className="text-sm text-ink/55 mt-1">Retours, échanges et signalements concernant vos produits. Vous pouvez proposer une solution — la décision finale (remboursement, refus) revient à l'équipe Ezial.</p>
+        <p className="text-sm text-ink/55 mt-1">Proposez une solution ; Ezial décide.</p>
       </div>
 
       {loadError && (
@@ -51,7 +51,7 @@ export default function SellerClaims() {
       ) : (
         <div className="card divide-y divide-line">
           {claims.length === 0 ? (
-            <p className="p-8 text-center text-sm text-ink/45">Aucune réclamation pour le moment</p>
+            <p className="p-8 text-center text-sm text-ink/45">Aucune réclamation</p>
           ) : (
             claims.map((claim) => (
               <button key={claim.id} onClick={() => { rememberBeforeLeaving(); navigate(`/seller/reclamations/${claim.id}`); }} className="flex items-center gap-3 p-4 w-full text-left hover:bg-cream/40 transition-colors">

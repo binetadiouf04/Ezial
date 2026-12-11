@@ -56,7 +56,7 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
       if (!detail) setLoadError('Commande introuvable.');
       setCancellation(detail && detail.status === 'cancelled' ? await fetchSellerCancellation(orderId) : null);
     } catch {
-      setLoadError('Impossible de charger la commande. Réessayez.');
+      setLoadError('Chargement impossible. Réessayez.');
     } finally {
       setLoading(false);
     }
@@ -80,8 +80,8 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
     return (
       <div className="text-center py-16">
         <Package size={36} className="mx-auto text-ink/20" />
-        <p className="mt-3 text-sm text-ink/55">Disponible une fois votre boutique connectée à votre compte vendeur.</p>
-        <button onClick={() => navigate('/seller/commandes')} className="btn-outline mt-4">Retour aux commandes</button>
+        <p className="mt-3 text-sm text-ink/55">Aucune boutique liée à ce compte.</p>
+        <button onClick={() => navigate('/seller/commandes')} className="btn-outline mt-4">Commandes</button>
       </div>
     );
   }
@@ -95,7 +95,7 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
       <div className="text-center py-16">
         <Package size={36} className="mx-auto text-ink/20" />
         <p className="mt-3 text-sm text-ink/55">{loadError || 'Commande introuvable'}</p>
-        <button onClick={() => navigate('/seller/commandes')} className="btn-outline mt-4">Retour aux commandes</button>
+        <button onClick={() => navigate('/seller/commandes')} className="btn-outline mt-4">Commandes</button>
       </div>
     );
   }
@@ -136,7 +136,7 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
                   <p className="text-xs text-ink/50 mt-0.5">{Object.entries(item.selectedOptions).map(([k, v]) => `${k} : ${v}`).join(' · ')}</p>
                 )}
                 {item.waistCm !== null && (
-                  <p className="mt-1 inline-flex rounded-md bg-burgundy/10 px-2 py-0.5 text-xs font-semibold text-burgundy">Tour de taille : {formatWaistCm(item.waistCm)} — à respecter pour la préparation</p>
+                  <p className="mt-1 inline-flex rounded-md bg-burgundy/10 px-2 py-0.5 text-xs font-semibold text-burgundy">Tour de taille : {formatWaistCm(item.waistCm)} (à respecter)</p>
                 )}
                 <p className="text-xs text-ink/50 mt-0.5">Quantité : {item.saleMode ? `${formatFabricQuantity(item.quantity)} ${fabricSaleModeUnit[item.saleMode as keyof typeof fabricSaleModeUnit]}` : item.quantity}</p>
                 <p className="text-xs text-ink/40 mt-0.5">Prix unitaire : {formatFCFA(item.unitPrice)}</p>
@@ -151,7 +151,7 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
         </div>
         {order.promoSellerShare > 0 && (
           <div className="mt-1.5 flex justify-between text-sm">
-            <span className="text-ink/60">Participation à la campagne</span>
+            <span className="text-ink/60">Part campagne</span>
             <span className="font-medium text-burgundy">−{formatFCFA(order.promoSellerShare)}</span>
           </div>
         )}
@@ -161,7 +161,7 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
         <div className="card flex items-start gap-3 border-burgundy-ruby/30 bg-burgundy-ruby/5 p-4">
           <UrgentBadge />
           <p className="text-sm text-ink/75">
-            Livraison urgente demandée par le client{(preferredDate || order.preferredSlot) ? ` pour ${[preferredDate, order.preferredSlot].filter(Boolean).join(' · ')}` : ''} : préparez cette commande en priorité.
+            Livraison urgente{(preferredDate || order.preferredSlot) ? ` pour ${[preferredDate, order.preferredSlot].filter(Boolean).join(' · ')}` : ''} : à préparer en priorité.
           </p>
         </div>
       )}
@@ -175,14 +175,14 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
           <p>Client : {order.customerName}</p>
           {order.customerPhone && <p className="flex items-center gap-1.5"><Phone size={13} className="text-ink/40" /> {order.customerPhone}</p>}
           {isDelivery && (
-            <p className="text-xs text-ink/40">Ezial prend en charge la livraison — une fois la commande prête, le livreur collectera le colis.</p>
+            <p className="text-xs text-ink/40">Un livreur Ezial collecte le colis une fois prêt.</p>
           )}
           {order.neighborhood && <p className="text-xs text-ink/40">Quartier : {order.neighborhood}</p>}
         </div>
         {(preferredDate || order.preferredSlot) && (
           <p className="flex items-start gap-1.5 text-sm text-ink/60">
             <Clock size={14} className="mt-0.5 flex-shrink-0 text-ink/40" />
-            Créneau demandé : {[preferredDate, order.preferredSlot].filter(Boolean).join(' · ')}
+            Créneau : {[preferredDate, order.preferredSlot].filter(Boolean).join(' · ')}
           </p>
         )}
         {order.deliveryNotes && (
@@ -203,7 +203,7 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
           <h2 className="text-sm font-semibold text-ink flex items-center gap-1.5"><Gift size={15} className="text-burgundy" /> Commande cadeau</h2>
           {order.giftRecipientName && <p className="text-sm text-ink">Destinataire : <span className="font-medium">{order.giftRecipientName}</span></p>}
           {order.giftRecipientPhone && <p className="text-xs text-ink/55 flex items-center gap-1"><Phone size={11} /> {order.giftRecipientPhone}</p>}
-          {order.giftWrap && <p className="text-xs text-ink/55">Emballage cadeau demandé — {formatFCFA(order.giftWrapFee)}.</p>}
+          {order.giftWrap && <p className="text-xs text-ink/55">Emballage cadeau : {formatFCFA(order.giftWrapFee)}</p>}
           {order.giftMessage && <p className="text-sm text-ink/70 italic mt-1">"{order.giftMessage}"</p>}
         </div>
       )}
@@ -215,13 +215,13 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
         {order.status === 'ready' && isDelivery && (
           <div className="flex items-center gap-2 rounded-lg bg-green-50 p-3 mb-3">
             <Check size={16} className="text-green-600" />
-            <p className="text-sm font-medium text-green-700">Commande prête pour collecte Ezial</p>
+            <p className="text-sm font-medium text-green-700">Prête pour la collecte</p>
           </div>
         )}
         {order.status === 'ready_for_pickup' && !isDelivery && (
           <div className="flex items-center gap-2 rounded-lg bg-green-50 p-3 mb-3">
             <Check size={16} className="text-green-600" />
-            <p className="text-sm font-medium text-green-700">Commande prête, en attente du client</p>
+            <p className="text-sm font-medium text-green-700">Prête, en attente du client</p>
           </div>
         )}
         {order.status === 'cancelled' && (
@@ -230,14 +230,14 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
             <div className="text-sm text-red-700">
               <p className="font-medium">Commande annulée{cancellation ? ` : ${cancelReasonLabels[cancellation.reason].toLowerCase()}` : ''}</p>
               {cancellation?.note && <p className="mt-0.5 text-xs">{cancellation.note}</p>}
-              <p className="mt-0.5 text-xs">Aucune vente ne vous est versée pour cette commande.</p>
+              <p className="mt-0.5 text-xs">Aucun versement pour cette commande.</p>
             </div>
           </div>
         )}
         {['picked_up', 'delivering', 'delivered', 'collected'].includes(order.status) && (
           <div className="flex items-center gap-2 rounded-lg bg-ink/5 p-3 mb-3">
             <Check size={16} className="text-ink/40" />
-            <p className="text-sm font-medium text-ink/60">Prise en charge par le livreur ou le client — plus d'action de votre part.</p>
+            <p className="text-sm font-medium text-ink/60">Remise au livreur ou au client. Rien à faire.</p>
           </div>
         )}
 
@@ -253,7 +253,7 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
 
         {showCancel && (
           <button onClick={() => setCancelOpen(true)} className={`btn-outline w-full min-h-[44px] text-red-700 ${action ? 'mt-3' : ''}`}>
-            <Ban size={16} /> Je ne peux pas honorer cette commande
+            <Ban size={16} /> Annuler la commande
           </button>
         )}
       </div>

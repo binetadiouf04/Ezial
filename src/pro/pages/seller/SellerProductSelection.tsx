@@ -86,12 +86,12 @@ export default function SellerProductSelection() {
         <h1 className="font-display text-2xl font-semibold text-ink">Choisir mes produits en ligne</h1>
         <p className="mt-1 text-sm text-ink/60">
           {Number.isFinite(limit)
-            ? <>Votre forfait permet <strong className="font-semibold text-ink">{limit} produits publiés</strong>. Cochez ceux à garder en ligne : les autres restent dans votre boutique, hors ligne, avec leurs photos, prix et historique. Rien n’est supprimé.</>
-            : 'Cochez les produits à garder en ligne. Rien n’est supprimé.'}
+            ? <>Limite : <strong className="font-semibold text-ink">{limit} produits</strong>. Les autres passent hors ligne, rien n’est supprimé.</>
+            : 'Cochez ceux à garder en ligne. Rien n’est supprimé.'}
         </p>
         {Number.isFinite(limit) && subscription && !subscription.isProActive && (
           <p className="mt-2 text-sm text-ink/60">
-            Avec {PLUS_PLAN_NAME}, publiez jusqu’à 30 produits.{' '}
+            {PLUS_PLAN_NAME} : jusqu’à 30 produits.{' '}
             <button onClick={() => navigate('/seller/abonnement')} className="font-medium text-burgundy hover:underline">Voir les formules</button>
           </p>
         )}
@@ -100,7 +100,7 @@ export default function SellerProductSelection() {
       {!supported && !loading && (
         <p className="flex items-start gap-2 rounded-lg bg-cream px-4 py-3 text-sm text-ink/70">
           <AlertCircle size={15} className="mt-0.5 flex-shrink-0" />
-          Cette sélection n’est pas encore disponible. Utilisez « Activer » / « Désactiver » dans la liste des produits.
+          Pas encore disponible. Utilisez « Activer » / « Désactiver » dans la liste.
         </p>
       )}
 
@@ -109,7 +109,7 @@ export default function SellerProductSelection() {
       ) : products.length === 0 ? (
         <div className="card p-10 text-center">
           <Package size={32} className="mx-auto text-ink/20" />
-          <p className="mt-3 text-sm text-ink/55">Aucun produit publié ou hors ligne pour le moment.</p>
+          <p className="mt-3 text-sm text-ink/55">Aucun produit</p>
         </div>
       ) : (
         <ul className="card divide-y divide-line">
@@ -129,7 +129,7 @@ export default function SellerProductSelection() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-ink">{p.name}</span>
                     <span className="mt-0.5 block text-xs text-ink/45">
-                      {formatFCFA(p.price)} · {p.status === 'active' ? 'En ligne' : offlineByPlan.has(p.id) ? 'Hors ligne (limite du forfait)' : 'Hors ligne'}
+                      {formatFCFA(p.price)} · {p.status === 'active' ? 'En ligne' : offlineByPlan.has(p.id) ? 'Hors ligne (limite)' : 'Hors ligne'}
                     </span>
                   </span>
                 </label>

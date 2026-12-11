@@ -24,7 +24,7 @@ export default function SellerReviews() {
     try {
       setReviews(await fetchSellerReviews(sellerShop.id));
     } catch {
-      setLoadError('Impossible de charger les avis. Réessayez.');
+      setLoadError('Chargement impossible. Réessayez.');
     } finally {
       setLoading(false);
     }
@@ -38,7 +38,7 @@ export default function SellerReviews() {
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-2xl font-semibold text-ink">Avis clients</h1>
-        <p className="text-sm text-ink/55 mt-1">Les avis déposés sur vos produits. Vous pouvez les consulter mais ne pouvez pas les modifier ni les supprimer — contactez l'équipe Ezial pour signaler un avis abusif.</p>
+        <p className="text-sm text-ink/55 mt-1">Avis non modifiables. Avis abusif : contactez Ezial.</p>
       </div>
 
       {loadError && (
@@ -58,7 +58,7 @@ export default function SellerReviews() {
           )}
           <div className="card divide-y divide-line">
             {reviews.length === 0 ? (
-              <p className="p-8 text-center text-sm text-ink/45">Aucun avis pour le moment.</p>
+              <p className="p-8 text-center text-sm text-ink/45">Aucun avis</p>
             ) : (
               reviews.map((rev) => (
                 <div key={rev.id} className="p-4">

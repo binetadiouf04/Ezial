@@ -66,7 +66,7 @@ export default function SellerProducts() {
     setActionError('');
     const nextStatus = product.status === 'active' ? 'disabled' : 'active';
     if (!sellerShopIsOfficial && nextStatus === 'active' && activeCount >= productLimit) {
-      setActionError(`Vous avez atteint la limite de ${productLimit} produits actifs de votre forfait. Désactivez un produit, ou passez à Ezial Plus pour en activer davantage.`);
+      setActionError(`Limite de ${productLimit} produits actifs atteinte. Désactivez-en un ou passez à Ezial Plus.`);
       return;
     }
     const result = await setSellerProductStatus(product.id, nextStatus);
@@ -115,7 +115,7 @@ export default function SellerProducts() {
       // Has real order/review history — archived (status disabled) instead
       // of removed, exactly like "Désactiver" already does.
       restore({ ...product, status: 'disabled' });
-      setActionNotice('Ce produit possède un historique de commandes. Il a été retiré de la vente mais son historique est conservé.');
+      setActionNotice('Produit déjà commandé : retiré de la vente, historique conservé.');
     }
   };
 
@@ -123,7 +123,7 @@ export default function SellerProducts() {
 
   const stockLabel = (stock: number) => {
     if (stock === 0) return <span className="text-xs text-red-600 font-medium">En rupture</span>;
-    if (stock < 5) return <span className="text-xs text-amber-600 font-medium">Stock faible — {stock} restants</span>;
+    if (stock < 5) return <span className="text-xs text-amber-600 font-medium">{stock} restants</span>;
     return <span className="text-xs text-ink/45">{stock} en stock</span>;
   };
 
@@ -131,7 +131,7 @@ export default function SellerProducts() {
     return (
       <div className="card p-10 text-center">
         <Package size={36} className="mx-auto text-ink/20" />
-        <p className="mt-3 text-sm text-ink/55">Votre compte vendeur n'est relié à aucune boutique Supabase réelle. Contactez EZIAL.</p>
+        <p className="mt-3 text-sm text-ink/55">Aucune boutique liée à ce compte. Contactez Ezial.</p>
       </div>
     );
   }
@@ -157,11 +157,11 @@ export default function SellerProducts() {
       {!sellerShopIsOfficial && offlineByPlanCount !== null && (offlineByPlanCount > 0 || activeCount > productLimit) && (
         <button onClick={() => navigate('/seller/produits/selection')} className="flex w-full items-center justify-between gap-3 rounded-xl border border-burgundy/20 bg-burgundy/5 p-4 text-left transition-colors hover:bg-burgundy/10">
           <span>
-            <span className="block text-sm font-semibold text-ink">Choisissez vos {productLimit} produits en ligne</span>
+            <span className="block text-sm font-semibold text-ink">Choisir vos {productLimit} produits en ligne</span>
             <span className="mt-0.5 block text-xs text-ink/60">
               {offlineByPlanCount > 0
-                ? `${offlineByPlanCount} produit${offlineByPlanCount > 1 ? 's ont été mis' : ' a été mis'} hors ligne à la fin de votre période Ezial Plus. Rien n’est supprimé.`
-                : `Vous avez ${activeCount} produits publiés pour une limite de ${productLimit}.`}
+                ? `${offlineByPlanCount} hors ligne depuis la fin d’Ezial Plus. Rien n’est supprimé.`
+                : `${activeCount} publiés, limite ${productLimit}.`}
             </span>
           </span>
           <ArrowRight size={16} className="flex-shrink-0 text-burgundy" />
@@ -178,7 +178,7 @@ export default function SellerProducts() {
         ) : products.length === 0 ? (
           <div className="p-10 text-center">
             <Package size={36} className="mx-auto text-ink/20" />
-            <p className="mt-3 text-sm text-ink/55">Vous n'avez pas encore ajouté de produits.</p>
+            <p className="mt-3 text-sm text-ink/55">Aucun produit</p>
             <button onClick={() => navigate('/seller/produits/ajouter')} className="btn-primary mt-4 inline-flex items-center gap-2">
               <Plus size={16} /> Ajouter un produit
             </button>
@@ -242,7 +242,7 @@ export default function SellerProducts() {
             </div>
             <div className="flex items-start gap-2 mb-5 rounded-lg bg-burgundy/5 border border-burgundy/10 p-3">
               <AlertTriangle size={16} className="text-burgundy flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-burgundy/90">Supprimer « {productPendingDelete.name} » ? Cette action est définitive.</p>
+              <p className="text-xs text-burgundy/90">« {productPendingDelete.name} » sera supprimé définitivement.</p>
             </div>
             <div className="flex gap-3">
               <button onClick={() => setProductPendingDelete(null)} className="btn-outline flex-1">Annuler</button>

@@ -84,7 +84,7 @@ export default function SellerFinances() {
     setPayments(await loadPaymentsState(sellerSupabaseShopId));
   };
 
-  const commissionHint = commissionRate === 0 ? 'Aucune commission sur les ventes de la boutique Ezial' : `${commissionRate ?? FREE_COMMISSION_PERCENT} % (votre forfait actuel) — déduite automatiquement`;
+  const commissionHint = commissionRate === 0 ? 'Aucune commission' : `${commissionRate ?? FREE_COMMISSION_PERCENT} %, déduite automatiquement`;
 
   const handleRequestPayout = async () => {
     if (!sellerSupabaseShopId) return;
@@ -109,7 +109,7 @@ export default function SellerFinances() {
     return (
       <div className="card p-10 text-center">
         <Wallet size={36} className="mx-auto text-ink/20" />
-        <p className="mt-3 text-sm text-ink/55">Votre compte vendeur n'est relié à aucune boutique Supabase réelle. Contactez EZIAL.</p>
+        <p className="mt-3 text-sm text-ink/55">Aucune boutique liée à ce compte. Contactez Ezial.</p>
       </div>
     );
   }
@@ -122,7 +122,6 @@ export default function SellerFinances() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-semibold text-ink">Finances</h1>
-        <p className="mt-1 text-sm text-ink/55">Vos revenus et transactions</p>
       </div>
 
       {/* Summary — remplacé par « Mes paiements » (calculé par le serveur)
@@ -176,7 +175,7 @@ export default function SellerFinances() {
 
       {/* Transaction history */}
       <div>
-        <h2 className="text-sm font-semibold text-ink mb-3">Historique des transactions</h2>
+        <h2 className="text-sm font-semibold text-ink mb-3">Transactions</h2>
         <div className="card divide-y divide-line">
           {transactions.length === 0 ? (
             <p className="p-6 text-center text-sm text-ink/45">Aucune transaction</p>
