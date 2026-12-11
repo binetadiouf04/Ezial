@@ -33,7 +33,8 @@ function MarqueeRow({ tiles, direction, onNavigate }: { tiles: HomeCircleTile[];
   const doubled = [...tiles, ...tiles];
 
   return (
-    <div className="overflow-hidden">
+    // Fondu sur les bords : les ronds entrent et sortent en douceur au lieu d'être coupés net.
+    <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_28px,#000_calc(100%-28px),transparent)]">
       <div
         className={`marquee-track flex w-max gap-4 md:gap-5 ${direction === 'left' ? 'animate-marquee-left' : 'animate-marquee-right'}`}
         style={{ animationDuration: `${durationSeconds}s` }}
@@ -82,7 +83,8 @@ export default function DiscoverMarquee({ tiles, onNavigate }: { tiles: HomeCirc
   return (
     <>
       {/* Mobile: 2 looping rows — first row left, second row right */}
-      <div className="space-y-4 md:hidden">
+      {/* Pleine largeur : le défilement va jusqu'aux bords de l'écran, pas seulement de la marge. */}
+      <div className="-mx-4 space-y-4 sm:-mx-6 md:hidden">
         {mobileRows.map((rowTiles, i) => (
           <MarqueeRow key={i} tiles={rowTiles} direction={i % 2 === 0 ? 'left' : 'right'} onNavigate={onNavigate} />
         ))}
