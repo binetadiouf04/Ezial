@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { isModuleMissing, type FeatureResult } from './supabaseFeatureDetect';
+import { isDeletedShop } from './deletedShop';
 
 // Paiements Wave / Orange Money, moyens de réception des vendeurs et
 // décaissements. Ce fichier ne fait que LIRE l'état écrit par le serveur
@@ -247,8 +248,11 @@ export interface ShopOption {
 
 /** Noms des boutiques, pour la recherche libre « boutique » des filtres admin. */
 export async function fetchShopOptions(): Promise<ShopOption[]> {
-  const { data } = await supabase.from('shops').select('id, name').order('name', { ascending: true });
-  return ((data ?? []) as { id: string; name: string | null }[]).map((s) => ({ id: s.id, name: s.name ?? '' }));
+  const { data } = await supabase.from('shops').select('id, name, status').order('name', { ascending: true });
+  // Boutiques supprimées (anonymisées) : jamais proposées dans les filtres.
+  return ((data ?? []) as { id: string; name: string | null; status: string | null }[])
+    .filter((s) => !isDeletedShop(s))
+    .map((s) => ({ id: s.id, name: s.name ?? '' }));
 }
 
 export interface PaymentSettings {
