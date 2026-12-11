@@ -64,3 +64,10 @@ test('Accueil : un produit déjà montré plus haut n’est pas répété (sauf 
   assert.deepEqual(withoutShown(list, new Set(['a1'])).map((x) => x.id), ['a2', 'a3', 'a4', 'a5']);
   assert.equal(withoutShown(list, new Set(['a1', 'a2', 'a3'])).length, 5);
 });
+
+test('avec un historique : la sélection « Vous aimerez » change d’une visite à l’autre', () => {
+  const signals = { ...noSignal, viewedIds: ['big0', 'big1', 'big2', 'big3'] };
+  const firsts = new Set();
+  for (let run = 0; run < 30; run++) firsts.add(rankForYou(catalog, signals).slice(0, 6).map((x) => x.id).join(','));
+  assert.ok(firsts.size > 5, `sélections différentes : ${firsts.size}`);
+});

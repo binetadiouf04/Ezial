@@ -130,19 +130,21 @@ export function rankForYou(products: Product[], signals: ShoppingSignals, isPrio
   // suggest something new.
   const alreadyTaken = new Set([...signals.purchasedIds, ...signals.cartIds]);
 
+  const rawInterest = (product: Product) => hasSignal
+    ? (subWeight.get(`${product.category}/${product.subcategory}`) ?? 0) * 1
+      + (catWeight.get(product.category) ?? 0) * 0.4
+      + (shopWeight.get(product.shopId) ?? 0) * 0.25
+    : 0;
+  // Intérêt ramené entre 0 et 1, plus un tirage de même poids : les centres
+  // d'intérêt restent favorisés mais la sélection change à chaque visite
+  // (demande du 11 déc. 2026 : « pas de rotation quand je rafraîchis »).
+  const maxInterest = Math.max(1e-9, ...products.map(rawInterest));
   const ranked = shuffled(products)
     .map((product, index) => {
-      const interest = hasSignal
-        ? (subWeight.get(`${product.category}/${product.subcategory}`) ?? 0) * 1
-          + (catWeight.get(product.category) ?? 0) * 0.4
-          + (shopWeight.get(product.shopId) ?? 0) * 0.25
-        : 0;
+      const interest = rawInterest(product) / maxInterest;
       const taken = alreadyTaken.has(product.id) ? -1000 : 0;
-      // Random part: enough to vary equal or close interests, never enough
-      // to push an unrelated product above a strongly matching one.
-      // No official-shop bonus here (decision of 5 Dec. 2026): with far more
-      // products than the other shops, it filled the whole section.
-      return { product, index, score: interest + taken + Math.random() * 0.75 };
+      // No official-shop bonus here (decision of 5 Dec. 2026).
+      return { product, index, score: interest + taken + Math.random() };
     })
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .map((entry) => entry.product);

@@ -13,7 +13,9 @@ import { stockBadge } from '@/lib/stockBadge';
 import { cardSlides } from '@/lib/cardAutoSwipeCore';
 import { useCardAutoSwipe } from '@/lib/useCardAutoSwipe';
 
-export default function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
+// inRow : carte dans une rangée horizontale — le glissement du doigt fait défiler la rangée
+// (les photos continuent de tourner seules), au lieu de changer de photo.
+export default function ProductCard({ product, priority = false, inRow = false }: { product: Product; priority?: boolean; inRow?: boolean }) {
   const { navigate } = useApp();
   const shop = getShop(product.shopId);
   // Badge posé sur la photo : « Sold out » (stock nul) ou « Plus que X ! »
@@ -40,7 +42,7 @@ export default function ProductCard({ product, priority = false }: { product: Pr
     // (scripts/prerender-seo.mjs) — preventDefault keeps the click itself
     // on the existing in-app (hash) navigation, unchanged for visitors.
     <a href={productPublicPath(product)} onClick={(e) => { e.preventDefault(); navigate(productPath(product)); }} className="group block cursor-pointer">
-      <div ref={swipe.containerRef} {...swipe.handlers} className={`relative aspect-[4/5] overflow-hidden rounded-xl bg-cream ${swipe.enabled ? 'touch-pan-y select-none' : ''}`}>
+      <div ref={swipe.containerRef} {...(inRow ? {} : swipe.handlers)} className={`relative aspect-[4/5] overflow-hidden rounded-xl bg-cream ${swipe.enabled && !inRow ? 'touch-pan-y select-none' : ''}`}>
         {/* The dedicated small crop when one exists (every photo uploaded
            since the thumbnail feature shipped) — never the full-size
            gallery image just to shrink it down in a small card. Falls back
