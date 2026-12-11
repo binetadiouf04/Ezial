@@ -287,7 +287,8 @@ export default function HomePage() {
     const vousAimerez = take(rankForYou(products, signalsRef.current, isPlusShop), HOME_SECTION_LIMIT);
     const fashionRow = take(variedByShop(products.filter((p) => p.category === 'vetements'), isPlusShop), HOME_ROW_LIMIT);
     const promos = take(variedByShop(products.filter((p) => p.isPromo), isPlusShop), HOME_SECTION_LIMIT);
-    const trending = take(interleaveByShop(rankForTrendingByPopularity(products, popularity, isPlusShop), new Set(), isPlusShop), HOME_SECTION_LIMIT);
+    // Tendances : tirage parmi les 30 produits les plus populaires, pour varier à chaque visite.
+    const trending = take(variedByShop(rankForTrendingByPopularity(products, popularity, isPlusShop).slice(0, 30), isPlusShop), HOME_SECTION_LIMIT);
     const jewelryRow = take(variedByShop(products.filter((p) => p.category === 'bijoux'), isPlusShop), HOME_ROW_LIMIT);
     const beautyProducts = take(variedByShop(products.filter((p) => p.category === 'beaute' || p.category === 'parfums'), isPlusShop), HOME_SECTION_LIMIT);
     return { vousAimerez, fashionRow, promos, trending, jewelryRow, beautyProducts };
@@ -393,7 +394,7 @@ export default function HomePage() {
         {/* Transition vers le pied de page : vague bordeaux soulignée d'un fil champagne (charte Ezial). */}
         <div aria-hidden="true" className="ez-band-white-motif pointer-events-none -mx-4 -mb-6 sm:-mx-6 lg:-mx-10">
           <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="block h-16 w-full sm:h-20 lg:h-24">
-            <path d="M0 70 C 240 20, 480 20, 720 60 S 1200 110, 1440 40 L1440 120 L0 120 Z" fill="#4A1223" />
+            <path d="M0 70 C 240 20, 480 20, 720 60 S 1200 110, 1440 40 L1440 120 L0 120 Z" fill="#5A0D1E" />
             <path d="M0 70 C 240 20, 480 20, 720 60 S 1200 110, 1440 40" fill="none" stroke="#C4A46B" strokeOpacity="0.7" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
           </svg>
         </div>
