@@ -150,7 +150,7 @@ export async function createOrderInSupabase(
 // Version string for the CGV currently shown at checkout — bump this the
 // day the CGV text actually changes, so every past consent stays tied to
 // the version the customer really saw.
-export const CGV_VERSION = 'v2026-10-11';
+export const CGV_VERSION = 'v2026-12-11';
 
 // Called right after create_order() succeeds, once we have a real order id
 // to attach the consent to. Never blocks the order itself: the order is
