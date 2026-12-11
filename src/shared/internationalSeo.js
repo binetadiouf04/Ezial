@@ -413,7 +413,7 @@ function currencyPhraseFor(countries) {
 
 function paymentSentence(countries) {
   const phrase = currencyPhraseFor(countries);
-  return `Le paiement d’une commande internationale Ezial se fait en ligne par Orange Money, Wave ou carte bancaire ; le montant est débité en francs CFA (FCFA), la monnaie du Sénégal${phrase ? `, et le prix de l’expédition est aussi indiqué ${phrase}` : ''}.`;
+  return `Le paiement d’une commande internationale Ezial se fait en ligne par Orange Money ; le montant est débité en francs CFA (FCFA), la monnaie du Sénégal${phrase ? `, et le prix de l’expédition est aussi indiqué ${phrase}` : ''}.`;
 }
 
 function priceSentence(c) {
@@ -427,7 +427,7 @@ function delaySentence(c) {
 const STEPS = [
   { title: 'Choisissez vos articles', text: 'Parcourez les boutiques de Dakar sur Ezial, connectez-vous à votre compte et ajoutez vos articles au panier.' },
   { title: 'Choisissez votre ville et votre point de retrait', text: 'Au moment de la commande, indiquez la ville desservie et le point de retrait partenaire où vous récupérerez votre colis.' },
-  { title: 'Payez par Orange Money, Wave ou carte', text: 'Le prix de l’expédition est calculé selon le poids estimé de la commande, avec un minimum de 1 kg facturé (moitié prix jusqu’à 500 g, hors parfums), plus des frais de collecte à Dakar pour chaque boutique, et s’ajoute au prix des articles.' },
+  { title: 'Payez en ligne', text: 'Le prix de l’expédition, calculé selon le poids, s’ajoute au prix des articles.' },
   { title: 'Ezial prépare votre colis à Dakar', text: 'Ezial collecte les articles auprès des boutiques, prépare un colis par commande et l’expédie par groupage.' },
   { title: 'Récupérez votre commande', text: 'Votre commande vous attend au point de retrait. Une livraison à domicile peut être organisée sur place, à vos frais.' },
 ];
@@ -533,7 +533,7 @@ export function buildInternationalContent(info, labels) {
   const faq = [];
   faq.push({
     q: 'Comment fonctionne la livraison internationale Ezial ?',
-    a: `La livraison internationale Ezial permet de commander depuis ${fromAll} les articles des boutiques de Dakar : ajoutez vos articles au panier, ${chooseClause(countries)}, puis payez par Orange Money, Wave ou carte bancaire. ${PROCESS_SENTENCE}`,
+    a: `La livraison internationale Ezial permet de commander depuis ${fromAll} les articles des boutiques de Dakar : ajoutez vos articles au panier, ${chooseClause(countries)}, puis payez par Orange Money. ${PROCESS_SENTENCE}`,
   });
   for (const c of countries) {
     faq.push({
@@ -562,7 +562,7 @@ export function buildInternationalContent(info, labels) {
   }
   faq.push({
     q: 'Comment payer une commande depuis l’étranger ?',
-    a: `Une commande internationale Ezial se paie en ligne par Orange Money, Wave ou carte bancaire. Le montant est débité en francs CFA (FCFA), la monnaie du Sénégal${currencyPhraseFor(countries) ? ` ; le prix de l’expédition est aussi indiqué ${currencyPhraseFor(countries)}` : ''}.`,
+    a: `Une commande internationale Ezial se paie en ligne par Orange Money. Le montant est débité en francs CFA (FCFA), la monnaie du Sénégal${currencyPhraseFor(countries) ? ` ; le prix de l’expédition est aussi indiqué ${currencyPhraseFor(countries)}` : ''}.`,
   });
   faq.push({
     q: 'Quels produits peut-on commander sur Ezial depuis l’étranger ?',
@@ -637,7 +637,7 @@ export function buildCountryContent(info, countryCode, labels) {
   const faq = [];
   faq.push({
     q: `Est-il possible de commander sur Ezial depuis ${c.withArticle} ?`,
-    a: `Oui, il est possible de commander sur Ezial depuis ${c.withArticle} : ajoutez vos articles au panier, ${chooseClause([c]).replace('choisissez votre ville', `choisissez votre ville (${citiesText})`)}, puis payez par Orange Money, Wave ou carte bancaire. ${PROCESS_SENTENCE} ${retrievalSentence(c)}`,
+    a: `Oui, il est possible de commander sur Ezial depuis ${c.withArticle} : ajoutez vos articles au panier, ${chooseClause([c]).replace('choisissez votre ville', `choisissez votre ville (${citiesText})`)}, puis payez par Orange Money. ${PROCESS_SENTENCE} ${retrievalSentence(c)}`,
   });
   faq.push({
     q: `Où acheter des produits sénégalais depuis ${c.withArticle} ?`,
@@ -695,7 +695,7 @@ export function buildCountryContent(info, countryCode, labels) {
   });
   faq.push({
     q: `Comment payer une commande depuis ${c.withArticle} ?`,
-    a: `Une commande Ezial passée depuis ${c.withArticle} se paie en ligne par Orange Money, Wave ou carte bancaire. Le montant est débité en francs CFA (FCFA), la monnaie du Sénégal${currency ? ` ; le prix de l’expédition est aussi indiqué ${currency}` : ''}.`,
+    a: `Une commande Ezial passée depuis ${c.withArticle} se paie en ligne par Orange Money. Le montant est débité en francs CFA (FCFA), la monnaie du Sénégal${currency ? ` ; le prix de l’expédition est aussi indiqué ${currency}` : ''}.`,
   });
 
   return withOverrides({
