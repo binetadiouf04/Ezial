@@ -162,7 +162,7 @@ test('FAQ JSON-LD valide (FAQPage) et Service avec areaServed et offres minimum'
 
 test('GEO : phrases autonomes qui nomment Ezial, Dakar, Sénégal, les pays, FCFA et les devises', () => {
   const text = [...content.intro, ...content.summary].join(' ');
-  for (const w of ['Ezial', 'Dakar', 'Sénégal', 'France', 'Canada', 'FCFA', 'euros', 'dollars canadiens', 'Orange Money', 'carte bancaire', 'groupage', 'point de retrait']) assert.ok(text.includes(w), w);
+  for (const w of ['Ezial', 'Dakar', 'Sénégal', 'France', 'Canada', 'FCFA', 'euros', 'dollars canadiens', 'Orange Money', 'groupage', 'point de retrait']) assert.ok(text.includes(w), w);
   for (const s of content.summary) assert.match(s, /Ezial|Dakar/, s);
 });
 

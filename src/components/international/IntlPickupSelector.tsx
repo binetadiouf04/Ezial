@@ -129,9 +129,6 @@ export function IntlOrderRecap({ intl, total, shippingOffered = false, detailed 
         </span>
       </div>
       {shippingOffered && quote && <p className="text-xs font-medium text-green-700">Expédition offerte.</p>}
-      {quote && quote.collectXof > 0 && (
-        <p className="text-xs text-ink/55">Dont collecte à Dakar : {formatFCFA(quote.collectXof)}{quote.shopCount > 1 ? ` (${quote.shopCount} boutiques)` : ''}</p>
-      )}
       {postForwarding && <p className="text-xs text-ink/60">Frais de Poste non inclus.</p>}
       <div className="flex items-baseline justify-between rounded-lg bg-burgundy/[0.06] px-3 py-3">
         <span className="text-sm font-semibold text-ink">Total</span>

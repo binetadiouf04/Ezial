@@ -14,10 +14,7 @@ import { rankForYou, rankForTrendingByPopularity, diversifyBySubcategory, capPer
 import { fetchHeroSlides, fetchDiscoverTiles } from '@/lib/supabaseHomeContent';
 import { useShoppingSignals } from '@/lib/useShoppingSignals';
 import { useProductPopularity } from '@/lib/supabasePopularity';
-import { ChevronRight, Globe2 } from 'lucide-react';
-import { usePublicInternationalInfo } from '@/lib/internationalPublic';
-import { offeredCountries, joinFr } from '@/shared/internationalLinks';
-import InternationalLink from '@/components/InternationalLink';
+import { ChevronRight } from 'lucide-react';
 
 
 // Loaded on demand: renders nothing until an article is published, so its
@@ -213,33 +210,6 @@ const staticHeroSlides: HeroSlide[] = [
   },
 ];
 
-// Encart « Livraison internationale » : rendu seulement quand l'offre est
-// activée en base et qu'au moins un pays est réellement proposé (rien
-// pendant le chargement ni quand l'offre est désactivée).
-function InternationalTeaser() {
-  const info = usePublicInternationalInfo();
-  const countries = useMemo(() => (info?.enabled === true ? offeredCountries(info) : []), [info]);
-  if (countries.length === 0) return null;
-  return (
-    <section aria-labelledby="home-international-title" className="rounded-2xl bg-burgundy px-5 py-7 text-cream sm:px-10 sm:py-9">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-        <div className="flex min-w-0 items-start gap-4">
-          <Globe2 size={28} strokeWidth={1.25} className="mt-0.5 flex-shrink-0 text-beige" aria-hidden="true" />
-          <div className="min-w-0">
-            <h2 id="home-international-title" className="font-display text-2xl font-semibold leading-tight sm:text-3xl">Vous vivez à l’étranger ?</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-cream/80 sm:text-base">
-              Commandez sur Ezial depuis {joinFr(countries.map((c) => c.withArticle), 'et')} : vos articles sont expédiés de Dakar, au Sénégal, jusqu’à votre ville de destination.
-            </p>
-          </div>
-        </div>
-        <InternationalLink className="inline-flex w-full flex-shrink-0 items-center justify-center gap-1.5 rounded-full bg-cream px-6 py-3 text-sm font-semibold text-burgundy transition-opacity hover:opacity-90 sm:w-auto">
-          Découvrir la livraison internationale <ChevronRight size={15} aria-hidden="true" />
-        </InternationalLink>
-      </div>
-    </section>
-  );
-}
-
 export default function HomePage() {
   const { navigate, catalogProducts: products, catalogShops: displayShops, catalogLoading } = useApp();
 
@@ -384,7 +354,6 @@ export default function HomePage() {
 
         {/* Renders nothing while the international offer is disabled. */}
         <div className="space-y-16 pt-12 empty:hidden lg:space-y-24 lg:pt-16">
-          <InternationalTeaser />
 
           {/* Renders nothing while no article is published. */}
           <Suspense fallback={null}><BlogHighlights /></Suspense>

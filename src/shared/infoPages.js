@@ -547,7 +547,7 @@ Lorsqu’une commande comprend plusieurs boutiques, Ezial coordonne la collecte 
 
 Pour les destinations ouvertes, indiquées sur la page [Livraison internationale](/livraison-internationale), Ezial expédie les commandes hors du Sénégal par groupage, avec des transporteurs partenaires (GP). Ezial collecte les articles auprès des boutiques à Dakar, prépare un colis par commande et l’expédie vers la ville choisie par le client.
 
-Les frais d’expédition dépendent de la ville choisie et du poids estimé du colis, avec un minimum de 1 kg facturé et moitié prix pour un colis de 500 g ou moins (hors parfums). Des frais de collecte à Dakar s’ajoutent pour chaque boutique de la commande. Le montant total est affiché avant le paiement.
+Les frais d’expédition dépendent de la ville choisie et du poids estimé du colis, avec un minimum de 1 kg facturé et moitié prix pour un colis de 500 g ou moins (hors parfums). Le montant total est affiché avant le paiement.
 
 L’éligibilité de chaque article est vérifiée au moment de la commande : un article non expédiable vers la destination choisie est signalé avant le paiement. Les délais affichés sont des estimations à compter du départ de Dakar.
 

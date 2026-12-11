@@ -241,13 +241,12 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
                 <h3 id={`international-country-${c.code}`} className="font-display text-2xl font-semibold text-ink">
                   {isCountry ? `Livraison du Sénégal vers ${c.withArticle}` : c.name}
                 </h3>
-                {c.fromLabel ? (
+                {c.fromLabel || c.delay ? (
                   <p className="mt-2 text-sm text-ink/75">
-                    Expédition vers {c.withArticle} à partir de <strong className="font-semibold text-burgundy">{c.fromLabel}</strong>
-                    {c.fromXofLabel ? ` (${c.fromXofLabel})` : ''}, selon le poids estimé de la commande, avec un minimum de 1 kg facturé (moitié prix jusqu’à 500 g, hors parfums), plus 500 FCFA de collecte à Dakar par boutique.
+                    {c.fromLabel ? <>À partir de <strong className="font-semibold text-burgundy">{c.fromLabel}</strong>{c.fromXofLabel ? ` (${c.fromXofLabel})` : ''}</> : null}
+                    {c.fromLabel && c.delay ? ' · ' : ''}{c.delay ?? ''}
                   </p>
                 ) : null}
-                {c.delay ? <p className="mt-1 text-sm text-ink/60">Délai indicatif d’acheminement depuis Dakar : {c.delay}.</p> : null}
                 <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-white">
                   {c.cities.map((ci) => (
                     <li key={ci.name} id={isCountry ? ci.anchor : undefined} className="flex scroll-mt-24 items-start gap-3 px-4 py-3">
@@ -255,7 +254,7 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-ink">{ci.name}</p>
                         <p className="text-xs text-ink/60">
-                          {[ci.fromLabel ? `À partir de ${ci.fromLabel}` : null, ci.delay, ci.pickupLabel].filter(Boolean).join(' · ')}
+                          {[ci.fromLabel ? `À partir de ${ci.fromLabel}` : null, ci.delay].filter(Boolean).join(' · ')}
                         </p>
                         {isCountry && ci.points.length > 0 ? (
                           <ul className="mt-2 space-y-2">
@@ -277,9 +276,7 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
                     </li>
                   ))}
                 </ul>
-                {isCountry ? (
-                  <p className="mt-4 text-xs leading-relaxed text-ink/60">{content.pickup.text}</p>
-                ) : (
+                {isCountry ? null : (
                   <p className="mt-4">
                     <AppLink route={c.path} className="inline-flex items-center gap-1 text-sm font-semibold text-burgundy hover:underline">
                       Livraison {c.inCountry} : tarifs, délais et FAQ
