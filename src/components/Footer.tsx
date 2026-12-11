@@ -1,6 +1,12 @@
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { useApp } from '@/store/AppContext';
-import { paymentMethods } from '@/data/payments';
+// Moyens de paiement : Wave, Orange Money et les cartes acceptées par Bictorys (Visa, Mastercard).
+const PAYMENT_LOGOS = [
+  { src: '/paiement/wave.png', alt: 'Wave', w: 28, h: 28, cls: 'h-7 w-7 rounded object-cover' },
+  { src: '/paiement/orange-money.png', alt: 'Orange Money', w: 28, h: 28, cls: 'h-7 w-7 rounded object-cover' },
+  { src: '/paiement/visa.png', alt: 'Visa', w: 39, h: 15, cls: 'h-[15px] w-auto' },
+  { src: '/paiement/mastercard.png', alt: 'Mastercard', w: 37, h: 24, cls: 'h-6 w-auto' },
+];
 import { CONTACT, SOCIAL_LINKS } from '@/shared/siteInfo';
 import { useHasPublishedBlogPosts } from '@/lib/supabaseBlog';
 import { usePublicInternationalInfo } from '@/lib/internationalPublic';
@@ -221,15 +227,14 @@ export default function Footer() {
           {/* Payment methods */}
           <div className="mt-6 pt-5 border-t border-white/15">
             <p className="text-xs font-semibold uppercase tracking-wider text-white/60 mb-2.5">Moyens de paiement</p>
+            {/* Logos sur fond blanc pour rester lisibles sur le bordeaux. */}
             <ul className="flex flex-wrap items-center gap-2.5">
-              {paymentMethods.map((p) => (
-                <li key={p.id} className="rounded-md bg-white/10 px-3.5 py-1.5 text-sm font-medium text-white/85">
-                  {p.label}
+              {PAYMENT_LOGOS.map((l) => (
+                <li key={l.alt} className="flex h-10 items-center justify-center rounded-md bg-white px-2.5">
+                  <img src={l.src} alt={l.alt} width={l.w} height={l.h} className={l.cls} loading="lazy" />
                 </li>
               ))}
             </ul>
-            {/* Remove once Wave / Orange Money online payment is live. */}
-            <p className="mt-2 text-xs text-white/50">Paiement en ligne en cours d’activation.</p>
           </div>
         </div>
       </div>
