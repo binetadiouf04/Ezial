@@ -21,6 +21,8 @@ for f in $OM/00-scaffold.sql $OM/10-baseline.sql $OM/11-baseline-remplacees.sql 
          $SQL/orange-money-5-testeurs.sql $SQL/orange-money-6-cles-coffre.sql 10-production.sql; do
   out=$(P -f "$f") || { echo "ÉCHEC : chargement de $f"; echo "$out" | head -8; exit 1; }
 done
+# Migration supplémentaire optionnelle appliquée deux fois sur la base (ex. EXTRA_SQL=../../../docs/sql/performance-montee-en-charge.sql).
+if [ -n "${EXTRA_SQL:-}" ]; then P -f "$EXTRA_SQL" >/dev/null; P -f "$EXTRA_SQL" >/dev/null; echo "== EXTRA_SQL appliquée deux fois : $EXTRA_SQL"; fi
 P -c "create table tests.base_defs as select p.oid::regprocedure::text sig, md5(pg_get_functiondef(p.oid)) h from pg_proc p where p.pronamespace in ('public'::regnamespace, 'ezial_private'::regnamespace)" \
   -c "create table tests.base_cols as select table_name::text t, column_name::text c from information_schema.columns where table_schema = 'public'" >/dev/null
 P -c "alter default privileges for role postgres in schema public grant execute on functions to anon, authenticated, service_role" \

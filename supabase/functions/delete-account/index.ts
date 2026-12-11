@@ -88,7 +88,10 @@ Deno.serve(async (req) => {
   await admin.from('reviews').update({ user_id: null }).eq('user_id', userId);
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
-  if (deleteError) return json({ error: deleteError.message }, 500);
+  if (deleteError) {
+    console.error('delete-account', deleteError);
+    return json({ error: 'Suppression impossible. Réessayez ou contactez-nous.' }, 500);
+  }
 
   return json({});
 });

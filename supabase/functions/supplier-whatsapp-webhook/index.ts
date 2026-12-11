@@ -4,6 +4,7 @@
 // Secrets : WHATSAPP_APP_SECRET (signature), WHATSAPP_WEBHOOK_VERIFY_TOKEN (abonnement). SUPABASE_* fournis automatiquement.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { parseMetaInbound, verifyMetaSignature } from '../_shared/metaWhatsApp.ts';
+import { safeEqual } from '../_shared/guards.ts';
 
 const APP_SECRET = Deno.env.get('WHATSAPP_APP_SECRET') ?? '';
 const VERIFY_TOKEN = Deno.env.get('WHATSAPP_WEBHOOK_VERIFY_TOKEN') ?? '';
@@ -18,7 +19,7 @@ Deno.serve(async (req) => {
   if (req.method === 'GET') {
     // Vérification d'abonnement Meta.
     if (!VERIFY_TOKEN) return text('Non configuré.', 503);
-    if (url.searchParams.get('hub.mode') === 'subscribe' && url.searchParams.get('hub.verify_token') === VERIFY_TOKEN) {
+    if (url.searchParams.get('hub.mode') === 'subscribe' && safeEqual(url.searchParams.get('hub.verify_token') ?? '', VERIFY_TOKEN)) {
       return text(url.searchParams.get('hub.challenge') ?? '');
     }
     return text('Refusé.', 403);
