@@ -17,7 +17,10 @@ export async function createShopReport(shopId: string, reason: ShopReportReason,
     reason,
     details: details.trim() || null,
   });
-  return error ? { error: error.message } : {};
+  if (!error) return {};
+  // Limite anti-abus (message déjà rédigé en français par la base) ; sinon message générique.
+  if (error.code === 'P0001') return { error: error.message };
+  return { error: 'Signalement impossible pour le moment. Réessayez plus tard.' };
 }
 
 export interface AdminShopReport {

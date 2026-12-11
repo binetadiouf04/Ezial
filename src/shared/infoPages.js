@@ -38,7 +38,7 @@ const PHONE_LINK = `[${CONTACT.phone}](${CONTACT.phoneHref})`;
 const EXAMPLE_SALE = 50000;
 const exampleCommission = (percent) => formatFcfa((EXAMPLE_SALE * percent) / 100);
 
-const PAYMENT_ACTIVATION = 'Le paiement en ligne par Wave et Orange Money est en cours d’activation.';
+const PAYMENT_ACTIVATION = 'Aujourd’hui, le paiement en ligne se fait par Orange Money ; Wave sera proposé dès son activation.';
 const DELIVERY_LEGAL = `Ezial vise une livraison en 4 à 48 heures à ${DELIVERY.area}. ${DELIVERY.legalNote}`;
 
 // ---------- reusable blocks ----------
@@ -265,7 +265,7 @@ const paiement = {
   layout: 'simple',
   title: 'Paiement',
   metaTitle: 'Paiement — Ezial',
-  description: 'Payer sur Ezial : Wave et Orange Money, paiement en ligne en cours d’activation. Ezial ne vous demandera jamais votre code PIN ou un code secret.',
+  description: 'Payer sur Ezial : Orange Money aujourd’hui, Wave dès son activation. Ezial ne vous demandera jamais votre code PIN ou un code secret.',
   intro: 'Sur Ezial, vous réglez vos achats par paiement mobile, avec Wave ou Orange Money.',
   blocks: {
     activation: {
@@ -580,7 +580,7 @@ ${TRIAL_RULES} L’essai ne se transforme jamais automatiquement en abonnement p
 
 ### Paiement et renouvellement
 
-${PLUS_PLAN_NAME} se règle par Wave ou Orange Money depuis l’espace « Mon abonnement ». L’abonnement est activé pour la durée payée, uniquement après confirmation du paiement par l’opérateur. Le renouvellement se fait à l’initiative du vendeur : aucun prélèvement automatique n’est effectué. Le paiement en ligne est en cours d’activation.
+${PLUS_PLAN_NAME} se règle par Wave ou Orange Money depuis l’espace « Mon abonnement ». L’abonnement est activé pour la durée payée, uniquement après confirmation du paiement par l’opérateur. Le renouvellement se fait à l’initiative du vendeur : aucun prélèvement automatique n’est effectué. ${PAYMENT_ACTIVATION}
 
 ### Fin d’abonnement
 
@@ -1034,7 +1034,7 @@ ${TRIAL_RULES} L’essai ne se transforme jamais automatiquement en abonnement p
 
 ## Activation et renouvellement
 
-${PLUS_PLAN_NAME} se règle par Wave ou Orange Money depuis l’espace « Mon abonnement », au choix tous les 3 mois (${QUARTERLY}) ou une fois par an (${ANNUAL} au lieu de ${ANNUAL_REFERENCE}). L’abonnement est activé pour la durée payée uniquement après confirmation du paiement par l’opérateur. Le renouvellement se fait à l’initiative du vendeur : Ezial ne débite jamais un vendeur automatiquement. Le paiement en ligne est en cours d’activation.
+${PLUS_PLAN_NAME} se règle par Wave ou Orange Money depuis l’espace « Mon abonnement », au choix tous les 3 mois (${QUARTERLY}) ou une fois par an (${ANNUAL} au lieu de ${ANNUAL_REFERENCE}). L’abonnement est activé pour la durée payée uniquement après confirmation du paiement par l’opérateur. Le renouvellement se fait à l’initiative du vendeur : Ezial ne débite jamais un vendeur automatiquement. ${PAYMENT_ACTIVATION}
 
 ## Fin d’abonnement
 
@@ -1078,7 +1078,7 @@ Oui, à tout moment depuis « Mon abonnement ». La résiliation n’est pas rem
 
 ### Comment payer ${PLUS_PLAN_NAME} ?
 
-Par Wave ou Orange Money, depuis votre espace « Mon abonnement ». Le paiement en ligne est en cours d’activation.
+Par Wave ou Orange Money, depuis votre espace « Mon abonnement ». ${PAYMENT_ACTIVATION}
 
 ### Comment suis-je payé pour mes ventes ?
 
