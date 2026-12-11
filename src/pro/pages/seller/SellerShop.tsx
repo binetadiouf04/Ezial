@@ -214,7 +214,7 @@ export default function SellerShop() {
     const result = await setShopPaused(sellerSupabaseShopId, paused);
     setPauseBusy(false);
     setConfirmPause(false);
-    if (result.error || !result.status) { setPauseError(result.error ?? 'Impossible de modifier le statut de la boutique. Réessayez.'); return; }
+    if (result.error || !result.status) { setPauseError(result.error ?? 'Action impossible. Réessayez.'); return; }
     setForm((f) => ({ ...f, status: result.status as 'active' | 'paused' }));
   };
 
@@ -268,7 +268,6 @@ export default function SellerShop() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-semibold text-ink">Ma boutique</h1>
-        <p className="mt-1 text-sm text-ink/55">Gérez les informations de votre boutique</p>
       </div>
 
       {latestModeration && <VendorNoticeBanner entry={latestModeration} />}
@@ -282,16 +281,16 @@ export default function SellerShop() {
       {formLoaded && form.status !== 'active' && form.status !== 'paused' && (
         <div className="card p-4">
           {form.status === 'draft' && (
-            <p className="text-xs text-ink/55">Votre boutique sera en ligne dès que votre adresse e-mail sera confirmée : ouvrez le lien reçu par e-mail à l'inscription.</p>
+            <p className="text-xs text-ink/55">Confirmez votre e-mail (lien reçu) pour mettre la boutique en ligne.</p>
           )}
           {form.status === 'suspended' && (
             <p className="text-xs text-burgundy">
-              Votre boutique est actuellement désactivée par Ezial.
-              {form.suspensionReason ? ` Motif : ${form.suspensionReason}` : ' Contactez l\'équipe Ezial pour plus d\'informations.'}
+              Boutique désactivée par Ezial.
+              {form.suspensionReason ? ` Motif : ${form.suspensionReason}` : ' Contactez Ezial.'}
             </p>
           )}
           {(form.status === 'pending' || form.status === 'rejected') && (
-            <p className="text-xs text-burgundy">Votre boutique n'est pas visible sur Ezial pour le moment. Contactez l'équipe Ezial pour la remettre en ligne.</p>
+            <p className="text-xs text-burgundy">Boutique non visible. Contactez Ezial pour la remettre en ligne.</p>
           )}
         </div>
       )}
@@ -301,12 +300,12 @@ export default function SellerShop() {
       {formLoaded && form.status === 'paused' && (
         <div className="card flex flex-wrap items-center justify-between gap-3 border-amber-300 bg-amber-50 p-4">
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-800"><PauseCircle size={16} /> Votre boutique est en pause</p>
-            <p className="mt-0.5 text-xs text-amber-800/80">Elle n'apparaît plus sur Ezial. Vos commandes en cours restent accessibles.</p>
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-800"><PauseCircle size={16} /> Boutique en pause</p>
+            <p className="mt-0.5 text-xs text-amber-800/80">Invisible sur Ezial. Commandes en cours accessibles.</p>
             {pauseError && <p className="mt-1 text-xs text-burgundy">{pauseError}</p>}
           </div>
           <button onClick={() => void handleTogglePause(false)} disabled={pauseBusy} className="btn-primary flex-shrink-0">
-            {pauseBusy ? <Loader2 size={15} className="animate-spin" /> : <PlayCircle size={15} />} Réactiver ma boutique
+            {pauseBusy ? <Loader2 size={15} className="animate-spin" /> : <PlayCircle size={15} />} Réactiver
           </button>
         </div>
       )}
@@ -314,14 +313,14 @@ export default function SellerShop() {
       {locationLoaded && !location && (
         <div className="card flex items-start gap-2.5 border-amber-300 bg-amber-50 p-4">
           <AlertTriangle size={18} className="mt-0.5 flex-shrink-0 text-amber-600" />
-          <p className="text-sm font-medium text-amber-800">Ajoutez la localisation de votre boutique pour pouvoir recevoir des commandes en livraison.</p>
+          <p className="text-sm font-medium text-amber-800">Ajoutez la localisation pour recevoir des commandes en livraison.</p>
         </div>
       )}
 
       {/* Seller identifier — read-only */}
       <div className="card p-4 flex items-center justify-between">
         <div>
-          <p className="text-xs font-medium text-ink/50">Nom d'utilisateur / identifiant</p>
+          <p className="text-xs font-medium text-ink/50">Identifiant</p>
           <p className="mt-1 font-mono text-sm font-semibold text-ink">{identifier}</p>
         </div>
         <span className="text-xs text-ink/35">Non modifiable</span>
@@ -331,7 +330,7 @@ export default function SellerShop() {
       <div className="card p-5 space-y-5">
         {/* Logo upload */}
         <div>
-          <label className="block text-xs font-medium text-ink/60 mb-1.5">Logo de la boutique</label>
+          <label className="block text-xs font-medium text-ink/60 mb-1.5">Logo</label>
           <div className="flex items-center gap-3">
             <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-line bg-cream">
               {form.logoUrl ? (
@@ -341,7 +340,7 @@ export default function SellerShop() {
               )}
             </div>
             <label className="btn-outline cursor-pointer text-sm">
-              {uploadingLogo ? <><Loader2 size={14} className="animate-spin" /> Envoi...</> : form.logoUrl ? 'Changer le logo' : 'Ajouter le logo'}
+              {uploadingLogo ? <><Loader2 size={14} className="animate-spin" /> Envoi...</> : form.logoUrl ? 'Changer' : 'Ajouter'}
               <input type="file" accept="image/*" className="hidden" disabled={uploadingLogo} onChange={(e) => handleLogoFile(e.target.files)} />
             </label>
             {form.logoUrl && (
@@ -364,7 +363,7 @@ export default function SellerShop() {
           </div>
           <div className="mt-2 flex items-center gap-3">
             <label className="btn-outline inline-flex cursor-pointer items-center gap-1.5 text-sm">
-              <Camera size={14} /> {uploadingCover ? 'Envoi...' : form.coverUrl ? "Changer l'image de couverture" : "Ajouter une image de couverture"}
+              <Camera size={14} /> {uploadingCover ? 'Envoi...' : form.coverUrl ? 'Changer' : 'Ajouter'}
               <input type="file" accept="image/*" className="hidden" disabled={uploadingCover} onChange={(e) => handleBannerFile(e.target.files)} />
             </label>
             {form.coverUrl && (
@@ -386,7 +385,7 @@ export default function SellerShop() {
           <ImageCropModal
             file={cropPending.file}
             aspect={3}
-            title="Ajuster l'image de couverture"
+            title="Ajuster la couverture"
             onCancel={() => setCropPending(null)}
             onConfirm={(f) => void confirmCrop(f)}
           />
@@ -395,14 +394,13 @@ export default function SellerShop() {
         <div>
           <label className="block text-xs font-medium text-ink/60 mb-1.5">Nom de la boutique</label>
           <input className="input-field" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <p className="mt-1 text-xs text-ink/40">Utilisez le nom sous lequel vos clients vous connaissent.</p>
         </div>
 
         <div>
           <label className="block text-xs font-medium text-ink/60 mb-1.5">Description</label>
           <textarea className="input-field" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           <p className="mt-1 text-xs text-ink/40">
-            Présentez ce que vous vendez, votre spécialité et ce qui distingue votre boutique. Cette description est visible publiquement — mentionnez naturellement vos produits, votre style et votre localisation.
+            Publique : vos produits, votre style, votre quartier.
           </p>
         </div>
 
@@ -417,7 +415,7 @@ export default function SellerShop() {
         <div>
           <label className="block text-xs font-medium text-ink/60 mb-1.5">Téléphone</label>
           <input className="input-field" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-          <p className="mt-1 text-xs text-ink/40">Numéro permettant à Ezial de vous contacter.</p>
+          <p className="mt-1 text-xs text-ink/40">Pour qu’Ezial vous contacte.</p>
         </div>
 
         <div>
@@ -431,7 +429,7 @@ export default function SellerShop() {
         <div>
           <label className="block text-xs font-medium text-ink/60 mb-1.5">Adresse</label>
           <input className="input-field" value={form.addressText} onChange={(e) => setForm({ ...form, addressText: e.target.value })} />
-          <p className="mt-1 text-xs text-ink/40">Indiquez précisément où se trouve votre boutique ou votre point de retrait.</p>
+          <p className="mt-1 text-xs text-ink/40">Boutique ou point de retrait, précisément.</p>
         </div>
 
         {/* Fulfillment options — delivery via Ezial is always available;
@@ -457,20 +455,20 @@ export default function SellerShop() {
           customers. */}
       <div className="card p-5 space-y-4">
         <div>
-          <h2 className="text-sm font-semibold text-ink flex items-center gap-1.5"><MapPin size={15} className="text-ink/40" /> Localisation de la boutique</h2>
+          <h2 className="text-sm font-semibold text-ink flex items-center gap-1.5"><MapPin size={15} className="text-ink/40" /> Localisation</h2>
           <p className="mt-1 text-xs text-ink/45">
-            Cette position GPS sert uniquement à calculer les frais de livraison de vos commandes. Elle n'est jamais affichée publiquement aux clients.
+            Sert au calcul des frais de livraison. Jamais affichée aux clients.
           </p>
         </div>
 
         {!sellerSupabaseShopId ? (
-          <p className="text-xs text-ink/40">Disponible une fois votre boutique connectée à votre compte vendeur.</p>
+          <p className="text-xs text-ink/40">Aucune boutique liée à ce compte.</p>
         ) : (
           <>
             {location ? (
-              <p className="flex items-center gap-1.5 text-sm font-medium text-green-700"><Check size={15} /> Localisation GPS enregistrée</p>
+              <p className="flex items-center gap-1.5 text-sm font-medium text-green-700"><Check size={15} /> Localisation enregistrée</p>
             ) : (
-              <p className="flex items-center gap-1.5 text-sm font-medium text-amber-700"><AlertTriangle size={15} /> Localisation GPS non enregistrée</p>
+              <p className="flex items-center gap-1.5 text-sm font-medium text-amber-700"><AlertTriangle size={15} /> Localisation manquante</p>
             )}
 
             {/* Mode toggle */}
@@ -484,11 +482,11 @@ export default function SellerShop() {
                 className={locationMode === 'gps' ? 'btn-primary' : 'btn-outline'}
               >
                 {locationStatus === 'requesting'
-                  ? <><Loader2 size={14} className="animate-spin" /> Détection en cours...</>
-                  : <><Navigation size={14} /> Utiliser ma position actuelle</>}
+                  ? <><Loader2 size={14} className="animate-spin" /> Détection...</>
+                  : <><Navigation size={14} /> Ma position actuelle</>}
               </button>
               <button type="button" onClick={openManualMode} className={locationMode === 'manual' ? 'btn-primary' : 'btn-outline'}>
-                <Pencil size={14} /> Définir la localisation manuellement
+                <Pencil size={14} /> Saisir manuellement
               </button>
             </div>
 
@@ -496,13 +494,13 @@ export default function SellerShop() {
               <div className="space-y-3 rounded-lg border border-line p-3.5">
                 {locationSaved && <p className="flex items-center gap-1 text-sm text-green-600"><Check size={14} /> Position enregistrée</p>}
                 {locationStatus === 'denied' && (
-                  <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> Accès à la position refusé. Autorisez la géolocalisation dans les réglages de votre navigateur.</p>
+                  <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> Accès refusé. Autorisez la localisation dans le navigateur.</p>
                 )}
                 {locationStatus === 'unsupported' && (
-                  <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> Votre navigateur ne prend pas en charge la géolocalisation.</p>
+                  <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> Localisation non prise en charge.</p>
                 )}
                 {locationStatus === 'error' && (
-                  <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> Impossible d'enregistrer la position. Réessayez.</p>
+                  <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> Enregistrement impossible. Réessayez.</p>
                 )}
               </div>
             )}
@@ -510,11 +508,11 @@ export default function SellerShop() {
             {locationMode === 'manual' && (
               <div className="space-y-3 rounded-lg border border-line p-3.5">
                 <p className="text-xs text-ink/50">
-                  Adresse déclarée : {form.addressText ? <span className="font-medium text-ink/70">{form.addressText}</span> : 'non renseignée — voir le champ "Adresse" ci-dessus'}
+                  Adresse déclarée : {form.addressText ? <span className="font-medium text-ink/70">{form.addressText}</span> : 'non renseignée'}
                 </p>
 
                 <div>
-                  <label className="block text-xs font-medium text-ink/60 mb-1.5">Rechercher une adresse ou un lieu</label>
+                  <label className="block text-xs font-medium text-ink/60 mb-1.5">Adresse ou lieu</label>
                   <div className="relative">
                     <input
                       type="text"
@@ -547,22 +545,21 @@ export default function SellerShop() {
                 {(selectedLabel || manualAdjusted) && (
                   <div className="rounded-lg bg-cream/50 p-2.5 space-y-0.5">
                     {selectedLabel && <p className="flex items-start gap-1.5 text-sm text-ink/75"><MapPin size={14} className="mt-0.5 flex-shrink-0 text-burgundy" /> {selectedLabel}</p>}
-                    {manualAdjusted && <p className="text-xs text-ink/45">Position ajustée manuellement sur la carte.</p>}
+                    {manualAdjusted && <p className="text-xs text-ink/45">Ajustée sur la carte.</p>}
                   </div>
                 )}
 
                 <GoogleLocationPickerMap position={manualPosition} onChange={handleMapPick} />
-                <p className="text-xs text-ink/40">Cliquez sur la carte ou faites glisser le repère pour ajuster précisément l'emplacement réel de la boutique.</p>
+                <p className="text-xs text-ink/40">Touchez la carte ou déplacez le repère pour ajuster.</p>
                 {manualError && <p className="text-xs text-burgundy">{manualError}</p>}
                 {manualPositionIsSaved ? (
                   <div className="rounded-lg bg-green-50 px-3.5 py-3 text-sm text-green-800">
-                    <p className="flex items-center gap-1.5 font-medium"><Check size={15} /> Cette position est déjà enregistrée.</p>
-                    <p className="mt-0.5 text-xs text-green-800/80">Pour la changer, cherchez une autre adresse ou déplacez le repère sur la carte : le bouton « Enregistrer cette position » reviendra.</p>
+                    <p className="flex items-center gap-1.5 font-medium"><Check size={15} /> Position enregistrée</p>
                   </div>
                 ) : (
                   <div className="flex items-center gap-3">
                     <button type="button" onClick={() => void handleSaveManualLocation()} disabled={manualSaving || !manualPosition} className="btn-primary">
-                      {manualSaving ? <><Loader2 size={15} className="animate-spin" /> Enregistrement...</> : 'Enregistrer cette position'}
+                      {manualSaving ? <><Loader2 size={15} className="animate-spin" /> Enregistrement...</> : 'Enregistrer'}
                     </button>
                   </div>
                 )}
@@ -575,9 +572,9 @@ export default function SellerShop() {
       {/* Pause (shop online): reversible, unlike the deletion below. */}
       {formLoaded && form.status === 'active' && (
         <div className="card p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-ink">Mettre ma boutique en pause</h2>
+          <h2 className="text-sm font-semibold text-ink">Pause</h2>
           <p className="text-xs text-ink/50">
-            Votre boutique et vos produits n'apparaissent plus sur Ezial jusqu'à ce que vous la réactiviez. Vos commandes en cours restent accessibles et à traiter.
+            Boutique masquée jusqu'à réactivation. Commandes en cours toujours à traiter.
           </p>
           {pauseError && <p className="text-xs text-burgundy">{pauseError}</p>}
           <button onClick={() => setConfirmPause(true)} className="btn-outline inline-flex items-center gap-2">
@@ -589,8 +586,8 @@ export default function SellerShop() {
       {confirmPause && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setConfirmPause(false)}>
           <div className="card w-full max-w-sm p-6" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-display text-lg font-semibold text-ink">Mettre votre boutique en pause ?</h3>
-            <p className="mt-2 text-sm text-ink/60">Elle ne sera plus visible sur Ezial. Vous pourrez la réactiver à tout moment depuis cette page.</p>
+            <h3 className="font-display text-lg font-semibold text-ink">Mettre en pause ?</h3>
+            <p className="mt-2 text-sm text-ink/60">Réactivable à tout moment ici.</p>
             <div className="mt-5 flex gap-3">
               <button onClick={() => setConfirmPause(false)} className="btn-outline flex-1">Annuler</button>
               <button onClick={() => void handleTogglePause(true)} disabled={pauseBusy} className="btn-primary flex-1">
@@ -605,8 +602,7 @@ export default function SellerShop() {
       <div className="card border-burgundy/20 p-5 space-y-3">
         <h2 className="text-sm font-semibold text-burgundy">Zone dangereuse</h2>
         <p className="text-xs text-ink/50">
-          La suppression anonymise votre boutique et votre compte, et masque immédiatement la boutique du catalogue.
-          Vos commandes passées restent conservées pour la comptabilité.
+          Boutique et compte anonymisés, retirés du catalogue. Commandes passées conservées.
         </p>
         <button onClick={() => void openDeleteConfirm()} className="inline-flex items-center gap-2 rounded-lg border border-burgundy/30 px-4 py-2.5 text-sm font-medium text-burgundy hover:bg-burgundy/5">
           <Trash2 size={16} /> Supprimer mon compte vendeur
@@ -618,13 +614,12 @@ export default function SellerShop() {
           <div className="card w-full max-w-sm p-6">
             <h3 className="font-display text-lg font-semibold text-ink">Supprimer votre boutique ?</h3>
             <p className="mt-2 text-sm text-ink/60">
-              Votre boutique sera immédiatement retirée du catalogue et ses informations anonymisées ; votre compte sera déconnecté.
-              Les commandes déjà passées restent conservées pour la comptabilité. Cette action est irréversible.
+              Retrait immédiat du catalogue, données anonymisées, déconnexion. Commandes passées conservées. Irréversible.
             </p>
             {hasCustomerProfile && (
               <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-burgundy/5 p-3 text-sm text-burgundy">
                 <AlertCircle size={14} className="mt-0.5 flex-shrink-0" />
-                Ce compte a aussi un profil client Ezial (achats, favoris). Il sera supprimé en même temps que votre accès vendeur.
+                Votre profil client Ezial (achats, favoris) sera aussi supprimé.
               </p>
             )}
             {deleteError && <p className="mt-3 flex items-start gap-1.5 text-sm text-burgundy"><AlertCircle size={14} className="mt-0.5 flex-shrink-0" /> {deleteError}</p>}

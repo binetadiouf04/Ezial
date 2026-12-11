@@ -131,7 +131,7 @@ export default function LogoOverlayModal({ baseFile, onCancel, onConfirm }: Prop
           </label>
         ) : (
           <>
-            <p className="mb-3 text-xs text-ink/45 flex items-center gap-1.5"><Move size={12} /> Glissez le logo, tirez le coin pour le redimensionner.</p>
+            <p className="mb-3 text-xs text-ink/45 flex items-center gap-1.5"><Move size={12} /> Glissez le logo, tirez le coin pour l’agrandir.</p>
             <div
               className="relative mx-auto touch-none select-none overflow-hidden rounded-lg bg-ink/5"
               style={{ width: displayW, height: displayH }}

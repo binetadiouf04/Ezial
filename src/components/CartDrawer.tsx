@@ -93,12 +93,12 @@ export default function CartDrawer() {
             </div>
             <div className="border-t border-line px-5 py-4 space-y-3">
               <div className="flex items-center justify-between"><span className="text-sm text-ink/60">Sous-total</span><span className="text-base font-semibold text-ink">{formatFCFA(cartSubtotal)}</span></div>
-              <p className="text-xs text-ink/45">Livraison calculée au checkout.</p>
+              <p className="text-xs text-ink/45">Hors livraison.</p>
               <button onClick={() => { setCartOpen(false); navigate('/panier'); }} className="btn-outline w-full">Voir le panier</button>
               {cart.some((item) => lineNeedsWaist(item, catalogProducts.find((p) => p.id === item.productId))) && (
-                <p role="alert" className="text-xs text-burgundy">Indiquez le tour de taille de votre baya pour passer au paiement.</p>
+                <p role="alert" className="text-xs text-burgundy">Indiquez le tour de taille de la baya.</p>
               )}
-              {hasStockIssue && <p role="alert" className="text-xs text-burgundy">Un article de votre panier est épuisé ou n'est plus disponible dans cette quantité.</p>}
+              {hasStockIssue && <p role="alert" className="text-xs text-burgundy">Article épuisé ou stock insuffisant.</p>}
               <button onClick={() => { setCartOpen(false); navigate('/checkout'); }} disabled={hasStockIssue || cart.some((item) => lineNeedsWaist(item, catalogProducts.find((p) => p.id === item.productId)))} className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed">Passer au paiement</button>
             </div>
           </>

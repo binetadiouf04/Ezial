@@ -32,7 +32,7 @@ export default function DeliveryRouteSummary({ quote }: { quote: DeliveryFeeQuot
   let pickupIndex = 0;
   return (
     <div className="mt-1.5 rounded-md bg-ink/[0.03] px-2.5 py-2 text-[11px] leading-relaxed text-ink/55">
-      <p className="font-medium text-ink/65">Itinéraire de livraison</p>
+      <p className="font-medium text-ink/65">Itinéraire</p>
       <ol className="mt-1 space-y-0.5">
         {quote.stops.map((stop) => {
           if (stop.kind === 'pickup') pickupIndex += 1;

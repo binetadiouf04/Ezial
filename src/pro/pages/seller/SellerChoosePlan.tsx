@@ -30,8 +30,7 @@ export default function SellerChoosePlan({ onChosen }: { onChosen: () => void })
       <div className="container-pro max-w-4xl">
         <div className="mb-8 text-center">
           <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">Choisissez votre formule</h1>
-          <p className="mt-2 text-sm text-ink/55">Votre adresse est confirmée — une dernière étape avant de configurer votre boutique.</p>
-          <p className="mx-auto mt-1 max-w-xl text-sm text-ink/55">Commencez avec Ezial Free, ou activez votre essai Ezial Plus gratuit. {TRIAL_RULES}</p>
+          <p className="mx-auto mt-2 max-w-xl text-sm text-ink/55">Ezial Free ou essai Ezial Plus gratuit. {TRIAL_RULES}</p>
         </div>
 
         {error && (
@@ -50,7 +49,7 @@ export default function SellerChoosePlan({ onChosen }: { onChosen: () => void })
 
         {submitting && (
           <div className="mt-4 flex items-center justify-center gap-1.5 text-xs text-ink/45">
-            <Loader2 size={13} className="animate-spin" /> Activation de votre forfait Free…
+            <Loader2 size={13} className="animate-spin" /> Activation…
           </div>
         )}
 

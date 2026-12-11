@@ -58,7 +58,7 @@ export default function SellerRulesModal({ onAccepted }: { onAccepted: () => voi
             Règles de vente et d’hygiène
           </h2>
         </div>
-        <p id="seller-rules-intro" className="mt-2 text-sm text-ink/70">Pour continuer à vendre sur Ezial, lisez et acceptez ces règles.</p>
+        <p id="seller-rules-intro" className="mt-2 text-sm text-ink/70">À accepter pour continuer à vendre.</p>
         <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-ink/85">
           {SELLER_RULES_SUMMARY.map((rule) => <li key={rule}>{rule}</li>)}
         </ul>
@@ -68,7 +68,7 @@ export default function SellerRulesModal({ onAccepted }: { onAccepted: () => voi
           rel="noopener noreferrer"
           className="mt-4 inline-flex items-center gap-1.5 self-start text-sm font-medium text-burgundy underline underline-offset-2"
         >
-          Lire les règles complètes <ExternalLink size={14} aria-hidden="true" />
+          Règles complètes <ExternalLink size={14} aria-hidden="true" />
           <span className="sr-only">(nouvel onglet)</span>
         </a>
         <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3 text-sm text-ink">

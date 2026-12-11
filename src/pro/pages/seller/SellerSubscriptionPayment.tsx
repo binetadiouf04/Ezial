@@ -44,7 +44,7 @@ export default function SellerSubscriptionPayment() {
           <div className="flex justify-between"><span className="text-ink/55">Durée</span><span className="font-medium text-ink">{months} mois</span></div>
           {isAnnual && (
             <>
-              <div className="flex justify-between"><span className="text-ink/55">Prix de référence</span><span className="text-ink/45 line-through">{formatFcfa(PLUS_ANNUAL_REFERENCE_PRICE_FCFA)}</span></div>
+              <div className="flex justify-between"><span className="text-ink/55">Prix normal</span><span className="text-ink/45 line-through">{formatFcfa(PLUS_ANNUAL_REFERENCE_PRICE_FCFA)}</span></div>
               <div className="flex justify-between"><span className="text-ink/55">Économie</span><span className="font-medium text-burgundy">{formatFcfa(PLUS_ANNUAL_SAVINGS_FCFA)}</span></div>
             </>
           )}
@@ -79,14 +79,14 @@ export default function SellerSubscriptionPayment() {
           ? <SubscriptionWavePayment key={`${period}-wave`} shopId={sellerSupabaseShopId} period={period} amount={priceFcfa} onPaid={() => setPaid(true)} />
           : <SubscriptionOrangePayment key={`${period}-orange_money`} shopId={sellerSupabaseShopId} period={period} amount={priceFcfa} onPaid={() => setPaid(true)} />
       ) : (
-        <div className="card p-5 text-sm text-ink/60">Votre compte vendeur n’est relié à aucune boutique. Contactez Ezial.</div>
+        <div className="card p-5 text-sm text-ink/60">Aucune boutique liée à ce compte. Contactez Ezial.</div>
       )}
       {paid && (
         <button onClick={() => navigate('/seller/abonnement')} className="btn-outline w-full">Voir mon abonnement</button>
       )}
 
       <p className="text-xs text-ink/45 text-center">
-        Important : après un premier abonnement {PLUS_PLAN_NAME} payé, cette boutique ne revient plus au forfait Free. À l’expiration, elle conserve ses données et ses produits ; jusqu’au renouvellement, elle est soumise aux limites de Free ({FREE_PRODUCT_LIMIT} produits publiés, commission de {FREE_COMMISSION_PERCENT} %). L’abonnement est activé automatiquement, uniquement après la confirmation du paiement par Wave ou Orange Money.
+        Activation automatique après confirmation du paiement. Après un premier {PLUS_PLAN_NAME} payé, pas de retour au forfait Free : à l’expiration, limites de Free ({FREE_PRODUCT_LIMIT} produits, commission {FREE_COMMISSION_PERCENT} %) jusqu’au renouvellement, données conservées.
       </p>
       <p className="text-xs text-ink/45 text-center">
         {CANCELLATION_RULES}{' '}

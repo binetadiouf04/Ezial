@@ -29,7 +29,7 @@ export default function SellerClaimDetail({ claimId }: { claimId: string }) {
       setClaim(c);
       setResponse(c.sellerResponse ?? '');
     } catch {
-      setLoadError('Impossible de charger cette réclamation. Réessayez.');
+      setLoadError('Chargement impossible. Réessayez.');
     } finally {
       setLoading(false);
     }
@@ -71,7 +71,7 @@ export default function SellerClaimDetail({ claimId }: { claimId: string }) {
 
       <div className="card p-5 space-y-3">
         <div><p className="text-xs text-ink/45">Motif</p><p className="text-sm text-ink font-medium">{claim.motif}</p></div>
-        <div><p className="text-xs text-ink/45">Solution souhaitée par le client</p><p className="text-sm text-ink font-medium">{solutionLabels[claim.desiredSolution] ?? claim.desiredSolution}</p></div>
+        <div><p className="text-xs text-ink/45">Solution souhaitée</p><p className="text-sm text-ink font-medium">{solutionLabels[claim.desiredSolution] ?? claim.desiredSolution}</p></div>
         {claim.details && (
           <div className="border-t border-line pt-3">
             <p className="text-xs text-ink/45 mb-1">Détails du client</p>
@@ -81,7 +81,7 @@ export default function SellerClaimDetail({ claimId }: { claimId: string }) {
       </div>
 
       <div className="card p-5">
-        <h2 className="text-sm font-semibold text-ink mb-3">Photos fournies par le client</h2>
+        <h2 className="text-sm font-semibold text-ink mb-3">Photos du client</h2>
         {claim.photoUrls.length === 0 ? (
           <p className="flex items-center gap-1.5 text-sm text-ink/40"><ImageOff size={14} /> Aucune photo fournie</p>
         ) : (
@@ -97,8 +97,8 @@ export default function SellerClaimDetail({ claimId }: { claimId: string }) {
 
       <div className="card p-5 space-y-3">
         <h2 className="text-sm font-semibold text-ink">Votre proposition</h2>
-        <p className="text-xs text-ink/50">Votre réponse est transmise à l'équipe Ezial, qui prend la décision finale avec le client.</p>
-        <textarea className="input-field" rows={3} placeholder="Ex : nous proposons un échange de taille sans frais supplémentaires..." value={response} onChange={(e) => setResponse(e.target.value)} />
+        <p className="text-xs text-ink/50">Ezial décide avec le client.</p>
+        <textarea className="input-field" rows={3} placeholder="Ex : échange de taille offert" value={response} onChange={(e) => setResponse(e.target.value)} />
         {submitError && <p className="text-sm text-burgundy">{submitError}</p>}
         <button onClick={() => void submitResponse()} disabled={submitting || !response.trim()} className="btn-primary w-full disabled:opacity-40">
           {submitting ? 'Envoi…' : 'Envoyer la proposition'}

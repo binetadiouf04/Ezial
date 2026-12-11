@@ -25,7 +25,7 @@ export function ReceptionModeChoice({ mode, onChange }: { mode: ReceptionMode; o
         <Truck size={17} className={`flex-shrink-0 ${mode === 'dakar' ? 'text-burgundy' : 'text-ink/40'}`} aria-hidden="true" />
         <span className="text-left">
           <span className="block text-sm font-medium text-ink">Livraison à Dakar</span>
-          <span className="block text-xs text-ink/55">Livraison ou retrait en boutique</span>
+          <span className="block text-xs text-ink/55">Ou retrait en boutique</span>
         </span>
         <Radio active={mode === 'dakar'} />
       </button>
@@ -63,7 +63,7 @@ function postOptionLabel(countryCode: string, countryName: string): string {
 
 /** Texte de l'envoi par la Poste depuis la ville de départ (frais réglés directement avec la personne qui remet le colis). */
 function postForwardingText(fromCity: string): string {
-  return `Votre colis arrive à ${fromCity}, puis part chez vous par la Poste. Frais de la Poste à régler sur place.`;
+  return `GP jusqu’à ${fromCity}, puis la Poste. Frais de Poste à régler sur place.`;
 }
 
 /** Livraison à domicile possible une fois le colis arrivé (tous les pays), à organiser sur place. */
@@ -71,7 +71,7 @@ function HomeDeliveryNote() {
   return (
     <p className="flex items-start gap-1.5 text-xs text-ink/60">
       <Truck size={13} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
-      <span>Livraison à domicile possible une fois le colis arrivé (frais à part).</span>
+      <span>Livraison à domicile possible à l’arrivée (frais à part).</span>
     </p>
   );
 }
@@ -128,13 +128,13 @@ export function IntlOrderRecap({ intl, total, shippingOffered = false, detailed 
           {quoteLoading ? <Loader2 size={14} className="inline animate-spin text-ink/40" aria-label="Calcul en cours" /> : quote ? `${formatMoney(quote.priceDisplay, quote.currency)} · ${formatFCFA(quote.priceXof)}` : '—'}
         </span>
       </div>
-      {shippingOffered && quote && <p className="text-xs font-medium text-green-700">Expédition offerte avec votre code.</p>}
+      {shippingOffered && quote && <p className="text-xs font-medium text-green-700">Expédition offerte.</p>}
       {quote && quote.collectXof > 0 && (
         <p className="text-xs text-ink/55">Dont collecte à Dakar : {formatFCFA(quote.collectXof)}{quote.shopCount > 1 ? ` (${quote.shopCount} boutiques)` : ''}</p>
       )}
-      {postForwarding && <p className="text-xs text-ink/60">Frais de la Poste non inclus.</p>}
+      {postForwarding && <p className="text-xs text-ink/60">Frais de Poste non inclus.</p>}
       <div className="flex items-baseline justify-between rounded-lg bg-burgundy/[0.06] px-3 py-3">
-        <span className="text-sm font-semibold text-ink">Total de la commande</span>
+        <span className="text-sm font-semibold text-ink">Total</span>
         <span className="text-lg font-bold leading-none text-burgundy">{quote ? formatFCFA(total) : '—'}</span>
       </div>
     </div>
@@ -156,7 +156,7 @@ export default function IntlPickupSelector({ intl, lines, total, shippingOffered
   const [phoneTouched, setPhoneTouched] = useState(false);
   if (!offer) return null;
   const phoneError = intlPhoneError(intl.recipientPhone);
-  const nameError = intl.recipientName.trim().length < 2 ? 'Indiquez le nom de la personne qui récupère la commande.' : '';
+  const nameError = intl.recipientName.trim().length < 2 ? 'Indiquez un nom.' : '';
   const badIds = new Set(intl.ineligibleIds);
   const badLines = lines.filter((l) => badIds.has(l.productId));
 
@@ -164,9 +164,9 @@ export default function IntlPickupSelector({ intl, lines, total, shippingOffered
     <div className="fade-in space-y-5">
       {/* Destination */}
       <div className="space-y-3 rounded-lg border border-ink/15 p-4">
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Globe2 size={16} className="text-burgundy" aria-hidden="true" /> Où récupérer votre commande ?</h3>
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Globe2 size={16} className="text-burgundy" aria-hidden="true" /> Où la récupérer ?</h3>
         <div>
-          <label className="co-label">Votre ville de résidence <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
+          <label className="co-label">Ville de résidence <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
           <input className="co-input" placeholder="Ex. : Paris, Montréal" value={intl.residenceCity} onChange={(e) => intl.setResidenceCity(e.target.value)} autoComplete="address-level2" />
           {intl.unserved && <p className="mt-1.5 flex items-start gap-1.5 text-xs text-amber-700"><AlertTriangle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {UNSERVED_CITY_MESSAGE}</p>}
         </div>
@@ -181,7 +181,7 @@ export default function IntlPickupSelector({ intl, lines, total, shippingOffered
             </Select>
           )}
         </div>
-        {showErrors && !intl.cityId && <p className="text-xs text-burgundy">Choisissez la ville où récupérer votre commande.</p>}
+        {showErrors && !intl.cityId && <p className="text-xs text-burgundy">Choisissez une ville.</p>}
         {country && <HomeDeliveryNote />}
       </div>
 
@@ -221,7 +221,7 @@ export default function IntlPickupSelector({ intl, lines, total, shippingOffered
         <div className="space-y-3 rounded-lg border border-ink/15 p-4">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={16} className="text-burgundy" aria-hidden="true" /> Point de retrait</h3>
           {city.pickupPoints.length === 0 ? (
-            <p className="text-sm text-ink/60">Aucun point de retrait n’est ouvert dans cette ville pour le moment.</p>
+            <p className="text-sm text-ink/60">Aucun point de retrait ouvert ici pour l’instant.</p>
           ) : (
             <div className="space-y-2">
               {city.pickupPoints.map((p) => (
@@ -244,7 +244,7 @@ export default function IntlPickupSelector({ intl, lines, total, shippingOffered
 
       {/* Personne qui récupère */}
       <div className="space-y-3 rounded-lg border border-ink/15 p-4">
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><User size={16} className="text-burgundy" aria-hidden="true" /> {postForwarding ? 'Destinataire du colis' : 'Personne qui récupère la commande'}</h3>
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><User size={16} className="text-burgundy" aria-hidden="true" /> {postForwarding ? 'Destinataire' : 'Qui la récupère ?'}</h3>
         <div>
           <label className="co-label">Nom et prénom</label>
           <input className="co-input" value={intl.recipientName} onChange={(e) => intl.setRecipientName(e.target.value)} autoComplete="name" />
@@ -268,7 +268,7 @@ export default function IntlPickupSelector({ intl, lines, total, shippingOffered
               <li key={l.key} className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-medium text-ink">{l.name}</p>
-                  <p className="mt-0.5 flex items-start gap-1.5 text-xs font-medium text-red-700"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> Cet article ne peut pas être expédié {countryIn(country)}.</p>
+                  <p className="mt-0.5 flex items-start gap-1.5 text-xs font-medium text-red-700"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> Non expédiable {countryIn(country)}.</p>
                 </div>
                 {onRemoveLine && typeof l.cartIndex === 'number' && (
                   <button type="button" onClick={() => onRemoveLine(l.cartIndex as number)} className="flex min-h-[36px] flex-shrink-0 items-center gap-1 rounded-full border border-red-200 bg-white px-3 text-xs font-semibold text-red-700 hover:bg-red-100">
@@ -278,12 +278,12 @@ export default function IntlPickupSelector({ intl, lines, total, shippingOffered
               </li>
             ))}
           </ul>
-          <button type="button" onClick={onGoToCart} className="text-xs font-medium text-burgundy underline underline-offset-2">Modifier mon panier</button>
+          <button type="button" onClick={onGoToCart} className="text-xs font-medium text-burgundy underline underline-offset-2">Modifier le panier</button>
         </div>
       )}
 
       {intl.cityId && !intl.quoteLoading && !quote && (
-        <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> L’expédition vers cette ville est momentanément indisponible.</p>
+        <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> Expédition indisponible vers cette ville.</p>
       )}
 
       <IntlOrderRecap intl={intl} total={total} shippingOffered={shippingOffered} />

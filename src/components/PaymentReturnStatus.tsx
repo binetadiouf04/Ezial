@@ -78,28 +78,28 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
   };
 
   let icon = <Loader2 size={34} className="animate-spin text-burgundy" aria-hidden="true" />;
-  let title = 'Paiement en cours de vérification…';
-  let text: ReactNode = 'Le paiement est en général confirmé en 1 à 2 minutes. Cette page se met à jour toute seule : inutile de payer à nouveau.';
+  let title = 'Vérification en cours…';
+  let text: ReactNode = 'Confirmation en 1 à 2 minutes. Ne payez pas à nouveau.';
   if (state === 'loading') {
     title = 'Vérification du paiement…';
-    text = 'Un instant, nous lisons l’état de votre paiement.';
+    text = 'Un instant…';
   } else if (state === 'paid') {
     icon = <CheckCircle2 size={36} strokeWidth={1.5} className="text-green-700" aria-hidden="true" />;
     title = 'Paiement reçu, merci !';
-    text = `Le paiement de la commande ${number} est confirmé.`;
+    text = `Commande ${number} payée.`;
   } else if (state === 'failed' || state === 'expired') {
     icon = <AlertTriangle size={34} strokeWidth={1.5} className="text-red-700" aria-hidden="true" />;
     title = 'Paiement non abouti';
     text = state === 'failed'
-      ? 'Aucun paiement n’a été confirmé pour cette tentative. Vous pouvez réessayer depuis votre commande dans l’application Ezial.'
-      : 'Aucun paiement n’a été confirmé : le délai de paiement est dépassé ou la commande a été annulée.';
+      ? 'Aucun paiement confirmé. Réessayez depuis votre commande.'
+      : 'Délai dépassé ou commande annulée.';
   } else if (state === 'pending' && kind === 'annule') {
     icon = <AlertTriangle size={34} strokeWidth={1.5} className="text-amber-700" aria-hidden="true" />;
     title = 'Paiement non finalisé';
-    text = 'Le paiement n’a pas été validé. Si vous n’avez pas payé, vous pouvez réessayer depuis votre commande dans l’application Ezial.';
+    text = 'Paiement non validé. Réessayez depuis votre commande.';
   } else if (state === 'neutral') {
-    title = 'Paiement en cours de vérification';
-    text = 'Revenez dans l’application Ezial pour suivre votre commande : son état s’y met à jour automatiquement dès que le paiement est confirmé.';
+    title = 'Vérification en cours';
+    text = 'Suivez votre commande dans l’application Ezial : elle se met à jour seule.';
   }
   const waiting = state === 'pending' && kind === 'retour';
 
@@ -120,7 +120,7 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
           </button>
         )}
         {(state === 'failed' || state === 'expired') && (
-          <p className="mt-3 text-sm text-ink/60">Un montant a été débité ? <button type="button" onClick={() => navigate('/info/contact')} className="font-medium text-burgundy hover:underline">Contactez-nous</button> : nous vérifions auprès de votre moyen de paiement.</p>
+          <p className="mt-3 text-sm text-ink/60">Débité quand même ? <button type="button" onClick={() => navigate('/info/contact')} className="font-medium text-burgundy hover:underline">Contactez-nous</button>.</p>
         )}
       </section>
 
@@ -128,7 +128,6 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
         <h2 id="retour-app-titre" className="flex items-center gap-2 text-base font-semibold text-ink">
           <Smartphone size={18} strokeWidth={1.5} className="text-burgundy" aria-hidden="true" /> Suivre votre commande
         </h2>
-        <p className="mt-1.5 text-sm text-ink/70">Vous pouvez revenir dans l’application Ezial pour suivre votre commande.</p>
         {(!showLogin || customerUser) && (
           <button type="button" onClick={openOrder} disabled={authLoading} className="btn-primary mt-4 w-full gap-2">
             {authLoading ? <Loader2 size={16} className="animate-spin" /> : null} Voir ma commande

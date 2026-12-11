@@ -69,7 +69,7 @@ export default function SubscriptionWavePayment({ shopId, period, amount, onPaid
     const res = await startSubscriptionPayment(shopId, period, 'wave');
     setLoading(false);
     if ('error' in res) { setError(res.error); void refresh(); return; }
-    if (!('wave' in res)) { setError('Wave n’a pas renvoyé de page de paiement. Réessayez dans un instant.'); return; }
+    if (!('wave' in res)) { setError('Page Wave non reçue. Réessayez.'); return; }
     setSession(res.wave);
     setAttempt({ attemptId: res.wave.transactionId, state: 'pending', period, provider: 'wave', expiresAt: res.wave.validUntil, createdAt: new Date().toISOString() });
     setLoaded(true);
@@ -96,14 +96,14 @@ export default function SubscriptionWavePayment({ shopId, period, amount, onPaid
         <CheckCircle2 size={22} className="mt-0.5 flex-shrink-0 text-green-700" />
         <div>
           <p className="text-base font-semibold text-ink">Abonnement activé, merci !</p>
-          <p className="mt-0.5 text-sm text-ink/60">Wave a confirmé votre paiement de {price}. Votre abonnement Ezial Plus est actif.</p>
+          <p className="mt-0.5 text-sm text-ink/60">{price} payés. Ezial Plus est actif.</p>
         </div>
       </div>
     );
   }
 
   if (!loaded) {
-    return <div className="card flex items-center justify-center gap-2 p-5 text-sm text-ink/60" role="status"><Loader2 size={16} className="animate-spin text-burgundy" /> Chargement du paiement…</div>;
+    return <div className="card flex items-center justify-center gap-2 p-5 text-sm text-ink/60" role="status"><Loader2 size={16} className="animate-spin text-burgundy" /> Chargement…</div>;
   }
 
   const remaining = session ? Date.parse(session.validUntil) - now : 0;
@@ -123,7 +123,7 @@ export default function SubscriptionWavePayment({ shopId, period, amount, onPaid
 
       {error && <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-red-50 p-3 text-sm text-red-700"><AlertTriangle size={15} className="mt-0.5 flex-shrink-0" /> {error}</p>}
       {failed && (
-        <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="status"><span className="font-semibold">Paiement non abouti.</span> Wave n’a confirmé aucun paiement pour cette tentative. Vous pouvez réessayer.</p>
+        <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="status"><span className="font-semibold">Paiement non abouti.</span> Aucun paiement confirmé. Réessayez.</p>
       )}
 
       {!sessionValid && (
@@ -133,13 +133,13 @@ export default function SubscriptionWavePayment({ shopId, period, amount, onPaid
           </button>
           {pendingNoSession && !failed ? (
             <>
-              <p className="mt-3 flex items-center justify-center gap-2 text-center text-sm text-ink/60" aria-live="polite"><Loader2 size={14} className="animate-spin text-burgundy" /> En attente de votre paiement…</p>
+              <p className="mt-3 flex items-center justify-center gap-2 text-center text-sm text-ink/60" aria-live="polite"><Loader2 size={14} className="animate-spin text-burgundy" /> En attente du paiement…</p>
               <button type="button" onClick={() => void checkNow()} disabled={checking} className="btn-outline mt-3 w-full gap-2">
                 {checking ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Vérifier maintenant
               </button>
             </>
           ) : (
-            <p className="mt-2 text-center text-xs text-ink/50">La page de paiement Wave est valable 30 minutes. Aucun prélèvement automatique.</p>
+            <p className="mt-2 text-center text-xs text-ink/50">Page Wave valable 30 min. Pas de prélèvement automatique.</p>
           )}
         </div>
       )}
@@ -149,7 +149,7 @@ export default function SubscriptionWavePayment({ shopId, period, amount, onPaid
           {/* Lien ordinaire (jamais une vue intégrée) : le navigateur ouvre Wave, ou ses instructions. */}
           <a href={session.url} className="btn-primary w-full" rel="noopener">Payer dans Wave</a>
           <p className="flex items-center justify-center gap-2 text-center text-sm text-ink/60" aria-live="polite">
-            <Loader2 size={14} className="animate-spin text-burgundy" /> En attente de votre paiement…
+            <Loader2 size={14} className="animate-spin text-burgundy" /> En attente du paiement…
           </p>
         </div>
       )}

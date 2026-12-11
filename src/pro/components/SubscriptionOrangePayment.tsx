@@ -76,7 +76,7 @@ export default function SubscriptionOrangePayment({ shopId, period, amount, onPa
     const res = await startSubscriptionPayment(shopId, period);
     setLoading(false);
     if ('error' in res) { setError(res.error); void refresh(); return; }
-    if (!('qr' in res)) { setError('Orange Money n’a pas renvoyé de QR code. Réessayez dans un instant.'); return; }
+    if (!('qr' in res)) { setError('QR code non reçu. Réessayez.'); return; }
     forgetLaunch(launchKey);
     setLaunch(null);
     setShowQr(false);
@@ -116,14 +116,14 @@ export default function SubscriptionOrangePayment({ shopId, period, amount, onPa
         <CheckCircle2 size={22} className="mt-0.5 flex-shrink-0 text-green-700" />
         <div>
           <p className="text-base font-semibold text-ink">Abonnement activé, merci !</p>
-          <p className="mt-0.5 text-sm text-ink/60">Orange Money a confirmé votre paiement de {price}. Votre abonnement Ezial Plus est actif.</p>
+          <p className="mt-0.5 text-sm text-ink/60">{price} payés. Ezial Plus est actif.</p>
         </div>
       </div>
     );
   }
 
   if (view === 'loading') {
-    return <div className="card flex items-center justify-center gap-2 p-5 text-sm text-ink/60" role="status"><Loader2 size={16} className="animate-spin text-burgundy" /> Chargement du paiement…</div>;
+    return <div className="card flex items-center justify-center gap-2 p-5 text-sm text-ink/60" role="status"><Loader2 size={16} className="animate-spin text-burgundy" /> Chargement…</div>;
   }
 
   if (view === 'verifying' || view === 'verifying_retry') {
@@ -131,12 +131,12 @@ export default function SubscriptionOrangePayment({ shopId, period, amount, onPa
     return (
       <section className="card p-5" aria-labelledby="abo-verif-title" aria-live="polite">
         <h2 id="abo-verif-title" className="flex items-center gap-2 text-base font-semibold text-ink">
-          <Loader2 size={17} className="animate-spin text-burgundy" aria-hidden="true" /> Paiement en cours de vérification…
+          <Loader2 size={17} className="animate-spin text-burgundy" aria-hidden="true" /> Vérification du paiement…
         </h2>
         {!late ? (
-          <p className="mt-1.5 text-sm text-ink/70">Cela peut prendre 1 à 2 minutes. Cette page se met à jour toute seule dès qu’Orange Money confirme votre paiement : inutile de payer à nouveau.</p>
+          <p className="mt-1.5 text-sm text-ink/70">1 à 2 minutes. Ne payez pas à nouveau, la page se met à jour seule.</p>
         ) : (
-          <p className="mt-1.5 text-sm text-ink/70">Votre paiement n’est toujours pas confirmé. Si vous avez été débité, ne payez pas une seconde fois : la confirmation peut encore arriver, sinon contactez-nous. Si vous n’avez pas validé le paiement dans Max It, vous pouvez réessayer.</p>
+          <p className="mt-1.5 text-sm text-ink/70">Toujours pas confirmé. Débité ? Ne repayez pas, attendez ou contactez-nous. Non validé dans Max It ? Réessayez.</p>
         )}
         <p className="mt-1 text-sm text-ink/55">Montant : {price}</p>
         <button type="button" onClick={() => void checkNow()} disabled={checking} className="btn-outline mt-4 w-full gap-2">
@@ -148,7 +148,7 @@ export default function SubscriptionOrangePayment({ shopId, period, amount, onPa
           </button>
         )}
         {!late && launch && qr && (
-          <button type="button" onClick={backToPayment} className="mx-auto mt-3 block min-h-[44px] text-sm text-ink/55 underline">Max It ne s’est pas ouvert ? Revenir au paiement</button>
+          <button type="button" onClick={backToPayment} className="mx-auto mt-3 block min-h-[44px] text-sm text-ink/55 underline">Max It ne s’ouvre pas ?</button>
         )}
       </section>
     );
@@ -168,14 +168,14 @@ export default function SubscriptionOrangePayment({ shopId, period, amount, onPa
       <p className="mt-1 text-2xl font-semibold text-ink">{price}</p>
       {error && <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-red-50 p-3 text-sm text-red-700"><AlertTriangle size={15} className="mt-0.5 flex-shrink-0" /> {error}</p>}
       {view === 'failed' && (
-        <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="status"><span className="font-semibold">Paiement non abouti.</span> Orange Money n’a confirmé aucun paiement pour cette tentative. Vous pouvez réessayer.</p>
+        <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="status"><span className="font-semibold">Paiement non abouti.</span> Aucun paiement confirmé. Réessayez.</p>
       )}
       {(view === 'start' || view === 'failed') && (
         <div className="mt-4">
           <button type="button" onClick={() => void payClick()} disabled={loading} className="btn-primary w-full gap-2">
             {loading ? <><Loader2 size={16} className="animate-spin" /> Un instant…</> : attempt?.state === 'pending' ? 'Reprendre le paiement' : view === 'failed' ? 'Réessayer le paiement' : `Payer ${price} avec Orange Money`}
           </button>
-          <p className="mt-2 text-center text-xs text-ink/50">Le QR est valable 30 minutes. Aucun prélèvement automatique.</p>
+          <p className="mt-2 text-center text-xs text-ink/50">QR valable 30 min. Pas de prélèvement automatique.</p>
         </div>
       )}
       {view === 'qr' && qr && (
@@ -186,7 +186,7 @@ export default function SubscriptionOrangePayment({ shopId, period, amount, onPa
               className="flex min-h-[44px] w-full items-center gap-3 rounded-2xl border border-beige bg-cream px-4 py-3 text-left transition-colors hover:border-burgundy/40 active:bg-beige/40">
               <QrCode size={26} strokeWidth={1.25} className="flex-shrink-0 text-burgundy" aria-hidden="true" />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm text-ink/70">{showQr ? 'Code QR affiché ci-dessous.' : `Vous n’avez pas ${appName} sur cet appareil ?`}</span>
+                <span className="block text-sm text-ink/70">{showQr ? 'Code QR ci-dessous.' : `Pas de ${appName} ici ?`}</span>
                 <span className="mt-0.5 block text-sm font-semibold text-burgundy">{showQr ? 'Masquer le code QR' : 'Afficher le code QR'}</span>
               </span>
               <ChevronRight size={18} strokeWidth={1.5} className={`flex-shrink-0 text-burgundy transition-transform ${showQr ? 'rotate-90' : ''}`} aria-hidden="true" />
@@ -195,10 +195,10 @@ export default function SubscriptionOrangePayment({ shopId, period, amount, onPa
           {showImage && qr.qrCode && (
             <div className="flex flex-col items-center gap-2">
               <img src={`data:image/png;base64,${qr.qrCode}`} alt={`QR code de paiement Orange Money de ${price}`} width={220} height={220} className="h-[220px] w-[220px] object-contain [image-rendering:pixelated]" />
-              <p className="text-center text-sm text-ink/60">{handheld ? 'Scannez ce code avec Max It ou Orange Money depuis un autre téléphone.' : 'Scannez avec Max It ou Orange Money.'}</p>
+              <p className="text-center text-sm text-ink/60">{handheld ? 'Scannez depuis un autre téléphone (Max It ou Orange Money).' : 'Scannez avec Max It ou Orange Money.'}</p>
             </div>
           )}
-          <p className="flex items-center justify-center gap-2 text-center text-sm text-ink/60" aria-live="polite"><Loader2 size={14} className="animate-spin text-burgundy" /> En attente de votre paiement…</p>
+          <p className="flex items-center justify-center gap-2 text-center text-sm text-ink/60" aria-live="polite"><Loader2 size={14} className="animate-spin text-burgundy" /> En attente du paiement…</p>
         </div>
       )}
     </section>

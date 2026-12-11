@@ -78,7 +78,7 @@ export default function LogoCropModal({ file, onCancel, onConfirm }: { file: Fil
       const s = w / sw;
       const analysis: LogoAnalysis = { ...small, width: w, height: h, centerX: small.centerX * s, centerY: small.centerY * s, radius: small.radius * s };
       setLoaded({ img, analysis, sourceScale: s, small });
-    }).catch(() => { if (!cancelled) setError('Cette image ne peut pas être lue. Essayez un fichier PNG ou JPEG.'); });
+    }).catch(() => { if (!cancelled) setError('Image illisible. Essayez un PNG ou JPEG.'); });
     return () => { cancelled = true; URL.revokeObjectURL(url); };
   }, [file]);
 
@@ -117,7 +117,7 @@ export default function LogoCropModal({ file, onCancel, onConfirm }: { file: Fil
       if (!blob) throw new Error('blob');
       onConfirm(new File([blob], transparent ? 'logo.png' : 'logo.jpg', { type: blob.type || type }));
     } catch {
-      setError("Impossible de préparer le logo. Réessayez.");
+      setError("Échec du traitement. Réessayez.");
       setProcessing(false);
     }
   }, [loaded, adjust, onConfirm]);
@@ -134,7 +134,7 @@ export default function LogoCropModal({ file, onCancel, onConfirm }: { file: Fil
           <h3 className="text-sm font-semibold text-ink">Ajuster le logo</h3>
           <button onClick={onCancel} aria-label="Fermer"><X size={18} className="text-ink/40" /></button>
         </div>
-        <p className="mb-4 text-xs leading-relaxed text-ink/55">Votre logo est placé automatiquement en entier. Vous pouvez l’ajuster si vous le souhaitez, ce n’est pas obligatoire.</p>
+        <p className="mb-4 text-xs leading-relaxed text-ink/55">Logo placé automatiquement. Ajustement facultatif.</p>
 
         {!loaded && !error && <div className="flex h-56 items-center justify-center"><Loader2 size={20} className="animate-spin text-ink/30" /></div>}
 
@@ -154,7 +154,7 @@ export default function LogoCropModal({ file, onCancel, onConfirm }: { file: Fil
                 {/* Pastille ronde telle qu'affichée sur la marketplace */}
                 <div className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-burgundy/50" />
               </div>
-              <p className="mt-1.5 flex items-center justify-center gap-1 text-[11px] text-ink/45"><Move size={11} /> Glissez pour déplacer · le cercle montre l’affichage sur Ezial</p>
+              <p className="mt-1.5 flex items-center justify-center gap-1 text-[11px] text-ink/45"><Move size={11} /> Glissez pour déplacer · cercle = affichage Ezial</p>
             </div>
 
             <div className="mt-4 flex items-center gap-3">

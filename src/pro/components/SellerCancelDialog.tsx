@@ -29,7 +29,7 @@ export default function SellerCancelDialog({ orderShopId, orderNumber, onClose, 
     const result = await cancelOrderShop(orderShopId, reason, note);
     setBusy(false);
     if (result.unavailable) { onUnavailable(); return; }
-    if (!result.ok) { setError(result.error ?? 'Impossible d’annuler la commande. Réessayez.'); setStep('reason'); return; }
+    if (!result.ok) { setError(result.error ?? 'Annulation impossible. Réessayez.'); setStep('reason'); return; }
     onDone(!!result.orderCancelled);
   };
 
@@ -38,7 +38,7 @@ export default function SellerCancelDialog({ orderShopId, orderNumber, onClose, 
       <div role="dialog" aria-modal="true" aria-label="Annuler cette commande" className="card max-h-[90vh] w-full max-w-sm space-y-4 overflow-y-auto p-5" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-display text-lg font-semibold text-ink">
-            {step === 'reason' ? 'Pourquoi ne pouvez-vous pas honorer cette commande ?' : 'Annuler définitivement ?'}
+            {step === 'reason' ? 'Pourquoi annuler ?' : 'Annuler définitivement ?'}
           </h3>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Fermer" className="flex-shrink-0 text-ink/50 hover:text-ink"><X size={18} /></button>
         </div>
@@ -84,14 +84,13 @@ export default function SellerCancelDialog({ orderShopId, orderNumber, onClose, 
         ) : (
           <>
             <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink/70">
-              <li>Votre part de la commande {orderNumber} est annulée, vous ne pourrez pas revenir en arrière.</li>
-              <li>Le client est prévenu, et remboursé par Ezial s’il a déjà payé.</li>
-              <li>Le stock est remis et aucune vente ne vous est versée pour cette commande.</li>
-              <li>Le livreur est prévenu si besoin.</li>
+              <li>Commande {orderNumber} annulée, sans retour possible.</li>
+              <li>Client prévenu, remboursé par Ezial s’il a payé.</li>
+              <li>Stock remis, aucun versement pour vous.</li>
             </ul>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => void submit()} disabled={busy} className="btn-danger">
-                {busy && <Loader2 size={15} className="animate-spin" />} Oui, annuler la commande
+                {busy && <Loader2 size={15} className="animate-spin" />} Oui, annuler
               </button>
               <button type="button" onClick={() => setStep('reason')} disabled={busy} className="btn-outline">Retour</button>
             </div>

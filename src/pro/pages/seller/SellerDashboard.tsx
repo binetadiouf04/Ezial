@@ -63,7 +63,6 @@ export default function SellerDashboard() {
   const header = (
     <div>
       <h1 className="font-display text-2xl font-semibold text-ink">Accueil</h1>
-      <p className="mt-0.5 text-sm text-ink/55">Vue d'ensemble de votre activité</p>
     </div>
   );
 
@@ -110,13 +109,13 @@ export default function SellerDashboard() {
         <div className="flex w-full items-center gap-3 rounded-xl border border-burgundy/20 bg-burgundy/5 px-4 py-3">
           <MailCheck size={18} className="flex-shrink-0 text-burgundy" />
           <div>
-            <p className="text-sm font-semibold text-ink">Confirmez votre adresse e-mail</p>
-            <p className="mt-0.5 text-xs text-ink/55">Ouvrez le lien reçu par e-mail à l'inscription : votre boutique sera en ligne sur Ezial dès la confirmation.</p>
+            <p className="text-sm font-semibold text-ink">Confirmez votre e-mail</p>
+            <p className="mt-0.5 text-xs text-ink/55">Ouvrez le lien reçu pour mettre votre boutique en ligne.</p>
           </div>
         </div>
       )}
 
-      {authUserId && <NotificationGateModal userId={authUserId} label="Notifications de nouvelles commandes" />}
+      {authUserId && <NotificationGateModal userId={authUserId} label="Alertes de commandes" />}
 
       <div className="grid gap-3 lg:grid-cols-5">
         {/* Solde disponible — fond bordeaux satiné de l'identité Ezial. */}
@@ -130,7 +129,7 @@ export default function SellerDashboard() {
           </span>
           <span className="mt-1.5 block text-[26px] font-semibold leading-tight tracking-tightish">{formatFCFA(availableBalance)}</span>
           <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-white/80 group-hover:text-white">
-            Voir mes finances <ChevronRight size={13} aria-hidden="true" />
+            Finances <ChevronRight size={13} aria-hidden="true" />
           </span>
         </button>
 
@@ -218,7 +217,7 @@ export default function SellerDashboard() {
         </div>
         <div className="card divide-y divide-line">
           {recentOrders.length === 0 ? (
-            <p className="p-6 text-center text-sm text-ink/45">Aucune commande récente</p>
+            <p className="p-6 text-center text-sm text-ink/45">Aucune commande</p>
           ) : (
             recentOrders.map((order) => (
               <button key={order.orderShopId} onClick={() => navigate(`/seller/commandes/${order.orderShopId}`)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-cream/30">

@@ -55,7 +55,7 @@ export default function ShopLinkCard({ shopId, compact = false }: { shopId: stri
         <h2 id="shop-link-title" className="text-sm font-semibold text-ink">Lien de ma boutique</h2>
       </div>
       <p className="mt-1 text-xs text-ink/55">
-        Partagez-le dans la bio de votre Instagram ou dans vos publications : vos clients arrivent directement sur votre boutique Ezial et peuvent commander en ligne.
+        À mettre dans votre bio Instagram ou vos publications.
       </p>
 
       <div className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-cream/60 px-3 py-2">
@@ -83,13 +83,13 @@ export default function ShopLinkCard({ shopId, compact = false }: { shopId: stri
       {!live && (
         <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800">
           <AlertCircle size={14} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
-          Ce lien ne fonctionnera qu’une fois votre boutique active : les clients ne peuvent pas encore la voir. Vous pouvez déjà le préparer.
+          Lien actif dès que votre boutique sera active.
         </p>
       )}
 
       {!compact && (
         <div className="mt-4 border-t border-line pt-3">
-          <p className="text-xs font-medium text-ink/70">Textes prêts à copier</p>
+          <p className="text-xs font-medium text-ink/70">Textes à copier</p>
           <div className="mt-2 flex gap-1.5 overflow-x-auto" role="tablist" aria-label="Type de texte">
             {TEXT_TABS.map((t) => (
               <button
@@ -111,7 +111,7 @@ export default function ShopLinkCard({ shopId, compact = false }: { shopId: stri
               onClick={() => void copy(tab, texts[tab])}
               className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-burgundy hover:underline"
             >
-              {copied === tab ? <><Check size={13} aria-hidden="true" /> Texte copié</> : <><Copy size={13} aria-hidden="true" /> Copier le texte</>}
+              {copied === tab ? <><Check size={13} aria-hidden="true" /> Copié</> : <><Copy size={13} aria-hidden="true" /> Copier</>}
             </button>
           </div>
         </div>

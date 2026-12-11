@@ -96,7 +96,7 @@ function CheckoutAccountStep({ onBackToCart }: { onBackToCart: () => void }) {
         <CustomerAuthPanel
           onBack={() => setAuthStep('entry')}
           initialView={authStep}
-          subtitle={authStep === 'login' ? 'Connectez-vous pour finaliser votre commande.' : 'Créez votre compte pour finaliser votre commande.'}
+          subtitle={authStep === 'login' ? 'Connectez-vous pour commander.' : 'Créez votre compte pour commander.'}
           resumeRouteAfterConfirmation="/checkout"
         />
       </div>
@@ -107,7 +107,7 @@ function CheckoutAccountStep({ onBackToCart }: { onBackToCart: () => void }) {
       <div className="mx-auto max-w-sm py-10 text-center">
         <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-burgundy/10 text-burgundy"><UserCheck size={26} /></div>
         <h1 className="font-display text-2xl font-semibold text-ink">Un compte pour commander</h1>
-        <p className="mt-2 text-sm text-ink/55">Pour suivre votre commande et recevoir votre facture.</p>
+        <p className="mt-2 text-sm text-ink/55">Pour le suivi et la facture.</p>
         <div className="mt-8 flex flex-col gap-2.5">
           <button onClick={() => setAuthStep('signup')} className="btn-primary w-full">Créer mon compte</button>
           <button onClick={() => setAuthStep('login')} className="btn-outline w-full">J'ai déjà un compte</button>
@@ -364,7 +364,7 @@ export default function CheckoutPage() {
     return (
       <div className="container-pro py-20 text-center max-w-md mx-auto">
         <AlertTriangle size={42} className="mx-auto text-burgundy" />
-        <p className="mt-4 text-sm text-ink/70">Un ou plusieurs produits de démonstration Ezial sont encore dans votre panier et doivent être retirés avant de finaliser votre commande.</p>
+        <p className="mt-4 text-sm text-ink/70">Retirez les produits de démonstration de votre panier pour commander.</p>
         <button onClick={() => navigate('/panier')} className="btn-primary mt-6">Retourner au panier</button>
       </div>
     );
@@ -408,13 +408,13 @@ export default function CheckoutPage() {
   const deliveryToConfirmReason = !hasDeliveryShops || deliveryFeeKnown || deliveryQuoteLoading
     ? null
     : !location
-      ? 'Indiquez votre adresse de livraison pour calculer le prix.'
-      : currentQuoteState?.status === 'toConfirm' ? currentQuoteState.message : 'Calcul d’itinéraire indisponible pour le moment.';
+      ? 'Indiquez votre adresse pour calculer le prix.'
+      : currentQuoteState?.status === 'toConfirm' ? currentQuoteState.message : 'Itinéraire indisponible pour le moment.';
   const deliveryFeeText = !hasDeliveryShops
     ? 'Gratuit'
     : deliveryQuote
       ? formatFCFA(deliveryQuote.feeFcfa)
-      : deliveryQuoteLoading ? 'Calcul du prix de livraison…' : 'Prix de livraison à confirmer';
+      : deliveryQuoteLoading ? 'Calcul…' : 'À confirmer';
   const estimatedDeliveryFee = deliveryQuote ? deliveryQuote.feeFcfa : 0;
   const deliveryBlocked = hasDeliveryShops && !deliveryFeeKnown;
   const retryDeliveryQuote = () => setQuoteRetry((n) => n + 1);
@@ -464,7 +464,7 @@ export default function CheckoutPage() {
   const handlePreviewResult = (res: PromotionPreview) => {
     if (!res.valid && promoCode) {
       // Le code ne s'applique plus (panier modifié, quartier…) : on l'explique et on le retire.
-      setPromoError(res.message ?? 'Ce code ne s’applique plus à votre panier.');
+      setPromoError(res.message ?? 'Ce code ne s’applique plus.');
       setPromoCode(null);
       return;
     }
@@ -508,7 +508,7 @@ export default function CheckoutPage() {
       if (!giftRecipientPhone.trim()) e.giftRecipientPhone = 'Ce champ est obligatoire.';
     }
     if (urgentActive && !isUrgentChoiceOffered(urgentOptions, preference.date, preference.window)) {
-      e.urgent = 'Ce créneau urgent n’est plus disponible. Choisissez-en un autre.';
+      e.urgent = 'Créneau plus disponible : choisissez-en un autre.';
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -609,16 +609,16 @@ export default function CheckoutPage() {
     if (orderingClosed) { setSubmitError(ORDERING_CLOSED_TEXT); return; }
     // Baya : la mesure est obligatoire (le serveur la revérifie dans create_order).
     if (cart.some((item) => lineNeedsWaist(item, catalogProducts.find((cp) => cp.id === item.productId)))) {
-      setSubmitError('Le tour de taille de votre baya est manquant ou invalide. Renseignez-le dans votre panier avant de payer.');
+      setSubmitError('Tour de taille de la baya manquant : corrigez-le dans le panier.');
       return;
     }
     if (isGp && intlBlock) { setSubmitError(intlBlock); return; }
     if (hasDeliveryShops && !location) {
-      setSubmitError('Position de livraison manquante. Autorisez la géolocalisation ou choisissez le retrait en boutique.');
+      setSubmitError('Position manquante : activez la localisation ou choisissez le retrait.');
       return;
     }
     if (hasDeliveryShops && !deliveryQuote) {
-      setSubmitError('Le prix de livraison doit être confirmé avant de commander : vérifiez votre adresse de livraison.');
+      setSubmitError('Livraison à confirmer : vérifiez votre adresse.');
       return;
     }
     setSubmitError('');
@@ -786,7 +786,7 @@ export default function CheckoutPage() {
       {isGift && (
         <div className="flex items-start gap-1.5 border-t border-ink/10 pt-3 text-xs text-ink/60">
           <Gift size={13} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
-          <span>Commande cadeau pour {giftRecipientName || 'le destinataire'} — livrée à son adresse.</span>
+          <span>Cadeau pour {giftRecipientName || 'le destinataire'}, livré à son adresse.</span>
         </div>
       )}
     </div>
@@ -872,7 +872,7 @@ export default function CheckoutPage() {
               <div className="space-y-3">
                 <label className="flex cursor-pointer items-center gap-2.5">
                   <input type="checkbox" className="h-4 w-4 rounded-[2px] border-ink/30 text-burgundy focus:ring-burgundy/30" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} />
-                  <span className="flex items-center gap-1.5 text-sm font-medium text-ink"><Gift size={15} className="text-ink/50" /> Cette commande est un cadeau</span>
+                  <span className="flex items-center gap-1.5 text-sm font-medium text-ink"><Gift size={15} className="text-ink/50" /> C’est un cadeau</span>
                 </label>
 
                 {isGift && (
@@ -889,15 +889,15 @@ export default function CheckoutPage() {
                     </div>
                     <div>
                       <label className="co-label">Point de repère <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
-                      <input className="co-input" placeholder="Ex: près de la pharmacie, en face de..." value={giftRecipientLandmark} onChange={(e) => setGiftRecipientLandmark(e.target.value)} />
+                      <input className="co-input" placeholder="Ex. : près de la pharmacie" value={giftRecipientLandmark} onChange={(e) => setGiftRecipientLandmark(e.target.value)} />
                     </div>
                     <label className="flex cursor-pointer items-center gap-2.5">
                       <input type="checkbox" className="h-4 w-4 rounded-[2px] border-ink/30 text-burgundy focus:ring-burgundy/30" checked={giftShowBuyerName} onChange={(e) => setGiftShowBuyerName(e.target.checked)} />
-                      <span className="text-sm text-ink">Afficher mon nom au destinataire</span>
+                      <span className="text-sm text-ink">Montrer mon nom</span>
                     </label>
                     <div>
-                      <label className="co-label">Ajouter un petit mot <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
-                      <textarea className="co-input" rows={2} placeholder="Votre message pour le destinataire..." value={giftMessage} onChange={(e) => setGiftMessage(e.target.value)} />
+                      <label className="co-label">Petit mot <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
+                      <textarea className="co-input" rows={2} placeholder="Votre message…" value={giftMessage} onChange={(e) => setGiftMessage(e.target.value)} />
                     </div>
                   </div>
                 )}
@@ -978,11 +978,11 @@ export default function CheckoutPage() {
                       className={`${locationMode === 'gps' ? 'btn-shop' : 'btn-shop-line'} !px-3 !py-3 !text-[11px]`}
                     >
                       {locationStatus === 'requesting'
-                        ? <><Loader2 size={14} className="animate-spin" /> Détection en cours...</>
-                        : <><Navigation size={14} /> Ma position actuelle</>}
+                        ? <><Loader2 size={14} className="animate-spin" /> Détection…</>
+                        : <><Navigation size={14} /> Ma position</>}
                     </button>
                     <button type="button" onClick={openManualLocationMode} className={`${locationMode === 'manual' ? 'btn-shop' : 'btn-shop-line'} !px-3 !py-3 !text-[11px]`}>
-                      <Search size={14} /> Rechercher une adresse
+                      <Search size={14} /> Chercher une adresse
                     </button>
                   </div>
 
@@ -990,14 +990,14 @@ export default function CheckoutPage() {
                     <div className="space-y-2 rounded-lg border border-ink/15 p-3.5">
                       {locationStatus === 'granted' && (
                         <button type="button" onClick={requestLocation} className="flex items-center gap-1.5 text-xs font-medium text-burgundy hover:underline">
-                          <MapPin size={13} /> Actualiser ma position
+                          <MapPin size={13} /> Actualiser
                         </button>
                       )}
                       {locationStatus === 'denied' && (
-                        <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> Position refusée : recherchez plutôt votre adresse.</p>
+                        <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> Position refusée : cherchez votre adresse.</p>
                       )}
                       {locationStatus === 'unsupported' && (
-                        <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> Position indisponible : recherchez plutôt votre adresse.</p>
+                        <p className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" /> Position indisponible : cherchez votre adresse.</p>
                       )}
                     </div>
                   )}
@@ -1039,13 +1039,13 @@ export default function CheckoutPage() {
                         <div className="flex items-start gap-2 rounded-lg border border-green-300 bg-green-50 p-3">
                           <Check size={16} className="mt-0.5 flex-shrink-0 text-green-600" />
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium text-green-800">Adresse sélectionnée</p>
+                            <p className="text-sm font-medium text-green-800">Adresse choisie</p>
                             {resolvingAddress ? (
-                              <p className="mt-0.5 text-xs text-ink/50">Récupération de l'adresse...</p>
+                              <p className="mt-0.5 text-xs text-ink/50">Recherche…</p>
                             ) : selectedLabel ? (
                               <p className="mt-0.5 flex items-start gap-1.5 text-sm text-ink/75"><MapPin size={14} className="mt-0.5 flex-shrink-0 text-burgundy" /> {selectedLabel}</p>
                             ) : manualAdjusted ? (
-                              <p className="mt-0.5 text-xs text-ink/60">Position enregistrée sur la carte.</p>
+                              <p className="mt-0.5 text-xs text-ink/60">Position choisie sur la carte.</p>
                             ) : null}
                           </div>
                         </div>
@@ -1061,11 +1061,11 @@ export default function CheckoutPage() {
                 <div className="space-y-4">
                   <div>
                     <label className="co-label">Point de repère <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
-                    <input className="co-input" placeholder="Ex: près de la pharmacie, en face de..." value={form.landmark} onChange={(e) => setForm({ ...form, landmark: e.target.value })} />
+                    <input className="co-input" placeholder="Ex. : près de la pharmacie" value={form.landmark} onChange={(e) => setForm({ ...form, landmark: e.target.value })} />
                   </div>
                   <div>
                     <label className="co-label">Instructions <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
-                    <textarea className="co-input" rows={2} placeholder="Ex. Appelez-moi en arrivant, portail noir..." value={form.instructions} onChange={(e) => setForm({ ...form, instructions: e.target.value })} />
+                    <textarea className="co-input" rows={2} placeholder="Ex. : portail noir" value={form.instructions} onChange={(e) => setForm({ ...form, instructions: e.target.value })} />
                   </div>
                 </div>
               )}
@@ -1083,7 +1083,7 @@ export default function CheckoutPage() {
               {/* Delivery preference (only if at least one delivery) */}
               {hasDeliveryShops && (
                 <div className="space-y-3 border-t border-ink/10 pt-5">
-                  <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Clock size={17} className="text-burgundy" aria-hidden="true" /> Quand souhaitez-vous être livré ?</h3>
+                  <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Clock size={17} className="text-burgundy" aria-hidden="true" /> Quand livrer ?</h3>
                   <div className="grid gap-2 sm:grid-cols-2">
                     <button onClick={() => { setUrgent(false); setPreference({ type: 'none' }); }} className={`opt-row items-center ${preference.type === 'none' ? 'opt-row-active' : ''}`}>
                       <Clock size={16} className={preference.type === 'none' ? 'text-burgundy' : 'text-ink/40'} />
@@ -1092,7 +1092,7 @@ export default function CheckoutPage() {
                     </button>
                     <button onClick={() => { setUrgent(false); setPreference({ type: 'preferred', date: tomorrowISO(), window: deliveryWindows[0] }); }} className={`opt-row items-center ${preference.type === 'preferred' && !urgentActive ? 'opt-row-active' : ''}`}>
                       <Clock size={16} className={preference.type === 'preferred' && !urgentActive ? 'text-burgundy' : 'text-ink/40'} />
-                      <span className="text-sm font-medium text-ink">Choisir un jour et un créneau</span>
+                      <span className="text-sm font-medium text-ink">Choisir un créneau</span>
                       <Radio active={preference.type === 'preferred' && !urgentActive} />
                     </button>
                     {urgentOptions && (
@@ -1100,7 +1100,7 @@ export default function CheckoutPage() {
                         <Zap size={16} className={urgentActive ? 'text-burgundy' : 'text-ink/40'} />
                         <span className="text-left">
                           <span className="block text-sm font-medium text-ink">Livraison urgente <span className="font-normal text-ink/55">(+{formatFCFA(urgentOptions.fee)})</span></span>
-                          <span className="block text-xs text-ink/55">Traitée en priorité, dans le créneau choisi</span>
+                          <span className="block text-xs text-ink/55">En priorité, au créneau choisi</span>
                         </span>
                         <Radio active={urgentActive} />
                       </button>
@@ -1135,7 +1135,6 @@ export default function CheckoutPage() {
                           </div>
                         </div>
                       </div>
-                      <p className="text-xs text-ink/55">Supplément de {formatFCFA(urgentOptions.fee)}.</p>
                       {errors.urgent && <p className="text-xs text-burgundy">{errors.urgent}</p>}
                     </div>
                   )}
@@ -1212,7 +1211,7 @@ export default function CheckoutPage() {
                 <label className="co-label">Code promo</label>
                 {promoCode && appliedPromo ? (
                   <div className="flex items-center justify-between gap-3 rounded-lg border border-green-300 bg-green-50 px-3 py-2.5">
-                    <span className="flex items-center gap-1.5 text-sm font-medium text-green-700"><Check size={15} /> {promoCode} appliqué — économie {formatFCFA(appliedPromo.productDiscount + deliveryDiscount)}</span>
+                    <span className="flex items-center gap-1.5 text-sm font-medium text-green-700"><Check size={15} /> {promoCode} : -{formatFCFA(appliedPromo.productDiscount + deliveryDiscount)}</span>
                     <button onClick={handleRemovePromo} className="flex-shrink-0 text-xs font-medium text-ink/55 hover:text-burgundy">Retirer</button>
                   </div>
                 ) : (
@@ -1225,14 +1224,14 @@ export default function CheckoutPage() {
                 )}
                 {promoError && <p className="text-xs text-burgundy">{promoError}</p>}
                 {!promoCode && appliedPromo?.automatic && (appliedPromo.productDiscount > 0 || appliedPromo.deliveryDiscount > 0) && (
-                  <p className="text-xs text-green-700">Offre appliquée : {appliedPromo.name}</p>
+                  <p className="text-xs text-green-700">Offre : {appliedPromo.name}</p>
                 )}
               </div>
 
               {isGp && <IntlOrderRecap intl={intl} total={intlTotal} shippingOffered={intlShippingOffered} detailed />}
 
               <div className="space-y-3">
-                <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Wallet size={17} className="text-burgundy" aria-hidden="true" /> Mode de paiement</h3>
+                <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Wallet size={17} className="text-burgundy" aria-hidden="true" /> Payer avec</h3>
                 <div className="space-y-2">
                   {(cardAvailable ? [...paymentMethods, cardOption] : paymentMethods).map((p) => {
                     const Icon = p.icon;
@@ -1264,7 +1263,7 @@ export default function CheckoutPage() {
               {/* Barre de validation : reste visible en bas de l'écran sur mobile. */}
               <div className="sticky bottom-0 z-20 -mx-4 border-t border-ink/10 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
                 <p className="mb-2.5 text-center text-xs leading-relaxed text-ink/55">
-                  En cliquant sur « Payer », vous acceptez les{' '}
+                  En payant, vous acceptez les{' '}
                   <button type="button" onClick={() => setInfoSheet('conditions-generales')} className="font-medium text-burgundy underline underline-offset-2">conditions générales de vente</button>.
                 </p>
                 {isGp && intlBlock && (
@@ -1277,7 +1276,7 @@ export default function CheckoutPage() {
                   <div role="alert" className="mb-2.5 flex flex-col items-center gap-1.5 text-center text-xs font-medium text-red-700">
                     <p className="flex items-start justify-center gap-1.5">
                       <AlertTriangle size={14} className="mt-px flex-shrink-0" aria-hidden="true" />
-                      Vérifiez votre adresse pour calculer la livraison.
+                      Vérifiez votre adresse de livraison.
                     </p>
                     {location && <button type="button" onClick={retryDeliveryQuote} className="text-burgundy underline underline-offset-2">Recalculer</button>}
                   </div>
@@ -1285,13 +1284,13 @@ export default function CheckoutPage() {
                 {hasStockIssue && (
                   <p role="alert" className="mb-2.5 flex items-start justify-center gap-1.5 text-center text-xs font-medium text-red-700">
                     <AlertTriangle size={14} className="mt-px flex-shrink-0" aria-hidden="true" />
-                    Un article de votre panier n’est plus disponible en quantité suffisante.
+                    Stock insuffisant pour un article du panier.
                   </p>
                 )}
                 <div className="grid grid-cols-[auto_1fr] gap-3">
                   <button onClick={() => setStep(1)} className="btn-shop-line" disabled={processing}>Retour</button>
                   <button onClick={placeOrder} className="btn-shop" disabled={processing || hasStockIssue || orderingClosed || (isGp && !!intlBlock) || deliveryBlocked}>
-                    {processing ? <><Loader2 size={17} className="animate-spin" /> Traitement...</> : <><Lock size={16} aria-hidden="true" /> {isGp ? `Payer ${formatFCFA(intlTotal)}` : deliveryBlocked ? (deliveryQuoteLoading ? 'Calcul du prix de livraison…' : 'Prix de livraison à confirmer') : `Payer ${formatFCFA(estimatedTotal)} (estimé)`}</>}
+                    {processing ? <><Loader2 size={17} className="animate-spin" /> Traitement…</> : <><Lock size={16} aria-hidden="true" /> {isGp ? `Payer ${formatFCFA(intlTotal)}` : deliveryBlocked ? (deliveryQuoteLoading ? 'Calcul de la livraison…' : 'Livraison à confirmer') : `Payer ${formatFCFA(estimatedTotal)} (estimé)`}</>}
                   </button>
                 </div>
               </div>
