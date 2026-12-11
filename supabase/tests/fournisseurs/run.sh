@@ -389,6 +389,14 @@ P -f $SQL/international-15-code-test-gp-retour.sql >/dev/null
 if [ "$(P -tA -c "select position('order_has_test_code' in pg_get_functiondef('public.create_international_order(jsonb)'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière de la v15 rejoué deux fois"; else echo "ÉCHEC : retour arrière de la v15 incomplet"; fi
 P -f $SQL/international-15-code-test-gp.sql >/dev/null
 for t in tests27/*.sql; do T "$t"; done
+echo "== Signalements de boutiques, appliqué deux fois"
+P -f $SQL/signalements-boutiques.sql >/dev/null
+P -f $SQL/signalements-boutiques.sql >/dev/null
+for t in tests29/*.sql; do T "$t"; done
+P -f $SQL/signalements-boutiques-retour.sql >/dev/null
+P -f $SQL/signalements-boutiques-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.shop_reports') is null")" = "t" ]; then echo "OK    : retour arrière des signalements rejoué deux fois"; else echo "ÉCHEC : retour arrière des signalements incomplet"; fi
+P -f $SQL/signalements-boutiques.sql >/dev/null
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
