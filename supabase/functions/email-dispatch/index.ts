@@ -5,6 +5,7 @@
 // Secrets (Supabase › Edge Functions › Secrets) : RESEND_API_KEY (obligatoire), EMAIL_FROM (facultatif,
 // défaut « Ezial <commandes@ezial.net> »). La clé ne quitte jamais le serveur.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { safeEqual } from '../_shared/guards.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -30,7 +31,7 @@ Deno.serve(async (req) => {
   const authHeader = req.headers.get('Authorization') ?? '';
   if (!authHeader) return json({ error: 'Non authentifié.' }, 401);
   // Clé serveur (tâche planifiée) ou session d'un membre de l'équipe.
-  const isService = authHeader === `Bearer ${SERVICE_ROLE_KEY}`;
+  const isService = SERVICE_ROLE_KEY !== '' && safeEqual(authHeader, `Bearer ${SERVICE_ROLE_KEY}`);
   if (!isService) {
     const asUser = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data: role } = await asUser.rpc('staff_access');

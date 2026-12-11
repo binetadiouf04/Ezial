@@ -11,6 +11,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
   Strict-Transport-Security: max-age=31536000
   Permissions-Policy: geolocation=(self), camera=(self), microphone=(), payment=(), usb=()
   Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://maps.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://lkqezdrdbogtborgjvlw.supabase.co https://*.googleapis.com https://*.gstatic.com https://images.pexels.com; media-src 'self' blob: https://lkqezdrdbogtborgjvlw.supabase.co; connect-src 'self' https://lkqezdrdbogtborgjvlw.supabase.co https://maps.googleapis.com https://places.googleapis.com https://nominatim.openstreetmap.org; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

@@ -299,23 +299,23 @@ const BASE_TEMPLATE = readFileSync(`${DIST}/index.html`, 'utf8');
  */
 function renderPage({ title, description, canonical, ogImage, jsonLd, bodyHtml, ogType, extraHead = '' }) {
   let html = BASE_TEMPLATE;
-  html = html.replace(/<title>.*?<\/title>/s, `<title>${esc(title)}</title>`);
-  if (ogType) html = html.replace(/<meta property="og:type"[^>]*>/, `<meta property="og:type" content="${esc(ogType)}" />`);
-  html = html.replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(description)}" />`);
-  html = html.replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${esc(canonical)}" />`);
-  html = html.replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(title)}" />`);
-  html = html.replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(description)}" />`);
-  html = html.replace(/<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${esc(title)}" />`);
-  html = html.replace(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${esc(description)}" />`);
-  html = html.replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${esc(canonical)}" />`);
+  html = html.replace(/<title>.*?<\/title>/s, () => `<title>${esc(title)}</title>`);
+  if (ogType) html = html.replace(/<meta property="og:type"[^>]*>/, () => `<meta property="og:type" content="${esc(ogType)}" />`);
+  html = html.replace(/<meta name="description"[^>]*>/, () => `<meta name="description" content="${esc(description)}" />`);
+  html = html.replace(/<link rel="canonical"[^>]*>/, () => `<link rel="canonical" href="${esc(canonical)}" />`);
+  html = html.replace(/<meta property="og:title"[^>]*>/, () => `<meta property="og:title" content="${esc(title)}" />`);
+  html = html.replace(/<meta property="og:description"[^>]*>/, () => `<meta property="og:description" content="${esc(description)}" />`);
+  html = html.replace(/<meta name="twitter:title"[^>]*>/, () => `<meta name="twitter:title" content="${esc(title)}" />`);
+  html = html.replace(/<meta name="twitter:description"[^>]*>/, () => `<meta name="twitter:description" content="${esc(description)}" />`);
+  html = html.replace(/<meta property="og:url"[^>]*>/, () => `<meta property="og:url" content="${esc(canonical)}" />`);
   if (ogImage) {
-    html = html.replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${esc(ogImage)}" />`);
-    html = html.replace(/<meta name="twitter:image"[^>]*>/, `<meta name="twitter:image" content="${esc(ogImage)}" />`);
+    html = html.replace(/<meta property="og:image"[^>]*>/, () => `<meta property="og:image" content="${esc(ogImage)}" />`);
+    html = html.replace(/<meta name="twitter:image"[^>]*>/, () => `<meta name="twitter:image" content="${esc(ogImage)}" />`);
   }
   // \u003c keeps any "</script>" inside a value from closing the tag early.
   const jsonLdTag = `${extraHead}<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>\n  </head>`;
-  html = html.replace('</head>', jsonLdTag);
-  html = html.replace('<div id="root"></div>', `<div id="root">${bodyHtml}</div>`);
+  html = html.replace('</head>', () => jsonLdTag);
+  html = html.replace('<div id="root"></div>', () => `<div id="root">${bodyHtml}</div>`);
   return html;
 }
 
@@ -518,7 +518,7 @@ await buildInternationalPage(seoContext);
     },
     { '@context': 'https://schema.org', '@type': 'WebSite', name: COMPANY.name, url: `${SITE_URL}/`, description: SEO.homeDescription, inLanguage: 'fr' },
   ];
-  let html = BASE_TEMPLATE.replace('</head>', `<script type="application/ld+json">${JSON.stringify(homeJsonLd)}</script>\n  </head>`);
+  let html = BASE_TEMPLATE.replace('</head>', () => `<script type="application/ld+json">${JSON.stringify(homeJsonLd).replace(/</g, "\\u003c")}</script>\n  </head>`);
   writeFileSync(`${DIST}/index.html`, html, 'utf8');
 }
 

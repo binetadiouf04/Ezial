@@ -93,7 +93,10 @@ Deno.serve(async (req) => {
     password: throwawayPassword,
     email_confirm: true,
   });
-  if (createError || !created.user) return json({ error: createError?.message ?? 'Création du compte impossible.' }, 500);
+  if (createError || !created.user) {
+    console.error('create-driver: createUser', createError);
+    return json({ error: 'Création du compte impossible.' }, 500);
+  }
 
   // createUser() above is called with no raw_user_meta_data, so
   // handle_new_auth_user() inserts nothing for this user (it only acts on
@@ -117,7 +120,8 @@ Deno.serve(async (req) => {
   if (profileError) {
     // Never leave a half-created, unmanageable auth user behind.
     await admin.auth.admin.deleteUser(created.user.id);
-    return json({ error: profileError.message }, 500);
+    console.error('create-driver: profile', profileError);
+    return json({ error: 'Création du profil impossible.' }, 500);
   }
 
   return json({ id: created.user.id, username: normalizedUsername, firstName, lastName });
