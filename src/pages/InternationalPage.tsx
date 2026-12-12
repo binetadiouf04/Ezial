@@ -8,7 +8,6 @@ import ProductGrid from '@/components/ProductGrid';
 import {
   buildCountryContent, buildInternationalContent, findCountryBySlug, INTERNATIONAL_LEGACY_ROUTE, INTERNATIONAL_NAME, INTERNATIONAL_PATH,
   INTERNATIONAL_ROUTE, INTERNATIONAL_SOON, type AnyInternationalContent, type CategoryLabels,
-  INTERNATIONAL_PRODUCTS_TEXT,
 } from '@/shared/internationalSeo';
 
 // Livraison internationale (/livraison-internationale/ et une page par pays
@@ -228,7 +227,7 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
             {content.countries.map((c) => (
               <section key={c.code} aria-labelledby={`international-country-${c.code}`} className="rounded-2xl border border-line bg-cream/60 p-5 sm:p-6">
                 <h3 id={`international-country-${c.code}`} className="font-display text-2xl font-semibold text-ink">
-                  {isCountry ? `Livraison du Sénégal vers ${c.withArticle}` : c.name}
+                  {isCountry ? `Livraison du Sénégal vers ${c.withArticle}` : <AppLink route={c.path} className="hover:text-burgundy">{c.name}</AppLink>}
                 </h3>
                 {c.fromLabel || c.delay ? (
                   <p className="mt-2 text-sm text-ink/75">
@@ -265,37 +264,10 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
                     </li>
                   ))}
                 </ul>
-                {isCountry ? null : (
-                  <p className="mt-4">
-                    <AppLink route={c.path} className="inline-flex items-center gap-1 text-sm font-semibold text-burgundy hover:underline">
-                      Livraison {c.inCountry} : tarifs, délais et FAQ
-                      <ChevronRight size={14} aria-hidden="true" />
-                    </AppLink>
-                  </p>
-                )}
               </section>
             ))}
           </div>
         </div>
-      </section>
-
-      {/* Catégories expédiables */}
-      <section aria-labelledby="international-products-rules" className="container-pro py-14 sm:py-20">
-        <SectionTitle id="international-products-rules">Quels produits peuvent être expédiés ?</SectionTitle>
-        <div className="mt-4 max-w-3xl space-y-2 text-[15px] leading-relaxed text-ink/75">
-          {INTERNATIONAL_PRODUCTS_TEXT.map((line) => <p key={line}>{line}</p>)}
-        </div>
-        {isCountry && content.categories.links.length > 0 ? (
-          <ul className="mt-6 flex flex-wrap gap-2">
-            {content.categories.links.map((cat) => (
-              <li key={cat.id}>
-                <AppLink route={`/categorie/${cat.id}/`} className="inline-flex items-center rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink hover:border-burgundy hover:text-burgundy">
-                  {cat.label}
-                </AppLink>
-              </li>
-            ))}
-          </ul>
-        ) : null}
       </section>
 
       {/* Sélection dynamique : produits actuellement expédiables */}
@@ -365,15 +337,6 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
         </div>
       </section>
 
-      {/* Appel final */}
-      <BrandBand patternId="international-final-pattern">
-        <div className="container-pro py-14 text-center sm:py-20">
-          <h2 className="mx-auto max-w-xl font-display text-3xl font-semibold leading-tight tracking-tightish sm:text-4xl">
-            {content.closing}
-          </h2>
-          <div className="mt-8"><ShopsLink light /></div>
-        </div>
-      </BrandBand>
     </div>
   );
 }

@@ -18,7 +18,6 @@
 import {
   INTERNATIONAL_NAME, INTERNATIONAL_PATH, parsePublicInternationalInfo, parsePostForwardingCities, isInternationalPublished, buildInternationalContent,
   buildCountryContent, internationalJsonLd, publishedCountries,
-  INTERNATIONAL_PRODUCTS_TEXT,
 } from '../../src/shared/internationalSeo.js';
 
 const TIMEOUT_MS = 15000;
@@ -75,11 +74,10 @@ export function internationalBodyHtml(content, { SITE_URL, esc, breadcrumbNav, b
   const link = (path, text) => `<a href="${esc(`${SITE_URL}${path}`)}">${esc(text)}</a>`;
   const countriesHtml = content.countries.map((c) => `
         <section>
-          <h3>${esc(isCountry ? `Livraison du Sénégal vers ${c.withArticle}` : c.name)}</h3>
-          ${c.fromLabel ? `<p>Expédition ${esc(`vers ${c.withArticle}`)} à partir de ${esc(c.fromLabel)}${c.fromXofLabel ? ` (${esc(c.fromXofLabel)})` : ''}, selon le poids estimé de la commande, avec un minimum de 1 kg facturé.</p>` : ''}
-          ${c.delay ? `<p>Délai indicatif d’acheminement depuis Dakar : ${esc(c.delay)}.</p>` : ''}
-          <ul>${c.cities.map((ci) => `<li${isCountry ? ` id="${esc(ci.anchor)}"` : ''}>${esc(ci.name)} — ${esc([ci.fromLabel ? `à partir de ${ci.fromLabel}` : null, ci.delay, ci.pickupLabel].filter(Boolean).join(' · '))}${isCountry && ci.points.length > 0 ? `<ul>${ci.points.map((pt) => `<li>${esc(pt.name)}${pt.address ? ` — ${esc(pt.address)}` : ''}${pt.hours ? ` — ${esc(pt.hours)}` : ''}${pt.directionsUrl ? ` — <a href="${esc(pt.directionsUrl)}" rel="noopener noreferrer">Itinéraire</a>` : ''}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>
-          ${isCountry ? `<p>${esc(content.pickup.text)}</p>` : `<p>${link(c.path, `Livraison ${c.inCountry} : tarifs, délais et FAQ`)}</p>`}
+          <h3>${isCountry ? esc(`Livraison du Sénégal vers ${c.withArticle}`) : link(c.path, c.name)}</h3>
+          ${c.fromLabel || c.delay ? `<p>${c.fromLabel ? `À partir de ${esc(c.fromLabel)}${c.fromXofLabel ? ` (${esc(c.fromXofLabel)})` : ''}` : ''}${c.fromLabel && c.delay ? ' · ' : ''}${c.delay ? esc(c.delay) : ''}</p>` : ''}
+          <ul>${c.cities.map((ci) => `<li${isCountry ? ` id="${esc(ci.anchor)}"` : ''}>${esc(ci.name)} — ${esc([ci.fromLabel ? `à partir de ${ci.fromLabel}` : null, ci.delay].filter(Boolean).join(' · '))}${isCountry && ci.points.length > 0 ? `<ul>${ci.points.map((pt) => `<li>${esc(pt.name)}${pt.address ? ` — ${esc(pt.address)}` : ''}${pt.hours ? ` — ${esc(pt.hours)}` : ''}${pt.directionsUrl ? ` — <a href="${esc(pt.directionsUrl)}" rel="noopener noreferrer">Itinéraire</a>` : ''}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>
+
         </section>`).join('');
   const productsHtml = products.length > 0
     ? `<ul>${products.map((p) => `<li><a href="${esc(`${SITE_URL}${p.path}`)}">${esc(p.name)}</a> — ${esc(p.priceLabel)}</li>`).join('')}</ul>`
@@ -103,11 +101,6 @@ export function internationalBodyHtml(content, { SITE_URL, esc, breadcrumbNav, b
       ${content.countries.length > 0 ? `<section>
         <h2>${esc(isCountry ? `Villes desservies ${content.country.inCountry}` : 'Pays et villes desservis')}</h2>${countriesHtml}
       </section>` : ''}
-      <section>
-        <h2>Quels produits peuvent être expédiés ?</h2>
-        ${INTERNATIONAL_PRODUCTS_TEXT.map((p) => `<p>${esc(p)}</p>`).join('')}
-        ${isCountry && content.categories.links.length > 0 ? `<ul>${content.categories.links.map((c) => `<li>${link(`/categorie/${c.id}/`, c.label)}</li>`).join('')}</ul>` : ''}
-      </section>
       <section id="produits">
         <h2>${esc(isCountry ? `Produits expédiables vers ${content.country.withArticle}` : 'Produits expédiables à l’étranger')}</h2>
         ${productsHtml}
@@ -121,10 +114,6 @@ export function internationalBodyHtml(content, { SITE_URL, esc, breadcrumbNav, b
         <h2>${esc(isCountry ? `Questions fréquentes : livraison ${content.country.inCountry}` : 'Questions fréquentes sur la livraison internationale')}</h2>
         ${content.faq.map(({ q, a }) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}
         ${otherLinks}
-      </section>
-      <section>
-        <h2>${esc(content.closing)}</h2>
-        <p>${link('/boutiques/', 'Découvrir les boutiques de Dakar')}</p>
       </section>
     </main>`;
 }
