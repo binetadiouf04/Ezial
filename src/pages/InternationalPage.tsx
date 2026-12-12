@@ -8,6 +8,7 @@ import ProductGrid from '@/components/ProductGrid';
 import {
   buildCountryContent, buildInternationalContent, findCountryBySlug, INTERNATIONAL_LEGACY_ROUTE, INTERNATIONAL_NAME, INTERNATIONAL_PATH,
   INTERNATIONAL_ROUTE, INTERNATIONAL_SOON, type AnyInternationalContent, type CategoryLabels,
+  INTERNATIONAL_PRODUCTS_TEXT,
 } from '@/shared/internationalSeo';
 
 // Livraison internationale (/livraison-internationale/ et une page par pays
@@ -204,18 +205,6 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
         </div>
       </BrandBand>
 
-      {/* En bref : réponses directes, citables seules */}
-      <section aria-labelledby="international-summary" className="border-b border-line bg-white">
-        <div className="container-pro py-10 sm:py-12">
-          <div className="max-w-3xl">
-            <h2 id="international-summary" className="text-xs font-semibold uppercase tracking-[0.16em] text-burgundy">En bref</h2>
-            <div className="mt-3 space-y-2 text-[15px] leading-relaxed text-ink/75">
-              {content.summary.map((line) => <p key={line}>{line}</p>)}
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Avantages pour la diaspora */}
       <section aria-labelledby="international-advantages" className="container-pro py-14 sm:py-20">
         <SectionTitle id="international-advantages" eyebrow="Diaspora sénégalaise">Pourquoi commander sur Ezial {where} ?</SectionTitle>
@@ -294,8 +283,7 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
       <section aria-labelledby="international-products-rules" className="container-pro py-14 sm:py-20">
         <SectionTitle id="international-products-rules">Quels produits peuvent être expédiés ?</SectionTitle>
         <div className="mt-4 max-w-3xl space-y-2 text-[15px] leading-relaxed text-ink/75">
-          {content.products.lines.map((line) => <p key={line}>{line}</p>)}
-          <p className="text-sm text-ink/60">{content.products.check}</p>
+          {INTERNATIONAL_PRODUCTS_TEXT.map((line) => <p key={line}>{line}</p>)}
         </div>
         {isCountry && content.categories.links.length > 0 ? (
           <ul className="mt-6 flex flex-wrap gap-2">

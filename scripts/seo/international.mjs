@@ -18,6 +18,7 @@
 import {
   INTERNATIONAL_NAME, INTERNATIONAL_PATH, parsePublicInternationalInfo, parsePostForwardingCities, isInternationalPublished, buildInternationalContent,
   buildCountryContent, internationalJsonLd, publishedCountries,
+  INTERNATIONAL_PRODUCTS_TEXT,
 } from '../../src/shared/internationalSeo.js';
 
 const TIMEOUT_MS = 15000;
@@ -96,10 +97,6 @@ export function internationalBodyHtml(content, { SITE_URL, esc, breadcrumbNav, b
         <p><a href="#produits">Découvrir les produits expédiables</a></p>
       </header>
       <section>
-        <h2>En bref</h2>
-        ${content.summary.map((p) => `<p>${esc(p)}</p>`).join('')}
-      </section>
-      <section>
         <h2>${esc(`Pourquoi commander sur Ezial ${where} ?`)}</h2>
         <ul>${content.advantages.map((a) => `<li><h3>${esc(a.title)}</h3><p>${esc(a.text)}</p></li>`).join('')}</ul>
       </section>
@@ -108,8 +105,7 @@ export function internationalBodyHtml(content, { SITE_URL, esc, breadcrumbNav, b
       </section>` : ''}
       <section>
         <h2>Quels produits peuvent être expédiés ?</h2>
-        ${content.products.lines.map((p) => `<p>${esc(p)}</p>`).join('')}
-        <p>${esc(content.products.check)}</p>
+        ${INTERNATIONAL_PRODUCTS_TEXT.map((p) => `<p>${esc(p)}</p>`).join('')}
         ${isCountry && content.categories.links.length > 0 ? `<ul>${content.categories.links.map((c) => `<li>${link(`/categorie/${c.id}/`, c.label)}</li>`).join('')}</ul>` : ''}
       </section>
       <section id="produits">

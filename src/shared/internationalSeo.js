@@ -41,6 +41,15 @@ export {
 } from './internationalLinks.js';
 
 /** Positionnement demandé par la personne, repris tel quel. */
+// Produits expédiables : texte court affiché tel quel (page et version statique).
+// Règle réelle (11 déc. 2026) : tout s'expédie ; vers la France, les copies de
+// marques sont refusées ; les parfums ne profitent pas du demi-tarif ≤ 500 g.
+export const INTERNATIONAL_PRODUCTS_TEXT = [
+  'Tous les articles Ezial peuvent être expédiés depuis Dakar.',
+  'Vers la France, les contrefaçons sont refusées : sacs et baskets de marque non faits à la main ne sont pas expédiés.',
+  'Les parfums peuvent coûter plus cher à expédier.',
+];
+
 export const INTERNATIONAL_POSITIONING = 'Ezial, marketplace sénégalaise spécialisée dans la Mode, la Beauté, les Accessoires et la Parfumerie.';
 
 /** Page affichée tant que l'offre (ou le pays) n'est pas ouverte (jamais indexée). */

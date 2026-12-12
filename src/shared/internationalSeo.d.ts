@@ -3,6 +3,7 @@ export {
   countrySlug, countryPath, findCountryBySlug, cityAnchor, joinFr, offeredCountries, countriesShippingCategory, type OfferedCountry,
 } from './internationalLinks';
 export const INTERNATIONAL_POSITIONING: string;
+export const INTERNATIONAL_PRODUCTS_TEXT: string[];
 export const INTERNATIONAL_SOON: { title: string; description: string; heading: string; text: string };
 
 export function formatMoney(amount: number, currency: string): string;
