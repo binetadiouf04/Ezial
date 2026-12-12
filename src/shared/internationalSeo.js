@@ -575,7 +575,7 @@ export function buildInternationalContent(info, labels) {
   });
   faq.push({
     q: 'Quels produits peut-on commander sur Ezial depuis l’étranger ?',
-    a: `${productLines.join(' ')} ${PRODUCTS_CHECK}`.trim(),
+    a: INTERNATIONAL_PRODUCTS_TEXT.join(' '),
   });
 
   return withOverrides({
@@ -700,7 +700,7 @@ export function buildCountryContent(info, countryCode, labels) {
   }
   faq.push({
     q: `Quels produits peut-on commander sur Ezial depuis ${c.withArticle} ?`,
-    a: `${productLines.join(' ')} ${PRODUCTS_CHECK}`.trim(),
+    a: INTERNATIONAL_PRODUCTS_TEXT.filter((t) => c.code === 'FR' || !t.startsWith('Vers la France')).join(' '),
   });
   faq.push({
     q: `Comment payer une commande depuis ${c.withArticle} ?`,
