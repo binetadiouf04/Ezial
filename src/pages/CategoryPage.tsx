@@ -14,10 +14,7 @@ import { getShop } from '@/data/shops';
 const isPlusShop = isPlusShopOf(getShop);
 import CategorySidebar from '@/components/CategorySidebar';
 import { FilterPanel, FilterDrawer, type SelectedFilters } from '@/components/FilterPanel';
-import { SlidersHorizontal, ChevronRight, Globe2 } from 'lucide-react';
-import { usePublicInternationalInfo } from '@/lib/internationalPublic';
-import { countriesShippingCategory, joinFr } from '@/shared/internationalLinks';
-import InternationalLink from '@/components/InternationalLink';
+import { SlidersHorizontal, ChevronRight } from 'lucide-react';
 
 // "Popularité" was a sort tier keyed off isTrending — a flag only ever set
 // on the static demo catalog (every real Supabase product maps it to
@@ -33,13 +30,6 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedFilters, setSelectedFilters] = useState<SelectedFilters>({});
   const [sort, setSort] = useState('recent');
-  // Livraison internationale : pays proposés vers lesquels cette catégorie est
-  // expédiable selon les règles publiques (vide si l'offre est désactivée).
-  const intlInfo = usePublicInternationalInfo();
-  const intlCountries = useMemo(
-    () => (intlInfo?.enabled === true ? countriesShippingCategory(intlInfo, categoryId, subId) : []),
-    [intlInfo, categoryId, subId],
-  );
 
   const cat = categoryMap[categoryId as CategoryId];
   const sub = subId ? cat?.subcategories.find((s) => s.id === subId) : undefined;
@@ -144,22 +134,21 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
         </nav>
         <div className="mb-6">
           <h1 className="font-display text-3xl font-semibold text-ink sm:text-4xl">{sub ? sub.label : categoryHeading(cat.id, cat.label)}</h1>
-          <p className="mt-2 text-sm text-ink/55">{filtered.length} produit{filtered.length > 1 ? 's' : ''}{!sub && cat.subcategories.length > 0 && ' · découvrez nos sous-catégories'}</p>
-          {intlCountries.length > 0 && (
-            <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-ink/55">
-              <Globe2 size={13} strokeWidth={1.5} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
-              <span>
-                Les articles de cette catégorie peuvent être expédiés vers {joinFr(intlCountries.map((c) => c.withArticle), 'et')}.{' '}
-                <InternationalLink countries={intlCountries} className="font-medium text-burgundy underline-offset-2 hover:underline">Livraison internationale</InternationalLink>
-              </span>
-            </p>
-          )}
+          <p className="mt-2 text-sm text-ink/55">{filtered.length} produit{filtered.length > 1 ? 's' : ''}</p>
         </div>
-        {!sub && <div className="mb-6 flex flex-wrap gap-2">{cat.subcategories.map((s) => <button key={s.id} onClick={() => navigate(`/categorie/${cat.id}/${s.id}`)} className="chip">{s.label}</button>)}</div>}
+        {/* Sous-catégories : une seule ligne qui défile au doigt sur téléphone (pleine largeur), en grille sur ordinateur ; « Tout » en premier, la sous-catégorie ouverte en surbrillance. */}
+        {cat.subcategories.length > 0 && (
+          <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:px-0">
+            <button onClick={() => navigate(`/categorie/${cat.id}`)} className={`chip flex-shrink-0 whitespace-nowrap ${!sub ? 'chip-active' : ''}`}>Tout</button>
+            {cat.subcategories.map((s) => (
+              <button key={s.id} onClick={() => navigate(`/categorie/${cat.id}/${s.id}`)} className={`chip flex-shrink-0 whitespace-nowrap ${sub?.id === s.id ? 'chip-active' : ''}`}>{s.label}</button>
+            ))}
+          </div>
+        )}
         {typeFilterGroup && typeFilterGroup.options.length > 0 && (
-          <div className="mb-6 flex flex-wrap gap-2">
+          <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:px-0">
             {typeFilterGroup.options.map((opt) => (
-              <button key={opt} onClick={() => toggleTypeFilter(opt)} className={`chip flex-shrink-0 ${selectedFilters.type?.includes(opt) ? 'chip-active' : ''}`}>{opt}</button>
+              <button key={opt} onClick={() => toggleTypeFilter(opt)} className={`chip flex-shrink-0 whitespace-nowrap ${selectedFilters.type?.includes(opt) ? 'chip-active' : ''}`}>{opt}</button>
             ))}
           </div>
         )}
