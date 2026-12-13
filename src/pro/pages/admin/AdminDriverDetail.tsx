@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { usePro } from '../../ProContext';
-import { fetchAdminDrivers, setAdminDriverSuspended, resetDriverPin, type AdminDriverSummary } from '@/lib/supabaseAdminDrivers';
-import { ArrowLeft, Phone, IdCard, Calendar, AlertTriangle, X, Loader2, KeyRound, ShieldOff, ShieldCheck } from 'lucide-react';
+import { fetchAdminDrivers, setAdminDriverSuspended, resetDriverPin, setAdminDriverZone, DRIVER_ZONE_LABELS, type AdminDriverSummary, type DriverZone } from '@/lib/supabaseAdminDrivers';
+import { ArrowLeft, Phone, IdCard, Calendar, AlertTriangle, X, Loader2, KeyRound, ShieldOff, ShieldCheck, MapPin } from 'lucide-react';
 
 function formatDate(iso: string): string {
   if (!iso) return '';
@@ -119,6 +119,23 @@ export default function AdminDriverDetail({ driverId }: { driverId: string }) {
         <div className="flex items-center justify-between p-4">
           <span className="text-sm text-ink/55 flex items-center gap-2"><Calendar size={15} className="text-ink/35" /> Créé le</span>
           <span className="text-sm font-medium text-ink">{formatDate(driver.createdAt)}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3 p-4">
+          <span className="text-sm text-ink/55 flex items-center gap-2"><MapPin size={15} className="text-ink/35" /> Zone</span>
+          <select
+            value={driver.zone}
+            disabled={acting}
+            onChange={async (e) => {
+              const zone = e.target.value as DriverZone;
+              setActing(true); setActionError('');
+              const res = await setAdminDriverZone(driver.id, zone);
+              setActing(false);
+              if (res.error) setActionError(res.error); else setDriver({ ...driver, zone });
+            }}
+            className="rounded-full border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink focus:border-burgundy focus:outline-none"
+          >
+            {(Object.keys(DRIVER_ZONE_LABELS) as DriverZone[]).map((z) => <option key={z} value={z}>{DRIVER_ZONE_LABELS[z]}</option>)}
+          </select>
         </div>
         <div className="flex items-center justify-between p-4">
           <span className="text-sm text-ink/55 flex items-center gap-2"><KeyRound size={15} className="text-ink/35" /> NIP configuré</span>

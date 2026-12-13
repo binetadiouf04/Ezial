@@ -19,7 +19,12 @@ export interface AdminDriverSummary {
   isSuspended: boolean;
   hasPinConfigured: boolean;
   createdAt: string;
+  /** Zone de livraison : 'all' (Tout Dakar), 'centre' ou 'banlieue'. */
+  zone: DriverZone;
 }
+
+export type DriverZone = 'all' | 'centre' | 'banlieue';
+export const DRIVER_ZONE_LABELS: Record<DriverZone, string> = { all: 'Tout Dakar', centre: 'Dakar Centre', banlieue: 'Banlieue' };
 
 interface ProfileRow {
   id: string;
@@ -31,6 +36,7 @@ interface ProfileRow {
   pin_setup_required: boolean;
   pin_hash: string | null;
   created_at: string;
+  delivery_zone?: string | null;
 }
 
 function mapDriver(row: ProfileRow): AdminDriverSummary {
@@ -45,6 +51,7 @@ function mapDriver(row: ProfileRow): AdminDriverSummary {
     // this field is only ever derived from pin_setup_required.
     hasPinConfigured: !row.pin_setup_required,
     createdAt: row.created_at,
+    zone: row.delivery_zone === 'centre' || row.delivery_zone === 'banlieue' ? row.delivery_zone : 'all',
   };
 }
 
@@ -54,7 +61,7 @@ export async function fetchAdminDrivers(): Promise<AdminDriverSummary[]> {
   // requested, so it never reaches the browser.
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, first_name, last_name, username, phone, is_suspended, pin_setup_required, created_at')
+    .select('id, first_name, last_name, username, phone, is_suspended, pin_setup_required, created_at, delivery_zone')
     .eq('role', 'driver')
     .order('created_at', { ascending: false });
   if (error || !data) return [];
@@ -101,4 +108,10 @@ export async function setAdminDriverSuspended(driverId: string, suspended: boole
 export async function resetDriverPin(driverId: string): Promise<{ error?: string }> {
   const { error } = await supabase.rpc('admin_reset_driver_pin', { p_driver_id: driverId });
   return error ? { error: error.message } : {};
+}
+
+/** Zone de livraison d'un livreur (missions visibles selon l'adresse du client). */
+export async function setAdminDriverZone(driverId: string, zone: DriverZone): Promise<{ error?: string }> {
+  const { error } = await supabase.rpc('admin_set_driver_zone', { p_driver_id: driverId, p_zone: zone });
+  return error ? { error: 'Zone non enregistrée. Réessayez.' } : {};
 }

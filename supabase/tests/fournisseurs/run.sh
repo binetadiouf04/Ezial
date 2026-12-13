@@ -415,6 +415,14 @@ P -f $SQL/livraison-bareme-decembre-retour.sql >/dev/null
 if [ "$(P -tA -c "select ezial_private.delivery_fee_for_meters(4000) = 1025")" = "t" ]; then echo "OK    : retour arrière du barème rejoué deux fois"; else echo "ÉCHEC : retour arrière du barème incomplet"; fi
 
 P -f $SQL/livraison-bareme-decembre.sql >/dev/null
+echo "== Zones des livreurs, appliqué deux fois"
+P -f $SQL/livreurs-zones.sql >/dev/null
+P -f $SQL/livreurs-zones.sql >/dev/null
+for t in tests32/*.sql; do T "$t"; done
+P -f $SQL/livreurs-zones-retour.sql >/dev/null
+P -f $SQL/livreurs-zones-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regprocedure('public.driver_zone_allows(uuid,numeric,numeric)') is null and not exists (select 1 from information_schema.columns where table_name = 'profiles' and column_name = 'delivery_zone')")" = "t" ]; then echo "OK    : retour arrière des zones rejoué deux fois"; else echo "ÉCHEC : retour arrière des zones incomplet"; fi
+P -f $SQL/livreurs-zones.sql >/dev/null
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
