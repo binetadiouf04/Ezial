@@ -26,7 +26,7 @@ test('barème (13 déc. 2026) : 500 jusqu’à 1,2 km, 800 jusqu’à 2 km, puis
   assert.equal(deliveryFeeForMeters(NaN), null);
 });
 
-test('A → C → B → client = 4 km = 1 000 FCFA + 300 FCFA de collecte (3 boutiques), sans siège', () => {
+test('A → C → B → client = 4 km = 1 000 FCFA, sans siège', () => {
   const dist = matrix({
     [`${kA}>${kC}`]: 800, [`${kC}>${kA}`]: 800, [`${kC}>${kB}`]: 2700, [`${kB}>${kC}`]: 2700,
     [`${kA}>${kB}`]: 3000, [`${kB}>${kA}`]: 3000, [`${kB}>client`]: 500, [`${kA}>client`]: 3300, [`${kC}>client`]: 3000,
@@ -35,8 +35,7 @@ test('A → C → B → client = 4 km = 1 000 FCFA + 300 FCFA de collecte (3 bou
   assert.deepEqual(r.stops.map((s) => s.names[0] ?? s.kind), ['Boutique A', 'Boutique C', 'Boutique B', 'client']);
   assert.deepEqual(r.stops.map((s) => s.legMeters), [0, 800, 2700, 500]);
   assert.equal(r.totalMeters, 4000);
-  assert.equal(r.collectionFcfa, 300);
-  assert.equal(r.feeFcfa, 1300);
+  assert.equal(r.feeFcfa, 1000);
 });
 
 test('le premier arrêt dépend du parcours complet, pas de l’ordre du panier', () => {
@@ -79,7 +78,7 @@ test('passage obligatoire au siège : boutiques optimisées → siège → clien
   assert.deepEqual(r.stops.map((s) => s.kind), ['pickup', 'pickup', 'pickup', 'hub', 'client']);
   assert.deepEqual(r.stops.map((s) => s.names[0] ?? s.kind), ['Boutique A', 'Boutique C', 'Boutique B', 'hub', 'client']);
   assert.equal(r.totalMeters, 800 + 2700 + 3000 + 2400);
-  assert.equal(r.feeFcfa, deliveryFeeForMeters(8900) + 300);
+  assert.equal(r.feeFcfa, deliveryFeeForMeters(8900));
 });
 
 test('commande à une seule boutique : boutique → client, sans siège', () => {
@@ -87,8 +86,7 @@ test('commande à une seule boutique : boutique → client, sans siège', () => 
   const r = planRoute({ points: groupPickupPoints([A]), client, hub, hubRequired: true, dist: matrix({ [`${kA}>client`]: 1200 }) });
   assert.equal(r.usesHub, false);
   assert.deepEqual(r.stops.map((s) => s.kind), ['pickup', 'client']);
-  assert.equal(r.feeFcfa, 500, 'une seule boutique : pas de collecte');
-  assert.equal(r.collectionFcfa, 0);
+  assert.equal(r.feeFcfa, 500);
 });
 
 test('article déjà au siège : récupéré au passage, sans second arrêt', () => {
