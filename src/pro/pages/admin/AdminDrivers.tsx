@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
-import { fetchAdminDrivers, createAdminDriver, type AdminDriverSummary } from '@/lib/supabaseAdminDrivers';
+import { fetchAdminDrivers, createAdminDriver, type AdminDriverSummary, DRIVER_ZONE_LABELS } from '@/lib/supabaseAdminDrivers';
 import { Search, Plus, X, Check, User, Loader2, AlertCircle } from 'lucide-react';
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9._-]{4,32}$/;
@@ -106,6 +106,7 @@ export default function AdminDrivers() {
                 <p className="text-xs text-ink/45 font-mono mt-0.5">{driver.username}</p>
                 <div className="flex items-center gap-3 mt-1.5 text-xs text-ink/45">
                   {driver.phone && <span>{driver.phone}</span>}
+                  <span>{DRIVER_ZONE_LABELS[driver.zone]}</span>
                   <span>Créé le {formatDate(driver.createdAt)}</span>
                 </div>
               </div>
