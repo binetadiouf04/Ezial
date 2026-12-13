@@ -406,13 +406,13 @@ P -f $SQL/wave-refus-tant-que-inactif-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regprocedure('public.payment_methods_open()') is null")" = "t" ]; then echo "OK    : retour arrière Wave rejoué deux fois"; else echo "ÉCHEC : retour arrière Wave incomplet"; fi
 P -f $SQL/wave-refus-tant-que-inactif.sql >/dev/null
 for t in tests27/*.sql tests28/*.sql; do T "$t"; done
-echo "== Barème de livraison de décembre + collecte multi-boutiques, appliqué deux fois"
+echo "== Barème de livraison de décembre, appliqué deux fois"
 P -f $SQL/livraison-bareme-decembre.sql >/dev/null
 P -f $SQL/livraison-bareme-decembre.sql >/dev/null
 for t in tests31/*.sql; do T "$t"; done
 P -f $SQL/livraison-bareme-decembre-retour.sql >/dev/null
 P -f $SQL/livraison-bareme-decembre-retour.sql >/dev/null
-if [ "$(P -tA -c "select ezial_private.delivery_fee_for_meters(4000) = 1025 and to_regprocedure('ezial_private.multi_shop_collection_fee(integer)') is null")" = "t" ]; then echo "OK    : retour arrière du barème rejoué deux fois"; else echo "ÉCHEC : retour arrière du barème incomplet"; fi
+if [ "$(P -tA -c "select ezial_private.delivery_fee_for_meters(4000) = 1025")" = "t" ]; then echo "OK    : retour arrière du barème rejoué deux fois"; else echo "ÉCHEC : retour arrière du barème incomplet"; fi
 
 P -f $SQL/livraison-bareme-decembre.sql >/dev/null
 echo
