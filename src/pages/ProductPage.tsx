@@ -475,7 +475,7 @@ export default function ProductPage({ productId }: { productId: string }) {
           <div className="flex items-center gap-3 rounded-lg border border-ink/10 bg-cream/50 px-3.5 py-3">
             <Truck size={18} className="flex-shrink-0 text-burgundy" aria-hidden="true" />
             <p className="text-sm leading-snug text-ink/70">
-              <span className="font-semibold text-ink">Livraison en {DELIVERY.delay}</span> à {DELIVERY.area}
+              <span className="font-semibold text-ink">Livraison dès {DELIVERY.fromFeeLabel}</span>, en {DELIVERY.delay} à {DELIVERY.area}
             </p>
           </div>
           <FreeDeliveryNote product={product} />

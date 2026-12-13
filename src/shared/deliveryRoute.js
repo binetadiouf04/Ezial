@@ -22,15 +22,22 @@ export const HUB_MERGE_METERS = 60;
 export const MAX_ROUTE_POINTS = 7;
 
 /**
- * Barème client, appliqué une seule fois à la distance totale (mètres entiers ou décimaux).
- * ≤ 1,2 km : 500 ; ≤ 2,5 km : 800 ; au-delà : 800 + (km − 2,5) × 150, arrondi au franc.
+ * Barème client (13 déc. 2026), appliqué une seule fois à la distance totale (mètres entiers ou décimaux).
+ * ≤ 1,2 km : 500 ; ≤ 2 km : 800 ; au-delà : 800 + (km − 2) × 100, arrondi au franc.
  * Renvoie null pour une distance absente, nulle ou invalide (jamais de tarif sur 0 km).
+ * Même règle en base : ezial_private.delivery_fee_for_meters.
  */
 export function deliveryFeeForMeters(meters) {
   if (typeof meters !== 'number' || !Number.isFinite(meters) || meters <= 0) return null;
   if (meters <= 1200) return 500;
-  if (meters <= 2500) return 800;
-  return Math.round(800 + ((meters - 2500) * 150) / 1000);
+  if (meters <= 2000) return 800;
+  return Math.round(800 + ((meters - 2000) * 100) / 1000);
+}
+
+/** Collecte multi-boutiques (emballages) : +300 FCFA dès 2 boutiques. Même règle en base : ezial_private.multi_shop_collection_fee. */
+export const MULTI_SHOP_COLLECTION_FCFA = 300;
+export function multiShopCollectionFee(shopCount) {
+  return shopCount > 1 ? MULTI_SHOP_COLLECTION_FCFA : 0;
 }
 
 /** Clé d'adresse stable (5 décimales ≈ 1 m). */
@@ -104,7 +111,7 @@ export function routeNodes(points, client, hub, hubRequired) {
 /**
  * Choisit l'ordre des collectes et calcule le prix.
  * dist(fromId, toId) → mètres routiers (sens réel) ou null si inconnu. Ids : clé de point, 'hub', 'client'.
- * Renvoie { stops, totalMeters, feeFcfa, usesHub } ou null (devis à confirmer).
+ * Renvoie { stops, totalMeters, feeFcfa (collecte comprise), collectionFcfa, usesHub } ou null (devis à confirmer).
  * stops : [{ seq, kind: 'pickup'|'hub'|'client', key, lat, lng, names, shopIds, supplierIds, legMeters }]
  *   legMeters = distance depuis l'arrêt précédent (0 pour le premier : le trajet du livreur jusqu'à lui
  *   n'est pas facturé).
@@ -139,8 +146,11 @@ export function planRoute({ points, client, hub = null, hubRequired = true, dist
     }
   }
   if (!best || !(best.total > 0)) return null;
-  const feeFcfa = deliveryFeeForMeters(best.total);
-  if (feeFcfa === null) return null;
+  const baseFee = deliveryFeeForMeters(best.total);
+  if (baseFee === null) return null;
+  const shopCount = new Set(points.flatMap((p) => p.shopIds ?? [])).size;
+  const collectionFcfa = multiShopCollectionFee(shopCount);
+  const feeFcfa = baseFee + collectionFcfa;
 
   const stops = [];
   let prev = null;
@@ -160,7 +170,7 @@ export function planRoute({ points, client, hub = null, hubRequired = true, dist
     push({ kind: 'hub', key: 'hub', lat: hub.lat, lng: hub.lng, names: merged.names.sort(), shopIds: merged.shopIds.sort(), supplierIds: merged.supplierIds.sort() }, 'hub');
   }
   push({ kind: 'client', key: 'client', lat: client.lat, lng: client.lng, names: [], shopIds: [], supplierIds: [] }, 'client');
-  return { stops, totalMeters: Math.round(best.total), feeFcfa, usesHub };
+  return { stops, totalMeters: Math.round(best.total), feeFcfa, collectionFcfa, usesHub };
 }
 
 /**
