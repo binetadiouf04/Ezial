@@ -1,0 +1,35 @@
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Inter', 'DejaVu Sans', sans-serif; color: #2a1a1f; font-size: 10.5pt; line-height: 1.45; }
+.page { position: relative; width: 210mm; height: 297mm; padding: 0 14mm; page-break-after: always; overflow: hidden; border-top: 4mm solid #5A0D1E; }
+.page:last-child { page-break-after: auto; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 7mm 0 3mm; border-bottom: 0.3mm solid #d8c6c2; margin-bottom: 7mm; }
+.logo { font-family: 'Playfair Display', 'DejaVu Serif', serif; letter-spacing: 0.45em; font-weight: 700; color: #5A0D1E; font-size: 16pt; }
+.tag { font-size: 8pt; letter-spacing: 0.06em; text-transform: uppercase; color: #6b5a5e; font-weight: 600; }
+h1 { font-family: 'Cormorant Garamond', 'DejaVu Serif', serif; font-weight: 600; color: #5A0D1E; font-size: 34pt; line-height: 1.05; margin: 3mm 0 4mm; }
+h2 { color: #5A0D1E; font-size: 13pt; margin: 6mm 0 2.5mm; }
+h2 .n { color: #8C1024; font-size: 10pt; margin-right: 3mm; }
+.hero { background: #F8F3EE; border-radius: 6mm; padding: 9mm; display: flex; gap: 8mm; align-items: center; margin-bottom: 5mm; }
+.hero.solid { background: #7a1c2e; color: #fff; display: block; border-radius: 0; margin: 0 -14mm 7mm; padding: 10mm 14mm 9mm; }
+.hero.solid .logo { color: #fff; font-size: 12pt; }
+.hero.solid h1 { color: #fff; font-family: 'Inter','DejaVu Sans',sans-serif; font-weight: 700; font-size: 26pt; margin: 4mm 0 0; }
+.eyebrow { color: #8C1024; font-size: 8pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.hero img { width: 55mm; flex-shrink: 0; border-radius: 4mm; }
+.box { background: #F8F3EE; border-radius: 4mm; padding: 4mm 5mm; margin: 2.5mm 0; }
+.row { display: grid; grid-template-columns: 42mm 1fr; gap: 4mm; align-items: center; }
+.row b { color: #5A0D1E; font-size: 10pt; }
+ul { margin: 2mm 0; padding-left: 5mm; } li { margin: 1.2mm 0; } li::marker { color: #8C1024; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.cols .box b { display: block; color: #5A0D1E; margin-bottom: 1.5mm; letter-spacing: 0.04em; font-size: 9.5pt; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0; font-size: 9.5pt; }
+th { background: #5A0D1E; color: #fff; text-align: left; padding: 2.5mm 4mm; font-size: 8.5pt; letter-spacing: 0.05em; }
+td { padding: 2.2mm 4mm; background: #F8F3EE; border-bottom: 0.3mm solid #fff; } td:first-child { font-weight: 700; }
+.price { display: flex; align-items: center; gap: 12mm; }
+.price .old { text-decoration: line-through; color: #777; font-size: 16pt; font-weight: 700; }
+.price .new { color: #5A0D1E; font-size: 18pt; font-weight: 800; }
+.price .pill { background: #8C1024; color: #fff; border-radius: 6mm; padding: 2mm 7mm; font-weight: 700; margin-left: auto; }
+.small { font-size: 8.5pt; color: #5b4a4e; }
+.step { display: flex; gap: 4mm; margin: 3.5mm 0; } .step .num { color: #8C1024; font-weight: 800; font-size: 12pt; min-width: 8mm; }
+.step h3 { margin: 0 0 1mm; font-size: 12pt; color: #5A0D1E; } .step p { margin: 0; }
+footer { position: absolute; bottom: 7mm; left: 14mm; right: 14mm; border-top: 0.3mm solid #d8c6c2; padding-top: 2.5mm; display: flex; justify-content: space-between; font-size: 7.5pt; letter-spacing: 0.05em; text-transform: uppercase; color: #6b5a5e; font-weight: 600; }
+footer span:last-child { color: #8C1024; }
