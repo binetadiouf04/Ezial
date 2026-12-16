@@ -1,18 +1,20 @@
 import { usePro } from '../ProContext';
 import { getStaffSpace } from '@/lib/staffSpace';
 import { navigateTo } from '@/store/AppContext';
-import { Home, Truck, History, User, LogOut, ArrowLeft, X } from 'lucide-react';
+import { Home, Truck, History, User, LogOut, ArrowLeft, X, Wallet } from 'lucide-react';
 import NotificationBell from '@/components/NotificationBell';
 import DriverHome from '../pages/driver/DriverHome';
 import DriverMissions from '../pages/driver/DriverMissions';
 import DriverMissionDetail from '../pages/driver/DriverMissionDetail';
 import DriverHistory from '../pages/driver/DriverHistory';
 import DriverProfile from '../pages/driver/DriverProfile';
+import DriverEarnings from '../pages/driver/DriverEarnings';
 
 const navItems = [
   { route: '/driver', label: 'Accueil', icon: Home },
   { route: '/driver/livraisons', label: 'Livraisons', icon: Truck },
   { route: '/driver/historique', label: 'Historique', icon: History },
+  { route: '/driver/gains', label: 'Gains', icon: Wallet },
   { route: '/driver/profil', label: 'Profil', icon: User },
 ];
 
@@ -39,6 +41,7 @@ export default function DriverLayout() {
     if (missionDetailMatch) return <DriverMissionDetail missionId={missionDetailMatch[1]} />;
     if (clean === '/driver/historique') return <DriverHistory />;
     if (clean === '/driver/profil') return <DriverProfile />;
+    if (clean === '/driver/gains') return <DriverEarnings />;
     return <DriverHome />;
   };
 

@@ -272,9 +272,9 @@ test('createAdapters : sans secrets, aucun adaptateur n\'est prêt (Orange Money
     const s = ad.status();
     assert.equal(s.configured, false);
     assert.equal(s.ready, false);
-    assert.match(s.reason ?? '', /^(API officielle Wave décaissement non intégrée\.|Orange Money \(versement\) : configuration incomplète ou éteinte \(.*ORANGE_MONEY_PAYOUT_ENABLED = true)/);
+    assert.match(s.reason ?? '', /^(Wave versements : éteint \(WAVE_PAYOUT_ENABLED différent de « true »\)\.|Orange Money \(versement\) : configuration incomplète ou éteinte \(.*ORANGE_MONEY_PAYOUT_ENABLED = true)/);
   }
-  assert.equal(a.disbursement.wave.status().reason, 'API officielle Wave décaissement non intégrée.');
+  assert.equal(a.disbursement.wave.status().reason, 'Wave versements : éteint (WAVE_PAYOUT_ENABLED différent de « true »).');
   assert.match(a.disbursement.orange_money.status().reason ?? '', /^Orange Money \(versement\) : configuration incomplète ou éteinte/);
   // Les opérations ne font rien et n'aboutissent jamais.
   assert.deepEqual(await a.collection.wave.verifyWebhook('{}', {}), { valid: false });

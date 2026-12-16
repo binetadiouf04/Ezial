@@ -21,6 +21,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createAdapters, runPayouts } from '../_shared/payments/core.ts';
 import { reconcileSecret } from '../_shared/payments/vault.ts';
 import type { Capability, PaymentSettings, PayoutDb, PayoutOutcome, PayoutRow, Provider } from '../_shared/payments/core.ts';
+import { runDriverWithdrawals, runReversals } from '../_shared/payments/walletPayouts.ts';
+import type { ReversalDb, WithdrawalDb, WithdrawalRow } from '../_shared/payments/walletPayouts.ts';
 
 const DISPATCH_SECRET = Deno.env.get('PAYOUTS_DISPATCH_SECRET') ?? '';
 
@@ -84,6 +86,41 @@ const db: PayoutDb = {
   },
 };
 
+// Retraits des livreurs (Wave) : mêmes garanties, fonctions RPC réservées à service_role (docs/sql/wave-2-versements.sql).
+const withdrawalDb: WithdrawalDb = {
+  async toReconcile(limit) {
+    const { data, error } = await supabase.rpc('driver_withdrawals_to_reconcile', { p_limit: limit });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as WithdrawalRow[];
+  },
+  async claim(limit) {
+    const { data, error } = await supabase.rpc('driver_withdrawals_claim', { p_limit: limit });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as WithdrawalRow[];
+  },
+  async record(id, outcome, providerReference, err, fee) {
+    const { data, error } = await supabase.rpc('driver_withdrawal_record_result', {
+      p_id: id, p_outcome: outcome, p_provider_reference: providerReference, p_error: err, p_fee: fee,
+    });
+    if (error) throw new Error(error.message);
+    return String(data);
+  },
+};
+
+// Reversements demandés par un administrateur (sommes à récupérer) : jamais automatiques.
+const reversalDb: ReversalDb = {
+  async toReverse(limit) {
+    const { data, error } = await supabase.rpc('payout_recoveries_to_reverse', { p_limit: limit });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as { id: string; provider_reference: string }[];
+  },
+  async recordReversal(id, outcome, err) {
+    const { data, error } = await supabase.rpc('payout_recovery_record_reversal', { p_id: id, p_outcome: outcome, p_error: err });
+    if (error) throw new Error(error.message);
+    return String(data);
+  },
+};
+
 Deno.serve(async (req) => {
   // Sans secret configuré, on refuse tout : la fonction n'est pas prête.
   // Secret propre si saisi ; sinon le secret partagé des tâches de paiement du coffre (payments_reconcile_secret).
@@ -107,7 +144,16 @@ Deno.serve(async (req) => {
       adapters,
       (settings as PaymentSettings | null) ?? { collections_enabled: false, payouts_enabled: false },
     );
-    return json({ ok: !summary.error, environment: adapters.environment, ...summary }, summary.error ? 500 : 200);
+    // Livreurs et reversements : indépendants des versements vendeurs (une erreur ici n'annule rien de ce qui précède).
+    let drivers: unknown = null;
+    let reversals: unknown = null;
+    try {
+      drivers = await runDriverWithdrawals(withdrawalDb, adapters.disbursement.wave);
+      reversals = await runReversals(reversalDb, adapters.disbursement.wave);
+    } catch (err) {
+      console.error('[retraits livreurs] passage interrompu :', err instanceof Error ? err.message : String(err));
+    }
+    return json({ ok: !summary.error, environment: adapters.environment, ...summary, drivers, reversals }, summary.error ? 500 : 200);
   } catch (err) {
     // Erreur inattendue (ex. base injoignable) ; aucun numéro dans le message.
     console.error('[versements] passage interrompu :', err instanceof Error ? err.message : String(err));
