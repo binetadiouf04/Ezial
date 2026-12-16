@@ -5,16 +5,20 @@
 
 const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => String(from + i * step));
 
+// « Lettres » (avec « Taille standard ») est affiché par défaut ; les formats numériques et combinés sont
+// regroupés sous « Autres formats » (choix de la personne, 16 déc. 2026). « Taille unique » n'est plus proposée.
 export const SIZE_SYSTEMS = [
-  { id: 'lettres', label: 'Lettres', sizes: ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL'] },
+  { id: 'lettres', label: 'Lettres', sizes: ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL', 'Taille standard'] },
   { id: 'eu', label: 'EU / Turquie', sizes: range(32, 60, 2) },
   { id: 'jeans', label: 'Jeans', sizes: range(24, 50) },
   { id: 'combinees', label: 'Combinées', sizes: ['XS/S', 'S/M', 'M/L', 'L/XL', 'XL/2XL', '2XL/3XL', '34/36', '36/38', '38/40', '40/42', '42/44', '44/46', '46/48'] },
-  { id: 'unique', label: 'Taille unique', sizes: ['Taille unique'] },
 ];
 
-/** Valeurs déjà présentes en base avant ces systèmes : conservées et affichées. */
-export const LEGACY_CLOTHING_SIZES = ['XXL', 'Taille standard'];
+/** Formats rangés dans le menu « Autres formats ». */
+export const OTHER_SIZE_SYSTEM_IDS = ['eu', 'jeans', 'combinees'];
+
+/** Valeurs d'anciennes fiches qui ne sont plus proposées : conservées et affichées. */
+export const LEGACY_CLOTHING_SIZES = ['XXL', 'Taille unique'];
 
 export const ALL_CLOTHING_SIZES = [...new Set([...SIZE_SYSTEMS.flatMap((s) => s.sizes), ...LEGACY_CLOTHING_SIZES])];
 
@@ -26,7 +30,6 @@ const letterRank = (s) => (s === 'XXL' ? LETTERS.indexOf('2XL') : LETTERS.indexO
 /** Système d'une taille (« perso » si elle n'appartient à aucune liste). */
 export function sizeSystemOf(size) {
   if (size === 'XXL') return 'lettres';
-  if (size === 'Taille standard') return 'unique';
   const found = SIZE_SYSTEMS.find((s) => s.sizes.includes(size));
   return found ? found.id : 'perso';
 }

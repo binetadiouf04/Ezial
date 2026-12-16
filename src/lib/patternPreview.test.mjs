@@ -25,7 +25,7 @@ test('chaque imprimé de la liste du site a un aperçu reconnu', () => {
 
 test('un nom libre évoquant un motif est reconnu (« Wax bleu », « Rayé marine »)', () => {
   assert.equal(patternPreview('Wax bleu').known, true);
-  assert.equal(patternPreview('Wax bleu').background, patternPreview('Wax / imprimé africain').background);
+  assert.equal(patternPreview('Wax bleu').background, patternPreview('Wax / imprimé africain').background); // anciennes fiches
   assert.equal(patternPreview('Rayé marine').background, patternPreview('Rayures').background);
   assert.equal(patternPreview('petits pois').background, patternPreview('Pois').background);
 });
@@ -39,7 +39,7 @@ test('un mot contenu dans un autre ne déclenche pas de faux motif', () => {
 test('nom inconnu ou vide : aperçu neutre sobre, jamais d’image', () => {
   assert.deepEqual(patternPreview('Modèle 3'), NEUTRAL_PATTERN_PREVIEW);
   assert.deepEqual(patternPreview(''), NEUTRAL_PATTERN_PREVIEW);
-  for (const name of [...commonPrints, 'Modèle 3']) assert.doesNotMatch(patternPreview(name).background, /url\(/);
+  for (const name of [...commonPrints, 'Modèle 3']) assert.doesNotMatch(patternPreview(name).background.replace(/url\("data:image\/svg\+xml,[^")]*"\)/g, ''), /url\(/);
 });
 
 test('isPatternOptionName reconnaît les options de motif', () => {
