@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePro } from '../../ProContext';
 import { formatFCFA } from '../../data';
+import AdminWaveFinance from './AdminWaveFinance';
 import {
   fetchPaymentSettings, fetchProviderStatus, fetchPendingPayoutMethods, reviewPayoutMethod,
   fetchPaymentTransactions, fetchSellerPayouts, fetchAmountsDueToSellers, fetchCommissionTotals,
@@ -199,6 +200,7 @@ export default function AdminPayments() {
           <PayoutsSection shops={shops} due={state.due} reloadKey={reloadKey} />
           <CommissionsSection commissions={state.commissions} />
           <AnomaliesSection anomalies={state.anomalies} />
+          <AdminWaveFinance />
           <AuditSection entries={state.audit} />
         </>
       )}

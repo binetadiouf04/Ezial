@@ -485,6 +485,35 @@ P -f $SQL/promo-pourcentage-prix-normal-retour.sql >/dev/null
 P -f $SQL/promo-pourcentage-prix-normal-retour.sql >/dev/null
 if [ "$(P -tA -c "select md5(replace(pg_get_functiondef('ezial_private.promotion_compute(public.promotions,jsonb,uuid,integer,uuid,jsonb)'::regprocedure),E'\r','')) = '8fa5f4e557a8b43d6a0a5c22fda1298e'")" = "t" ]; then echo "OK    : retour arrière des codes en pourcentage = production"; else echo "ÉCHEC : retour arrière des codes en pourcentage incomplet"; fi
 P -f $SQL/promo-pourcentage-prix-normal.sql >/dev/null
+echo "== Wave Payout : vendeurs, fournisseurs, livreurs, reversements (wave-2-versements.sql), appliqué deux fois"
+P -f 42-prerequis-wave-versements.sql >/dev/null
+WAVE2_FN="select md5(string_agg(md5(replace(pg_get_functiondef(p.oid), chr(13), '')), '' order by p.oid::regprocedure::text)) from pg_proc p where p.oid in ('public.payouts_prepare_due()'::regprocedure, 'public.payouts_claim_batch(integer)'::regprocedure, 'public.payouts_record_result(uuid,text,text,text)'::regprocedure, 'public.supplier_payout_claim(text[],integer)'::regprocedure, 'ezial_private.supplier_payout_blockers(uuid)'::regprocedure)"
+P -c "create table if not exists tests.base_wave2 as select ($WAVE2_FN) as h" >/dev/null
+P -f $SQL/wave-2-versements.sql >/dev/null
+P -f $SQL/wave-2-versements.sql >/dev/null
+for t in tests42/*.sql tests43/*.sql tests44/*.sql tests45/*.sql; do T "$t"; done
+P -c "delete from public.payout_recoveries; delete from public.driver_withdrawals; delete from public.driver_payout_methods" >/dev/null
+P -f $SQL/wave-2-versements-retour.sql >/dev/null
+P -f $SQL/wave-2-versements-retour.sql >/dev/null
+if [ "$(P -tA -c "select ($WAVE2_FN) = h and to_regclass('public.driver_withdrawals') is null and not exists (select 1 from information_schema.columns where table_name = 'payment_settings' and column_name = 'wave_payouts_enabled') from tests.base_wave2")" = "t" ]; then echo "OK    : retour arrière Wave Payout rejoué deux fois, fonctions identiques à la production"; else echo "ÉCHEC : retour arrière Wave Payout incomplet"; fi
+P -f $SQL/wave-2-versements.sql >/dev/null
+echo "OK    : Wave Payout réappliqué après retour arrière"
+echo "== Gains des livreurs = frais de livraison, appliqué deux fois"
+P -f $SQL/livreurs-gains-frais-livraison.sql >/dev/null
+P -f $SQL/livreurs-gains-frais-livraison.sql >/dev/null
+for t in tests46/*.sql; do T "$t"; done
+P -f $SQL/livreurs-gains-frais-livraison-retour.sql >/dev/null
+P -f $SQL/livreurs-gains-frais-livraison-retour.sql >/dev/null
+if [ "$(P -tA -c "select position('livreurs-gains' in pg_get_functiondef('ezial_private.ensure_delivery_mission(uuid)'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière des gains livreurs rejoué deux fois"; else echo "ÉCHEC : retour arrière des gains livreurs incomplet"; fi
+P -f $SQL/livreurs-gains-frais-livraison.sql >/dev/null
+echo "== Tendances : visiteurs non connectés comptés, appliqué deux fois"
+P -f $SQL/tendances-visiteurs.sql >/dev/null
+P -f $SQL/tendances-visiteurs.sql >/dev/null
+for t in tests47/*.sql; do T "$t"; done
+P -f $SQL/tendances-visiteurs-retour.sql >/dev/null
+P -f $SQL/tendances-visiteurs-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regprocedure('public.record_product_interaction(uuid,text)') is not null and to_regprocedure('public.record_product_interaction(uuid,text,text)') is null")" = "t" ]; then echo "OK    : retour arrière des visiteurs rejoué deux fois"; else echo "ÉCHEC : retour arrière des visiteurs incomplet"; fi
+P -f $SQL/tendances-visiteurs.sql >/dev/null
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

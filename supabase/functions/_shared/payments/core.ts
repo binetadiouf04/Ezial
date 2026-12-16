@@ -2,6 +2,7 @@ import { OrangeMoneyCollection } from './orange-money.ts';
 import type { FetchLike } from './orange-money.ts';
 import { WaveCollection } from './wave.ts';
 import { OrangeMoneyDisbursement } from './orange-money-payout.ts';
+import { WaveDisbursement } from './wave-payout.ts';
 
 // Ezial — cœur des paiements Wave / Orange Money (encaissements et
 // décaissements vendeurs).
@@ -142,6 +143,8 @@ export interface PayoutRequest {
   amount: number;
   currency: 'XOF';
   recipientPhone: string;
+  /** Motif affiché au bénéficiaire (Wave : payment_reason, 40 caractères au plus). */
+  reason?: string;
 }
 
 /**
@@ -153,14 +156,21 @@ export interface PayoutRequest {
  * - retryable_before_send : erreur certaine avant tout envoi.
  */
 export type PayoutResult =
-  | { outcome: 'accepted'; providerReference: string }
-  | { outcome: 'rejected'; error: string }
-  | { outcome: 'uncertain'; error: string }
+  | { outcome: 'accepted'; providerReference: string; fee?: number | null }
+  | { outcome: 'rejected'; error: string; providerReference?: string; code?: string | null }
+  | { outcome: 'uncertain'; error: string; providerReference?: string }
   | { outcome: 'retryable_before_send'; error: string };
 
+/** 'reversed' : versement annulé chez le fournisseur (jamais un succès, vérification manuelle). */
 export type PayoutStatusResult =
-  | { status: 'succeeded' | 'failed' | 'pending' | 'not_found'; providerReference?: string }
+  | { status: 'succeeded' | 'failed' | 'pending' | 'not_found' | 'reversed'; providerReference?: string; fee?: number | null; code?: string | null }
   | { error: string };
+
+/** Reversement d'un versement déjà exécuté (Wave : POST /v1/payout/:id/reverse) — jamais garanti. */
+export type ReversalResult =
+  | { outcome: 'reversed' }
+  | { outcome: 'failed'; error: string; code?: string | null }
+  | { outcome: 'uncertain'; error: string };
 
 export interface DisbursementAdapter {
   provider: Provider;
@@ -168,6 +178,12 @@ export interface DisbursementAdapter {
   getBalance(): Promise<BalanceResult>;
   sendPayout(req: PayoutRequest): Promise<PayoutResult>;
   getPayoutStatus(req: { providerReference: string | null; idempotencyKey: string }): Promise<PayoutStatusResult>;
+  /**
+   * true si le fournisseur garantit qu'une même clé d'idempotence ne transfère jamais deux fois (Wave) :
+   * un versement incertain puis INTROUVABLE chez lui peut alors être rejoué avec la même clé et le même contenu.
+   */
+  idempotentRetry?: boolean;
+  reversePayout?(providerReference: string): Promise<ReversalResult>;
 }
 
 // ---------------------------------------------------------------------------
@@ -209,16 +225,13 @@ class NotConfiguredDisbursement implements DisbursementAdapter {
 
 // Wave — encaissement « Checkout » : voir ./wave.ts.
 
-/**
- * Wave — décaissement (versements aux vendeurs).
- * // À IMPLÉMENTER à réception de la documentation officielle :
- * //   status(), getBalance(), sendPayout() (clé d'idempotence transmise),
- * //   getPayoutStatus() (par référence ET par clé d'idempotence si l'API le permet).
- */
-export class WaveDisbursement extends NotConfiguredDisbursement {
-  constructor(environment: PaymentsEnvironment) {
-    super('wave', environment);
-  }
+// Wave — décaissement « Payout » (vendeurs, fournisseurs, livreurs) : voir ./wave-payout.ts
+// (éteint tant que WAVE_PAYOUT_ENABLED n'est pas « true » et que WAVE_PAYOUT_API_KEY n'est pas saisie).
+export { WaveDisbursement };
+
+/** Adaptateur de décaissement « non intégré » (conservé pour un futur fournisseur ; jamais d'envoi). */
+export function notConfiguredDisbursement(provider: Provider, environment: PaymentsEnvironment): DisbursementAdapter {
+  return new NotConfiguredDisbursement(provider, environment);
 }
 
 // Orange Money — encaissement « QR CODE – OM » : voir ./orange-money.ts.
@@ -248,7 +261,7 @@ export function createAdapters(env: Record<string, string | undefined>, fetchImp
       orange_money: new OrangeMoneyCollection(environment, env, fetchImpl),
     },
     disbursement: {
-      wave: new WaveDisbursement(environment),
+      wave: new WaveDisbursement(environment, env, fetchImpl),
       orange_money: new OrangeMoneyDisbursement(environment, env, fetchImpl),
     },
   };
@@ -866,6 +879,15 @@ export async function runPayouts(
         await db.recordPayoutResult(p.id, 'failed', ref, `Échec confirmé par ${PROVIDER_LABELS[p.provider]}.`);
         summary.failed += 1;
         summary.reconciled += 1;
+      } else if (st.status === 'reversed') {
+        if (p.status === 'processing') await db.recordPayoutResult(p.id, 'unknown', ref, 'Versement reversé chez le fournisseur : vérification manuelle.');
+        summary.unknown += 1;
+      } else if (st.status === 'not_found' && adapter.idempotentRetry) {
+        // Wave : rien n'existe pour cette clé ; le rejeu avec la MÊME clé et le MÊME contenu ne peut pas payer deux fois.
+        await db.recordPayoutResult(p.id, 'retry', null, 'Introuvable chez le fournisseur : nouvel envoi avec la même clé.');
+        touched.delete(p.id); // renvoyable dans ce passage : même clé, aucun double transfert possible
+        summary.retried += 1;
+        summary.reconciled += 1;
       } else if (st.status === 'not_found') {
         // Introuvable chez le fournisseur : on ne conclut PAS à un échec et on
         // ne renvoie JAMAIS ; vérification manuelle nécessaire.
@@ -966,6 +988,7 @@ export async function runPayouts(
         amount: p.amount,
         currency: 'XOF',
         recipientPhone: p.recipient_phone,
+        reason: 'Versement Ezial',
       });
     } catch (err) {
       // Exception pendant l'envoi : l'argent a pu partir → incertain.
@@ -989,9 +1012,9 @@ export async function runPayouts(
         log(`[versements] ${p.id} : vérification immédiate impossible (${errorText(err)}), rapprochement au prochain passage`);
       }
     } else if (sent.outcome === 'rejected') {
-      await record('failed', null, redactPhones(sent.error).slice(0, 300));
+      await record('failed', sent.providerReference ?? null, redactPhones(sent.error).slice(0, 300));
     } else if (sent.outcome === 'uncertain') {
-      await record('unknown', null, redactPhones(sent.error).slice(0, 300));
+      await record('unknown', sent.providerReference ?? null, redactPhones(sent.error).slice(0, 300));
     } else {
       await record('retry', null, redactPhones(sent.error).slice(0, 300));
     }

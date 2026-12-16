@@ -245,10 +245,12 @@ export const subcategoryFilters: Record<string, FilterGroup[]> = {
 };
 
 // Gift Box (coffrets cadeaux) : à qui il est destiné, pour quelle occasion.
-export const giftBoxRecipients: string[] = ['Femme', 'Homme', 'Enfant', 'Couple', 'Mixte'];
+// Choix de la personne (16 déc. 2026) : Gift Box pour femme et pour homme ; occasions demandées
+// (Anniversaire, Mariage, Ramadan, Visite, Juste un cadeau) + propositions validées.
+export const giftBoxRecipients: string[] = ['Femme', 'Homme'];
 export const giftBoxOccasions: string[] = [
-  'Anniversaire', 'Mariage', 'Naissance / Baptême', 'Saint-Valentin', 'Fête des mères',
-  'Fête des pères', 'Tabaski / Korité', 'Noël / Nouvel an', OTHER_OPTION,
+  'Anniversaire', 'Mariage', 'Ramadan', 'Visite', 'Juste un cadeau', 'Naissance / Baptême',
+  'Saint-Valentin', 'Fête des mères', 'Fête des pères', 'Tabaski / Korité', 'Noël / Nouvel an',
 ];
 
 export const filterConfig: Record<CategoryId, FilterGroup[]> = {

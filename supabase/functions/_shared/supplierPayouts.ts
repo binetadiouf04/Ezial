@@ -49,7 +49,7 @@ export async function runSupplierPayouts(
     }
     let result: PayoutResult;
     try {
-      result = await adapters[row.provider].sendPayout({ payoutId: row.id, idempotencyKey: row.idempotency_key, amount: row.amount, currency: 'XOF', recipientPhone: row.recipient_phone });
+      result = await adapters[row.provider].sendPayout({ payoutId: row.id, idempotencyKey: row.idempotency_key, amount: row.amount, currency: 'XOF', recipientPhone: row.recipient_phone, reason: 'Paiement fournisseur Ezial' });
     } catch {
       // L'argent a pu partir : on ne sait pas. Jamais de renvoi automatique.
       result = { outcome: 'uncertain', error: 'Exception pendant l\'envoi.' };
