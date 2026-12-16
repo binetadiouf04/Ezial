@@ -381,7 +381,7 @@ for (const p of products) {
     ${breadcrumbNav(breadcrumbItems)}
     <main>
       <h1>${esc(p.name)}</h1>
-      ${shop ? `<p>Vendu par <a href="${esc(`${SITE_URL}${shopPath(shop)}`)}">${esc(shop.name)}</a> · <a href="${esc(`${SITE_URL}${shopPath(shop)}`)}">Voir la boutique</a></p>` : ''}
+      ${shop ? `<p>Vendu par <a href="${esc(`${SITE_URL}${shopPath(shop)}`)}">${esc(shop.name)}</a></p>` : ''}
       ${supplierByProduct.has(p.id) ? `<p>Fournisseur : ${esc(supplierByProduct.get(p.id))}</p>` : ''}
       ${images.map((url, i) => `<img src="${esc(url)}" alt="${esc(p.name)}"${i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'} />`).join('')}
       <p>${price.toLocaleString('fr-FR')} FCFA</p>
