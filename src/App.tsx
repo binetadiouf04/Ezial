@@ -1,7 +1,7 @@
 import { useEffect, useState, Suspense, lazy } from 'react';
 import { getStaffSpace } from '@/lib/staffSpace';
 import { SEO } from '@/shared/siteInfo';
-import { categoryDescriptionFor, categoryHeading, categoryPageTitle, oneLineDescription, productFallbackDescription, shopFallbackDescription, SHOPS_INDEX_DESCRIPTION, UTILITY_DESCRIPTIONS } from '@/shared/seoText';
+import { categoryDescriptionFor, categoryHeading, categoryTitleFor, oneLineDescription, productFallbackDescription, shopFallbackDescription, SHOPS_INDEX_DESCRIPTION, UTILITY_DESCRIPTIONS } from '@/shared/seoText';
 import { AppProvider, useApp } from '@/store/AppContext';
 import { ProProvider } from '@/pro/ProContext';
 import type { Product } from '@/data/products';
@@ -278,7 +278,7 @@ function headTagsFor(route: string, { catalogProducts, catalogShops }: CatalogFo
       const subId = parts[3];
       const sub = subId ? (cat.subcategories.find((item) => item.id === subId)?.label ?? subId) : null;
       const heading = categoryHeading(cat.id, cat.label);
-      const title = categoryPageTitle(heading, sub, SITE_TITLE);
+      const title = categoryTitleFor(cat.id, heading, sub, SITE_TITLE);
       const description = categoryDescriptionFor(cat.id, cat.label, sub);
       return pageTags(title, description, sub ? `/categorie/${cat.id}/${subId}/` : `/categorie/${cat.id}/`);
     }

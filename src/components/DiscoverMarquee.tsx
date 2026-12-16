@@ -47,29 +47,27 @@ function MarqueeRow({ tiles, direction, onNavigate }: { tiles: HomeCircleTile[];
   );
 }
 
-// Tablet/desktop: one dense, static grid — no animation, no duplication.
-// A fixed 6-column track (same at every tablet/desktop breakpoint) means
-// the row count is purely a function of the curated tile count: the 24
-// curated tiles always land in exactly 4 rows (6 × 4), never more and
-// never fewer. Column count never grows with viewport width — instead the
-// circles themselves grow (md → lg → xl), which is what "adapts to the
-// available width" here while keeping the row/column structure fixed and
-// the circles big and legible at every size.
+// Tablette/ordinateur : grille statique, sans animation. Chaque ligne est
+// remplie (8 ronds par ligne sur iPad portrait, 12 dès 1024 px : iPad
+// paysage et ordinateur) avec des colonnes de largeur égale ; la dernière
+// ligne incomplète est centrée. Les ronds prennent toute la largeur de leur
+// colonne (cercles entiers, jamais rognés) et les libellés tiennent sur deux
+// lignes au plus.
 function GridTile({ tile, onNavigate }: { tile: HomeCircleTile; onNavigate: (route: string) => void }) {
   return (
-    <button onClick={() => onNavigate(tile.route)} className="group flex flex-col items-center gap-2">
-      <div className="relative aspect-square w-24 lg:w-28 xl:w-32 overflow-hidden rounded-full bg-cream">
+    <button onClick={() => onNavigate(tile.route)} className="group flex basis-[12.5%] flex-col items-center gap-2 px-1.5 lg:basis-[8.333%] lg:px-2">
+      <div className="relative aspect-square w-full max-w-[7.5rem] overflow-hidden rounded-full bg-cream">
         <SmartImage src={tile.image} alt={tile.label} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
         <div className="absolute inset-0 bg-ink/0 transition-colors group-hover:bg-ink/10" />
       </div>
-      <span className={`text-center text-xs font-medium leading-tight transition-colors ${tile.highlight ? 'text-burgundy font-semibold' : 'text-ink/80 group-hover:text-burgundy'}`}>{tile.label}</span>
+      <span className={`line-clamp-2 min-h-[2.5em] text-center text-xs font-medium leading-tight transition-colors lg:text-[13px] ${tile.highlight ? 'text-burgundy font-semibold' : 'text-ink/80 group-hover:text-burgundy'}`}>{tile.label}</span>
     </button>
   );
 }
 
 function DiscoverGrid({ tiles, onNavigate }: { tiles: HomeCircleTile[]; onNavigate: (route: string) => void }) {
   return (
-    <div className="grid grid-cols-6 justify-items-center gap-x-3 gap-y-6">
+    <div className="flex flex-wrap justify-center gap-y-5">
       {tiles.map((tile) => (
         <GridTile key={tile.id} tile={tile} onNavigate={onNavigate} />
       ))}

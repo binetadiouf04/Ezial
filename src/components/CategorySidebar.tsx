@@ -6,7 +6,7 @@ import { useApp } from '@/store/AppContext';
 export default function CategorySidebar() {
   const { navigate, route } = useApp();
   const [expanded, setExpanded] = useState<CategoryId | null>(null);
-  const activeCat = route.match(/^\/categorie\/(\w+)/)?.[1] as CategoryId | undefined;
+  const activeCat = route.match(/^\/categorie\/([\w-]+)/)?.[1] as CategoryId | undefined;
   const toggle = (id: CategoryId) => setExpanded((prev) => prev === id ? null : id);
 
   return (

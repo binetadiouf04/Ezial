@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SIZE_SYSTEMS, ALL_CLOTHING_SIZES, sizeSystemOf, sortSizes, normalizeCustomSize } from './clothingSizes.js';
+
+const sys = (id) => SIZE_SYSTEMS.find((s) => s.id === id).sizes;
+
+test('systèmes de tailles demandés', () => {
+  assert.deepEqual(sys('lettres'), ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL']);
+  assert.deepEqual(sys('eu'), ['32', '34', '36', '38', '40', '42', '44', '46', '48', '50', '52', '54', '56', '58', '60']);
+  assert.equal(sys('jeans').length, 27);
+  assert.equal(sys('jeans')[0], '24');
+  assert.equal(sys('jeans').at(-1), '50');
+  assert.ok(sys('combinees').includes('S/M') && sys('combinees').includes('36/38'));
+  assert.deepEqual(sys('unique'), ['Taille unique']);
+});
+
+test('anciennes tailles conservées', () => {
+  for (const s of ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', 'Taille standard', '27', '34']) assert.ok(ALL_CLOTHING_SIZES.includes(s), s);
+  assert.equal(sizeSystemOf('XXL'), 'lettres');
+  assert.equal(sizeSystemOf('Taille standard'), 'unique');
+  assert.equal(sizeSystemOf('Petite'), 'perso');
+});
+
+test('tri naturel sans conversion', () => {
+  assert.deepEqual(sortSizes(['XL', 'S', 'XXL', 'M', '3XL', 'XXS']), ['XXS', 'S', 'M', 'XL', 'XXL', '3XL']);
+  assert.deepEqual(sortSizes(['34', '27', '30', '28']), ['27', '28', '30', '34']);
+  assert.deepEqual(sortSizes(['Taille unique', 'L/XL', 'S/M', '40/42', '36', 'M']), ['M', 'S/M', 'L/XL', '36', '40/42', 'Taille unique']);
+});
+
+test('taille personnalisée', () => {
+  assert.equal(normalizeCustomSize('  Petite   taille '), 'Petite taille');
+  assert.equal(normalizeCustomSize('m'), 'M');
+  assert.equal(normalizeCustomSize(''), null);
+  assert.equal(normalizeCustomSize('x'.repeat(21)), null);
+  assert.equal(normalizeCustomSize('<b>'), null);
+});

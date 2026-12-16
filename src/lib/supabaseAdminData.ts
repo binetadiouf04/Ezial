@@ -375,6 +375,8 @@ export interface AdminProductSummary {
   price: number;
   stock: number;
   status: string;
+  /** Stock propre d'Ezial : date de disponibilité (products.available_from), null = disponible. */
+  availableFrom: string | null;
 }
 
 export interface AdminShopDetail {
@@ -489,6 +491,7 @@ export async function fetchAdminProducts(shopId?: string): Promise<AdminProductS
       price: (p.base_price as number) ?? 0,
       stock: stockByProduct.get(pid) ?? 0,
       status: (p.status as string) ?? 'draft',
+      availableFrom: (p.available_from as string | null | undefined) ?? null,
     };
   });
 }

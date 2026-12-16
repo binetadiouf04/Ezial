@@ -797,8 +797,11 @@ function variantAttributesKey(attributes: Record<string, string>): string {
 // explicitly removed) is DELETEd. This is what stops an edit from
 // resetting untouched variants' stock to 0 — the previous delete-all/
 // insert-all approach lost every variant's identity on every save.
-export async function updateProductInSupabase(productId: string, input: UpdateProductInput): Promise<{ error?: string }> {
-  const { error: productError } = await supabase
+// `onlyIfDraft` (brouillon automatique) : la mise à jour ne s'applique que si le
+// produit est encore un brouillon en base — un produit publié entre-temps (autre
+// appareil) n'est jamais remis en brouillon ; `notDraft` le signale.
+export async function updateProductInSupabase(productId: string, input: UpdateProductInput, options: { onlyIfDraft?: boolean } = {}): Promise<{ error?: string; notDraft?: boolean }> {
+  let productQuery = supabase
     .from('products')
     .update({
       name: input.name,
@@ -817,10 +820,13 @@ export async function updateProductInSupabase(productId: string, input: UpdatePr
       availability_status: input.availabilityStatus,
     })
     .eq('id', productId);
+  if (options.onlyIfDraft) productQuery = productQuery.eq('status', 'draft');
+  const { data: updatedRows, error: productError } = await productQuery.select('id');
   if (productError) {
     if (productError.message.includes(GOLD_JEWELRY_MESSAGE)) return { error: GOLD_JEWELRY_MESSAGE };
     return { error: `Impossible de mettre à jour le produit : ${productError.message}` };
   }
+  if (options.onlyIfDraft && (updatedRows?.length ?? 0) === 0) return { notDraft: true };
 
   const { data: existingVariants, error: fetchError } = await supabase
     .from('product_variants')
@@ -885,10 +891,21 @@ export async function updateProductInSupabase(productId: string, input: UpdatePr
 // reordering and branding-triggered replacement — is not necessarily
 // contiguous with the other new items) rather than an assumed
 // append-at-the-end range.
+// Ligne product_images créée, rapportée par `index` (position dans `items`) :
+// le brouillon automatique s'en sert pour marquer le média comme déjà en base.
+export interface InsertedProductMedia {
+  index: number;
+  id: string;
+  storagePath: string;
+  originalStoragePath: string | null;
+  brandingOverlayLogoPath: string | null;
+  thumbnailStoragePath: string | null;
+}
+
 export async function addProductMedia(
   productId: string,
   items: { media: NewProductMedia; sortOrder: number; isPrimary: boolean }[],
-): Promise<{ error?: string }> {
+): Promise<{ error?: string; inserted?: InsertedProductMedia[] }> {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   const uid = userData?.user?.id;
   if (userError || !uid) return { error: 'Session vendeur expirée. Reconnectez-vous et réessayez.' };
@@ -906,13 +923,20 @@ export async function addProductMedia(
     branding_overlay: r.brandingOverlay ?? null,
     thumbnail_storage_path: r.thumbnailStoragePath ?? null,
   }));
-  const { error: imagesError } = await supabase.from('product_images').insert(imageRows);
+  const { data: insertedRows, error: imagesError } = await supabase.from('product_images').insert(imageRows).select('id, storage_path');
   if (imagesError) {
     const allPaths = uploadResult.rows.flatMap((r) => [r.storagePath, r.originalStoragePath, r.brandingOverlay?.logoStoragePath, r.thumbnailStoragePath].filter((p): p is string => Boolean(p)));
     await supabase.storage.from(PRODUCT_IMAGES_BUCKET).remove(allPaths);
     return { error: `Impossible d'enregistrer les nouvelles images : ${imagesError.message}` };
   }
-  return {};
+  // Rapprochement par chemin de fichier (unique), jamais par l'ordre de retour.
+  const idByPath = new Map((insertedRows ?? []).map((row) => [row.storage_path as string, row.id as string]));
+  const inserted: InsertedProductMedia[] = [];
+  uploadResult.rows.forEach((r, index) => {
+    const id = idByPath.get(r.storagePath);
+    if (id) inserted.push({ index, id, storagePath: r.storagePath, originalStoragePath: r.originalStoragePath ?? null, brandingOverlayLogoPath: r.brandingOverlay?.logoStoragePath ?? null, thumbnailStoragePath: r.thumbnailStoragePath ?? null });
+  });
+  return { inserted };
 }
 
 // === Fournisseur (official Ezial shop only) ===

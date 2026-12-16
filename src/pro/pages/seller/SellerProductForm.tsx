@@ -39,11 +39,19 @@ import {
   type NewProductMedia,
 } from '@/lib/supabaseSellerProducts';
 import { resolveImageUrl } from '@/lib/supabaseCatalog';
+import {
+  DRAFT_AUTOSAVE_DELAY_MS, hasMeaningfulDraftContent, canAutosaveProduct, draftSignature, shouldAutosave,
+  draftStatusLabel, readRememberedDraftId, rememberDraftId, forgetDraftId, safeLocalStorage,
+  applyAttachedMedia, isUploadStillWanted, type DraftSaveState,
+} from '@/lib/productDraftCore';
+import PatternSwatch, { PatternSwatchPreview } from '@/components/PatternSwatch';
+import { SIZE_SYSTEMS, sizeSystemOf, sortSizes, normalizeCustomSize, CUSTOM_SIZE_MAX_LENGTH } from '@/shared/clothingSizes';
 import { MAX_VIDEO_SECONDS, MAX_VIDEO_SOURCE_MB, sizeSummary, formatMo } from '@/lib/videoOptimizeCore';
 import type { VideoOptimizeError } from '@/lib/videoOptimize';
 import ImageCropModal from '../../components/ImageCropModal';
 import LogoOverlayModal, { type OverlayResult } from '../../components/LogoOverlayModal';
 import { X, Package, ChevronDown, Check, Camera, Star, Video, ArrowUp, ArrowDown, Sparkles, Crop, RefreshCw, Plus } from 'lucide-react';
+import { isProductLimitError, PRODUCT_LIMIT_DRAFT_MESSAGE } from '@/lib/productLimitCore';
 
 // products.status in Supabase only accepts draft/active/flagged/disabled —
 // there is no 'published' value there. The form's own draft/published
@@ -254,6 +262,7 @@ const examplesByCategory: Record<string, { name: string; description: string }> 
   parfums: { name: 'Ex. Eau de parfum vanille ambrée', description: 'Ex. Parfum femme aux notes vanillées, ambrées et florales.' },
   bijoux: { name: 'Ex. Collier fin plaqué or', description: 'Ex. Collier délicat pour un port quotidien.' },
   lingerie: { name: 'Ex. Pyjama deux pièces en coton', description: 'Ex. Pyjama doux et confortable, idéal pour les soirées fraîches.' },
+  'gift-box': { name: 'Ex. Coffret cadeau parfum et bougie', description: 'Ex. Ce que contient le coffret, pour qui, et l\'occasion.' },
   autres: { name: 'Ex. Nom précis du produit', description: 'Ex. Ce que c\'est, sa matière, ses dimensions et son usage.' },
 };
 
@@ -400,7 +409,14 @@ function croppedPhotoFile(blob: Blob): File {
   return new File([blob], `photo-${Date.now()}.${ext}`, { type });
 }
 
+// « Nouveau produit » depuis un brouillon repris : le formulaire repart de zéro
+// (nouvelle instance), le brouillon reste dans « Mes produits ».
 export default function SellerProductForm({ productId }: { productId?: string }) {
+  const [instance, setInstance] = useState(0);
+  return <SellerProductFormInner key={`${productId ?? 'nouveau'}-${instance}`} productId={productId} onRestart={() => setInstance((n) => n + 1)} />;
+}
+
+function SellerProductFormInner({ productId, onRestart }: { productId?: string; onRestart: () => void }) {
   const { navigate, name: sellerShopName, sellerSupabaseShopId, sellerShopIsOfficial } = usePro();
   const isEditing = Boolean(productId);
 
@@ -425,7 +441,11 @@ export default function SellerProductForm({ productId }: { productId?: string })
   const [existingProductId, setExistingProductId] = useState<string | null>(null);
   const [existingReference, setExistingReference] = useState('');
   const [existingStatus, setExistingStatus] = useState<SupabaseProductStatus | null>(null);
-  const [loadingExisting, setLoadingExisting] = useState(isEditing);
+  // « Ajouter un produit » reprend le brouillon automatique mémorisé pour cette
+  // boutique (src/lib/productDraftCore.ts) au lieu d'en créer un second.
+  const [resumeDraftId, setResumeDraftId] = useState<string | null>(() => (productId ? null : readRememberedDraftId(safeLocalStorage(), sellerSupabaseShopId)));
+  const loadProductId = productId ?? resumeDraftId;
+  const [loadingExisting, setLoadingExisting] = useState(Boolean(loadProductId));
   const [loadError, setLoadError] = useState('');
 
   const [categoryId, setCategoryId] = useState<string>('');
@@ -444,6 +464,8 @@ export default function SellerProductForm({ productId }: { productId?: string })
   const videoAbort = useRef<AbortController | null>(null);
   useEffect(() => () => videoAbort.current?.abort(), []);
   const [submitError, setSubmitError] = useState('');
+  // Quota de produits publiés atteint : on propose d'enregistrer en brouillon (toujours accepté).
+  const [limitDraftOffer, setLimitDraftOffer] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   // Photos awaiting the crop/reposition step, processed one at a time.
   const [pendingCropFiles, setPendingCropFiles] = useState<File[]>([]);
@@ -455,6 +477,9 @@ export default function SellerProductForm({ productId }: { productId?: string })
 
   // Options state: which values are selected per option group
   const [selections, setSelections] = useState<OptionSelection>({});
+  // Tailles de vêtements : système affiché (onglet) et saisie d'une taille personnalisée.
+  const [sizeTab, setSizeTab] = useState<string | null>(null);
+  const [customSize, setCustomSize] = useState('');
   const [showAllColors, setShowAllColors] = useState<Record<string, boolean>>({});
   // Montres : combinaison de couleurs saisie par le vendeur (« Cadran blanc / Bracelet noir »).
   const [customColorInput, setCustomColorInput] = useState('');
@@ -543,12 +568,19 @@ export default function SellerProductForm({ productId }: { productId?: string })
   // back into `selections` and `comboData` the same way the live form
   // would have produced them.
   useEffect(() => {
-    if (!productId || !sellerSupabaseShopId) { setLoadingExisting(false); return; }
+    if (!loadProductId || !sellerSupabaseShopId) { setLoadingExisting(false); return; }
     let cancelled = false;
     setLoadingExisting(true);
     setLoadError('');
-    fetchProductForEdit(productId, sellerSupabaseShopId).then((data) => {
+    fetchProductForEdit(loadProductId, sellerSupabaseShopId).then((data) => {
       if (cancelled) return;
+      // Brouillon mémorisé supprimé ou publié depuis : on l'oublie, formulaire vierge.
+      if (!productId && (!data || data.status !== 'draft')) {
+        forgetDraftId(safeLocalStorage(), sellerSupabaseShopId, loadProductId);
+        setResumeDraftId(null);
+        setLoadingExisting(false);
+        return;
+      }
       if (!data) {
         setLoadError("Produit introuvable ou inaccessible.");
         setLoadingExisting(false);
@@ -710,7 +742,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
       setLoadingExisting(false);
     });
     return () => { cancelled = true; };
-  }, [productId, sellerSupabaseShopId, sellerShopIsOfficial]);
+  }, [productId, loadProductId, sellerSupabaseShopId, sellerShopIsOfficial]);
 
   const selectedCategory = categoryId ? categoryMap[categoryId as CategoryId] : null;
   const selectedTypeProduit = selections.typeproduit?.[0];
@@ -1284,7 +1316,169 @@ export default function SellerProductForm({ productId }: { productId?: string })
     return result;
   };
 
+  // === Brouillon automatique (src/lib/productDraftCore.ts) ===
+  // Vrai produit en brouillon, créé dès qu'il y a du contenu, mis à jour
+  // 1,5 s après la dernière modification et à la sortie (onglet masqué,
+  // fermeture, départ du formulaire). Les médias ajoutés sont téléversés et
+  // rattachés au brouillon. Jamais pour un produit publié, désactivé ou signalé.
+  const [draftSave, setDraftSave] = useState<DraftSaveState>('idle');
+  const [autosaveTick, setAutosaveTick] = useState(0);
+  const draftIdRef = useRef<string | null>(null);
+  const lastSavedSigRef = useRef<string | null>(null);
+  const autosaveBusyRef = useRef(false);
+  const autosavePendingRef = useRef(false);
+  const autosaveStoppedRef = useRef(false);
+  const autosavePromiseRef = useRef<Promise<void>>(Promise.resolve());
+  const attachedMediaRef = useRef(new Map<string, { file: File; existing: NonNullable<MediaItem['existing']> }>());
+  const imagesRef = useRef(images);
+  useEffect(() => { imagesRef.current = images; });
+  useEffect(() => { if (existingProductId) draftIdRef.current = existingProductId; }, [existingProductId]);
+
+  const draftSig = useMemo(() => draftSignature({
+    categoryId, subId, name, description, price, selections, otherDetails, customVolumeMl, notesInput, isHandmade,
+    priceByOption, isPromo, promoPrice, promoStart, promoEnd, fabricType, saleMode, availabilityStatus,
+    comboData, simpleStock, crossColorPrint,
+    media: images.map((i) => `${i.key}|${i.previewUrl}`),
+  }), [categoryId, subId, name, description, price, selections, otherDetails, customVolumeMl, notesInput, isHandmade,
+    priceByOption, isPromo, promoPrice, promoStart, promoEnd, fabricType, saleMode, availabilityStatus,
+    comboData, simpleStock, crossColorPrint, images]);
+  const draftMeaningful = hasMeaningfulDraftContent({ name, description, price, mediaCount: images.length });
+  const autosaveAllowed = Boolean(sellerSupabaseShopId) && canAutosaveProduct(existingStatus) && !isSaving && !loadingExisting;
+
+  const mediaToUpload = (img: MediaItem): NewProductMedia => ({
+    file: img.file as File,
+    mediaType: img.kind,
+    coverFile: img.coverFile,
+    originalFile: img.originalFile,
+    logoFile: img.logoFile,
+    brandingOverlay: img.brandingOverlay,
+  });
+
+  const saveDraftNow = async (): Promise<void> => {
+    if (autosaveStoppedRef.current || !sellerSupabaseShopId) return;
+    if (!shouldAutosave({ signature: draftSig, lastSavedSignature: lastSavedSigRef.current, meaningful: draftMeaningful, allowed: autosaveAllowed })) return;
+    if (autosaveBusyRef.current) { autosavePendingRef.current = true; return; }
+    autosaveBusyRef.current = true;
+    const signature = draftSig;
+    const shopId = sellerSupabaseShopId;
+    setDraftSave('saving');
+    const run = (async () => {
+      try {
+        const list = applyAttachedMedia(images, attachedMediaRef.current);
+        const fields = {
+          name: name.trim(),
+          description: description.trim(),
+          category: categoryId,
+          subcategory: subId,
+          basePrice: Math.max(0, parseInt(price) || 0),
+          status: 'draft' as const,
+          descriptiveAttributes: buildDescriptiveAttributes(),
+          variants: buildVariantRows(),
+          isPromo,
+          promoPrice: isPromo ? (parseInt(promoPrice) || 0) : null,
+          promoStart: isPromo && promoStart ? promoStart : null,
+          promoEnd: isPromo && promoEnd ? promoEnd : null,
+          fabricType: isTissus ? (fabricType || null) : null,
+          saleMode: isTissus ? (saleMode || null) : null,
+          availabilityStatus: isTissus ? (availabilityStatus || null) : null,
+        };
+        let id = draftIdRef.current;
+        if (!id) {
+          const created = await createProductInSupabase({ ...fields, shopId, shopName: sellerShopName, images: [] });
+          if ('error' in created) throw new Error(created.error);
+          id = created.productId;
+          draftIdRef.current = id;
+          setExistingProductId(id);
+          setExistingReference(created.reference);
+          setExistingStatus('draft');
+          if (!productId) rememberDraftId(safeLocalStorage(), shopId, id);
+        } else {
+          const updated = await updateProductInSupabase(id, fields, { onlyIfDraft: true });
+          if (updated.notDraft) {
+            // Publié ou supprimé ailleurs : on ne le remet jamais en brouillon.
+            autosaveStoppedRef.current = true;
+            forgetDraftId(safeLocalStorage(), shopId, id);
+            setDraftSave('idle');
+            return;
+          }
+          if (updated.error) throw new Error(updated.error);
+        }
+
+        const primaryKey = firstImageKeyOf(list);
+        const uploads = list
+          .map((img, i) => (img.file && !img.existing ? { img, file: img.file, sortOrder: i, isPrimary: img.key === primaryKey } : null))
+          .filter((x): x is { img: MediaItem; file: File; sortOrder: number; isPrimary: boolean } => Boolean(x));
+        if (uploads.length > 0) {
+          const added = await addProductMedia(id, uploads.map((u) => ({ media: mediaToUpload(u.img), sortOrder: u.sortOrder, isPrimary: u.isPrimary })));
+          if (added.error) throw new Error(added.error);
+          for (const ins of added.inserted ?? []) {
+            const u = uploads[ins.index];
+            const existing = { id: ins.id, storagePath: ins.storagePath, originalStoragePath: ins.originalStoragePath, brandingOverlayLogoPath: ins.brandingOverlayLogoPath, thumbnailStoragePath: ins.thumbnailStoragePath };
+            if (isUploadStillWanted(imagesRef.current, u.img.key, u.file)) {
+              attachedMediaRef.current.set(u.img.key, { file: u.file, existing });
+            } else {
+              // Supprimé, recadré ou remplacé pendant l'envoi : pas gardé en base.
+              await deleteProductImage(ins.id, ins.storagePath, [ins.originalStoragePath, ins.brandingOverlayLogoPath, ins.thumbnailStoragePath]);
+            }
+          }
+          setImages((prev) => applyAttachedMedia(prev, attachedMediaRef.current));
+          // Ordre et photo principale alignés sur ce que le vendeur voit maintenant.
+          const current = applyAttachedMedia(imagesRef.current, attachedMediaRef.current);
+          const currentPrimary = firstImageKeyOf(current);
+          const rows = current
+            .map((img, i) => (img.existing ? { id: img.existing.id, sortOrder: i, isPrimary: img.key === currentPrimary } : null))
+            .filter((r): r is { id: string; sortOrder: number; isPrimary: boolean } => Boolean(r));
+          if (rows.length > 0) await reorderProductMedia(rows);
+        }
+        lastSavedSigRef.current = signature;
+        setDraftSave('saved');
+      } catch {
+        setDraftSave('error');
+      } finally {
+        autosaveBusyRef.current = false;
+        if (autosavePendingRef.current) { autosavePendingRef.current = false; setAutosaveTick((t) => t + 1); }
+      }
+    })();
+    autosavePromiseRef.current = run;
+    await run;
+  };
+  const saveDraftRef = useRef(saveDraftNow);
+  useEffect(() => { saveDraftRef.current = saveDraftNow; });
+
+  // Enregistrement 1,5 s après la dernière modification. Le premier passage
+  // relève l'état de départ (formulaire vide ou brouillon chargé) : ouvrir
+  // puis quitter n'enregistre rien.
+  useEffect(() => {
+    if (loadingExisting) return;
+    if (lastSavedSigRef.current === null) { lastSavedSigRef.current = draftSig; return; }
+    if (!shouldAutosave({ signature: draftSig, lastSavedSignature: lastSavedSigRef.current, meaningful: draftMeaningful, allowed: autosaveAllowed })) return;
+    const timer = window.setTimeout(() => { void saveDraftRef.current(); }, DRAFT_AUTOSAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [draftSig, draftMeaningful, autosaveAllowed, loadingExisting, autosaveTick]);
+
+  // À la sortie : onglet masqué, page fermée, départ du formulaire.
+  useEffect(() => {
+    const flush = () => { void saveDraftRef.current(); };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
+
+  const startNewProduct = async () => {
+    await saveDraftRef.current();
+    await autosavePromiseRef.current;
+    autosaveStoppedRef.current = true;
+    forgetDraftId(safeLocalStorage(), sellerSupabaseShopId);
+    onRestart();
+  };
+
   const handleSubmit = async (status: 'draft' | 'published') => {
+    setLimitDraftOffer(false);
     if (videoJob) {
       setSubmitError('Vidéo en cours d’optimisation : patientez.');
       return;
@@ -1309,24 +1503,24 @@ export default function SellerProductForm({ productId }: { productId?: string })
     }
     setSubmitError('');
     setIsSaving(true);
+    // Le brouillon automatique s'arrête pendant l'enregistrement manuel ; un
+    // envoi automatique en cours est attendu pour ne jamais créer deux produits.
+    autosaveStoppedRef.current = true;
+    let submitted = false;
     // finally guarantees isSaving is always cleared — including on an
     // unexpected exception — so the button can never stay stuck on
     // "Enregistrement…" forever after a transient failure.
     try {
-      const toNewMedia = (img: MediaItem): NewProductMedia => ({
-        file: img.file as File,
-        mediaType: img.kind,
-        coverFile: img.coverFile,
-        originalFile: img.originalFile,
-        logoFile: img.logoFile,
-        brandingOverlay: img.brandingOverlay,
-      });
+      await autosavePromiseRef.current;
+      const existingProductId = draftIdRef.current;
+      const submitImages = applyAttachedMedia(images, attachedMediaRef.current);
+      const submitFirstImageKey = firstImageKeyOf(submitImages);
       // Position in the FULL media array, not just among new items — a
       // reordered or branding-replaced item can land anywhere relative to
       // already-persisted photos, so sort_order/is_primary must reflect its
       // real index, never an assumed "appended at the end" range.
-      const newMediaWithPosition = images
-        .map((img, i) => (img.file ? { media: toNewMedia(img), sortOrder: i, isPrimary: img.key === firstImageKey } : null))
+      const newMediaWithPosition = submitImages
+        .map((img, i) => (img.file ? { media: mediaToUpload(img), sortOrder: i, isPrimary: img.key === submitFirstImageKey } : null))
         .filter((x): x is { media: NewProductMedia; sortOrder: number; isPrimary: boolean } => Boolean(x));
 
       const promoPayload = {
@@ -1362,6 +1556,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
           ...fabricPayload,
         });
         if (updateResult.error) {
+          if (status === 'published' && isProductLimitError(updateResult.error)) { setSubmitError(PRODUCT_LIMIT_DRAFT_MESSAGE); setLimitDraftOffer(true); return; }
           setSubmitError(updateResult.error);
           return;
         }
@@ -1398,6 +1593,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
           ...fabricPayload,
         });
         if ('error' in supabaseResult) {
+          if (status === 'published' && isProductLimitError(supabaseResult.error)) { setSubmitError(PRODUCT_LIMIT_DRAFT_MESSAGE); setLimitDraftOffer(true); return; }
           setSubmitError(supabaseResult.error);
           return;
         }
@@ -1411,8 +1607,13 @@ export default function SellerProductForm({ productId }: { productId?: string })
         }
       }
 
+      // Enregistré par le vendeur : « Ajouter un produit » repartira d'un formulaire vierge.
+      submitted = true;
+      if (existingProductId) forgetDraftId(safeLocalStorage(), sellerSupabaseShopId, existingProductId);
       navigate('/seller/produits');
     } finally {
+      // Échec (quota, réseau…) : le brouillon automatique reprend.
+      if (!submitted) autosaveStoppedRef.current = false;
       setIsSaving(false);
     }
   };
@@ -1515,6 +1716,126 @@ export default function SellerProductForm({ productId }: { productId?: string })
 
   // === Chip rendering for single/multiple choice ===
 
+  // Motifs / imprimés : pastilles rondes avec aperçu (même composant que la
+  // fiche produit), noms choisis affichés, état sélectionné bien visible.
+  const renderPatternSwatches = (group: FilterGroup) => {
+    const selected = selections[group.id] ?? [];
+    // Motif déjà enregistré sous un nom hors liste : reste visible et sélectionné.
+    const all = [...selected.filter((v) => !group.options.includes(v)), ...group.options];
+    return (
+      <div className="space-y-3">
+        <p className="text-xs" aria-live="polite">
+          <span className="text-ink/55">Choisi : </span>
+          <span className={selected.length > 0 ? 'font-medium text-ink' : 'text-ink/45'}>{selected.length > 0 ? selected.join(', ') : 'aucun'}</span>
+        </p>
+        <div className="flex flex-wrap gap-x-3 gap-y-3">
+          {all.map((opt) => {
+            const isSelected = selected.includes(opt);
+            return (
+              <div key={opt} className="flex w-16 flex-col items-center gap-1.5">
+                <PatternSwatch name={opt} selected={isSelected} onClick={() => toggleMultiChoice(group.id, opt)} />
+                <span className={`text-center text-[11px] leading-tight ${isSelected ? 'font-medium text-burgundy' : 'text-ink/55'}`}>{opt}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  // Vêtements : les tailles sont présentées par système (lettres, EU / Turquie,
+  // jeans, combinées, unique, perso) pour ne pas afficher des dizaines de
+  // boutons à la fois. Le vendeur coche seulement les tailles disponibles ;
+  // elles sont enregistrées telles quelles, sans conversion.
+  const isClothingSizeGroup = (group: FilterGroup) => group.id === 'taille' && group.options.includes('2XL') && group.options.includes('24');
+
+  const setSizes = (next: string[]) => setSelections((prev) => ({ ...prev, taille: sortSizes([...new Set(next)]) }));
+
+  const renderSizePicker = (group: FilterGroup) => {
+    const selected = selections[group.id] ?? [];
+    const firstSystem = selected.length > 0 ? sizeSystemOf(sortSizes(selected)[0]) : 'lettres';
+    const tab = sizeTab ?? (firstSystem === 'perso' ? 'perso' : firstSystem);
+    const system = SIZE_SYSTEMS.find((s) => s.id === tab);
+    const addCustom = () => {
+      const value = normalizeCustomSize(customSize);
+      if (!value) return;
+      if (!selected.includes(value)) setSizes([...selected, value]);
+      setCustomSize('');
+    };
+    const tabs = [...SIZE_SYSTEMS.map((s) => ({ id: s.id, label: s.label })), { id: 'perso', label: 'Personnalisée' }];
+
+    return (
+      <div className="space-y-3">
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 no-scrollbar" role="tablist" aria-label="Système de tailles">
+          {tabs.map((t) => {
+            const count = selected.filter((v) => sizeSystemOf(v) === t.id).length;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setSizeTab(t.id)}
+                className={`flex-shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${tab === t.id ? 'border-burgundy bg-burgundy/10 text-burgundy' : 'border-line bg-white text-ink/65 hover:border-burgundy/40'}`}
+              >
+                {t.label}{count > 0 ? ` · ${count}` : ''}
+              </button>
+            );
+          })}
+        </div>
+
+        {system ? (
+          <div className="flex flex-wrap gap-2">
+            {system.sizes.map((opt) => (
+              <SelectableChip
+                key={opt}
+                label={opt}
+                selected={selected.includes(opt)}
+                onClick={() => setSizes(selected.includes(opt) ? selected.filter((v) => v !== opt) : [...selected, opt])}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <input
+              className="input-field flex-1"
+              placeholder="Ex. 36 courte, Petite"
+              maxLength={CUSTOM_SIZE_MAX_LENGTH}
+              value={customSize}
+              onChange={(e) => setCustomSize(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } }}
+            />
+            <button
+              type="button"
+              onClick={addCustom}
+              disabled={!normalizeCustomSize(customSize)}
+              className="inline-flex h-11 items-center gap-1 rounded-lg border border-line bg-white px-3 text-sm font-medium text-burgundy disabled:opacity-40"
+            >
+              <Plus className="h-4 w-4" strokeWidth={1.5} /> Ajouter
+            </button>
+          </div>
+        )}
+
+        {selected.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-ink/50">Choisies :</span>
+            {sortSizes(selected).map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setSizes(selected.filter((x) => x !== v))}
+                aria-label={`Retirer la taille ${v}`}
+                className="inline-flex items-center gap-1 rounded-full bg-burgundy px-2.5 py-1 text-xs font-medium text-white"
+              >
+                {v} <X className="h-3 w-3" strokeWidth={2} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderChips = (group: FilterGroup, isSingle: boolean) => {
     const selected = selections[group.id] ?? [];
 
@@ -1592,7 +1913,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
               <p className="text-xs font-semibold text-ink mb-2 flex items-center gap-2">
                 {outerDimension.isColor && (() => {
                   const c = getColor(outerVal);
-                  return c ? <span className="h-3.5 w-3.5 rounded-full border border-line" style={c.multi ? { background: 'conic-gradient(from 0deg, #e0507a, #f4d03f, #2b6cb0, #1c8a5b, #e0507a)' } : { backgroundColor: c.hex }} /> : null;
+                  return c ? <span className="h-3.5 w-3.5 rounded-full border border-line" style={c.multi ? { background: 'conic-gradient(from 0deg, #e0507a, #f4d03f, #2b6cb0, #1c8a5b, #e0507a)' } : { backgroundColor: c.hex }} /> : (selections.motif ?? []).includes(outerVal) ? <PatternSwatchPreview name={outerVal} className="h-3.5 w-3.5" /> : null;
                 })()}
                 {outerVal}
               </p>
@@ -1639,7 +1960,7 @@ export default function SellerProductForm({ productId }: { productId?: string })
   const nameExample = (subId && examplesBySubcategory[`${categoryId}/${subId}`]?.name) || (categoryId && examplesByCategory[categoryId]?.name) || 'Ex. Nom du produit';
   const descriptionExample = (subId && examplesBySubcategory[`${categoryId}/${subId}`]?.description) || (categoryId && examplesByCategory[categoryId]?.description) || 'Ex. Matière, usage, points forts…';
 
-  if (isEditing && loadingExisting) {
+  if (loadProductId && loadingExisting) {
     return (
       <div className="space-y-5">
         <div className="card p-10 text-center text-sm text-ink/50">Chargement…</div>
@@ -1665,7 +1986,19 @@ export default function SellerProductForm({ productId }: { productId?: string })
       <div className="flex items-center gap-3 flex-wrap">
         <h1 className="font-display text-2xl font-semibold text-ink">{isEditing ? 'Modifier le produit' : 'Ajouter un produit'}</h1>
         {isEditing && existingReference && <span className="rounded-full bg-cream px-2.5 py-1 text-xs font-mono font-medium text-ink/60">Réf. {existingReference}</span>}
+        {canAutosaveProduct(existingStatus) && draftSave !== 'idle' && (
+          <span role="status" aria-live="polite" className={`ml-auto text-xs ${draftSave === 'error' ? 'text-burgundy' : 'text-ink/50'}`}>
+            {draftSave === 'saved' && <Check size={12} className="mr-1 inline" aria-hidden="true" />}
+            {draftStatusLabel(draftSave)}
+          </span>
+        )}
       </div>
+      {!productId && resumeDraftId && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-cream px-3.5 py-2.5 text-xs text-ink/70">
+          <span>Brouillon repris là où vous l'aviez laissé.</span>
+          <button type="button" onClick={() => void startNewProduct()} className="font-medium text-burgundy underline">Nouveau produit</button>
+        </div>
+      )}
 
       {latestModeration && <VendorNoticeBanner entry={latestModeration} />}
 
@@ -2081,7 +2414,11 @@ export default function SellerProductForm({ productId }: { productId?: string })
                 </div>
                 {isColor
                   ? renderColorSwatches(group)
-                  : renderChips(group, isSingle)}
+                  : group.id === 'motif'
+                    ? renderPatternSwatches(group)
+                    : isClothingSizeGroup(group)
+                      ? renderSizePicker(group)
+                      : renderChips(group, isSingle)}
                 {showsCustomVolume && (
                   <div className="flex items-center gap-2 pt-1">
                     <input
@@ -2255,7 +2592,14 @@ export default function SellerProductForm({ productId }: { productId?: string })
           Compte non relié à une boutique : contactez EZIAL avant de publier.
         </p>
       )}
-      {submitError && <p className="rounded-lg bg-burgundy/5 px-4 py-3 text-sm text-burgundy">{submitError}</p>}
+      {submitError && (
+        <div className="rounded-lg bg-burgundy/5 px-4 py-3 text-sm text-burgundy">
+          <p>{submitError}</p>
+          {limitDraftOffer && (
+            <button type="button" onClick={() => handleSubmit('draft')} disabled={isSaving} className="btn-primary mt-2">Enregistrer en brouillon</button>
+          )}
+        </div>
+      )}
 
       {/* Actions */}
       <div className="flex gap-3">

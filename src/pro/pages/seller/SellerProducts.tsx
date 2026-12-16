@@ -13,7 +13,7 @@ import {
   type SellerProductSummary,
 } from '@/lib/supabaseSellerProducts';
 import { fetchModerationFlagsForTargets, latestUnresolvedFlag, type ModerationFlagRow } from '@/lib/supabaseModeration';
-import { fetchSellerSubscription, type SellerSubscriptionInfo } from '@/lib/supabaseSellerSubscription';
+import { fetchSellerSubscription, FREE_PRODUCT_LIMIT, type SellerSubscriptionInfo } from '@/lib/supabaseSellerSubscription';
 import { fetchPlanUnpublishedProducts } from '@/lib/supabaseProductSelection';
 
 export default function SellerProducts() {
@@ -57,7 +57,7 @@ export default function SellerProducts() {
   const rememberBeforeLeaving = useScrollMemory('seller-produits', !isLoading);
 
   const activeCount = products.filter((p) => p.status === 'active').length;
-  const productLimit = subscription?.productLimit ?? 10;
+  const productLimit = subscription?.productLimit ?? FREE_PRODUCT_LIMIT;
 
   // The server-side enforce_product_limit() trigger is the real authority
   // (and is what actually raises the clear French error below if it's hit) —
@@ -66,7 +66,7 @@ export default function SellerProducts() {
     setActionError('');
     const nextStatus = product.status === 'active' ? 'disabled' : 'active';
     if (!sellerShopIsOfficial && nextStatus === 'active' && activeCount >= productLimit) {
-      setActionError(`Limite de ${productLimit} produits actifs atteinte. Désactivez-en un ou passez à Ezial Plus.`);
+      setActionError(`Limite de ${productLimit} produits publiés atteinte. Mettez-en un hors ligne ou passez à Ezial Plus.`);
       return;
     }
     const result = await setSellerProductStatus(product.id, nextStatus);
@@ -119,7 +119,8 @@ export default function SellerProducts() {
     }
   };
 
-  const categoryLabel = (category: string) => categoryMap[category as CategoryId]?.label ?? category;
+  // Brouillon enregistré automatiquement avant le choix de la catégorie : catégorie vide.
+  const categoryLabel = (category: string) => categoryMap[category as CategoryId]?.label ?? (category || 'Sans catégorie');
 
   const stockLabel = (stock: number) => {
     if (stock === 0) return <span className="text-xs text-red-600 font-medium">En rupture</span>;
@@ -196,7 +197,7 @@ export default function SellerProducts() {
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-ink leading-snug line-clamp-1">{product.name}</p>
+                <p className="text-sm font-medium text-ink leading-snug line-clamp-1">{product.name.trim() || 'Brouillon sans nom'}</p>
                 <p className="text-xs text-ink/40 mt-0.5">{categoryLabel(product.category)} · Réf. {product.reference}</p>
                 <div className="mt-1 flex items-center gap-2">
                   <StatusChip status={product.status} />

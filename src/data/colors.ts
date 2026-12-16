@@ -96,7 +96,9 @@ export const colorPalette: ColorDef[] = [
   { name: 'Bleu ciel', hex: '#87ceeb', light: true },
   { name: 'Bleu pastel', hex: '#a8c4ea', light: true },
   { name: 'Bleu glacier', hex: '#c6d0e6', light: true },
+  { name: 'Bleu délavé', hex: '#7d9cc4' },
   { name: 'Bleu', hex: '#2b6cb0' },
+  { name: 'Bleu foncé', hex: '#1f3a68' },
   { name: 'Bleu roi', hex: '#2455a4' },
   { name: 'Bleu marine', hex: '#1a2744' },
   { name: 'Bleu nuit', hex: '#161c3d' },
@@ -162,7 +164,7 @@ export const COMMON_COLOR_NAMES: string[] = [
   'Rouge', 'Brique', 'Rouille', 'Bordeaux', 'Bordeaux foncé', 'Rose pâle', 'Vieux rose', 'Rose', 'Rose poudré', 'Rose bonbon', 'Fuchsia', 'Corail', 'Saumon', 'Pêche',
   'Orange', 'Jaune', 'Ocre', 'Moutarde',
   'Vert', 'Vert d’eau', 'Vert pastel', 'Vert menthe', 'Vert sauge', 'Vert olive', 'Vert kaki', 'Vert émeraude', 'Vert bouteille',
-  'Turquoise', 'Bleu canard', 'Bleu pétrole', 'Bleu glacier', 'Bleu pastel', 'Bleu ciel', 'Bleu', 'Bleu roi', 'Bleu marine', 'Bleu nuit',
+  'Turquoise', 'Bleu canard', 'Bleu pétrole', 'Bleu glacier', 'Bleu pastel', 'Bleu ciel', 'Bleu délavé', 'Bleu', 'Bleu foncé', 'Bleu roi', 'Bleu marine', 'Bleu nuit',
   'Lavande', 'Mauve', 'Lilas', 'Violet', 'Prune', 'Aubergine',
 ];
 

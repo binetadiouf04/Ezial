@@ -7,6 +7,7 @@ import FlagModal from '../../components/FlagModal';
 import { createModerationFlag, fetchModerationFlagsForTargets, latestUnresolvedFlag, type ModerationFlagRow } from '@/lib/supabaseModeration';
 import { Search, Loader2, AlertCircle, Flag } from 'lucide-react';
 import SmartImage from '@/components/SmartImage';
+import AdminProductAvailability from '../../components/AdminProductAvailability';
 
 export default function AdminProducts() {
   const [products, setProducts] = useState<AdminProductSummary[]>([]);
@@ -101,6 +102,14 @@ export default function AdminProducts() {
                       </button>
                     </div>
                   </div>
+                  {/* Stock propre d'Ezial = boutique officielle sans fournisseur (origine réelle du stock). */}
+                  {product.isOfficialShop && !suppliers[product.id] && (
+                    <AdminProductAvailability
+                      productId={product.id}
+                      availableFrom={product.availableFrom}
+                      onSaved={(value) => setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, availableFrom: value } : p)))}
+                    />
+                  )}
                   {activeFlag && (
                     <p className="rounded-lg bg-orange-50 border border-orange-100 px-3 py-2 text-xs text-orange-700 flex items-center gap-1.5">
                       <Flag size={12} className="flex-shrink-0" /> « {activeFlag.note} »

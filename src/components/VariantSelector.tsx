@@ -1,6 +1,8 @@
 import { COLOR_PRINT_VARIANT_KEY, type VariantOption } from '@/data/products';
 import { getColor } from '@/data/colors';
 import { commonPrints } from '@/data/filters';
+import PatternSwatch from './PatternSwatch';
+import { isPatternOptionName, patternPreview } from '@/lib/patternPreview';
 
 // Option épuisée : barrée (texte) ou traversée d'un trait (pastille), sans
 // transparence ni gris ; elle reste cliquable pour que le client voie
@@ -64,8 +66,36 @@ function isPrintValue(value: string): boolean {
   return commonPrints.includes(value) && !getColor(value);
 }
 
-export default function VariantSelector({ variants, selected, onChange, isValueSoldOut }: { variants: VariantOption[]; selected: Record<string, string>; onChange: (name: string, value: string) => void; isValueSoldOut?: (name: string, value: string) => boolean }) {
+// Titre d'une option de motif : « Motif / Imprimé : Wax bleu » (nom choisi
+// affiché à côté du titre, annoncé aux lecteurs d'écran quand il change).
+function PatternHeading({ name, value }: { name: string; value?: string }) {
+  return (
+    <div className="mb-2.5 flex flex-wrap items-baseline gap-x-1 text-xs" aria-live="polite">
+      <span className="font-semibold text-ink/70">{name} :</span>
+      <span className={value ? 'font-semibold text-ink' : 'text-ink/45'}>{value ?? 'à choisir'}</span>
+    </div>
+  );
+}
+
+export default function VariantSelector({ variants, selected, onChange, isValueSoldOut, patternImages }: {
+  variants: VariantOption[];
+  selected: Record<string, string>;
+  onChange: (name: string, value: string) => void;
+  isValueSoldOut?: (name: string, value: string) => boolean;
+  /** Image d'aperçu de chaque motif (nom du motif → adresse), quand le vendeur en a fourni une. */
+  patternImages?: Record<string, string>;
+}) {
   const soldOut = (name: string, value: string) => isValueSoldOut?.(name, value) ?? false;
+  const patternSwatch = (optionName: string, val: string) => (
+    <PatternSwatch
+      key={val}
+      name={val}
+      imageUrl={patternImages?.[val]}
+      selected={selected[optionName] === val}
+      soldOut={soldOut(optionName, val)}
+      onClick={() => onChange(optionName, val)}
+    />
+  );
   return (
     <div className="space-y-4">
       {variants.map((v) => {
@@ -77,15 +107,23 @@ export default function VariantSelector({ variants, selected, onChange, isValueS
           // combinaison saisie par le vendeur (montres : « Cadran blanc / Bracelet
           // noir »), qui n'a pas de couleur unique à montrer.
           const asText = (val: string) => isPrintValue(val) || !getColor(val);
+          // Imprimé reconnu (liste du site, nom évoquant un motif, ou image fournie) :
+          // pastille ronde avec aperçu ; autre texte libre : étiquette.
+          const isPattern = (val: string) => isPrintValue(val) || (asText(val) && (Boolean(patternImages?.[val]) || patternPreview(val).known));
           const colorValues = v.values.filter((val) => !asText(val));
-          const printValues = v.values.filter(asText);
+          const patternValues = v.values.filter(isPattern);
+          const printValues = v.values.filter((val) => asText(val) && !isPattern(val));
           return (
             <div key={v.name}>
-              <div className="mb-2.5 flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-ink/70">{v.name}</span>
-                <span className="text-ink/30">·</span>
-                <span className="text-xs font-medium text-ink">{selected[v.name] ?? '—'}</span>
-              </div>
+              {patternValues.length > 0 ? (
+                <PatternHeading name={v.name} value={selected[v.name]} />
+              ) : (
+                <div className="mb-2.5 flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-ink/70">{v.name}</span>
+                  <span className="text-ink/30">·</span>
+                  <span className="text-xs font-medium text-ink">{selected[v.name] ?? '—'}</span>
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2.5">
                 {colorValues.map((val) => (
                   <ColorSwatch
@@ -96,6 +134,7 @@ export default function VariantSelector({ variants, selected, onChange, isValueS
                     onClick={() => onChange(v.name, val)}
                   />
                 ))}
+                {patternValues.map((val) => patternSwatch(v.name, val))}
                 {printValues.map((val) => (
                   <OptionChip
                     key={val}
@@ -105,6 +144,17 @@ export default function VariantSelector({ variants, selected, onChange, isValueS
                     onClick={() => onChange(v.name, val)}
                   />
                 ))}
+              </div>
+            </div>
+          );
+        }
+
+        if (isPatternOptionName(v.name)) {
+          return (
+            <div key={v.name}>
+              <PatternHeading name={v.name} value={selected[v.name]} />
+              <div className="flex flex-wrap items-center gap-2.5">
+                {v.values.map((val) => patternSwatch(v.name, val))}
               </div>
             </div>
           );

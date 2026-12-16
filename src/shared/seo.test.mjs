@@ -110,6 +110,30 @@ test('catégorie « Autres » : titre ≤ 60, description ≤ 160 propre à la p
   assert.equal(categoryDescriptionFor('bijoux', 'Bijoux & Accessoires', 'Montres'), categoryDescription('Bijoux & Accessoires', 'Montres'));
 });
 
+test('catégorie « Gift Box » : titre ≤ 60 avec Sénégal et Dakar, description ≤ 160 propre, H1 explicite', async () => {
+  const { categoryHeading, categoryDescriptionFor, categoryTitleFor, categoryPageTitle } = await import('./seoText.js');
+  const heading = categoryHeading('gift-box', 'Gift Box');
+  assert.equal(heading, 'Gift Box et coffrets cadeaux');
+  const title = categoryTitleFor('gift-box', heading, null);
+  assert.equal(title, 'Gift Box au Sénégal : coffrets cadeaux à Dakar | Ezial');
+  assert.ok(title.length <= 60, title);
+  const d = categoryDescriptionFor('gift-box', 'Gift Box');
+  assert.ok(d.length <= 160 && d.includes('Dakar') && d.includes('Sénégal') && d.includes('coffrets cadeaux') && !d.endsWith('…'), d);
+  assert.notEqual(d, categoryDescriptionFor('autres', 'Autres'));
+  // Les autres catégories gardent leur titre générique.
+  assert.equal(categoryTitleFor('bijoux', 'Bijoux & Accessoires', 'Montres'), categoryPageTitle('Bijoux & Accessoires', 'Montres'));
+  assert.equal(categoryTitleFor('tissus', 'Tissus', null), 'Tissus au Sénégal | Ezial');
+});
+
+test('catégorie « Gift Box » : présente dans la liste du HTML statique et le formulaire vendeur', () => {
+  const prerender = readFileSync(new URL('../../scripts/prerender-seo.mjs', import.meta.url), 'utf8');
+  assert.match(prerender, /'gift-box': 'Gift Box'/);
+  const categoriesSrc = readFileSync(new URL('../data/categories.ts', import.meta.url), 'utf8');
+  assert.match(categoriesSrc, /\{ id: 'gift-box', label: 'Gift Box', subcategories: \[\] \}/);
+  const filtersSrc = readFileSync(new URL('../data/filters.ts', import.meta.url), 'utf8');
+  assert.match(filtersSrc, /'gift-box': \[/);
+});
+
 test('description produit : paragraphes conservés à l’affichage, meta description sur une seule ligne', async () => {
   const { oneLineDescription, textParagraphs } = await import('./seoText.js');
   assert.deepEqual(textParagraphs('Robe longue.\nCoupe ample.\r\n\r\n\nTaille unique.  \n'), ['Robe longue.\nCoupe ample.', 'Taille unique.']);

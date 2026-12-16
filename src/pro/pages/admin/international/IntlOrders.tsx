@@ -84,7 +84,7 @@ export default function IntlOrders({
   const [done, setDone] = useState('');
   const [labels, setLabels] = useState<AdminIntlOrder[] | null>(null);
   const [yobbalLink, setYobbalLink] = useState<{ orderIds: string[]; cityName: string } | null>(null);
-  const [arrivalFor, setArrivalFor] = useState<{ orderIds: string[]; cityName: string } | null>(null);
+  const [arrivalFor, setArrivalFor] = useState<{ orderIds: string[]; cityName: string; countryCode: string } | null>(null);
   // Adresses d'arrivée envoyées depuis cette page (admin_intl_orders ne les renvoie pas) : affichées sous la commande.
   const [sentArrivals, setSentArrivals] = useState<Record<string, ArrivalSent>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -227,7 +227,7 @@ export default function IntlOrders({
   const openArrival = () => {
     if (!arrivalCheck.ok) return;
     setError(''); setDone('');
-    setArrivalFor({ orderIds: selectedOrders.map((o) => o.orderId), cityName: arrivalCheck.cityName });
+    setArrivalFor({ orderIds: selectedOrders.map((o) => o.orderId), cityName: arrivalCheck.cityName, countryCode: selectedOrders[0]?.countryCode ?? '' });
   };
   const shipmentStatuses = SHIPMENT_FLOW as readonly ShipmentStatus[];
 
@@ -417,7 +417,7 @@ export default function IntlOrders({
       )}
 
       {labels && <LabelPrintDialog orders={labels} title="Étiquettes des commandes sélectionnées" onClose={closeLabels} />}
-      {arrivalFor && <ArrivalModal orderIds={arrivalFor.orderIds} cityName={arrivalFor.cityName} onClose={closeArrival} onSent={onArrivalSent} />}
+      {arrivalFor && <ArrivalModal orderIds={arrivalFor.orderIds} cityName={arrivalFor.cityName} countryCode={arrivalFor.countryCode} onClose={closeArrival} onSent={onArrivalSent} />}
       {yobbalLink && <YobbalLinkModal orderIds={yobbalLink.orderIds} cityName={yobbalLink.cityName} onClose={closeYobbal} onLinked={onYobbalLinked} />}
     </div>
   );

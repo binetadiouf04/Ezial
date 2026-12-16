@@ -5,6 +5,7 @@ import { displayDetailValue } from './otherOption';
 import type { Product, VariantOption, VariantPrice } from '@/data/products';
 import type { Shop } from '@/data/shops';
 import type { CategoryId } from '@/data/categories';
+import { sortSizes } from '@/shared/clothingSizes';
 
 // Reads the real catalog from Supabase and adapts it to the exact `Product` /
 // `Shop` shapes the frontend already uses (src/data/products.ts,
@@ -233,7 +234,8 @@ function variantOptionsForProduct(productId: string, variantRows: ProductVariant
       grouped.set(name, values);
     }
   }
-  return [...grouped.entries()].map(([name, values]) => ({ name, values }));
+  // Tailles dans l'ordre naturel (XS → 6XL, 24 → 60…), sans conversion.
+  return [...grouped.entries()].map(([name, values]) => ({ name, values: /^taille$/i.test(name) ? sortSizes(values) : values }));
 }
 
 /** Each row is one full attribute combination with its own price/stock — maps 1:1 to VariantPrice. */

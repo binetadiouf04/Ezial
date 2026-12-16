@@ -63,7 +63,7 @@ export function PayoutStatusBadge({ status }: { status: SellerPayoutStatus }) {
 export function SellerPayoutHistory({ payouts }: { payouts: SellerPayout[] }) {
   return (
     <section>
-      <h2 className="mb-3 text-sm font-semibold text-ink">Versements</h2>
+      <h2 className="mb-3 text-sm font-semibold text-ink">Historique des versements</h2>
       <div className="card divide-y divide-line">
         {payouts.length === 0 ? (
           <p className="p-6 text-center text-sm text-ink/45">Aucun versement</p>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2, MapPin, Send, X } from 'lucide-react';
 import { adminIntlSetArrival, arrivalInputError, dispatchQueuedEmails } from '@/lib/supabaseInternational';
+import { arrivalPlaceholders } from '@/lib/intlEmailCore';
 import { ErrorNote, Field, SuccessNote, btnSm, btnSmPrimary, inputSm } from './ui';
 
 // « Colis arrivé : envoyer l'adresse » : l'équipe saisit l'adresse et le numéro de récupération pour des commandes d'une
@@ -11,10 +12,12 @@ import { ErrorNote, Field, SuccessNote, btnSm, btnSmPrimary, inputSm } from './u
 export interface ArrivalSent { address: string; phone: string; note: string }
 
 export default function ArrivalModal({
-  orderIds, cityName, onClose, onSent,
+  orderIds, cityName, countryCode, onClose, onSent,
 }: {
   orderIds: string[];
   cityName: string;
+  /** Pays des commandes (exemples de saisie adaptés : jamais un exemple français pour le Canada). */
+  countryCode?: string;
   onClose: () => void;
   /** Appelé après un enregistrement réussi (rechargement de la liste des commandes). */
   onSent: (arrival: ArrivalSent) => Promise<void>;
@@ -25,8 +28,9 @@ export default function ArrivalModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
-  const [queuedOnly, setQueuedOnly] = useState(false);
+  const [queuedOnly, setQueuedOnly] = useState('');
   const n = orderIds.length;
+  const examples = arrivalPlaceholders(countryCode);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) onClose(); };
@@ -38,15 +42,15 @@ export default function ArrivalModal({
     if (busy) return;
     const invalid = arrivalInputError(address, phone, note);
     if (invalid) { setError(invalid); return; }
-    setBusy(true); setError(''); setDone(''); setQueuedOnly(false);
+    setBusy(true); setError(''); setDone(''); setQueuedOnly('');
     const res = await adminIntlSetArrival(orderIds, address, phone, note);
     if ('error' in res) { setError(res.error); setBusy(false); return; }
     const mails = res.emails;
-    setDone(`${res.updated} colis de ${cityName} ${res.updated > 1 ? 'passés' : 'passé'} « disponible » · ${mails} e-mail${mails > 1 ? 's' : ''} préparé${mails > 1 ? 's' : ''}${mails < res.updated ? ` (${res.updated - mails} sans e-mail : notification seule)` : ''}.`);
+    setDone(`${res.updated} colis de ${cityName} ${res.updated > 1 ? 'passés' : 'passé'} « disponible » · ${mails} e-mail${mails > 1 ? 's' : ''} préparé${mails > 1 ? 's' : ''}${mails < res.updated ? ` (${res.updated - mails} sans e-mail : notification seule${res.withoutEmail.length ? ` — ${res.withoutEmail.join(', ')}` : ''})` : ''}.`);
     // Envoi immédiat des e-mails en file ; un échec n'annule rien (ils restent en file).
     if (mails > 0) {
       const sent = await dispatchQueuedEmails();
-      if (!sent.sent) setQueuedOnly(true);
+      if (!sent.sent) setQueuedOnly(sent.reason ?? 'Envoi impossible pour le moment.');
     }
     await onSent({ address: address.trim(), phone: phone.trim(), note: note.trim() });
     setBusy(false);
@@ -66,7 +70,7 @@ export default function ArrivalModal({
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
           <ErrorNote message={error} />
           <SuccessNote message={done} />
-          {queuedOnly && <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800">E-mails en attente d’envoi.</p>}
+          {queuedOnly && <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800">E-mails en attente d’envoi. {queuedOnly}</p>}
 
           {!done && (
             <>
@@ -77,12 +81,12 @@ export default function ArrivalModal({
                   onChange={(e) => setAddress(e.target.value)}
                   maxLength={300}
                   autoComplete="off"
-                  placeholder="Ex. : 12 rue Poulet, 75018 Paris"
+                  placeholder={examples.address}
                   aria-required="true"
                 />
               </Field>
               <Field label="Téléphone (obligatoire)" hint="Avec l’indicatif">
-                <input className={inputSm} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={24} autoComplete="off" placeholder="+33 6 12 34 56 78" aria-required="true" />
+                <input className={inputSm} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={24} autoComplete="off" placeholder={examples.phone} aria-required="true" />
               </Field>
               <Field label="Informations (facultatif)" hint="Horaires, étage, contact">
                 <textarea className={`${inputSm} min-h-[56px]`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Ex. : du lundi au samedi, 10 h – 19 h" />

@@ -4,14 +4,17 @@
 // opérations, vérifié par la base), ou par une tâche planifiée avec la clé serveur.
 // Secrets (Supabase › Edge Functions › Secrets) : RESEND_API_KEY (obligatoire), EMAIL_FROM (facultatif,
 // défaut « Ezial <commandes@ezial.net> »). La clé ne quitte jamais le serveur.
+// Réglage manquant ou refusé : la réponse nomme le paramètre exact (missing : RESEND_API_KEY ou EMAIL_FROM, message), et
+// les e-mails restent en file sans consommer de tentative (canada-retrait-courriel.sql, 15 déc. 2026).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { safeEqual } from '../_shared/guards.ts';
+import { DEFAULT_EMAIL_FROM, emailConfigProblem, resendErrorProblem, type EmailProblem } from '../_shared/emailConfig.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const RESEND_API_KEY = (Deno.env.get('RESEND_API_KEY') ?? '').trim();
-const EMAIL_FROM = (Deno.env.get('EMAIL_FROM') ?? 'Ezial <commandes@ezial.net>').trim();
+const EMAIL_FROM = ((Deno.env.get('EMAIL_FROM') ?? '').trim() || DEFAULT_EMAIL_FROM);
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const corsHeaders = {
@@ -39,19 +42,21 @@ Deno.serve(async (req) => {
   }
 
   const { count } = await admin.from('email_outbox').select('id', { count: 'exact', head: true }).eq('status', 'pending');
-  if (!RESEND_API_KEY) return json({ configured: false, pending: count ?? 0 });
+  const setup = emailConfigProblem(RESEND_API_KEY, EMAIL_FROM);
+  if (setup) return json({ configured: false, missing: setup.param, message: setup.message, pending: count ?? 0 });
 
   // Réserve un lot (les lignes « sending » de plus de 10 minutes sont reprises).
   const stale = new Date(Date.now() - 10 * 60_000).toISOString();
   await admin.from('email_outbox').update({ status: 'pending' }).eq('status', 'sending').lt('created_at', stale);
   const { data: rows } = await admin.from('email_outbox').select('id, to_email, subject, text_body, html_body, attempts')
     .eq('status', 'pending').lt('attempts', MAX_ATTEMPTS).order('created_at').limit(BATCH);
-  let sent = 0; let failed = 0;
+  let sent = 0; let failed = 0; let problem: EmailProblem | null = null;
   for (const row of rows ?? []) {
+    if (problem) break;
     const { data: claimed } = await admin.from('email_outbox').update({ status: 'sending', attempts: (row.attempts as number) + 1 })
       .eq('id', row.id).eq('status', 'pending').select('id');
     if (!claimed || claimed.length === 0) continue;
-    let ok = false; let err = '';
+    let ok = false; let err = ''; let status = 0; let resendMessage = '';
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -59,16 +64,25 @@ Deno.serve(async (req) => {
         body: JSON.stringify({ from: EMAIL_FROM, to: [row.to_email], subject: row.subject, text: row.text_body, html: row.html_body }),
       });
       ok = res.ok;
-      if (!ok) { const b = await res.json().catch(() => null) as { message?: string } | null; err = `${res.status} ${b?.message ?? ''}`.trim().slice(0, 300); }
+      if (!ok) {
+        const b = await res.json().catch(() => null) as { message?: string } | null;
+        status = res.status; resendMessage = b?.message ?? '';
+        err = `${res.status} ${resendMessage}`.trim().slice(0, 300);
+      }
     } catch (e) {
       err = e instanceof Error ? e.message.slice(0, 300) : 'erreur réseau';
     }
+    if (!ok && status) problem = resendErrorProblem(status, resendMessage, EMAIL_FROM);
     if (ok) { sent++; await admin.from('email_outbox').update({ status: 'sent', sent_at: new Date().toISOString(), last_error: null }).eq('id', row.id); }
-    else {
+    else if (problem) {
+      // Réglage refusé (clé ou adresse d'expédition) : l'e-mail reste en file, tentative non comptée.
+      await admin.from('email_outbox').update({ status: 'pending', attempts: row.attempts as number, last_error: problem.message }).eq('id', row.id);
+    } else {
       failed++;
       const final = (row.attempts as number) + 1 >= MAX_ATTEMPTS;
       await admin.from('email_outbox').update({ status: final ? 'failed' : 'pending', last_error: err }).eq('id', row.id);
     }
   }
+  if (problem) return json({ configured: false, missing: problem.param, message: problem.message, sent, failed, pending: Math.max(0, (count ?? 0) - sent) });
   return json({ configured: true, sent, failed, pending: Math.max(0, (count ?? 0) - sent) });
 });

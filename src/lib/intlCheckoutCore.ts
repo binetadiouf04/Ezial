@@ -39,8 +39,19 @@ export function countryFromPhone(phone: string | null | undefined, countries: { 
   return null;
 }
 
-/** Point de retrait présélectionné : le seul point de la ville, sinon aucun. */
-export function defaultPickupPointId(city: CityLike | null | undefined): string {
+/** Pays sans point de retrait (canada-retrait-courriel.sql, 15 déc. 2026) : comme en France, l'adresse et le numéro de
+ * récupération sont envoyés par e-mail à l'arrivée ; la base refuse un point pour ces pays. */
+export const COUNTRIES_WITHOUT_PICKUP_POINTS: readonly string[] = ['CA'];
+
+/** Aucun point à choisir : ville « adresse communiquée à l'arrivée » ou pays sans point de retrait. */
+export function pickupOnArrivalFor(countryCode: string | null | undefined, city: { pickupOnArrival?: boolean } | null | undefined): boolean {
+  return COUNTRIES_WITHOUT_PICKUP_POINTS.includes(countryCode ?? '') || !!city?.pickupOnArrival;
+}
+
+/** Point de retrait présélectionné : le seul point de la ville, sinon aucun ; jamais pour un pays sans point de retrait
+ * (une ancienne sélection, ville enregistrée sur l'appareil, ne ramène donc jamais un point canadien). */
+export function defaultPickupPointId(city: (CityLike & { pickupOnArrival?: boolean }) | null | undefined, countryCode?: string): string {
+  if (pickupOnArrivalFor(countryCode, city)) return '';
   return city && city.pickupPoints.length === 1 ? city.pickupPoints[0].id : '';
 }
 
@@ -56,13 +67,13 @@ export function initialSelection(countries: CountryLike[], residenceCity: string
   if (countries.length === 0) return empty;
   for (const country of countries) {
     const match = matchServedCity(residenceCity, country.cities);
-    if (match) return { countryCode: country.code, cityId: match.id, pickupPointId: defaultPickupPointId(match), unserved: false };
+    if (match) return { countryCode: country.code, cityId: match.id, pickupPointId: defaultPickupPointId(match, country.code), unserved: false };
   }
   const unserved = (residenceCity ?? '').trim() !== '';
   const countryCode = countryFromPhone(buyerPhone, countries) ?? (countries.length === 1 ? countries[0].code : '');
   const country = countries.find((c) => c.code === countryCode);
   const city = country && country.cities.length === 1 ? country.cities[0] : null;
-  return { countryCode, cityId: city?.id ?? '', pickupPointId: defaultPickupPointId(city), unserved };
+  return { countryCode, cityId: city?.id ?? '', pickupPointId: defaultPickupPointId(city, countryCode), unserved };
 }
 
 /** Total affiché en FCFA, comme le serveur : produits − remises produits + frais d'expédition (jamais négatif). */
