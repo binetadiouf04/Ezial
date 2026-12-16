@@ -373,23 +373,12 @@ export default function ProductPage({ productId }: { productId: string }) {
           <div>
             <h1 className="font-display text-[28px] font-medium leading-tight text-ink sm:text-4xl">{product.name}</h1>
             {/* Boutique qui vend (y compris Ezial Boutique pour un produit de
-               fournisseur) : nom + lien « Voir la boutique », même libellé et même
-               alignement sur téléphone, tablette et ordinateur. */}
+               fournisseur) : le nom de la boutique ouvre sa page, sur tous les écrans. */}
             {shop && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="product-seller">
-                <p className="min-w-0 text-ink/55">
-                  Vendu par{' '}
-                  <button type="button" onClick={() => navigate(shopPath(shop))} className="font-medium text-ink/75 underline-offset-2 transition-colors hover:text-burgundy hover:underline">{shop.name}</button>
-                </p>
-                <button
-                  type="button"
-                  onClick={() => navigate(shopPath(shop))}
-                  aria-label={`Voir la boutique ${shop.name}`}
-                  className="inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-burgundy/30 px-2.5 py-0.5 text-[13px] font-medium leading-5 text-burgundy transition-colors hover:bg-burgundy hover:text-white"
-                >
-                  <Store size={14} strokeWidth={1.75} aria-hidden="true" /> Voir la boutique
-                </button>
-              </div>
+              <p className="mt-1.5 text-sm text-ink/55" data-testid="product-seller">
+                Vendu par{' '}
+                <button type="button" onClick={() => navigate(shopPath(shop))} className="font-medium text-ink/75 underline underline-offset-2 transition-colors hover:text-burgundy">{shop.name}</button>
+              </p>
             )}
             {/* Fournisseur public : nom seul, distinct de la boutique qui vend. */}
             {supplierName && (
