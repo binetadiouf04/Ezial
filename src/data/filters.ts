@@ -313,12 +313,11 @@ export const filterConfig: Record<CategoryId, FilterGroup[]> = {
     globalPriceFilter,
   ],
   // Gift Box : coffrets cadeaux. Destinataire et occasion sont descriptifs
-  // (choix multiple, jamais des lignes de stock) ; couleur et motif restent
-  // des variantes facultatives, comme ailleurs.
+  // (choix multiple, jamais des lignes de stock) ; le motif reste
+  // une variante facultative (pas de couleur pour une Gift Box).
   'gift-box': [
     { id: 'pourqui', label: 'Pour qui', options: giftBoxRecipients },
     { id: 'occasion', label: 'Occasion', options: giftBoxOccasions },
-    { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
     { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },
     globalPriceFilter,
   ],
