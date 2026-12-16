@@ -1,4 +1,4 @@
-// Supabase Edge Function — vérification périodique des paiements Orange Money.
+// Supabase Edge Function — vérification périodique des paiements Orange Money et Wave.
 //
 // Appelée uniquement par pg_cron / pg_net (chaque minute, une fois planifiée),
 // jamais par le site. Pour chaque tentative non close (QR en cours, anciens QR
@@ -35,6 +35,18 @@ const supabase = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
+
+// Wave : tentatives dont la session Checkout est créée (la référence est l'identifiant de session Wave) ;
+// seule lecture : GET /v1/checkout/sessions/:id, puis le même enregistrement que pour Orange Money.
+const waveDb: ReconcileDb = {
+  async candidates(limit: number) {
+    const { data, error } = await supabase.rpc('payments_reconcile_candidates_wave', { p_limit: limit });
+    // Fonction absente (migration wave-testeurs-encaissement pas encore exécutée) : rien à vérifier côté Wave.
+    if (error) return [];
+    return ((data ?? []) as ReconcileCandidate[]).map((c) => ({ ...c, kind: 'order' as const }));
+  },
+  recordVerification: (...args) => db.recordVerification(...args),
+};
 
 const db: ReconcileDb = {
   async candidates(limit: number) {
@@ -82,17 +94,30 @@ Deno.serve(async (req) => {
     return json(res, res.ok ? 200 : 502);
   }
 
-  const adapter = createAdapters(await paymentsEnv(supabase, Deno.env.toObject())).collection.orange_money;
-  if (!adapter.status().ready) return json({ ok: false, result: 'not_configured', reason: adapter.status().reason }, 503);
+  const adapters = createAdapters(await paymentsEnv(supabase, Deno.env.toObject())).collection;
+  const adapter = adapters.orange_money;
+  const wave = adapters.wave;
+  const omReady = adapter.status().ready;
+  const waveReady = wave.status().ready;
+  if (!omReady && !waveReady) return json({ ok: false, result: 'not_configured', reason: adapter.status().reason }, 503);
 
   try {
     if (action === 'register-callback') {
+      if (!omReady) return json({ ok: false, result: 'not_configured', reason: adapter.status().reason }, 503);
       const callbackUrl = `${SUPABASE_URL}/functions/v1/payment-webhook?provider=orange_money`;
       const res = await (adapter as OrangeMoneyCollection).registerCallback(callbackUrl);
       return json(res, res.ok ? 200 : 502);
     }
-    const summary = await reconcileCollections(db, adapter);
-    return json({ ok: !summary.error, ...summary });
+    const summary = omReady ? await reconcileCollections(db, adapter) : { checked: 0, results: {} as Record<string, number> };
+    // Wave : vérification de secours indépendante (une erreur Wave ne bloque jamais Orange Money).
+    let waveSummary: { checked: number; results: Record<string, number>; error?: string } | undefined;
+    if (waveReady) {
+      try { waveSummary = await reconcileCollections(waveDb, wave); } catch (err) {
+        console.error('[paiements] rapprochement Wave :', err instanceof Error ? err.message : String(err));
+        waveSummary = { checked: 0, results: {}, error: 'wave_error' };
+      }
+    }
+    return json({ ok: !summary.error, ...summary, ...(waveSummary ? { wave: waveSummary } : {}) });
   } catch (err) {
     console.error('[paiements] payments-reconcile :', err instanceof Error ? err.message : String(err));
     return json({ ok: false, result: 'error' }, 500);

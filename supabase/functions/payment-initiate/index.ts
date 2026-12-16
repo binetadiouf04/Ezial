@@ -135,9 +135,15 @@ Deno.serve(async (req) => {
     // Test réservé (migration 5) : interrupteur général éteint, mais Orange Money ouvert aux
     // comptes listés dans payment_testers. La base applique la même règle (payments_create_transaction).
     let effectiveSettings = (settings as PaymentSettings | null) ?? { collections_enabled: false, payouts_enabled: false };
-    if (provider === 'orange_money' && !effectiveSettings.orange_money_enabled) {
+    // Wave : même exception pour les testeurs tant que l'interrupteur général (collections_enabled) est éteint.
+    const switchOff = provider === 'orange_money' ? !effectiveSettings.orange_money_enabled : !effectiveSettings.collections_enabled;
+    if (switchOff) {
       const { data: tester, error: testerError } = await admin.from('payment_testers').select('user_id').eq('user_id', userId).maybeSingle();
-      if (!testerError && tester) effectiveSettings = { ...effectiveSettings, orange_money_enabled: true };
+      if (!testerError && tester) {
+        effectiveSettings = provider === 'orange_money'
+          ? { ...effectiveSettings, orange_money_enabled: true }
+          : { ...effectiveSettings, collections_enabled: true };
+      }
     }
 
     const adapters = createAdapters(await paymentsEnv(admin, Deno.env.toObject()));
