@@ -4,14 +4,14 @@
 // so Node can import it; types in plans.d.ts.
 //
 // Server-side enforcement must hold the same numbers: enforce_product_limit()
-// (10 / 30 products), create_order() (10 % / 8 % commission on every sale,
+// (15 / 45 products, drafts never counted), create_order() (10 % / 8 % commission on every sale,
 // promotions included — no other rate exists), subscription_plan_price().
 //
 // The paid plan is shown as "Ezial Plus"; its technical id stays 'pro' in the
 // database and PREMIUM_* in code, unchanged for compatibility.
 
-export const FREE_PRODUCT_LIMIT = 10;
-export const PREMIUM_PRODUCT_LIMIT = 30;
+export const FREE_PRODUCT_LIMIT = 15;
+export const PREMIUM_PRODUCT_LIMIT = 45;
 export const FREE_COMMISSION_PERCENT = 10;
 export const PREMIUM_COMMISSION_PERCENT = 8;
 export const TRIAL_DAYS = 30;

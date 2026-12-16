@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  isValidIntlPhone, intlPhoneError, countryFromPhone, defaultPickupPointId, initialSelection,
+  isValidIntlPhone, intlPhoneError, countryFromPhone, defaultPickupPointId, initialSelection, pickupOnArrivalFor,
   intlOrderTotal, ineligibleLines, intlBlockReason, UNSERVED_CITY_MESSAGE,
 } from './intlCheckoutCore.ts';
 
@@ -17,7 +17,8 @@ const countries = [
 
 test('ville de résidence desservie : pays, ville et point unique présélectionnés', () => {
   assert.deepEqual(initialSelection(countries, 'paris'), { countryCode: 'FR', cityId: 'paris', pickupPointId: 'p1', unserved: false });
-  assert.deepEqual(initialSelection(countries, 'Montreal'), { countryCode: 'CA', cityId: 'mtl', pickupPointId: 'm1', unserved: false });
+  // Canada : plus de point de retrait (adresse envoyée par e-mail à l'arrivée), même avec une ville enregistrée sur l'appareil.
+  assert.deepEqual(initialSelection(countries, 'Montreal'), { countryCode: 'CA', cityId: 'mtl', pickupPointId: '', unserved: false });
   // Plusieurs points : aucun n'est choisi à la place du client.
   assert.deepEqual(initialSelection(countries, 'LYON'), { countryCode: 'FR', cityId: 'lyon', pickupPointId: '', unserved: false });
   assert.equal(initialSelection(countries, 'saint etienne').cityId, 'se');
@@ -32,12 +33,23 @@ test('ville de résidence non desservie : signalée, la destination reste au cho
 });
 
 test('sans ville de résidence : pays d’après l’indicatif, ville seulement si elle est unique', () => {
-  assert.deepEqual(initialSelection(countries, '', '+15145550123'), { countryCode: 'CA', cityId: 'mtl', pickupPointId: 'm1', unserved: false });
+  assert.deepEqual(initialSelection(countries, '', '+15145550123'), { countryCode: 'CA', cityId: 'mtl', pickupPointId: '', unserved: false });
   assert.deepEqual(initialSelection(countries, null, '+221771234567'), { countryCode: '', cityId: '', pickupPointId: '', unserved: false });
-  assert.deepEqual(initialSelection([countries[1]], null, null), { countryCode: 'CA', cityId: 'mtl', pickupPointId: 'm1', unserved: false });
+  assert.deepEqual(initialSelection([countries[1]], null, null), { countryCode: 'CA', cityId: 'mtl', pickupPointId: '', unserved: false });
   assert.deepEqual(initialSelection([], 'Paris'), { countryCode: '', cityId: '', pickupPointId: '', unserved: false });
   assert.equal(countryFromPhone('+33612345678', [{ code: 'CA' }]), null);
   assert.equal(defaultPickupPointId(null), '');
+});
+
+test('Canada : aucun point de retrait proposé ni présélectionné (comme une ville à adresse annoncée)', () => {
+  const mtl = countries[1].cities[0];
+  assert.equal(pickupOnArrivalFor('CA', mtl), true);
+  assert.equal(pickupOnArrivalFor('FR', { pickupOnArrival: true }), true);
+  assert.equal(pickupOnArrivalFor('FR', countries[0].cities[0]), false);
+  assert.equal(pickupOnArrivalFor('', null), false);
+  assert.equal(defaultPickupPointId(mtl, 'CA'), '');
+  assert.equal(defaultPickupPointId(countries[0].cities[0], 'FR'), 'p1');
+  assert.equal(defaultPickupPointId({ ...countries[0].cities[0], pickupOnArrival: true }, 'FR'), '');
 });
 
 test('téléphone de la personne qui récupère : même règle que le serveur', () => {

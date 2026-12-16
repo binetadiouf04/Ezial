@@ -1,0 +1,69 @@
+// Systèmes de tailles des vêtements (demande de la personne, 16 déc. 2026).
+// Les tailles sont enregistrées telles quelles (jamais converties d'un système
+// à l'autre : les correspondances varient selon les fabricants). Les anciennes
+// valeurs (« XXL », « Taille standard ») restent valables et s'affichent.
+
+const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => String(from + i * step));
+
+export const SIZE_SYSTEMS = [
+  { id: 'lettres', label: 'Lettres', sizes: ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL'] },
+  { id: 'eu', label: 'EU / Turquie', sizes: range(32, 60, 2) },
+  { id: 'jeans', label: 'Jeans', sizes: range(24, 50) },
+  { id: 'combinees', label: 'Combinées', sizes: ['XS/S', 'S/M', 'M/L', 'L/XL', 'XL/2XL', '2XL/3XL', '34/36', '36/38', '38/40', '40/42', '42/44', '44/46', '46/48'] },
+  { id: 'unique', label: 'Taille unique', sizes: ['Taille unique'] },
+];
+
+/** Valeurs déjà présentes en base avant ces systèmes : conservées et affichées. */
+export const LEGACY_CLOTHING_SIZES = ['XXL', 'Taille standard'];
+
+export const ALL_CLOTHING_SIZES = [...new Set([...SIZE_SYSTEMS.flatMap((s) => s.sizes), ...LEGACY_CLOTHING_SIZES])];
+
+export const CUSTOM_SIZE_MAX_LENGTH = 20;
+
+const LETTERS = SIZE_SYSTEMS[0].sizes;
+const letterRank = (s) => (s === 'XXL' ? LETTERS.indexOf('2XL') : LETTERS.indexOf(s));
+
+/** Système d'une taille (« perso » si elle n'appartient à aucune liste). */
+export function sizeSystemOf(size) {
+  if (size === 'XXL') return 'lettres';
+  if (size === 'Taille standard') return 'unique';
+  const found = SIZE_SYSTEMS.find((s) => s.sizes.includes(size));
+  return found ? found.id : 'perso';
+}
+
+// Clé de tri : lettres, puis combinées lettres, nombres croissants, combinées
+// nombres, taille unique, puis tailles personnalisées (ordre alphabétique).
+function sortKey(size) {
+  const s = String(size).trim();
+  const r = letterRank(s);
+  if (r >= 0) return [0, r, ''];
+  const pair = s.split('/');
+  if (pair.length === 2 && letterRank(pair[0]) >= 0) return [1, letterRank(pair[0]), s];
+  if (/^\d+(\.\d+)?$/.test(s)) return [2, Number(s), ''];
+  if (pair.length === 2 && /^\d+$/.test(pair[0])) return [3, Number(pair[0]), s];
+  if (s === 'Taille unique' || s === 'Taille standard') return [4, 0, s];
+  return [5, 0, s.toLocaleLowerCase('fr')];
+}
+
+/** Trie des tailles dans l'ordre naturel, sans les modifier. */
+export function sortSizes(values) {
+  return [...values].sort((a, b) => {
+    const ka = sortKey(a);
+    const kb = sortKey(b);
+    for (let i = 0; i < 3; i++) {
+      if (ka[i] < kb[i]) return -1;
+      if (ka[i] > kb[i]) return 1;
+    }
+    return 0;
+  });
+}
+
+/** Nettoie une taille personnalisée ; renvoie null si elle n'est pas acceptable. */
+export function normalizeCustomSize(input) {
+  const s = String(input ?? '').replace(/\s+/g, ' ').trim();
+  if (!s || s.length > CUSTOM_SIZE_MAX_LENGTH) return null;
+  if (/[<>{}\[\];"\\]/.test(s)) return null;
+  // Même taille qu'une valeur des listes, à la casse près : on reprend celle de la liste.
+  const known = ALL_CLOTHING_SIZES.find((k) => k.toLowerCase() === s.toLowerCase());
+  return known ?? s;
+}

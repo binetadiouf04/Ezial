@@ -2,6 +2,9 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { shopPath } from '@/lib/shopUrl';
 import { recordProductView } from '@/lib/browsingHistory';
+import { recordProductInteraction } from '@/lib/productInteractions';
+import { useProductPendingDate } from '@/lib/supabaseProductAvailability';
+import AvailabilityNotice from '@/components/AvailabilityNotice';
 import { useApp } from '@/store/AppContext';
 import { getProduct, getVariantPrice, getProductsFromSameShop, getSimilarProducts, isRealCatalogId } from '@/data/products';
 import { getShop, registerSupabaseShops } from '@/data/shops';
@@ -186,6 +189,15 @@ export default function ProductPage({ productId }: { productId: string }) {
     if (product?.id) recordProductView(product.id);
   }, [product?.id]);
 
+  // Tendances : vue de fiche d'un client connecté (site public uniquement, voir
+  // productInteractionsCore ; administrateurs et propriétaires ignorés par le serveur).
+  useEffect(() => {
+    if (product?.id && customerUser && isRealCatalogId(product.id)) recordProductInteraction(product.id, 'view');
+  }, [product?.id, customerUser]);
+
+  // Stock propre d'Ezial pas encore disponible : date (heure de Dakar), sinon null.
+  const pendingDate = useProductPendingDate(product && isRealCatalogId(product.id) ? product.id : undefined);
+
   // Tissus: quantity starts at the sale mode's own minimum (0.5 m/kg, 1
   // pièce) instead of the generic "1" every other category starts from.
   useEffect(() => {
@@ -336,7 +348,9 @@ export default function ProductPage({ productId }: { productId: string }) {
     if (fabricQtyInvalid) return;
     if (soldOut) { setError('Ce produit est épuisé dans cette option.'); return; }
     if (maxQty !== null && qty > maxQty) { setQty(maxQty); setError(maxQty === 1 ? 'Un seul exemplaire disponible.' : `Plus que ${maxQty} exemplaires disponibles.`); return; }
+    if (pendingDate) return;
     addToCart({ productId: product.id, shopId: product.shopId, quantity: qty, variants, unitPrice: dynamicPrice.price, variantId: dynamicPrice.variantId, ...(waistCm !== undefined ? { waistCm } : {}) });
+    if (customerUser && isRealCatalogId(product.id)) recordProductInteraction(product.id, 'cart');
     if (buyNow) navigate('/checkout'); else { setAdded(true); setTimeout(() => setAdded(false), 2000); }
   };
 
@@ -358,11 +372,24 @@ export default function ProductPage({ productId }: { productId: string }) {
         <div className="mx-auto w-full space-y-5 sm:max-w-[480px] lg:mx-0 lg:max-w-none">
           <div>
             <h1 className="font-display text-[28px] font-medium leading-tight text-ink sm:text-4xl">{product.name}</h1>
+            {/* Boutique qui vend (y compris Ezial Boutique pour un produit de
+               fournisseur) : nom + lien « Voir la boutique », même libellé et même
+               alignement sur téléphone, tablette et ordinateur. */}
             {shop && (
-              <p className="mt-1.5 text-sm text-ink/55">
-                Vendu par{' '}
-                <button type="button" onClick={() => navigate(shopPath(shop))} className="font-medium text-ink/75 underline-offset-2 transition-colors hover:text-burgundy hover:underline">{shop.name}</button>
-              </p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-testid="product-seller">
+                <p className="min-w-0 text-ink/55">
+                  Vendu par{' '}
+                  <button type="button" onClick={() => navigate(shopPath(shop))} className="font-medium text-ink/75 underline-offset-2 transition-colors hover:text-burgundy hover:underline">{shop.name}</button>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate(shopPath(shop))}
+                  aria-label={`Voir la boutique ${shop.name}`}
+                  className="inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-burgundy/30 px-2.5 py-0.5 text-[13px] font-medium leading-5 text-burgundy transition-colors hover:bg-burgundy hover:text-white"
+                >
+                  <Store size={14} strokeWidth={1.75} aria-hidden="true" /> Voir la boutique
+                </button>
+              </div>
             )}
             {/* Fournisseur public : nom seul, distinct de la boutique qui vend. */}
             {supplierName && (
@@ -460,6 +487,9 @@ export default function ProductPage({ productId }: { productId: string }) {
           </div>
           {/* Barre d'achat : fixée en bas de l'écran sur mobile (stable,
               masquée pendant la saisie), intégrée à la page sur ordinateur. */}
+          {pendingDate ? (
+            <AvailabilityNotice productId={product.id} availableFrom={pendingDate} productUrl={productPath(product)} />
+          ) : (
           <MobileBuyBar>
             {soldOut ? (
               <button type="button" disabled className="btn-shop min-w-0 flex-1 whitespace-nowrap !px-3 !text-sm sm:!text-[15px]">Épuisé</button>
@@ -470,6 +500,7 @@ export default function ProductPage({ productId }: { productId: string }) {
               </>
             )}
           </MobileBuyBar>
+          )}
           {/* Delivery promise (src/shared/siteInfo.js) — information only,
               the order flow and delivery fee are unchanged. */}
           <div className="flex items-center gap-3 rounded-lg border border-ink/10 bg-cream/50 px-3.5 py-3">
@@ -623,7 +654,10 @@ export default function ProductPage({ productId }: { productId: string }) {
       )}
       {sameShopProducts.length > 0 && shop && (
         <section className="mt-16">
-          <div className="mb-5 flex items-center justify-between"><h2 className="section-title">Aussi chez {shop.name}</h2><button onClick={() => navigate(shopPath(shop))} className="text-sm font-medium text-burgundy hover:underline">Voir la boutique</button></div>
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <h2 className="section-title min-w-0">Aussi chez {shop.name}</h2>
+            <button type="button" onClick={() => navigate(shopPath(shop))} aria-label={`Voir la boutique ${shop.name}`} className="btn-see-all">Voir la boutique <ChevronRight size={14} aria-hidden="true" /></button>
+          </div>
           <ProductCarousel products={sameShopProducts} />
         </section>
       )}

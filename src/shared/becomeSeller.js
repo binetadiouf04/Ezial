@@ -95,7 +95,7 @@ export const BECOME_SELLER_FAQ = [
   },
   {
     q: 'Comment suis-je payé ?',
-    a: 'Depuis l’espace Finances de votre boutique : il affiche vos ventes, la commission Ezial et votre montant net, et vous y demandez le paiement de votre solde disponible.',
+    a: 'Automatiquement : chaque vente est versée sur votre compte Wave ou Orange Money dès que la commande est payée et prête, commission Ezial déduite. L’espace Finances affiche votre solde et l’historique de vos versements.',
   },
   {
     q: `Puis-je résilier ${PLUS_PLAN_NAME} ?`,

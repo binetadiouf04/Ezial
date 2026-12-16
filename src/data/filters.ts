@@ -2,6 +2,8 @@ import { fabricTypes, fabricSaleModeLabels, type CategoryId } from './categories
 import { COMMON_COLOR_NAMES, JEWELRY_COLOR_NAMES } from './colors';
 import { OTHER_OPTION, ALL_SKIN_TYPES } from '@/lib/otherOption';
 
+import { ALL_CLOTHING_SIZES } from '@/shared/clothingSizes';
+
 export interface FilterGroup { id: string; label: string; options: string[]; collapsible?: boolean }
 
 export const globalPriceFilter: FilterGroup = {
@@ -20,7 +22,10 @@ export const commonPrints: string[] = [
   'Rayures', 'Carreaux', 'Géométrique', 'Abstrait', 'Tie-dye', 'Wax / imprimé africain', 'Multicolore',
 ];
 
-export const clothingSizes: string[] = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', 'Taille standard'];
+// Toutes les tailles de vêtements (lettres, EU/Turquie, jeans, combinées, unique + anciennes valeurs) :
+// voir src/shared/clothingSizes.js. Le formulaire vendeur les présente par système ; côté client,
+// le filtre « Taille » ne montre que les tailles présentes dans la catégorie (CategoryPage).
+export const clothingSizes: string[] = ALL_CLOTHING_SIZES;
 
 const parfumsFemmeNotes = ['Floral', 'Fruité', 'Vanillé', 'Gourmand', 'Musqué', 'Ambré', 'Poudré', 'Frais', 'Agrumes', 'Oriental'];
 const parfumsHommeNotes = ['Boisé', 'Aromatique', 'Épicé', 'Ambré', 'Musqué', 'Cuir', 'Frais', 'Agrumes', 'Aquatique', 'Fougère', 'Oriental'];
@@ -239,6 +244,13 @@ export const subcategoryFilters: Record<string, FilterGroup[]> = {
   ],
 };
 
+// Gift Box (coffrets cadeaux) : à qui il est destiné, pour quelle occasion.
+export const giftBoxRecipients: string[] = ['Femme', 'Homme', 'Enfant', 'Couple', 'Mixte'];
+export const giftBoxOccasions: string[] = [
+  'Anniversaire', 'Mariage', 'Naissance / Baptême', 'Saint-Valentin', 'Fête des mères',
+  'Fête des pères', 'Tabaski / Korité', 'Noël / Nouvel an', OTHER_OPTION,
+];
+
 export const filterConfig: Record<CategoryId, FilterGroup[]> = {
   vetements: [
     { id: 'style', label: 'Style', options: clothingStyles },
@@ -293,6 +305,16 @@ export const filterConfig: Record<CategoryId, FilterGroup[]> = {
   tissus: [
     { id: 'typetissu', label: 'Type de tissu', options: [...fabricTypes] },
     { id: 'modevente', label: 'Mode de vente', options: Object.values(fabricSaleModeLabels) },
+    { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
+    { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },
+    globalPriceFilter,
+  ],
+  // Gift Box : coffrets cadeaux. Destinataire et occasion sont descriptifs
+  // (choix multiple, jamais des lignes de stock) ; couleur et motif restent
+  // des variantes facultatives, comme ailleurs.
+  'gift-box': [
+    { id: 'pourqui', label: 'Pour qui', options: giftBoxRecipients },
+    { id: 'occasion', label: 'Occasion', options: giftBoxOccasions },
     { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
     { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },
     globalPriceFilter,

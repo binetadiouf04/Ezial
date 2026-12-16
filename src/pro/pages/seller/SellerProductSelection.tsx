@@ -5,7 +5,7 @@ import SmartImage from '@/components/SmartImage';
 import { fetchSellerProducts, type SellerProductSummary } from '@/lib/supabaseSellerProducts';
 import { fetchSellerSubscription, type SellerSubscriptionInfo } from '@/lib/supabaseSellerSubscription';
 import { fetchPlanUnpublishedProducts, choosePublishedProducts } from '@/lib/supabaseProductSelection';
-import { PLUS_PLAN_NAME } from '@/data/subscriptionPlans';
+import { PLUS_PLAN_NAME, FREE_PRODUCT_LIMIT, PREMIUM_PRODUCT_LIMIT } from '@/data/subscriptionPlans';
 import { ArrowLeft, Check, Loader2, Package, AlertCircle } from 'lucide-react';
 
 // « Choisir mes produits en ligne » — after the end of an Ezial Plus trial or
@@ -46,7 +46,7 @@ export default function SellerProductSelection() {
     return () => { cancelled = true; };
   }, [sellerSupabaseShopId, sellerShopIsOfficial]);
 
-  const limit = sellerShopIsOfficial ? Infinity : (subscription?.productLimit ?? 10);
+  const limit = sellerShopIsOfficial ? Infinity : (subscription?.productLimit ?? FREE_PRODUCT_LIMIT);
   const unchanged = useMemo(
     () => products.every((p) => (p.status === 'active') === selected.has(p.id)),
     [products, selected],
@@ -91,7 +91,7 @@ export default function SellerProductSelection() {
         </p>
         {Number.isFinite(limit) && subscription && !subscription.isProActive && (
           <p className="mt-2 text-sm text-ink/60">
-            {PLUS_PLAN_NAME} : jusqu’à 30 produits.{' '}
+            {PLUS_PLAN_NAME} : jusqu’à {PREMIUM_PRODUCT_LIMIT} produits.{' '}
             <button onClick={() => navigate('/seller/abonnement')} className="font-medium text-burgundy hover:underline">Voir les formules</button>
           </p>
         )}

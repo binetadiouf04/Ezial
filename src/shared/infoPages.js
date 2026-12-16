@@ -168,7 +168,7 @@ const commentCaMarche = {
         { title: 'Choisissez votre formule', text: `**Free** : ${FREE_PRODUCT_LIMIT} produits publiés, commission de ${FREE_COMMISSION_PERCENT} %. **${PLUS_PLAN_NAME}** : ${PREMIUM_PRODUCT_LIMIT} produits publiés, commission de ${PREMIUM_COMMISSION_PERCENT} %, essai gratuit de ${TRIAL_DAYS} jours.` },
         { title: 'Publiez vos produits', text: 'Ajoutez photos, descriptions et prix, puis renseignez les tailles, couleurs, variantes et le stock de chaque article.' },
         { title: 'Préparez vos commandes', text: 'Vous êtes notifié à chaque nouvelle commande. Indiquez qu’elle est prête : un livreur Ezial vient la récupérer, ou le client la retire en boutique avec son code de retrait.' },
-        { title: 'Suivez vos ventes', text: 'L’espace Finances affiche vos ventes, la commission Ezial et votre montant net. Vous y demandez le paiement de votre solde disponible.' },
+        { title: 'Suivez vos ventes', text: 'L’espace Finances affiche vos ventes, la commission Ezial et votre solde. Chaque vente est versée automatiquement dès que la commande est payée et prête.' },
       ],
     },
     vendreLiens: {
@@ -488,7 +488,7 @@ ${PLAN_END_RULES}
 
 ### Comment suis-je payé pour mes ventes ?
 
-Depuis l’espace Finances de votre espace vendeur : vous y voyez vos ventes, la commission Ezial déduite automatiquement et votre montant net, et vous demandez le paiement de votre solde disponible.
+Automatiquement : chaque vente est versée sur votre compte Wave ou Orange Money dès que la commande est payée et prête, commission Ezial déduite. L’espace Finances affiche votre solde et l’historique de vos versements.
 
 ### Comment ouvrir ma boutique ?
 
@@ -1093,7 +1093,7 @@ Par Wave ou Orange Money, depuis votre espace « Mon abonnement ». ${PAYMENT_AC
 
 ### Comment suis-je payé pour mes ventes ?
 
-Depuis l’espace Finances : vous y voyez vos ventes, la commission Ezial et votre montant net, et vous demandez le paiement de votre solde disponible.
+Automatiquement : chaque vente est versée sur votre compte Wave ou Orange Money dès que la commande est payée et prête, commission Ezial déduite. L’espace Finances affiche votre solde et l’historique de vos versements.
 
 ### Peut-on vendre des copies de parfums ou de cosmétiques de marque ?
 

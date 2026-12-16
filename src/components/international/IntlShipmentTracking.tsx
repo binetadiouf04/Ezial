@@ -98,7 +98,7 @@ export default function IntlShipmentTracking({ shipment, showSteps = true }: { s
           )}
           <p className="text-xs text-ink/60">Munissez-vous de votre numéro de commande.</p>
         </section>
-      ) : details?.pickupOnArrival && !post && (
+      ) : details?.pickupOnArrival && !post && !pp && (
         <p className="flex items-start gap-1.5 rounded-lg bg-cream/60 p-3.5 text-sm text-ink/80">
           <Mail size={15} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
           <span>L’adresse et le numéro de récupération vous seront envoyés par e-mail à l’arrivée du colis.</span>

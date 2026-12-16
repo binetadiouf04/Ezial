@@ -34,10 +34,19 @@ export function categoryDescription(categoryLabel, subLabel) {
 // utilisent ces textes (site et HTML statique).
 export const CATEGORY_HEADINGS = {
   autres: 'Autres articles',
+  'gift-box': 'Gift Box et coffrets cadeaux',
 };
 
 const CATEGORY_DESCRIPTIONS = {
   autres: `Autres articles à acheter en ligne à ${DELIVERY.area} sur Ezial : produits hors catégories des boutiques du Sénégal. ${DELIVERY_SENTENCE}`,
+  'gift-box': `Gift Box et coffrets cadeaux à acheter en ligne à ${DELIVERY.area} sur Ezial : idées cadeaux des boutiques du Sénégal. ${DELIVERY_SENTENCE}`,
+};
+
+// <title> propre à une catégorie (page sans sous-catégorie), quand le titre
+// générique « Titre au Sénégal | Ezial » ne contient pas les mots recherchés.
+// 60 caractères au plus (vérifié par src/shared/seo.test.mjs).
+const CATEGORY_TITLES = {
+  'gift-box': 'Gift Box au Sénégal : coffrets cadeaux à Dakar',
 };
 
 /** Titre de page (H1) d'une catégorie : son libellé, sauf exception ci-dessus. */
@@ -54,6 +63,16 @@ export function categoryPageTitle(heading, subLabel, siteTitle = 'Ezial') {
   if (!subLabel) return `${heading} au Sénégal | ${siteTitle}`;
   const full = `${subLabel} — ${heading} au Sénégal | ${siteTitle}`;
   return full.length <= 60 ? full : `${subLabel} au Sénégal | ${siteTitle}`;
+}
+
+/**
+ * Titre (<title>) d'une page catégorie selon son identifiant : titre propre
+ * (CATEGORY_TITLES) pour la page de la catégorie elle-même, sinon
+ * categoryPageTitle. Utilisé par le site (App.tsx) et le HTML statique.
+ */
+export function categoryTitleFor(categoryId, heading, subLabel, siteTitle = 'Ezial') {
+  if (!subLabel && CATEGORY_TITLES[categoryId]) return `${CATEGORY_TITLES[categoryId]} | ${siteTitle}`;
+  return categoryPageTitle(heading, subLabel, siteTitle);
 }
 
 /** Description d'une catégorie (sans sous-catégorie) ou d'une sous-catégorie, selon son identifiant. */

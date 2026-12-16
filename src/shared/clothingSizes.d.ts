@@ -1,0 +1,8 @@
+export interface SizeSystem { id: string; label: string; sizes: string[] }
+export const SIZE_SYSTEMS: SizeSystem[];
+export const LEGACY_CLOTHING_SIZES: string[];
+export const ALL_CLOTHING_SIZES: string[];
+export const CUSTOM_SIZE_MAX_LENGTH: number;
+export function sizeSystemOf(size: string): string;
+export function sortSizes(values: string[]): string[];
+export function normalizeCustomSize(input: string): string | null;

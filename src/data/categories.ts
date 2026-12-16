@@ -35,6 +35,7 @@ export type CategoryId =
   | 'bijoux'
   | 'lingerie'
   | 'tissus'
+  | 'gift-box'
   | 'autres';
 
 // Full fabric-type list for the Tissus category — a dedicated filter
@@ -150,6 +151,11 @@ export const categories: Category[] = [
   // No subcategories — a Tissus product is differentiated by fabric_type
   // (see fabricTypes above), a dedicated filter, not a subcategory.
   { id: 'tissus', label: 'Tissus', subcategories: [] },
+  // Gift Box : coffrets cadeaux composés par les boutiques (demande de la
+  // personne, 15 déc. 2026). Pas de sous-catégorie ; l'occasion et le
+  // destinataire sont des caractéristiques (filters.ts). Titre et
+  // description de page : CATEGORY_HEADINGS / CATEGORY_TITLES (seoText.js).
+  { id: 'gift-box', label: 'Gift Box', subcategories: [] },
   // « Autres » : tout produit qui n'entre dans aucune catégorie ci-dessus.
   // Pas de sous-catégorie ; le vendeur nomme et décrit librement le produit.
   // Titre et description de page : CATEGORY_HEADINGS (src/shared/seoText.js).

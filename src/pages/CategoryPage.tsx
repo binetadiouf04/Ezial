@@ -2,7 +2,8 @@ import { useState, useMemo } from 'react';
 import { useApp } from '@/store/AppContext';
 import { categoryMap, type CategoryId } from '@/data/categories';
 import { variantNameMatchesFilterGroup, type Product } from '@/data/products';
-import { getFilters, type FilterGroup } from '@/data/filters';
+import { getFilters, clothingSizes, type FilterGroup } from '@/data/filters';
+import { sortSizes } from '@/shared/clothingSizes';
 import { canonicalColorName } from '@/data/colors';
 import { fabricSaleModeLabels } from '@/data/categories';
 import { categoryHeading } from '@/shared/seoText';
@@ -65,12 +66,18 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
     return catalogShops.filter((s) => shopIds.has(s.id)).map((s) => s.name).sort();
   }, [baseProducts, catalogShops]);
 
+  // Taille des vêtements : seulement les tailles réellement proposées dans la
+  // catégorie (des dizaines de tailles existent : lettres, EU, jeans…).
+  const sizesPresent = useMemo(() => sortSizes([...new Set(baseProducts.flatMap((p) => p.variants.filter((v) => /^taille$/i.test(v.name)).flatMap((v) => v.values)))]), [baseProducts]);
+
   const allFilters: FilterGroup[] = useMemo(() => [
-    ...categoryFilters,
+    ...categoryFilters
+      .map((f) => (f.options === clothingSizes ? { ...f, options: sizesPresent } : f))
+      .filter((f) => f.options !== sizesPresent || sizesPresent.length > 0),
     { id: 'disponibilite', label: 'Disponibilité', options: ['En stock'] },
     { id: 'promotions', label: 'Promotions', options: ['En promotion'] },
     ...(shopNamesPresent.length > 1 ? [{ id: 'boutique', label: 'Boutique', options: shopNamesPresent, collapsible: true }] : []),
-  ], [categoryFilters, shopNamesPresent]);
+  ], [categoryFilters, shopNamesPresent, sizesPresent]);
 
   const filtered = useMemo(() => {
     let result = [...baseProducts];

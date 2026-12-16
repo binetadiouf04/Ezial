@@ -1,22 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Play, RotateCcw, VideoOff } from 'lucide-react';
 
-// Vidéo d'une fiche produit, pensée pour l'iPhone et les connexions mobiles :
-// - rien n'est téléchargé tant que la vidéo n'est pas à l'écran (IntersectionObserver) ;
-// - vidéo optimisée à l'import (couverture propre à la vidéo = signe d'un fichier
-//   MP4 « faststart » de ~2 Mo) : preload="metadata" (quelques Ko) puis la lecture
-//   démarre au toucher presque sans attente ;
-// - ancienne vidéo non optimisée (sans couverture propre, jusqu'à 50 Mo, index
-//   parfois en fin de fichier) : preload="none" tant que l'acheteur n'a pas touché
-//   « Lire » : la page produit ne paie jamais le poids d'une vidéo qu'on ne regarde pas ;
-// - une seule vidéo lue à la fois (les autres sont mises en pause) ;
-// - en quittant la fiche, le téléchargement est arrêté (src retiré) ;
-// - jamais de lecture automatique : la lecture démarre au toucher (geste de
-//   l'utilisateur, donc autorisée avec le son sur iOS) ; playsInline évite le
-//   plein écran forcé de l'iPhone ;
-// - couverture : celle de la vidéo, sinon la première photo du produit ; sans
-//   photo, la première image de la vidéo (fragment #t=0.1, seul moyen pour Safari
-//   iOS de l'afficher) ;
+// Vidéo d'une fiche produit, pensée pour l'iPhone et les connexions mobiles
+// (demande du 15 déc. 2026) :
+// - la vidéo n'est PAS chargée avant la lecture : l'élément <video> n'a aucune
+//   adresse (src) et preload="none" tant que la personne n'a pas touché « Lire la
+//   vidéo » ; seule la miniature (image de couverture) est affichée ;
+// - miniature : la couverture extraite à l'envoi par le vendeur (720 px,
+//   product_images.thumbnail_storage_path, voir src/lib/videoOptimize.ts), sinon
+//   la première photo du produit (anciennes vidéos sans couverture) ;
+// - la vidéo lue est le fichier stocké (storage_path), c'est-à-dire la version
+//   optimisée à l'envoi (MP4 H.264 720p, ~1,5 Mbit/s, index en tête) ;
+// - toujours sans son (muted, et remise en muet si on tente de l'activer) ;
+// - jamais de lecture automatique, jamais de boucle, et rien ne se passe à la fin
+//   (pas de passage au média suivant) ; playsInline évite le plein écran forcé de
+//   l'iPhone ;
+// - une seule vidéo lue à la fois ; mise en pause quand elle sort de l'écran ;
+// - en quittant la fiche (ou en changeant de média), le téléchargement est
+//   arrêté (src retiré) ;
 // - indicateur de chargement pendant l'attente, et en cas d'échec un message
 //   clair en français, avec « Réessayer » et le retour aux photos.
 
@@ -25,22 +26,15 @@ let playingVideo: HTMLVideoElement | null = null;
 
 type Phase = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
 
-function withFirstFrame(url: string): string {
-  return url.includes('#') ? url : `${url}#t=0.1`;
-}
-
 export default function ProductVideo({
   src,
   poster,
-  ownCover = false,
   title,
   onShowPhotos,
 }: {
   src: string;
-  /** Première photo du produit (ou sa miniature), affichée avant la lecture. */
+  /** Miniature affichée avant la lecture : couverture de la vidéo, sinon première photo du produit. */
   poster?: string;
-  /** La couverture est celle de la vidéo elle-même : fichier optimisé (index en tête), préchargement des seules métadonnées. */
-  ownCover?: boolean;
   /** Nom du produit, pour les lecteurs d'écran. */
   title: string;
   /** Retour à la première photo quand la vidéo ne peut pas être lue. */
@@ -48,54 +42,54 @@ export default function ProductVideo({
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [visible, setVisible] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [attempt, setAttempt] = useState(0);
   const [posterFailed, setPosterFailed] = useState(false);
   const hasPoster = Boolean(poster) && !posterFailed;
 
-  // Monté seulement à proximité de l'écran ; mis en pause dès qu'il en sort.
+  // Mise en pause dès que la vidéo sort de l'écran (jamais de reprise automatique).
   useEffect(() => {
     const el = wrapperRef.current;
-    if (!el) return;
-    if (typeof IntersectionObserver === 'undefined') { setVisible(true); return; }
+    if (!el || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) setVisible(true);
-      else videoRef.current?.pause();
-    }, { rootMargin: '200px' });
+      if (!entry.isIntersecting) videoRef.current?.pause();
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  // En quittant la fiche (ou en changeant de média) : arrêt de la lecture ET du
-  // téléchargement en cours.
+  // En quittant la fiche (ou en changeant de média, ou avant un nouvel essai) :
+  // arrêt de la lecture ET du téléchargement en cours.
   useEffect(() => {
     const video = videoRef.current;
     return () => {
       if (!video) return;
       if (playingVideo === video) playingVideo = null;
+      if (!video.getAttribute('src')) return;
       video.pause();
       video.removeAttribute('src');
       video.load();
     };
-  }, [visible, attempt]);
+  }, [attempt]);
 
+  // Lecture au toucher : l'adresse de la vidéo n'est donnée qu'ici, dans le
+  // geste de la personne (rien n'est téléchargé avant).
   const play = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
+    video.muted = true;
+    video.defaultMuted = true;
+    if (!video.getAttribute('src')) {
+      video.preload = 'auto';
+      video.src = src;
+    }
     setPhase('loading');
     video.play().catch((err: unknown) => {
-      // Lecture refusée avec le son (réglage du navigateur) : nouvel essai en muet.
-      if (err instanceof DOMException && err.name === 'NotAllowedError' && !video.muted) {
-        video.muted = true;
-        video.play().catch(() => setPhase('paused'));
-        return;
-      }
       // Une erreur de chargement arrive aussi par l'événement « error » ; une
       // interruption (AbortError) ne doit pas afficher d'erreur.
       if (!(err instanceof DOMException && err.name === 'AbortError')) setPhase((p) => (p === 'error' ? p : 'paused'));
     });
-  }, []);
+  }, [src]);
 
   const retry = () => {
     setPhase('idle');
@@ -105,19 +99,29 @@ export default function ProductVideo({
   const showPoster = phase === 'idle' || phase === 'error';
 
   return (
-    <div ref={wrapperRef} className="relative h-full w-full bg-ink/5">
-      {visible && (
-        <video
+    <div ref={wrapperRef} className="relative h-full w-full bg-cream">
+      {/* Sans miniature (ni couverture ni photo) : fond crème sobre, jamais de
+         téléchargement de la vidéo pour en montrer une image. */}
+      {!hasPoster && phase === 'idle' && (
+        <div aria-hidden="true" className="absolute inset-0" style={{ background: 'repeating-linear-gradient(45deg, #EFE6DF 0 2px, #F8F3EE 2px 10px)' }} />
+      )}
+      <video
           key={attempt}
           ref={videoRef}
-          // Sans couverture, la première image de la vidéo en tient lieu.
-          src={hasPoster ? src : withFirstFrame(src)}
+          // Aucune adresse ici : elle est donnée par play(), au toucher.
           poster={hasPoster ? poster : undefined}
-          preload={hasPoster && !ownCover ? 'none' : 'metadata'}
+          preload="none"
+          muted
           playsInline
+          disableRemotePlayback
           controls={phase === 'playing' || phase === 'paused'}
-          aria-label={`Vidéo du produit ${title}`}
-          className="h-full w-full object-cover"
+          controlsList="nodownload noremoteplayback"
+          aria-label={`Vidéo du produit ${title} (sans son)`}
+          className="relative h-full w-full object-cover"
+          // Toujours sans son : si les commandes réactivent le son, la vidéo repasse en muet.
+          onVolumeChange={(e) => { if (!e.currentTarget.muted) e.currentTarget.muted = true; }}
+          // Fin de la vidéo : elle reste sur sa dernière image, rien ne défile.
+          onEnded={() => setPhase('paused')}
           onWaiting={() => setPhase((p) => (p === 'playing' ? 'loading' : p))}
           onPlay={(e) => {
             if (playingVideo && playingVideo !== e.currentTarget) playingVideo.pause();
@@ -131,9 +135,8 @@ export default function ProductVideo({
             // erreur et n'affichent qu'un cadre noir. Traité comme un échec.
             if (e.currentTarget.videoWidth === 0) setPhase('error');
           }}
-          onError={() => setPhase('error')}
+          onError={(e) => { if (e.currentTarget.getAttribute('src')) setPhase('error'); }}
         />
-      )}
 
       {/* Couverture tant que la vidéo n'a pas démarré (et en cas d'échec). */}
       {showPoster && hasPoster && (
@@ -151,13 +154,13 @@ export default function ProductVideo({
         <button
           type="button"
           onClick={play}
-          disabled={!visible}
-          className="absolute inset-0 flex items-center justify-center"
-          aria-label={`Lire la vidéo du produit ${title}`}
+          className="absolute inset-0 flex flex-col items-center justify-center gap-2"
+          aria-label={`Lire la vidéo du produit ${title} (sans son)`}
         >
-          <span className="flex items-center gap-2 rounded-full bg-burgundy/90 px-4 py-2.5 text-sm font-semibold text-cream shadow-lg backdrop-blur">
-            <Play size={18} fill="currentColor" /> Lire la vidéo
+          <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-burgundy/90 text-cream shadow-lg ring-2 ring-cream/80">
+            <Play size={26} fill="currentColor" className="translate-x-0.5" />
           </span>
+          <span aria-hidden="true" className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-ink shadow">Lire la vidéo</span>
         </button>
       )}
 

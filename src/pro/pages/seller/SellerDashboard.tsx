@@ -6,7 +6,7 @@ import { fetchSellerFinances } from '@/lib/supabaseSellerFinances';
 import { fetchSellerOrders, type SellerOrderSummary } from '@/lib/supabaseSellerOrders';
 import { fetchSellerProducts } from '@/lib/supabaseSellerProducts';
 import { fetchShopOnboarding, activateShopIfReady } from '@/lib/supabaseSellerShop';
-import { fetchSellerSubscription, fetchSubscriptionPayments, summarizeCurrentPlan, type CurrentPlanSummary, type SellerGiftInfo } from '@/lib/supabaseSellerSubscription';
+import { fetchSellerSubscription, fetchSubscriptionPayments, FREE_PRODUCT_LIMIT, summarizeCurrentPlan, type CurrentPlanSummary, type SellerGiftInfo } from '@/lib/supabaseSellerSubscription';
 import { formatFCFA, formatDateTime, formatDate } from '../../data';
 import { StatusChip } from '../../components/StatusChip';
 import GiftAccessNotice from '../../components/GiftAccessNotice';
@@ -23,7 +23,7 @@ export default function SellerDashboard() {
   // their actual plan. Now the same real per-shop limit "Mon abonnement"
   // already shows (fetchSellerSubscription().productLimit), not a second,
   // independently-wrong number.
-  const [productLimit, setProductLimit] = useState(10);
+  const [productLimit, setProductLimit] = useState(FREE_PRODUCT_LIMIT);
   const [planSummary, setPlanSummary] = useState<CurrentPlanSummary | null>(null);
   const [gift, setGift] = useState<SellerGiftInfo | null>(null);
   const [availableBalance, setAvailableBalance] = useState(0);

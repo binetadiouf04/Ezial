@@ -423,6 +423,68 @@ P -f $SQL/livreurs-zones-retour.sql >/dev/null
 P -f $SQL/livreurs-zones-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regprocedure('public.driver_zone_allows(uuid,numeric,numeric)') is null and not exists (select 1 from information_schema.columns where table_name = 'profiles' and column_name = 'delivery_zone')")" = "t" ]; then echo "OK    : retour arrière des zones rejoué deux fois"; else echo "ÉCHEC : retour arrière des zones incomplet"; fi
 P -f $SQL/livreurs-zones.sql >/dev/null
+echo "== Quotas 15 / 45 et versements automatiques, appliqués deux fois"
+P -f 20-prerequis-quotas-versements.sql >/dev/null
+P -c "create table if not exists tests.qv_base as select p.oid::regprocedure::text sig, md5(replace(pg_get_functiondef(p.oid),E'\r','')) h from pg_proc p where p.oid in ('public.enforce_product_limit()'::regprocedure,'public.choose_published_products(uuid[])'::regprocedure,'public.process_subscription_expirations()'::regprocedure,'public.admin_end_premium_grant(uuid,text)'::regprocedure,'public.admin_grant_premium(uuid,integer,text)'::regprocedure,'public.request_seller_payout(uuid)'::regprocedure,'public.record_seller_payout(uuid,integer)'::regprocedure)" >/dev/null
+P -f $SQL/quotas-produits-15-45.sql >/dev/null
+P -f $SQL/versements-automatiques-vendeurs.sql >/dev/null
+P -c "insert into public.admin_notifications (type, title) values ('seller_payout_request', 'Q33 ancienne demande')" >/dev/null
+P -f $SQL/quotas-produits-15-45.sql >/dev/null
+P -f $SQL/versements-automatiques-vendeurs.sql >/dev/null
+for t in tests33/*.sql; do T "$t"; done
+P -f $SQL/quotas-produits-15-45-retour.sql >/dev/null; P -f $SQL/versements-automatiques-vendeurs-retour.sql >/dev/null
+P -f $SQL/quotas-produits-15-45-retour.sql >/dev/null; P -f $SQL/versements-automatiques-vendeurs-retour.sql >/dev/null
+if [ "$(P -tA -c "select (select count(*) from tests.qv_base b join pg_proc p on p.oid::regprocedure::text = b.sig where md5(replace(pg_get_functiondef(p.oid),E'\r','')) <> b.h) = 0 and to_regclass('public.seller_transactions_one_sale_per_part') is null")" = "t" ]; then echo "OK    : retour arrière quotas et versements rejoué deux fois"; else echo "ÉCHEC : retour arrière quotas / versements incomplet"; fi
+P -f $SQL/quotas-produits-15-45.sql >/dev/null
+P -f $SQL/versements-automatiques-vendeurs.sql >/dev/null
+echo "== Brouillons : adresse du produit qui suit le nom, appliqué deux fois"
+P -f 35-prerequis-slug-produits.sql >/dev/null
+P -f $SQL/brouillon-produit-slug-retour.sql >/dev/null
+P -f $SQL/brouillon-produit-slug.sql >/dev/null
+P -f $SQL/brouillon-produit-slug.sql >/dev/null
+for t in tests35/*.sql; do T "$t"; done
+P -f $SQL/brouillon-produit-slug-retour.sql >/dev/null
+P -f $SQL/brouillon-produit-slug-retour.sql >/dev/null
+if [ "$(P -tA -c "select position('UPDATE OF slug ON' in (select pg_get_triggerdef(oid) from pg_trigger where tgname = 'trg_set_product_slug')) > 0")" = "t" ]; then echo "OK    : retour arrière des brouillons rejoué deux fois"; else echo "ÉCHEC : retour arrière des brouillons incomplet"; fi
+P -f $SQL/brouillon-produit-slug.sql >/dev/null
+echo "== Tendances : point de départ et interactions réelles, appliqué deux fois"
+P -f 20-prerequis-tendances.sql >/dev/null
+P -f $SQL/tendances-point-de-depart.sql >/dev/null
+P -f $SQL/tendances-point-de-depart.sql >/dev/null
+for t in tests38/*.sql; do T "$t"; done
+P -f $SQL/tendances-point-de-depart-retour.sql >/dev/null
+P -f $SQL/tendances-point-de-depart-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.trending_settings') is null and to_regclass('public.product_interactions') is null and position('trending_settings' in pg_get_functiondef('public.product_popularity()'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière des tendances rejoué deux fois"; else echo "ÉCHEC : retour arrière des tendances incomplet"; fi
+P -f $SQL/tendances-point-de-depart.sql >/dev/null
+echo "== Stock propre d'Ezial au 21 décembre, appliqué deux fois"
+P -f $SQL/stock-ezial-21-decembre.sql >/dev/null
+P -f $SQL/stock-ezial-21-decembre.sql >/dev/null
+for t in tests39/*.sql tests38/*.sql; do T "$t"; done
+P -f $SQL/stock-ezial-21-decembre-retour.sql >/dev/null
+P -f $SQL/stock-ezial-21-decembre-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regclass('public.product_availability_alerts') is null and to_regprocedure('ezial_private.order_items_available_guard()') is null and not exists (select 1 from information_schema.columns where table_name = 'products' and column_name = 'available_from')")" = "t" ]; then echo "OK    : retour arrière du stock Ezial rejoué deux fois"; else echo "ÉCHEC : retour arrière du stock Ezial incomplet"; fi
+P -f $SQL/stock-ezial-21-decembre.sql >/dev/null
+for t in tests39/*.sql; do T "$t"; done
+echo "== Canada sans point de retrait, parcours e-mail, appliqué deux fois"
+P -f $SQL/canada-retrait-courriel.sql >/dev/null
+P -f $SQL/canada-retrait-courriel.sql >/dev/null
+for t in tests37/*.sql tests22/*.sql tests23/*.sql tests27/*.sql; do T "$t"; done
+P -f $SQL/canada-retrait-courriel-retour.sql >/dev/null
+P -f $SQL/canada-retrait-courriel-retour.sql >/dev/null
+if [ "$(P -tA -c "select position('country_code = ''CA''' in pg_get_functiondef('public.create_international_order(jsonb)'::regprocedure)) = 0 and not exists (select 1 from pg_trigger where tgname = 'intl_shipments_canada_sans_point')")" = "t" ]; then echo "OK    : retour arrière Canada rejoué deux fois"; else echo "ÉCHEC : retour arrière Canada incomplet"; fi
+P -f $SQL/canada-retrait-courriel.sql >/dev/null
+echo "== Codes en pourcentage sur prix normal (campagnes telles qu'en production), appliqué deux fois"
+P -f 36-prerequis-promotions.sql >/dev/null
+P -f $SQL/promotions-1-structure.sql >/dev/null
+P -f $SQL/promotions-2-commande.sql >/dev/null
+P -f $SQL/promotions-4-code-test.sql >/dev/null
+P -f $SQL/promo-pourcentage-prix-normal.sql >/dev/null
+P -f $SQL/promo-pourcentage-prix-normal.sql >/dev/null
+for t in tests36/*.sql tests30/*.sql tests31/*.sql tests32/*.sql; do T "$t"; done
+P -f $SQL/promo-pourcentage-prix-normal-retour.sql >/dev/null
+P -f $SQL/promo-pourcentage-prix-normal-retour.sql >/dev/null
+if [ "$(P -tA -c "select md5(replace(pg_get_functiondef('ezial_private.promotion_compute(public.promotions,jsonb,uuid,integer,uuid,jsonb)'::regprocedure),E'\r','')) = '8fa5f4e557a8b43d6a0a5c22fda1298e'")" = "t" ]; then echo "OK    : retour arrière des codes en pourcentage = production"; else echo "ÉCHEC : retour arrière des codes en pourcentage incomplet"; fi
+P -f $SQL/promo-pourcentage-prix-normal.sql >/dev/null
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

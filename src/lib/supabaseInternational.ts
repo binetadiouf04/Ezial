@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { isModuleMissing } from './supabaseFeatureDetect';
+import { emailDispatchOutcome } from './intlEmailCore';
 import { parsePublicInternationalInfo, type IntlAttributeRule, type IntlSeoEntry } from '@/shared/internationalSeo';
 
 // Ezial International — « Retrait GP » (expédition groupée, retrait dans un point partenaire d'une ville desservie).
@@ -311,27 +312,30 @@ export function arrivalInputError(address: string, phone: string, note: string):
 }
 
 /** Arrivée : adresse et numéro de récupération pour des commandes d'une même ville (colis « disponible », notification et e-mail). */
-export async function adminIntlSetArrival(orderIds: string[], address: string, phone: string, note: string): Promise<{ updated: number; emails: number } | { error: string }> {
+export async function adminIntlSetArrival(orderIds: string[], address: string, phone: string, note: string): Promise<{ updated: number; emails: number; withoutEmail: string[] } | { error: string }> {
   try {
     const { data, error } = await supabase.rpc('admin_intl_set_arrival', {
       p_order_ids: orderIds, p_address: address.trim(), p_phone: phone.trim(), p_note: note.trim() || null,
     });
     if (error) return { error: friendly(error, 'Enregistrement de l’arrivée impossible.') };
     const v = (data ?? {}) as Record<string, unknown>;
-    return { updated: num(v.updated), emails: num(v.emails) };
+    // withoutEmail (canada-retrait-courriel.sql) : numéros des commandes sans adresse e-mail valide (notification seule).
+    const withoutEmail = Array.isArray(v.withoutEmail) ? (v.withoutEmail as unknown[]).filter((x): x is string => typeof x === 'string' && x !== '') : [];
+    return { updated: num(v.updated), emails: num(v.emails), withoutEmail };
   } catch {
     return { error: 'Enregistrement de l’arrivée impossible. Vérifiez votre connexion et réessayez.' };
   }
 }
 
-/** Demande l'envoi des e-mails en file (fonction serveur email-dispatch). sent = false si l'envoi n'est pas configuré ou a échoué. */
-export async function dispatchQueuedEmails(): Promise<{ sent: boolean }> {
+/** Demande l'envoi des e-mails en file (fonction serveur email-dispatch). sent = false si l'envoi n'est pas configuré ou a échoué ;
+ * reason nomme alors le réglage exact (RESEND_API_KEY : service de courriel, EMAIL_FROM : adresse d'expédition). */
+export async function dispatchQueuedEmails(): Promise<{ sent: boolean; reason?: string }> {
   try {
     const { data, error } = await supabase.functions.invoke('email-dispatch', { body: {} });
-    if (error) return { sent: false };
-    return { sent: !(data && typeof data === 'object' && (data as { configured?: unknown }).configured === false) };
+    if (error) return { sent: false, reason: 'Fonction d’envoi des e-mails injoignable (email-dispatch).' };
+    return emailDispatchOutcome(data);
   } catch {
-    return { sent: false };
+    return { sent: false, reason: 'Fonction d’envoi des e-mails injoignable (email-dispatch).' };
   }
 }
 

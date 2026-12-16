@@ -110,7 +110,7 @@ export function IntlOrderRecap({ intl, total, shippingOffered = false, detailed 
       ) : detailed ? (
         <div className="flex justify-between gap-3"><span className="text-ink/60">Destination</span><span className="text-right font-medium text-ink">{city.name}, {country.name}</span></div>
       ) : (
-        <div className="flex justify-between gap-3"><span className="text-ink/60">Point de retrait</span><span className="text-right font-medium text-ink">{city.name}, {country.name}</span></div>
+        <div className="flex justify-between gap-3"><span className="text-ink/60">{pickupOnArrival ? 'Récupération' : 'Point de retrait'}</span><span className="text-right font-medium text-ink">{city.name}, {country.name}</span></div>
       )}
       {pickupOnArrival && !postForwarding && (
         <div className="flex justify-between gap-3"><span className="flex-shrink-0 text-ink/60">Retrait</span><span className="text-right font-medium text-ink">Adresse envoyée par e-mail</span></div>

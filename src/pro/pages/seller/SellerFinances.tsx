@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { usePro } from '../../ProContext';
 import { formatFCFA, formatDate } from '../../data';
-import { fetchSellerFinances, requestSellerPayout, type SellerTransactionRow } from '@/lib/supabaseSellerFinances';
+import { fetchSellerFinances, type SellerTransactionRow } from '@/lib/supabaseSellerFinances';
 import { fetchSellerSubscription } from '@/lib/supabaseSellerSubscription';
 import { FREE_COMMISSION_PERCENT, PREMIUM_COMMISSION_PERCENT } from '@/data/subscriptionPlans';
 import FinanceSummary from '../../components/FinanceSummary';
 import { StatusChip } from '../../components/StatusChip';
-import { Wallet, TrendingUp, Calendar, Check, Loader2 } from 'lucide-react';
+import { Wallet, TrendingUp, Calendar, RefreshCw } from 'lucide-react';
+import { AUTO_PAYOUT_TEXT } from '@/lib/sellerPayoutCore';
 import {
   fetchSellerFinanceSummary, fetchMyPayoutMethods, fetchMyPayouts,
   type SellerPaymentSummary, type PayoutMethod, type SellerPayout,
@@ -43,10 +44,8 @@ export default function SellerFinances() {
   const [commissionTotal, setCommissionTotal] = useState(0);
   const [netTotal, setNetTotal] = useState(0);
   const [availableBalance, setAvailableBalance] = useState(0);
+  const [alreadyPaid, setAlreadyPaid] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [requesting, setRequesting] = useState(false);
-  const [requestError, setRequestError] = useState('');
-  const [requestSent, setRequestSent] = useState(false);
   const [commissionRate, setCommissionRate] = useState<number | null>(null);
   const [payments, setPayments] = useState<PaymentsState>({ kind: 'missing' });
 
@@ -72,6 +71,7 @@ export default function SellerFinances() {
       setCommissionTotal(summary.commissionTotal);
       setNetTotal(summary.netTotal);
       setAvailableBalance(summary.availableBalance);
+      setAlreadyPaid(summary.alreadyPaid);
       // The official Ezial shop pays no commission (create_order records 0).
       setCommissionRate(sellerShopIsOfficial ? 0 : sub.isProActive ? PREMIUM_COMMISSION_PERCENT : FREE_COMMISSION_PERCENT);
       setIsLoading(false);
@@ -85,17 +85,6 @@ export default function SellerFinances() {
   };
 
   const commissionHint = commissionRate === 0 ? 'Aucune commission' : `${commissionRate ?? FREE_COMMISSION_PERCENT} %, déduite automatiquement`;
-
-  const handleRequestPayout = async () => {
-    if (!sellerSupabaseShopId) return;
-    setRequesting(true);
-    setRequestError('');
-    const result = await requestSellerPayout(sellerSupabaseShopId);
-    setRequesting(false);
-    if (result.error) { setRequestError(result.error); return; }
-    setRequestSent(true);
-    setTimeout(() => setRequestSent(false), 4000);
-  };
 
   const now = Date.now();
   const weeklyNet = transactions
@@ -139,19 +128,27 @@ export default function SellerFinances() {
       )}
       {payments.kind === 'ready' && payments.error && <p className="text-sm text-burgundy">{payments.error}</p>}
 
-      {/* Available balance */}
-      <div className="card p-5">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-ink/50 flex items-center gap-1.5"><Wallet size={14} /> Solde disponible</p>
-            <p className="mt-1 font-display text-2xl font-semibold text-burgundy">{formatFCFA(availableBalance)}</p>
+      {/* Solde (sans module paiements : déjà affiché par « Mes paiements » sinon) */}
+      {payments.kind !== 'ready' && (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="card p-4">
+            <p className="text-xs font-medium text-ink/50 flex items-center gap-1.5"><Wallet size={14} /> À verser</p>
+            <p className="mt-1.5 font-display text-xl font-semibold text-burgundy">{formatFCFA(availableBalance)}</p>
           </div>
-          <button onClick={() => void handleRequestPayout()} disabled={requesting || availableBalance <= 0} className="btn-primary flex items-center gap-1.5 flex-shrink-0">
-            {requesting ? <Loader2 size={15} className="animate-spin" /> : requestSent ? <Check size={15} /> : null}
-            {requestSent ? 'Demande envoyée' : 'Demander un paiement'}
-          </button>
+          <div className="card p-4">
+            <p className="text-xs font-medium text-ink/50">Déjà versé</p>
+            <p className="mt-1.5 font-display text-xl font-semibold text-ink">{formatFCFA(alreadyPaid)}</p>
+          </div>
         </div>
-        {requestError && <p className="mt-2 text-sm text-burgundy">{requestError}</p>}
+      )}
+
+      {/* Versements automatiques : aucune demande à faire. */}
+      <div className="card flex items-start gap-3 p-4">
+        <RefreshCw size={17} strokeWidth={1.6} className="mt-0.5 flex-shrink-0 text-burgundy" />
+        <div>
+          <p className="text-sm font-semibold text-ink">Versements automatiques</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-ink/55">{AUTO_PAYOUT_TEXT}</p>
+        </div>
       </div>
 
       {payments.kind === 'ready' && (

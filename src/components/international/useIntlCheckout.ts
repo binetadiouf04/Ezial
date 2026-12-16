@@ -3,7 +3,7 @@ import {
   fetchCountryIneligibleIds, fetchInternationalOffer, fetchInternationalQuote, fetchPostForwardingInfo, matchServedCity,
   type IntlCountry, type InternationalOrderInput, type InternationalQuote, type PostAddress, type PostForwardingInfo,
 } from '@/lib/supabaseInternational';
-import { defaultPickupPointId, initialSelection, intlBlockReason } from '@/lib/intlCheckoutCore';
+import { defaultPickupPointId, initialSelection, intlBlockReason, pickupOnArrivalFor } from '@/lib/intlCheckoutCore';
 
 // État du mode « Retrait GP » du checkout. Tout reste inactif tant que la base ne propose pas l'offre
 // (fetchInternationalOffer() = null) : le checkout de Dakar est alors strictement inchangé.
@@ -71,8 +71,9 @@ export function useIntlCheckout({ enabled, cart, buyerName, buyerPhone }: { enab
   // Proposé seulement si la ville de départ fait partie des villes ouvertes au paiement pour ce pays.
   const postOption = country ? postInfo.find((p) => p.countryCode === country.code && country.cities.some((c) => c.id === p.cityId)) ?? null : null;
   const postForwarding = postChosen && !!postOption && cityId === postOption.cityId;
-  // Ville à retrait annoncé (France) : pas de point à choisir, l'adresse et le numéro arrivent par e-mail avec le colis.
-  const pickupOnArrival = !postForwarding && !!city?.pickupOnArrival;
+  // Ville à retrait annoncé (France) ou Canada (plus de point de retrait) : pas de point à choisir, l'adresse et le
+  // numéro arrivent par e-mail avec le colis.
+  const pickupOnArrival = !postForwarding && !!city && pickupOnArrivalFor(countryCode, city);
 
   const setMode = (next: ReceptionMode) => {
     if (next === 'gp' && offer && !preselected.current) {
@@ -95,7 +96,7 @@ export function useIntlCheckout({ enabled, cart, buyerName, buyerPhone }: { enab
     const c = offer?.find((x) => x.code === code);
     const only = c && c.cities.length === 1 ? c.cities[0] : null;
     setCityId(only?.id ?? '');
-    setPickupPointId(defaultPickupPointId(only));
+    setPickupPointId(defaultPickupPointId(only, code));
   };
 
   const chooseCity = (id: string) => {
@@ -110,7 +111,7 @@ export function useIntlCheckout({ enabled, cart, buyerName, buyerPhone }: { enab
     }
     setPostChosen(false);
     setCityId(id);
-    setPickupPointId(defaultPickupPointId(country?.cities.find((c) => c.id === id)));
+    setPickupPointId(defaultPickupPointId(country?.cities.find((c) => c.id === id), country?.code));
   };
 
   const setResidenceCity = (value: string) => {
@@ -124,7 +125,7 @@ export function useIntlCheckout({ enabled, cart, buyerName, buyerPhone }: { enab
         setPostChosen(false);
         setCountryCode(c.code);
         setCityId(match.id);
-        setPickupPointId(defaultPickupPointId(match));
+        setPickupPointId(defaultPickupPointId(match, c.code));
         setUnserved(false);
         return;
       }

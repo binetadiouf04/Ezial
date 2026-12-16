@@ -32,7 +32,7 @@ import { buildBecomeSellerPage } from './seo/become-seller.mjs';
 import { buildInternationalPage } from './seo/international.mjs';
 import { isSafeSegment, isSafeFilePath, describeValue } from './seo/safe-segment.mjs';
 import { COMPANY, CONTACT, SEO } from '../src/shared/siteInfo.js';
-import { categoryDescriptionFor, categoryHeading, categoryPageTitle, oneLineDescription, textParagraphs, productFallbackDescription, shopFallbackDescription, SHOPS_INDEX_DESCRIPTION } from '../src/shared/seoText.js';
+import { categoryDescriptionFor, categoryHeading, categoryTitleFor, oneLineDescription, textParagraphs, productFallbackDescription, shopFallbackDescription, SHOPS_INDEX_DESCRIPTION } from '../src/shared/seoText.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIST = `${ROOT}dist`;
@@ -124,7 +124,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const CATEGORY_LABELS = {
   vetements: 'Vêtements', chaussures: 'Chaussures', sacs: 'Sacs & Maroquinerie',
   beaute: 'Beauté', parfums: 'Parfums & Senteurs', bijoux: 'Bijoux & Accessoires', lingerie: 'Pyjamas & Lingerie',
-  tissus: 'Tissus', autres: 'Autres',
+  tissus: 'Tissus', 'gift-box': 'Gift Box', autres: 'Autres',
 };
 const SUBCATEGORY_LABELS = {
   femme: 'Femme', homme: 'Homme',
@@ -381,7 +381,7 @@ for (const p of products) {
     ${breadcrumbNav(breadcrumbItems)}
     <main>
       <h1>${esc(p.name)}</h1>
-      ${shop ? `<p><a href="${esc(`${SITE_URL}${shopPath(shop)}`)}">${esc(shop.name)}</a></p>` : ''}
+      ${shop ? `<p>Vendu par <a href="${esc(`${SITE_URL}${shopPath(shop)}`)}">${esc(shop.name)}</a> · <a href="${esc(`${SITE_URL}${shopPath(shop)}`)}">Voir la boutique</a></p>` : ''}
       ${supplierByProduct.has(p.id) ? `<p>Fournisseur : ${esc(supplierByProduct.get(p.id))}</p>` : ''}
       ${images.map((url, i) => `<img src="${esc(url)}" alt="${esc(p.name)}"${i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'} />`).join('')}
       <p>${price.toLocaleString('fr-FR')} FCFA</p>
@@ -463,7 +463,7 @@ for (const [categoryId, menuLabel] of Object.entries(CATEGORY_LABELS)) {
     const sub = subId ? (SUBCATEGORY_LABELS[subId] ?? subId) : null;
     const canonical = sub ? `${SITE_URL}/categorie/${categoryId}/${subId}/` : `${SITE_URL}/categorie/${categoryId}/`;
     const scoped = subId ? categoryProducts.filter((p) => p.subcategory === subId) : categoryProducts;
-    const title = categoryPageTitle(categoryLabel, sub);
+    const title = categoryTitleFor(categoryId, categoryLabel, sub);
     const description = categoryDescriptionFor(categoryId, menuLabel, sub);
     const breadcrumbItems = [
       { name: 'Accueil', url: `${SITE_URL}/` },

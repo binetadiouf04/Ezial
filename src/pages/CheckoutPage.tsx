@@ -10,6 +10,7 @@ import { paymentMethods as paymentMethodsData, cardPaymentMethod } from '@/data/
 import { fetchCardPaymentAvailable } from '@/lib/supabaseCardPayment';
 import { createOrderInSupabase, recordOrderCgvConsent, type CreateOrderPayload, type CreateOrderShopFulfillmentInput, type CreatedOrderResult } from '@/lib/supabaseOrders';
 import { previewPromotion, type AppliedPromotion, type PromotionPreview } from '@/lib/supabasePromotions';
+import { isDiscountedLine, percentCodeNote, promoMessageForDisplay } from '@/shared/promoPercent';
 import { reverseGeocode, type GeocodeResult } from '@/lib/geocoding';
 import { useAddressSearch } from '@/lib/useAddressSearch';
 import { fetchDeliveryFeeQuote, type DeliveryFeeQuote } from '@/lib/supabaseDeliveryFee';
@@ -479,7 +480,7 @@ export default function CheckoutPage() {
   const handlePreviewResult = (res: PromotionPreview) => {
     if (!res.valid && promoCode) {
       // Le code ne s'applique plus (panier modifié, quartier…) : on l'explique et on le retire.
-      setPromoError(res.message ?? 'Ce code ne s’applique plus.');
+      setPromoError(promoMessageForDisplay(res.message) ?? 'Ce code ne s’applique plus.');
       setPromoCode(null);
       return;
     }
@@ -493,7 +494,7 @@ export default function CheckoutPage() {
     setPromoChecking(true);
     const result = await previewPromotion(previewInput(code));
     setPromoChecking(false);
-    if (!result.valid || !result.applied) { setPromoError(result.message ?? 'Code promo invalide.'); return; }
+    if (!result.valid || !result.applied) { setPromoError(promoMessageForDisplay(result.message) ?? 'Code promo invalide.'); return; }
     setPromoCode(result.applied.code ?? code);
     setAppliedPromo(result.applied);
   };
@@ -506,6 +507,13 @@ export default function CheckoutPage() {
   };
 
   const promoLabel = appliedPromo ? (appliedPromo.code ? `Code ${appliedPromo.code}` : appliedPromo.name || 'Offre Ezial') : '';
+  // Code en pourcentage : les articles déjà en promotion gardent leur prix promo (même règle que le serveur,
+  // src/shared/promoPercent.js) ; on le dit quand le panier en contient.
+  const promoPercentNote = appliedPromo ? percentCodeNote(appliedPromo.kind, cart.map((item) => {
+    const p = catalogProducts.find((cp) => cp.id === item.productId);
+    const unitOld = p ? getVariantPrice(p, item.variants).oldPrice : undefined;
+    return { discounted: !!p && isDiscountedLine({ unitPrice: item.unitPrice ?? p.price, originalUnitPrice: unitOld ?? null }) };
+  })) : '';
 
   const validateContactInfo = () => {
     const e: Record<string, string> = {};
@@ -1238,6 +1246,7 @@ export default function CheckoutPage() {
                   </div>
                 )}
                 {promoError && <p className="text-xs text-burgundy">{promoError}</p>}
+                {promoCode && appliedPromo && promoPercentNote && <p className="text-xs text-ink/60">{promoPercentNote}</p>}
                 {!promoCode && appliedPromo?.automatic && (appliedPromo.productDiscount > 0 || appliedPromo.deliveryDiscount > 0) && (
                   <p className="text-xs text-green-700">Offre : {appliedPromo.name}</p>
                 )}
