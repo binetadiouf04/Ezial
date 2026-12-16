@@ -30,7 +30,7 @@ type Def = { keys: string[]; background: string; backgroundSize?: string };
 
 // Échantillons = photos de tissu de la planche fournie par la personne (public/patterns/*.webp, 160 px).
 // On ne montre une image que pour les motifs qui figurent sur cette planche : un motif sans photo
-// (Crocodile, Tie-dye, Multicolore, anciens Tigre / Géométrique / Abstrait) garde l'aperçu neutre,
+// (anciens Tigre / Géométrique / Abstrait) garde l'aperçu neutre,
 // jamais un dessin inventé. Ajouter une photo = ajouter une ligne ci-dessous.
 const photo = (file: string): Pick<Def, 'background' | 'backgroundSize'> => ({ background: `url("/patterns/${file}.webp") center no-repeat`, backgroundSize: 'cover' });
 
@@ -39,6 +39,9 @@ const DEFS: Def[] = [
   { keys: ['leopard', 'guepard', 'panthere'], ...photo('leopard') },
   { keys: ['zebre'], ...photo('zebre') },
   { keys: ['serpent', 'python', 'reptile'], ...photo('serpent') },
+  { keys: ['croco*', 'alligator', 'caiman'], ...photo('crocodile') },
+  { keys: ['tie dye', 'tiedye'], ...photo('tiedye') },
+  { keys: ['multicolore', 'multi*'], ...photo('multicolore') },
   { keys: ['floral', 'fleur'], ...photo('floral') },
   { keys: ['pois', 'dot'], ...photo('pois') },
   { keys: ['carreau', 'vichy', 'tartan', 'ecossais'], ...photo('carreaux') },

@@ -16,8 +16,8 @@ test('normalizePatternName retire accents, casse et ponctuation', () => {
 });
 
 // Motifs de la planche de tissus fournie : seuls ceux-là ont une photo. Les autres gardent l'aperçu neutre.
-const AVEC_PHOTO = ['Léopard', 'Zèbre', 'Serpent', 'Floral', 'Pois', 'Rayures', 'Carreaux'];
-const SANS_PHOTO = ['Crocodile', 'Tie-dye', 'Multicolore', 'Tigre', 'Géométrique', 'Abstrait'];
+const AVEC_PHOTO = ['Léopard', 'Zèbre', 'Serpent', 'Crocodile', 'Floral', 'Pois', 'Rayures', 'Carreaux', 'Tie-dye', 'Multicolore'];
+const SANS_PHOTO = ['Tigre', 'Géométrique', 'Abstrait'];
 
 test('imprimés de la liste du site : photo pour ceux de la planche, aperçu neutre sinon (rien d’inventé)', () => {
   for (const name of commonPrints) {
