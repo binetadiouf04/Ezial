@@ -514,6 +514,14 @@ P -f $SQL/tendances-visiteurs-retour.sql >/dev/null
 P -f $SQL/tendances-visiteurs-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regprocedure('public.record_product_interaction(uuid,text)') is not null and to_regprocedure('public.record_product_interaction(uuid,text,text)') is null")" = "t" ]; then echo "OK    : retour arrière des visiteurs rejoué deux fois"; else echo "ÉCHEC : retour arrière des visiteurs incomplet"; fi
 P -f $SQL/tendances-visiteurs.sql >/dev/null
+echo "== Wave : testeurs, commande « à payer », rapprochement de secours, appliqué deux fois"
+P -f $SQL/wave-testeurs-encaissement.sql >/dev/null
+P -f $SQL/wave-testeurs-encaissement.sql >/dev/null
+for t in tests48/*.sql; do T "$t"; done
+P -f $SQL/wave-testeurs-encaissement-retour.sql >/dev/null
+P -f $SQL/wave-testeurs-encaissement-retour.sql >/dev/null
+if [ "$(P -tA -c "select position('wave-testeurs' in pg_get_functiondef('public.payments_create_transaction(uuid,text,uuid)'::regprocedure)) = 0 and to_regprocedure('public.payments_reconcile_candidates_wave(integer)') is null")" = "t" ]; then echo "OK    : retour arrière Wave testeurs rejoué deux fois"; else echo "ÉCHEC : retour arrière Wave testeurs incomplet"; fi
+P -f $SQL/wave-testeurs-encaissement.sql >/dev/null
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
