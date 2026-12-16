@@ -45,7 +45,7 @@ import {
   applyAttachedMedia, isUploadStillWanted, type DraftSaveState,
 } from '@/lib/productDraftCore';
 import PatternSwatch, { PatternSwatchPreview } from '@/components/PatternSwatch';
-import { SIZE_SYSTEMS, sizeSystemOf, sortSizes, normalizeCustomSize, CUSTOM_SIZE_MAX_LENGTH } from '@/shared/clothingSizes';
+import { SIZE_SYSTEMS, OTHER_SIZE_SYSTEM_IDS, sizeSystemOf, sortSizes, normalizeCustomSize, CUSTOM_SIZE_MAX_LENGTH } from '@/shared/clothingSizes';
 import { MAX_VIDEO_SECONDS, MAX_VIDEO_SOURCE_MB, sizeSummary, formatMo } from '@/lib/videoOptimizeCore';
 import type { VideoOptimizeError } from '@/lib/videoOptimize';
 import ImageCropModal from '../../components/ImageCropModal';
@@ -478,7 +478,8 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
   // Options state: which values are selected per option group
   const [selections, setSelections] = useState<OptionSelection>({});
   // Tailles de vêtements : système affiché (onglet) et saisie d'une taille personnalisée.
-  const [sizeTab, setSizeTab] = useState<string | null>(null);
+  const [sizeTab, setSizeTab] = useState<'lettres' | 'autres' | 'perso'>('lettres');
+  const [otherSizeSystem, setOtherSizeSystem] = useState<string | null>(null);
   const [customSize, setCustomSize] = useState('');
   const [showAllColors, setShowAllColors] = useState<Record<string, boolean>>({});
   // Montres : combinaison de couleurs saisie par le vendeur (« Cadran blanc / Bracelet noir »).
@@ -559,6 +560,9 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
   const [comboData, setComboData] = useState<Record<string, { stock: number; price: number }>>({});
   // Plain stock (used when the product has no variant dimension at all)
   const [simpleStock, setSimpleStock] = useState('');
+  // « Marquer comme épuisé » : les quantités d'avant sont gardées pour « Remettre en stock ».
+  const [stockBeforeSoldOut, setStockBeforeSoldOut] = useState<{ combos: Record<string, { stock: number; price: number }>; simple: string } | null>(null);
+  const stockSectionRef = useRef<HTMLDivElement | null>(null);
 
   // Loads the real product once, then reconstructs every piece of form
   // state from it: category/subcategory (which together with "Type de
@@ -807,6 +811,31 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
     }
     return Math.max(0, parseInt(simpleStock) || 0);
   }, [combinations, comboData, simpleStock]);
+
+  // Épuisé = aucun exemplaire en stock (même règle que la fiche client : stock total à 0).
+  const isSoldOut = totalStock === 0;
+  // Contrôle affiché seulement quand il a un sens : produit en stock, ou déjà épuisé (modification / épuisé à l'instant).
+  const showAvailabilityControl = !loadingExisting && (totalStock > 0 || isEditing || stockBeforeSoldOut !== null);
+
+  const markSoldOut = () => {
+    setStockBeforeSoldOut({ combos: comboData, simple: simpleStock });
+    setComboData((prev) => Object.fromEntries(Object.entries(prev).map(([k, v]) => [k, { ...v, stock: 0 }])));
+    setSimpleStock('0');
+  };
+
+  const restock = () => {
+    const before = stockBeforeSoldOut;
+    const hadStock = before && (Object.values(before.combos).some((c) => c.stock > 0) || (parseInt(before.simple) || 0) > 0);
+    if (before && hadStock) {
+      setComboData(before.combos);
+      setSimpleStock(before.simple);
+      setStockBeforeSoldOut(null);
+      return;
+    }
+    // Aucune quantité connue : on n'en invente pas, on amène le vendeur à les saisir.
+    stockSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    stockSectionRef.current?.querySelector<HTMLInputElement>('input[type="number"]')?.focus();
+  };
 
   // === Handlers ===
 
@@ -1753,49 +1782,55 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
 
   const renderSizePicker = (group: FilterGroup) => {
     const selected = selections[group.id] ?? [];
-    const firstSystem = selected.length > 0 ? sizeSystemOf(sortSizes(selected)[0]) : 'lettres';
-    const tab = sizeTab ?? (firstSystem === 'perso' ? 'perso' : firstSystem);
-    const system = SIZE_SYSTEMS.find((s) => s.id === tab);
+    // « Autres formats » : format des tailles déjà choisies s'il y en a, sinon EU / Turquie.
+    const firstOther = sortSizes(selected).map(sizeSystemOf).find((id) => OTHER_SIZE_SYSTEM_IDS.includes(id));
+    const otherId = otherSizeSystem ?? firstOther ?? 'eu';
+    const system = SIZE_SYSTEMS.find((s) => s.id === (sizeTab === 'lettres' ? 'lettres' : otherId));
     const addCustom = () => {
       const value = normalizeCustomSize(customSize);
       if (!value) return;
       if (!selected.includes(value)) setSizes([...selected, value]);
       setCustomSize('');
     };
-    const tabs = [...SIZE_SYSTEMS.map((s) => ({ id: s.id, label: s.label })), { id: 'perso', label: 'Personnalisée' }];
+    const otherCount = selected.filter((v) => OTHER_SIZE_SYSTEM_IDS.includes(sizeSystemOf(v))).length;
+    const persoCount = selected.filter((v) => sizeSystemOf(v) === 'perso').length;
+    const tabs: { id: 'lettres' | 'autres' | 'perso'; label: string; count: number }[] = [
+      { id: 'lettres', label: 'Lettres', count: selected.filter((v) => sizeSystemOf(v) === 'lettres').length },
+      { id: 'autres', label: 'Autres formats', count: otherCount },
+      { id: 'perso', label: 'Personnalisée', count: persoCount },
+    ];
 
     return (
       <div className="space-y-3">
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 no-scrollbar" role="tablist" aria-label="Système de tailles">
-          {tabs.map((t) => {
-            const count = selected.filter((v) => sizeSystemOf(v) === t.id).length;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                onClick={() => setSizeTab(t.id)}
-                className={`flex-shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${tab === t.id ? 'border-burgundy bg-burgundy/10 text-burgundy' : 'border-line bg-white text-ink/65 hover:border-burgundy/40'}`}
-              >
-                {t.label}{count > 0 ? ` · ${count}` : ''}
-              </button>
-            );
-          })}
+        <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="Format des tailles">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={sizeTab === t.id}
+              onClick={() => setSizeTab(t.id)}
+              className={`min-h-[44px] rounded-lg border px-2 py-2 text-xs font-medium leading-tight transition-colors ${sizeTab === t.id ? 'border-burgundy bg-burgundy/10 text-burgundy' : 'border-line bg-white text-ink/65 hover:border-burgundy/40'}`}
+            >
+              {t.label}{t.count > 0 ? ` · ${t.count}` : ''}
+            </button>
+          ))}
         </div>
 
-        {system ? (
-          <div className="flex flex-wrap gap-2">
-            {system.sizes.map((opt) => (
-              <SelectableChip
-                key={opt}
-                label={opt}
-                selected={selected.includes(opt)}
-                onClick={() => setSizes(selected.includes(opt) ? selected.filter((v) => v !== opt) : [...selected, opt])}
-              />
+        {sizeTab === 'autres' && (
+          <select
+            className="input-field"
+            aria-label="Autres formats de tailles"
+            value={otherId}
+            onChange={(e) => setOtherSizeSystem(e.target.value)}
+          >
+            {SIZE_SYSTEMS.filter((s) => OTHER_SIZE_SYSTEM_IDS.includes(s.id)).map((s) => (
+              <option key={s.id} value={s.id}>{s.label}</option>
             ))}
-          </div>
-        ) : (
+          </select>
+        )}
+
+        {sizeTab === 'perso' ? (
           <div className="flex items-center gap-2">
             <input
               className="input-field flex-1"
@@ -1814,6 +1849,17 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
               <Plus className="h-4 w-4" strokeWidth={1.5} /> Ajouter
             </button>
           </div>
+        ) : system && (
+          <div className="flex flex-wrap gap-2">
+            {system.sizes.map((opt) => (
+              <SelectableChip
+                key={opt}
+                label={opt}
+                selected={selected.includes(opt)}
+                onClick={() => setSizes(selected.includes(opt) ? selected.filter((v) => v !== opt) : [...selected, opt])}
+              />
+            ))}
+          </div>
         )}
 
         {selected.length > 0 && (
@@ -1825,7 +1871,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
                 type="button"
                 onClick={() => setSizes(selected.filter((x) => x !== v))}
                 aria-label={`Retirer la taille ${v}`}
-                className="inline-flex items-center gap-1 rounded-full bg-burgundy px-2.5 py-1 text-xs font-medium text-white"
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-burgundy px-2.5 py-1 text-xs font-medium text-white"
               >
                 {v} <X className="h-3 w-3" strokeWidth={2} />
               </button>
@@ -2560,6 +2606,34 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
             {combinations.length > 0 && <span className="text-xs text-ink/50">Total : <span className="font-semibold text-ink">{totalStock}</span></span>}
           </div>
 
+          {/* Disponibilité : une ligne entière, visible directement, facile à toucher sur mobile. */}
+ {showAvailabilityControl && (isSoldOut ? (
+            <div className="space-y-2">
+              <div role="status" className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-burgundy px-4 text-base font-semibold text-white">
+                Épuisé
+              </div>
+              <button
+                type="button"
+                onClick={restock}
+                className="flex min-h-[48px] w-full items-center justify-center rounded-xl border-2 border-burgundy bg-white px-4 text-base font-semibold text-burgundy active:bg-burgundy/5"
+              >
+                Remettre en stock
+              </button>
+              {!(stockBeforeSoldOut && (Object.values(stockBeforeSoldOut.combos).some((c) => c.stock > 0) || (parseInt(stockBeforeSoldOut.simple) || 0) > 0)) && (
+                <p className="text-xs text-ink/50">Saisissez les quantités disponibles ci-dessous.</p>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={markSoldOut}
+              className="flex min-h-[48px] w-full items-center justify-center rounded-xl border-2 border-burgundy bg-white px-4 text-base font-semibold text-burgundy active:bg-burgundy/5"
+            >
+              Marquer comme épuisé
+            </button>
+          ))}
+          <div ref={stockSectionRef} className="space-y-4">
+
           {combinations.length > 0 ? (
             <>
               {priceByOption && (
@@ -2584,6 +2658,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
               />
             </div>
           )}
+          </div>
         </div>
       )}
 

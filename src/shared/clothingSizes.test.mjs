@@ -1,23 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SIZE_SYSTEMS, ALL_CLOTHING_SIZES, sizeSystemOf, sortSizes, normalizeCustomSize } from './clothingSizes.js';
+import { SIZE_SYSTEMS, OTHER_SIZE_SYSTEM_IDS, ALL_CLOTHING_SIZES, sizeSystemOf, sortSizes, normalizeCustomSize } from './clothingSizes.js';
 
 const sys = (id) => SIZE_SYSTEMS.find((s) => s.id === id).sizes;
 
 test('systèmes de tailles demandés', () => {
-  assert.deepEqual(sys('lettres'), ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL']);
+  assert.deepEqual(sys('lettres'), ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL', 'Taille standard']);
+  assert.ok(!SIZE_SYSTEMS.some((s) => s.sizes.includes('Taille unique')), 'Taille unique n\'est plus proposée');
+  assert.deepEqual(OTHER_SIZE_SYSTEM_IDS, ['eu', 'jeans', 'combinees']);
   assert.deepEqual(sys('eu'), ['32', '34', '36', '38', '40', '42', '44', '46', '48', '50', '52', '54', '56', '58', '60']);
   assert.equal(sys('jeans').length, 27);
   assert.equal(sys('jeans')[0], '24');
   assert.equal(sys('jeans').at(-1), '50');
   assert.ok(sys('combinees').includes('S/M') && sys('combinees').includes('36/38'));
-  assert.deepEqual(sys('unique'), ['Taille unique']);
 });
 
 test('anciennes tailles conservées', () => {
-  for (const s of ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', 'Taille standard', '27', '34']) assert.ok(ALL_CLOTHING_SIZES.includes(s), s);
+  for (const s of ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', 'Taille standard', 'Taille unique', '27', '34']) assert.ok(ALL_CLOTHING_SIZES.includes(s), s);
   assert.equal(sizeSystemOf('XXL'), 'lettres');
-  assert.equal(sizeSystemOf('Taille standard'), 'unique');
+  assert.equal(sizeSystemOf('Taille standard'), 'lettres');
   assert.equal(sizeSystemOf('Petite'), 'perso');
 });
 

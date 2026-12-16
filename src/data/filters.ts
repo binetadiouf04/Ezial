@@ -17,9 +17,10 @@ export const commonColors: string[] = COMMON_COLOR_NAMES;
 
 // Motifs/imprimés — a distinct dimension from COULEUR: never rendered as a
 // solid-color swatch (Léopard, Floral, etc. have no single hex value).
+// Motifs proposés (choix de la personne, 16 déc. 2026) : Tigre, Géométrique, Abstrait et Wax retirés des
+// nouveaux choix ; les motifs déjà enregistrés sur d'anciennes fiches restent affichés et modifiables.
 export const commonPrints: string[] = [
-  'Léopard', 'Tigre', 'Zèbre', 'Serpent', 'Crocodile', 'Floral / fleurs', 'Pois',
-  'Rayures', 'Carreaux', 'Géométrique', 'Abstrait', 'Tie-dye', 'Wax / imprimé africain', 'Multicolore',
+  'Léopard', 'Zèbre', 'Serpent', 'Crocodile', 'Floral', 'Pois', 'Rayures', 'Carreaux', 'Tie-dye', 'Multicolore',
 ];
 
 // Toutes les tailles de vêtements (lettres, EU/Turquie, jeans, combinées, unique + anciennes valeurs) :
