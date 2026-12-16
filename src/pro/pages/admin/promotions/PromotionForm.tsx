@@ -2,6 +2,10 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Check, Loader2, Search, X, Info, Zap, Plus } from 'lucide-react';
 import { categories } from '@/data/categories';
 import {
+  selectionFromTargets, isShopSelected, isCategorySelected, toggleShop, toggleCategory, selectAllShops, clearShops,
+  selectAllCategories, clearCategories, buildTargets, hasNoTarget, isWholeCatalog, type TargetSelection,
+} from '@/lib/promotionTargetsCore';
+import {
   saveAdminPromotion, setAdminPromotionStatus, searchActiveProducts, fetchProductsByIds,
   dakarInputsToIso, isoToDakarInputs, KIND_LABELS,
   type AdminPromotion, type AdminShopOption, type ProductOption,
@@ -28,9 +32,7 @@ interface FormState {
   maxUsesTotal: string;
   maxUsesPerCustomer: string;
   budgetMax: string;
-  shopIds: string[];
-  categoryIds: string[];
-  subcategoryRefs: string[];
+  targets: TargetSelection;
   products: ProductOption[];
   shares: ShareState[];
 }
@@ -78,9 +80,7 @@ function initialState(p: AdminPromotion | null): FormState {
     maxUsesTotal: str(p?.maxUsesTotal),
     maxUsesPerCustomer: str(p?.maxUsesPerCustomer ?? 1),
     budgetMax: str(p?.budgetMax),
-    shopIds: t.filter((x) => x.type === 'shop').map((x) => x.ref),
-    categoryIds: t.filter((x) => x.type === 'category').map((x) => x.ref),
-    subcategoryRefs: t.filter((x) => x.type === 'subcategory').map((x) => x.ref),
+    targets: selectionFromTargets(t),
     products: t.filter((x) => x.type === 'product').map((x) => ({ id: x.ref, name: '…', shopId: '' })),
     // Une part déjà enregistrée a été acceptée par le vendeur.
     shares: (p?.sellerShares ?? []).map((x) => ({ shopId: x.shopId, shareType: x.shareType, shareValue: str(x.shareValue), agreedNote: x.agreedNote ?? '', agreed: true })),
@@ -177,8 +177,11 @@ export default function PromotionForm({
   const [shopFilter, setShopFilter] = useState('');
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setF((prev) => ({ ...prev, [key]: value }));
-  const toggleIn = (key: 'shopIds' | 'categoryIds' | 'subcategoryRefs', id: string) =>
-    setF((prev) => ({ ...prev, [key]: prev[key].includes(id) ? prev[key].filter((x) => x !== id) : [...prev[key], id] }));
+  const setTargets = (fn: (t: TargetSelection) => TargetSelection) => setF((prev) => ({ ...prev, targets: fn(prev.targets) }));
+  const toggleSubcategory = (ref: string) =>
+    setF((prev) => ({ ...prev, targets: { ...prev.targets, subcategoryRefs: prev.targets.subcategoryRefs.includes(ref) ? prev.targets.subcategoryRefs.filter((x) => x !== ref) : [...prev.targets.subcategoryRefs, ref] } }));
+  const allShopIds = useMemo(() => shops.map((x) => x.id), [shops]);
+  const allCategoryIds = useMemo(() => categories.map((c) => c.id), []);
 
   // Après une première tentative, les messages suivent la saisie.
   useEffect(() => {
@@ -220,8 +223,8 @@ export default function PromotionForm({
   const shopNames = useMemo(() => new Map(shops.map((s) => [s.id, s.name])), [shops]);
   const visibleShops = useMemo(() => {
     const q = shopFilter.trim().toLowerCase();
-    return q ? shops.filter((s) => s.name.toLowerCase().includes(q) || f.shopIds.includes(s.id)) : shops;
-  }, [shops, shopFilter, f.shopIds]);
+    return q ? shops.filter((s) => s.name.toLowerCase().includes(q) || isShopSelected(f.targets, s.id)) : shops;
+  }, [shops, shopFilter, f.targets]);
   const updateShare = (shopId: string, patch: Partial<ShareState>) =>
     setF((prev) => ({ ...prev, shares: prev.shares.map((x) => (x.shopId === shopId ? { ...x, ...patch } : x)) }));
   const addShare = (shopId: string) => {
@@ -229,7 +232,8 @@ export default function PromotionForm({
     setF((prev) => ({ ...prev, shares: [...prev.shares, { shopId, shareType: 'fixed', shareValue: '', agreedNote: '', agreed: false }] }));
     setShareShopToAdd('');
   };
-  const targetCount = f.shopIds.length + f.categoryIds.length + f.subcategoryRefs.length + f.products.length;
+  const wholeCatalog = isWholeCatalog(f.targets, f.products.length);
+  const targetCount = buildTargets(f.targets, allShopIds, allCategoryIds, f.products.map((p) => p.id)).length;
 
   const applyDuration = (hours: number) => {
     const base = dakarInputsToIso(f.startDate, f.startTime);
@@ -263,14 +267,10 @@ export default function PromotionForm({
     setErrors(errs);
     setSubmitted(true);
     if (Object.keys(errs).length > 0) { setSaveError('Corrigez les champs signalés.'); return; }
+    if (hasNoTarget(f.targets, f.products.length)) { setSaveError('Cochez au moins une boutique, une catégorie ou un produit.'); return; }
     setSaveError('');
     setSaving(mode);
-    const targets: PromotionTarget[] = [
-      ...f.shopIds.map((ref) => ({ type: 'shop' as const, ref })),
-      ...f.categoryIds.map((ref) => ({ type: 'category' as const, ref })),
-      ...f.subcategoryRefs.map((ref) => ({ type: 'subcategory' as const, ref })),
-      ...f.products.map((p) => ({ type: 'product' as const, ref: p.id })),
-    ];
+    const targets: PromotionTarget[] = buildTargets(f.targets, allShopIds, allCategoryIds, f.products.map((p) => p.id));
     const result = await saveAdminPromotion({
       id: promotion?.id,
       name: f.name,
@@ -411,40 +411,45 @@ export default function PromotionForm({
         </div>
       </Section>
 
-      <Section title="Cibles" aside={<span className="text-[11px] text-ink/50">{targetCount === 0 ? 'Tout le catalogue' : `${targetCount} cible${targetCount > 1 ? 's' : ''}`}</span>}>
+      <Section title="Cibles" aside={<span className="text-[11px] text-ink/50">{wholeCatalog ? 'Tout le catalogue' : `${targetCount} cible${targetCount > 1 ? 's' : ''}`}</span>}>
         <div>
-          <p className="text-xs font-medium text-ink/60 mb-1.5">Boutiques</p>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-ink/60">Boutiques</p>
+            <span className="flex flex-shrink-0 gap-3 whitespace-nowrap text-[11px] font-medium text-burgundy">
+              <button type="button" onClick={() => setTargets(selectAllShops)}>Tout cocher</button>
+              <button type="button" onClick={() => setTargets(clearShops)}>Tout décocher</button>
+            </span>
+          </div>
           {shops.length > 10 && (
             <input className="input-field mb-2 py-2" value={shopFilter} onChange={(e) => setShopFilter(e.target.value)} placeholder="Filtrer les boutiques" aria-label="Filtrer les boutiques" />
           )}
           <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
             {visibleShops.length === 0 && <p className="text-xs text-ink/45">Aucune boutique active.</p>}
             {visibleShops.map((s) => (
-              <Toggle key={s.id} active={f.shopIds.includes(s.id)} onClick={() => toggleIn('shopIds', s.id)}>{s.name}</Toggle>
+              <Toggle key={s.id} active={isShopSelected(f.targets, s.id)} onClick={() => setTargets((t) => toggleShop(t, s.id, allShopIds))}>{s.name}</Toggle>
             ))}
           </div>
         </div>
 
         <div>
-          <p className="text-xs font-medium text-ink/60 mb-1.5">Catégories et sous-catégories</p>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <p className="min-w-0 text-xs font-medium text-ink/60">Catégories</p>
+            <span className="flex flex-shrink-0 gap-3 whitespace-nowrap text-[11px] font-medium text-burgundy">
+              <button type="button" onClick={() => setTargets(selectAllCategories)}>Tout cocher</button>
+              <button type="button" onClick={() => setTargets(clearCategories)}>Tout décocher</button>
+            </span>
+          </div>
           <div className="space-y-2">
             {categories.map((c) => {
-              const whole = f.categoryIds.includes(c.id);
+              const whole = isCategorySelected(f.targets, c.id);
               return (
                 <div key={c.id} className="flex flex-wrap items-center gap-1.5">
-                  <Toggle active={whole} onClick={() => {
-                    setF((prev) => ({
-                      ...prev,
-                      categoryIds: whole ? prev.categoryIds.filter((x) => x !== c.id) : [...prev.categoryIds, c.id],
-                      // Catégorie entière : ses sous-catégories deviennent inutiles.
-                      subcategoryRefs: whole ? prev.subcategoryRefs : prev.subcategoryRefs.filter((r) => !r.startsWith(`${c.id}/`)),
-                    }));
-                  }}>{c.label}</Toggle>
+                  <Toggle active={whole} onClick={() => setTargets((t) => toggleCategory(t, c.id, allCategoryIds))}>{c.label}</Toggle>
                   {!whole && c.subcategories.map((s) => {
                     const ref = `${c.id}/${s.id}`;
-                    const on = f.subcategoryRefs.includes(ref);
+                    const on = f.targets.subcategoryRefs.includes(ref);
                     return (
-                      <button key={ref} type="button" aria-pressed={on} onClick={() => toggleIn('subcategoryRefs', ref)} className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${on ? 'border-burgundy bg-burgundy/5 text-burgundy' : 'border-line text-ink/55'}`}>
+                      <button key={ref} type="button" aria-pressed={on} onClick={() => toggleSubcategory(ref)} className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${on ? 'border-burgundy bg-burgundy/5 text-burgundy' : 'border-line text-ink/55'}`}>
                         {s.label}
                       </button>
                     );
