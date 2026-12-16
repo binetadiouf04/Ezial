@@ -207,7 +207,7 @@ export interface HomeCircleTile {
 // route through a search query on their own label instead of a fabricated
 // category id.
 //
-// Deliberately capped at 24 (4 rows × 6 on tablet/desktop — see
+// Deliberately capped at 27 (rows are balanced on tablet/desktop — see
 // DiscoverMarquee) so each circle can render large and legible instead of
 // shrinking to fit everything in; trimming this list is what keeps the
 // circles big, not the other way around. Categories left out of this
@@ -243,6 +243,9 @@ export const homeCircleTiles: HomeCircleTile[] = [
   { id: 'parfums-femme', label: 'Parfums Femme', image: discover18, route: '/categorie/parfums/parfums-femme' },
   { id: 'parfums-homme', label: 'Parfums Homme', image: discover19, route: '/categorie/parfums/parfums-homme' },
   { id: 'encens', label: 'Encens', image: discover20, route: '/categorie/parfums/encens-parfums-maison' },
+  { id: 'huiles-brumes', label: 'Huiles & brumes', image: '', route: '/categorie/parfums/huiles-brumes' },
+  { id: 'mains-et-pieds', label: 'Manucure & pédicure', image: '', route: '/categorie/beaute/mains-et-pieds' },
+  { id: 'boucles-oreilles', label: 'Boucles d\'oreilles', image: '', route: '/categorie/bijoux/boucles-oreilles' },
   { id: 'bijoux', label: 'Bijoux', image: discover21, route: '/categorie/bijoux' },
   // Montres : photo fournie par la propriétaire (24 nov. 2026), montre Casio, recadrée en
   // 400×400 WebP et embarquée localement comme les autres vignettes « À découvrir ».
