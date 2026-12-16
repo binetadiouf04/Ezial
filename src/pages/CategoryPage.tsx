@@ -79,6 +79,12 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
     ...(shopNamesPresent.length > 1 ? [{ id: 'boutique', label: 'Boutique', options: shopNamesPresent, collapsible: true }] : []),
   ], [categoryFilters, shopNamesPresent, sizesPresent]);
 
+  // Le filtre « Type » est déjà affiché en puces sous le titre : on ne le répète pas dans le panneau de filtres.
+  const panelFilters = useMemo(
+    () => (typeFilterGroup && typeFilterGroup.options.length > 0 ? allFilters.filter((f) => f.id !== 'type') : allFilters),
+    [allFilters, typeFilterGroup],
+  );
+
   const filtered = useMemo(() => {
     let result = [...baseProducts];
     // Accents retirés avant comparaison : « Matière du bracelet » ↔ matieredubracelet.
@@ -168,13 +174,13 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
           {/* Shown from md (tablet) up, not just lg — on an iPad-width
              screen the content column has plenty of room for this and the
              3-column grid together; only phones need the drawer instead. */}
-          <div className="hidden md:block w-[220px] flex-shrink-0"><div className="sticky top-[96px]"><FilterPanel filters={allFilters} selected={selectedFilters} onChange={setSelectedFilters} onClear={() => setSelectedFilters({})} /></div></div>
+          <div className="hidden md:block w-[220px] flex-shrink-0"><div className="sticky top-[96px]"><FilterPanel filters={panelFilters} selected={selectedFilters} onChange={setSelectedFilters} onClear={() => setSelectedFilters({})} /></div></div>
           <div className="min-w-0 flex-1">
             {catalogLoading ? <p className="py-16 text-center text-sm text-ink/45">Chargement des produits…</p> : <ProductGrid products={filtered} columns={4} />}
           </div>
         </div>
       </div>
-      <FilterDrawer open={filtersOpen} onClose={() => setFiltersOpen(false)} filters={allFilters} selected={selectedFilters} onChange={setSelectedFilters} onClear={() => setSelectedFilters({})} />
+      <FilterDrawer open={filtersOpen} onClose={() => setFiltersOpen(false)} filters={panelFilters} selected={selectedFilters} onChange={setSelectedFilters} onClear={() => setSelectedFilters({})} />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { HomeCircleTile } from '@/data/categories';
 import SmartImage from '@/components/SmartImage';
+import { balancedColumns } from '@/lib/discoverGrid';
 
 // Splits tiles round-robin across `rowCount` rows so no two rows end up
 // holding the same set of categories (each tile lands in exactly one row).
@@ -47,15 +48,14 @@ function MarqueeRow({ tiles, direction, onNavigate }: { tiles: HomeCircleTile[];
   );
 }
 
-// Tablette/ordinateur : grille statique, sans animation. Chaque ligne est
-// remplie (8 ronds par ligne sur iPad portrait, 12 dès 1024 px : iPad
-// paysage et ordinateur) avec des colonnes de largeur égale ; la dernière
-// ligne incomplète est centrée. Les ronds prennent toute la largeur de leur
-// colonne (cercles entiers, jamais rognés) et les libellés tiennent sur deux
-// lignes au plus.
+// Tablette/ordinateur : grille statique, sans animation. Les lignes sont ÉQUILIBRÉES : au plus 8 ronds par
+// ligne sur iPad portrait, 12 dès 1024 px (iPad paysage, ordinateur), et le nombre de ronds est réparti à
+// parts égales entre les lignes (18 ronds = 3 × 6 sur iPad portrait, 2 × 9 sur ordinateur) au lieu de
+// laisser une ligne presque vide. Les ronds prennent toute la largeur de leur colonne (cercles entiers,
+// jamais rognés) et les libellés tiennent sur deux lignes au plus.
 function GridTile({ tile, onNavigate }: { tile: HomeCircleTile; onNavigate: (route: string) => void }) {
   return (
-    <button onClick={() => onNavigate(tile.route)} className="group flex basis-[12.5%] flex-col items-center gap-2 px-1.5 lg:basis-[8.333%] lg:px-2">
+    <button onClick={() => onNavigate(tile.route)} className="group flex basis-[calc(100%/var(--cols-md))] flex-col items-center gap-2 px-1.5 lg:basis-[calc(100%/var(--cols-lg))] lg:px-2">
       <div className="relative aspect-square w-full max-w-[7.5rem] overflow-hidden rounded-full bg-cream">
         <SmartImage src={tile.image} alt={tile.label} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
         <div className="absolute inset-0 bg-ink/0 transition-colors group-hover:bg-ink/10" />
@@ -66,8 +66,9 @@ function GridTile({ tile, onNavigate }: { tile: HomeCircleTile; onNavigate: (rou
 }
 
 function DiscoverGrid({ tiles, onNavigate }: { tiles: HomeCircleTile[]; onNavigate: (route: string) => void }) {
+  const style = { '--cols-md': balancedColumns(tiles.length, 8), '--cols-lg': balancedColumns(tiles.length, 12) } as React.CSSProperties;
   return (
-    <div className="flex flex-wrap justify-center gap-y-5">
+    <div className="flex flex-wrap justify-center gap-y-5" style={style}>
       {tiles.map((tile) => (
         <GridTile key={tile.id} tile={tile} onNavigate={onNavigate} />
       ))}

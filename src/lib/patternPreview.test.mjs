@@ -15,12 +15,33 @@ test('normalizePatternName retire accents, casse et ponctuation', () => {
   assert.equal(normalizePatternName('Tie-dye'), 'tie dye');
 });
 
-test('chaque imprimé de la liste du site a un aperçu reconnu', () => {
+// Motifs de la planche de tissus fournie : seuls ceux-là ont une photo. Les autres gardent l'aperçu neutre.
+const AVEC_PHOTO = ['Léopard', 'Zèbre', 'Serpent', 'Floral', 'Pois', 'Rayures', 'Carreaux'];
+const SANS_PHOTO = ['Crocodile', 'Tie-dye', 'Multicolore', 'Tigre', 'Géométrique', 'Abstrait'];
+
+test('imprimés de la liste du site : photo pour ceux de la planche, aperçu neutre sinon (rien d’inventé)', () => {
   for (const name of commonPrints) {
     const p = patternPreview(name);
-    assert.equal(p.known, true, name);
-    assert.ok(p.background.length > 0, name);
+    if (AVEC_PHOTO.includes(name)) {
+      assert.equal(p.known, true, name);
+      assert.match(p.background, /^url\("\/patterns\/[a-z]+\.webp"\)/, name);
+    } else {
+      assert.deepEqual(p, NEUTRAL_PATTERN_PREVIEW, name);
+    }
   }
+  for (const name of SANS_PHOTO) assert.deepEqual(patternPreview(name), NEUTRAL_PATTERN_PREVIEW, name);
+});
+
+test('chaque photo référencée existe dans public/patterns', async () => {
+  const { existsSync } = await import('node:fs');
+  for (const name of [...AVEC_PHOTO, 'Wax']) {
+    const file = patternPreview(name).background.match(/\/patterns\/([a-z]+\.webp)/)[1];
+    assert.ok(existsSync(new URL(`../../public/patterns/${file}`, import.meta.url)), file);
+  }
+});
+
+test('la liste du site ne propose plus Tigre, Géométrique, Abstrait ni Wax', () => {
+  for (const old of ['Tigre', 'Géométrique', 'Abstrait', 'Wax / imprimé africain']) assert.ok(!commonPrints.includes(old), old);
 });
 
 test('un nom libre évoquant un motif est reconnu (« Wax bleu », « Rayé marine »)', () => {
@@ -36,10 +57,9 @@ test('un mot contenu dans un autre ne déclenche pas de faux motif', () => {
   assert.equal(patternPreview('Poison').known, false);
 });
 
-test('nom inconnu ou vide : aperçu neutre sobre, jamais d’image', () => {
+test('nom inconnu ou vide : aperçu neutre sobre', () => {
   assert.deepEqual(patternPreview('Modèle 3'), NEUTRAL_PATTERN_PREVIEW);
   assert.deepEqual(patternPreview(''), NEUTRAL_PATTERN_PREVIEW);
-  for (const name of [...commonPrints, 'Modèle 3']) assert.doesNotMatch(patternPreview(name).background.replace(/url\("data:image\/svg\+xml,[^")]*"\)/g, ''), /url\(/);
 });
 
 test('isPatternOptionName reconnaît les options de motif', () => {
