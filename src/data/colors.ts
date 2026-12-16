@@ -187,6 +187,8 @@ export const COLOR_ALIASES: Record<string, string> = {
   Anthracite: 'Gris anthracite',
   Kaki: 'Vert kaki',
   'Rose fuchsia': 'Fuchsia',
+  // Motif renommé le 16 déc. 2026 : les anciennes fiches « Floral / fleurs » restent trouvées par le filtre « Floral ».
+  'Floral / fleurs': 'Floral',
 };
 
 /** Nom de référence d'une couleur (identique si ce n'est pas un ancien nom). */

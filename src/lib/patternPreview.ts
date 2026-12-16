@@ -61,7 +61,7 @@ const TIE_DYE = svg(
 
 // Ordre important : le premier mot-clé trouvé l'emporte (« Wax léopard » → léopard).
 const DEFS: Def[] = [
-  { keys: ['leopard', 'guepard', 'panthere'], background: `${LEOPARD}, #C9954C`, backgroundSize: '22px 22px' },
+  { keys: ['leopard', 'guepard', 'panthere'], background: `${LEOPARD}, #C9954C`, backgroundSize: '15px 15px' },
   { keys: ['tigre'], background: 'repeating-linear-gradient(115deg, #D98A2B 0 5px, #2B1D12 5px 7px)' },
   { keys: ['zebre'], background: `${ZEBRA}, #F8F3EE`, backgroundSize: '20px 20px' },
   { keys: ['croco*', 'alligator', 'caiman'], background: `${CROCODILE}, #2F3A22`, backgroundSize: '16px 16px' },

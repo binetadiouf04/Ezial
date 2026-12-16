@@ -560,6 +560,9 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
   const [comboData, setComboData] = useState<Record<string, { stock: number; price: number }>>({});
   // Plain stock (used when the product has no variant dimension at all)
   const [simpleStock, setSimpleStock] = useState('');
+  // « Marquer comme épuisé » : les quantités d'avant sont gardées pour « Remettre en stock ».
+  const [stockBeforeSoldOut, setStockBeforeSoldOut] = useState<{ combos: Record<string, { stock: number; price: number }>; simple: string } | null>(null);
+  const stockSectionRef = useRef<HTMLDivElement | null>(null);
 
   // Loads the real product once, then reconstructs every piece of form
   // state from it: category/subcategory (which together with "Type de
@@ -808,6 +811,31 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
     }
     return Math.max(0, parseInt(simpleStock) || 0);
   }, [combinations, comboData, simpleStock]);
+
+  // Épuisé = aucun exemplaire en stock (même règle que la fiche client : stock total à 0).
+  const isSoldOut = totalStock === 0;
+  // Contrôle affiché seulement quand il a un sens : produit en stock, ou déjà épuisé (modification / épuisé à l'instant).
+  const showAvailabilityControl = !loadingExisting && (totalStock > 0 || isEditing || stockBeforeSoldOut !== null);
+
+  const markSoldOut = () => {
+    setStockBeforeSoldOut({ combos: comboData, simple: simpleStock });
+    setComboData((prev) => Object.fromEntries(Object.entries(prev).map(([k, v]) => [k, { ...v, stock: 0 }])));
+    setSimpleStock('0');
+  };
+
+  const restock = () => {
+    const before = stockBeforeSoldOut;
+    const hadStock = before && (Object.values(before.combos).some((c) => c.stock > 0) || (parseInt(before.simple) || 0) > 0);
+    if (before && hadStock) {
+      setComboData(before.combos);
+      setSimpleStock(before.simple);
+      setStockBeforeSoldOut(null);
+      return;
+    }
+    // Aucune quantité connue : on n'en invente pas, on amène le vendeur à les saisir.
+    stockSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    stockSectionRef.current?.querySelector<HTMLInputElement>('input[type="number"]')?.focus();
+  };
 
   // === Handlers ===
 
@@ -2578,6 +2606,34 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
             {combinations.length > 0 && <span className="text-xs text-ink/50">Total : <span className="font-semibold text-ink">{totalStock}</span></span>}
           </div>
 
+          {/* Disponibilité : une ligne entière, visible directement, facile à toucher sur mobile. */}
+ {showAvailabilityControl && (isSoldOut ? (
+            <div className="space-y-2">
+              <div role="status" className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-burgundy px-4 text-base font-semibold text-white">
+                Épuisé
+              </div>
+              <button
+                type="button"
+                onClick={restock}
+                className="flex min-h-[48px] w-full items-center justify-center rounded-xl border-2 border-burgundy bg-white px-4 text-base font-semibold text-burgundy active:bg-burgundy/5"
+              >
+                Remettre en stock
+              </button>
+              {!(stockBeforeSoldOut && (Object.values(stockBeforeSoldOut.combos).some((c) => c.stock > 0) || (parseInt(stockBeforeSoldOut.simple) || 0) > 0)) && (
+                <p className="text-xs text-ink/50">Saisissez les quantités disponibles ci-dessous.</p>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={markSoldOut}
+              className="flex min-h-[48px] w-full items-center justify-center rounded-xl border-2 border-burgundy bg-white px-4 text-base font-semibold text-burgundy active:bg-burgundy/5"
+            >
+              Marquer comme épuisé
+            </button>
+          ))}
+          <div ref={stockSectionRef} className="space-y-4">
+
           {combinations.length > 0 ? (
             <>
               {priceByOption && (
@@ -2602,6 +2658,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
               />
             </div>
           )}
+          </div>
         </div>
       )}
 
