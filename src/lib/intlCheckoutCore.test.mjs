@@ -97,3 +97,13 @@ test('indicatif : Maroc, États-Unis, et +1 ambigu entre Canada et États-Unis',
   assert.equal(countryFromPhone('+15145550000', [{ code: 'CA' }, { code: 'US' }]), null, '+1 : pas de présélection si les deux sont proposés');
   assert.equal(countryFromPhone('+33 6 12 34 56 78', [{ code: 'FR' }]), 'FR');
 });
+
+test('détail de la collecte : « dont collecte : n boutiques × 500 FCFA », rien si la base ne la renvoie pas', async () => {
+  const { collectBreakdownText } = await import('./intlCheckoutCore.ts');
+  const f = (n) => `${n} FCFA`;
+  assert.equal(collectBreakdownText(3, 1500, f), 'dont collecte : 3 boutiques × 500 FCFA');
+  assert.equal(collectBreakdownText(1, 500, f), 'dont collecte : 1 boutique × 500 FCFA');
+  assert.equal(collectBreakdownText(2, 0, f), null);
+  assert.equal(collectBreakdownText(0, 500, f), null);
+  assert.equal(collectBreakdownText(Number.NaN, 500, f), null);
+});

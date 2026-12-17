@@ -4,7 +4,7 @@ import { countryIn } from '@/shared/internationalLinks';
 import PhoneField from '@/components/PhoneField';
 import { formatFCFA } from '@/data/products';
 import { formatDays, formatMoney } from '@/lib/supabaseInternational';
-import { intlPhoneError, UNSERVED_CITY_MESSAGE } from '@/lib/intlCheckoutCore';
+import { collectBreakdownText, intlPhoneError, UNSERVED_CITY_MESSAGE } from '@/lib/intlCheckoutCore';
 import { POST_FORWARDING_OPTION, type IntlCheckoutState, type ReceptionMode } from './useIntlCheckout';
 import PickupPointDetails from './PickupPointDetails';
 
@@ -118,6 +118,9 @@ export function IntlOrderRecap({ intl, total, shippingOffered = false, detailed 
           {quoteLoading ? <Loader2 size={14} className="inline animate-spin text-ink/40" aria-label="Calcul en cours" /> : quote ? `${formatMoney(quote.priceDisplay, quote.currency)} · ${formatFCFA(quote.priceXof)}` : '—'}
         </span>
       </div>
+      {!quoteLoading && quote && !shippingOffered && collectBreakdownText(quote.shopCount, quote.collectXof, formatFCFA) && (
+        <p className="-mt-1 text-right text-xs text-ink/55">{collectBreakdownText(quote.shopCount, quote.collectXof, formatFCFA)}</p>
+      )}
       {shippingOffered && quote && <p className="text-xs font-medium text-green-700">Expédition offerte.</p>}
       {postForwarding && <p className="text-xs text-ink/60">Frais de Poste non inclus.</p>}
       <div className="flex items-baseline justify-between rounded-lg bg-burgundy/[0.06] px-3 py-3">
