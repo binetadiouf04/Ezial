@@ -21,7 +21,7 @@
 //   * une réponse « acceptée » n'est PAS un succès : seul le statut interrogé auprès d'Orange le confirme ;
 //   * aucun numéro de téléphone complet dans les journaux (masqué).
 // TypeScript pur : `fetch` est injectable (aucun appel réseau en test).
-import { constants, createPublicKey, publicEncrypt } from 'node:crypto';
+import { constants, publicEncrypt } from 'node:crypto';
 import type {
   AdapterStatus,
   BalanceResult,
@@ -113,7 +113,9 @@ export function extractPublicKey(body: unknown): string | null {
 
 /** PIN chiffré (RSA) puis encodé en Base64 : 344 caractères pour une clé de 2048 bits. */
 export function encryptPin(pin: string, publicKeyRaw: string, padding: 'pkcs1' | 'oaep' = 'pkcs1'): string {
-  const key = createPublicKey(toPublicKeyPem(publicKeyRaw));
+  // La clé est passée en PEM (texte) et non en objet createPublicKey : dans l'exécution des fonctions Supabase (Deno),
+  // createPublicKey échoue sur la clé d'Orange (« Invalid key type »), alors que le PEM direct fonctionne (vérifié le 17 déc. 2026).
+  const key = toPublicKeyPem(publicKeyRaw);
   const encrypted = publicEncrypt(
     padding === 'oaep'
       ? { key, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha1' }
