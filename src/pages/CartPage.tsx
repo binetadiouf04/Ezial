@@ -48,7 +48,7 @@ export default function CartPage() {
           <p className="text-sm text-ink/60">Panier vide. Vos articles sauvegardés sont ci-dessous.</p>
         </div>
       ) : (
-        <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_360px]">
           <div className="space-y-6">
             {Object.entries(groups).map(([shopId, entries]) => {
               const shop = getShop(shopId);

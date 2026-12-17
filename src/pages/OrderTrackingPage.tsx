@@ -54,7 +54,7 @@ export default function OrderTrackingPage({ orderId }: { orderId: string }) {
         <p className="mt-1 text-sm text-ink/55">Commande <span className="font-mono font-semibold text-ink">{order.id}</span></p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">
         <div className="space-y-5">
           {(order.cancellations ?? []).map((c) => <ShopCancellationCard key={c.orderShopId} cancellation={c} />)}
 

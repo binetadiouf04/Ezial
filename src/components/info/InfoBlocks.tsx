@@ -132,7 +132,7 @@ export default function InfoBlockView({ block }: { block: InfoBlock }) {
 
     case 'steps':
       return (
-        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {block.items.map((step, i) => (
             <li key={step.title} className="flex min-w-0 flex-col rounded-2xl border border-line bg-white p-5 sm:p-6">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-burgundy text-base font-semibold text-white" aria-hidden="true">{i + 1}</span>

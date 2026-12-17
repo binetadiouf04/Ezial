@@ -100,7 +100,7 @@ export default function UrgentDeliverySettingsCard() {
             +{formatFCFA(URGENT_DELIVERY_FEE_FCFA)} par commande, versés à Ezial. Seulement avec livraison à domicile.
           </p>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-ink/60" htmlFor="urgent-lead">Délai minimal (minutes)</label>
               <input id="urgent-lead" type="number" min={0} max={1440} step={15} className="input-field" value={draft.minLeadMinutes}

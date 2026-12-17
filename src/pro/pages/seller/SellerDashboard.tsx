@@ -117,7 +117,7 @@ export default function SellerDashboard() {
 
       {authUserId && <NotificationGateModal userId={authUserId} label="Alertes de commandes" />}
 
-      <div className="grid gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-5">
         {/* Solde disponible — fond bordeaux satiné de l'identité Ezial. */}
         <button
           onClick={() => navigate('/seller/finances')}
@@ -153,7 +153,7 @@ export default function SellerDashboard() {
         </section>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {/* Produits actifs, avec la limite de la formule. */}
         <button onClick={() => navigate('/seller/produits')} className="rounded-xl border border-line bg-white px-4 py-3 text-left transition-colors hover:border-ink/20">
           <span className="flex items-center justify-between gap-2">

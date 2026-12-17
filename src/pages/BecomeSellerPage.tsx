@@ -115,7 +115,7 @@ export default function BecomeSellerPage() {
           <p className="eyebrow mb-2">Vendre sur Ezial</p>
           <h2 id="become-seller-why" className="section-title">Pourquoi vendre sur Ezial ?</h2>
         </div>
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+        <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {BECOME_SELLER_BENEFITS.map(({ icon, title, text }) => { const Icon = ICONS[icon]; return (
             <li key={title} className="rounded-2xl border border-line bg-white p-6">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-burgundy/[0.06] text-burgundy">
@@ -130,7 +130,7 @@ export default function BecomeSellerPage() {
 
       {/* 3. Notre mission */}
       <section aria-labelledby="become-seller-mission" className="border-y border-line bg-white">
-        <div className="container-pro grid gap-8 py-16 sm:py-20 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+        <div className="container-pro grid grid-cols-1 gap-8 py-16 sm:py-20 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
           <div>
             <h2 id="become-seller-mission" className="section-title">Notre mission</h2>
             <p className="mt-3 text-sm leading-relaxed text-ink/60 sm:text-base">{BECOME_SELLER_MISSION_TAGLINE}</p>
@@ -154,7 +154,7 @@ export default function BecomeSellerPage() {
           <p className="eyebrow mb-2">En {BECOME_SELLER_STEPS.length} étapes</p>
           <h2 id="become-seller-steps" className="section-title">Comment ça marche ?</h2>
         </div>
-        <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+        <ol className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
           {BECOME_SELLER_STEPS.map((step, i) => (
             <li key={step.title} className="rounded-2xl border border-line bg-white p-6">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-burgundy font-display text-lg font-semibold text-white" aria-hidden="true">

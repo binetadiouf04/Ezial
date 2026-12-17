@@ -281,7 +281,7 @@ export default function AdminDashboard() {
           </section>
 
           {/* Classements */}
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <section className="min-w-0 rounded-xl border border-line bg-white p-4 sm:p-5" aria-labelledby="top-products-title">
               <h2 id="top-products-title" className="text-sm font-semibold text-ink">Produits les plus vendus</h2>
               <p className="mb-4 mt-0.5 text-xs text-ink/50">Par montant vendu</p>

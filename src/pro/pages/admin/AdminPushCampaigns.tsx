@@ -204,7 +204,7 @@ function Composer({ onCancel, onCreated }: { onCancel: () => void; onCreated: ()
         <button onClick={onCancel} aria-label="Fermer"><X size={18} className="text-ink/40" /></button>
       </div>
 
-      <div className="grid gap-5 md:grid-cols-[1fr_360px] md:items-start">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-[1fr_360px] md:items-start">
       <div className="space-y-4">
       <div>
         <div className="mb-1.5 flex items-baseline justify-between">

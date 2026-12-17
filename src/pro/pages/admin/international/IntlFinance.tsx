@@ -91,7 +91,7 @@ export default function IntlFinance() {
             <Stat label="Délai moyen de transit" value={f.avgTransitDays === null ? '—' : `${f.avgTransitDays.toLocaleString('fr-FR')} jours`} />
             <Stat label="Commandes par groupage" value={f.ordersPerBatch === null ? '—' : f.ordersPerBatch.toLocaleString('fr-FR')} />
           </dl>
-          <div className="grid gap-3 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
             <GroupTable title="Par pays" groups={f.byCountry} />
             <GroupTable title="Par ville" groups={f.byCity} />
             <GroupTable title="Par partenaire GP" groups={f.byPartner} />

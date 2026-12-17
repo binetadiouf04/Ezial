@@ -207,7 +207,7 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
       {/* Avantages pour la diaspora */}
       <section aria-labelledby="international-advantages" className="container-pro py-14 sm:py-20">
         <SectionTitle id="international-advantages" eyebrow="Diaspora sénégalaise">Pourquoi commander sur Ezial {where} ?</SectionTitle>
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:gap-5">
+        <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5">
           {content.advantages.map((a) => (
             <li key={a.title} className="rounded-2xl border border-line bg-white p-6">
               <h3 className="font-display text-xl font-semibold text-ink">{a.title}</h3>
@@ -288,7 +288,7 @@ export default function InternationalPage({ countrySlug }: { countrySlug?: strin
       {/* Comment commander ? */}
       <section aria-labelledby="international-steps" className="container-pro py-14 sm:py-20">
         <SectionTitle id="international-steps" eyebrow={`En ${content.steps.length} étapes`}>Comment commander {where} ?</SectionTitle>
-        <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+        <ol className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {content.steps.map((step, i) => (
             <li key={step.title} className="rounded-2xl border border-line bg-white p-6">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-burgundy font-display text-lg font-semibold text-white" aria-hidden="true">{i + 1}</span>

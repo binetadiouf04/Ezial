@@ -62,7 +62,7 @@ export default function PricingCards({
   const isAnnual = period === 'annual';
 
   return (
-    <div className="grid gap-5 md:grid-cols-2 md:items-stretch lg:gap-6">
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:items-stretch lg:gap-6">
       {/* Ezial Free — white card, discreet border */}
       <div className="flex flex-col rounded-2xl border border-line bg-white p-6 sm:p-8">
         <div>
