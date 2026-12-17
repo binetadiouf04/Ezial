@@ -7,8 +7,9 @@
 // fermée par le système, ce qui effaçait sessionStorage et ramenait à l'écran de
 // connexion alors que la session Supabase (elle aussi dans localStorage) était valide.
 // Effacé à la déconnexion. Contient seulement des libellés, aucun secret ni jeton.
-// Administration : volontairement inchangée (sessionStorage) — accès le plus sensible,
-// une reconnexion après fermeture de l'onglet reste demandée.
+// Administration (demande de la propriétaire, 18 déc. 2026) : même emplacement que la boutique et le livreur, pour ne plus
+// ressaisir son mot de passe à chaque ouverture de l'application installée. Le repère n'ouvre rien tout seul : la vraie
+// session Supabase, le droit « administrateur » et, s'il est activé, le code à deux facteurs sont revérifiés à chaque ouverture.
 
 export type ProMarkerRole = 'seller' | 'driver' | 'admin';
 export interface ProAuthMarker { role: ProMarkerRole; identifier: string; name: string }
@@ -32,7 +33,7 @@ export function readProMarker(): ProAuthMarker | null {
     if (stored) return stored;
     const session = parse(window.sessionStorage.getItem(KEY));
     // Ancien emplacement d'un repère boutique / livreur (avant le 21 nov. 2026) : déplacé.
-    if (session && session.role !== 'admin') {
+    if (session) {
       window.localStorage.setItem(KEY, JSON.stringify(session));
       window.sessionStorage.removeItem(KEY);
     }
@@ -45,8 +46,7 @@ export function readProMarker(): ProAuthMarker | null {
 export function writeProMarker(marker: ProAuthMarker): void {
   try {
     clearProMarker();
-    const store = marker.role === 'admin' ? window.sessionStorage : window.localStorage;
-    store.setItem(KEY, JSON.stringify(marker));
+    window.localStorage.setItem(KEY, JSON.stringify(marker));
   } catch { /* stockage indisponible : reconnexion demandée plus tard */ }
 }
 
