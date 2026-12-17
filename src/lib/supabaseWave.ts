@@ -1,4 +1,4 @@
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { FunctionRegion, FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from './supabaseClient';
 import { isWaveLink } from './orderPayment';
 import { PAYMENT_INITIATE_FUNCTION } from './supabaseOrangeMoney';
@@ -10,6 +10,10 @@ import { PAYMENT_INITIATE_FUNCTION } from './supabaseOrangeMoney';
 //     (Wave l'exige : jamais dans une vue intégrée) ;
 //   * le site ne déclare JAMAIS un paiement réussi : seule la base, après vérification
 //     auprès de Wave, passe la commande à « payée » (l'adresse de retour ne prouve rien).
+
+// Wave n'accepte que des adresses serveur listées : on exécute toujours la création du paiement
+// dans la même région (Paris), pour que l'adresse de sortie reste dans les plages autorisées.
+export const WAVE_REGION = FunctionRegion.EuWest3;
 
 export interface WaveSession {
   transactionId: string;
@@ -26,7 +30,7 @@ export function toSession(transactionId: unknown, url: unknown, expiresAt: unkno
 
 /** Crée (ou réutilise, si elle est encore valable) la session de paiement Wave d'une commande. */
 export async function startWavePayment(orderId: string): Promise<{ session: WaveSession } | { error: string }> {
-  const { data, error } = await supabase.functions.invoke(PAYMENT_INITIATE_FUNCTION, { body: { orderId, provider: 'wave' } });
+  const { data, error } = await supabase.functions.invoke(PAYMENT_INITIATE_FUNCTION, { body: { orderId, provider: 'wave' }, region: WAVE_REGION });
   if (error) {
     if (error instanceof FunctionsHttpError) {
       try {
