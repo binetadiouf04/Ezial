@@ -82,7 +82,7 @@ export default function ProductCard({ product, priority = false, inRow = false }
         {product.isNew && !product.isPromo && !disc && <span className="absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-ink">Nouveau</span>}
         {/* Discret, en bas à gauche : ne masque pas le produit. */}
         {badge && (
-          <span className={`pointer-events-none absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold leading-none shadow-sm ${badge.kind === 'out' ? 'bg-red-600 py-1.5 text-[11px] font-extrabold uppercase tracking-wide text-white' : 'bg-burgundy text-[10px] text-white'}`}>
+          <span className={`pointer-events-none absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold leading-none shadow-sm ${badge.kind === 'out' ? 'bg-burgundy-ruby py-1.5 text-[11px] font-extrabold uppercase tracking-wide text-white' : 'bg-burgundy text-[10px] text-white'}`}>
             {badge.kind === 'out' && <OctagonX size={13} strokeWidth={2.5} aria-hidden="true" />}{badge.label}
           </span>
         )}
