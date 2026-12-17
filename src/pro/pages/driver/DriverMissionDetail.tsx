@@ -392,6 +392,28 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
         </div>
       </div>
 
+      {/* Contact du client dès l'acceptation : le livreur l'appelle AVANT de récupérer les colis, pour s'assurer
+          que le client est prêt à recevoir (sinon il garderait les colis pour rien). */}
+      {!isDelivered && (
+        <div className="rounded-xl border border-burgundy/25 bg-white p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-ink/40">Client à appeler avant la collecte</p>
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-ink">{mission.customerName.split(' ')[0] || 'Client'}</p>
+              {mission.customerPhone
+                ? <p className="truncate text-sm text-ink/60">{mission.customerPhone}</p>
+                : <p className="text-xs text-ink/50">Numéro indisponible : contactez Ezial.</p>}
+            </div>
+            {mission.customerPhone && (
+              <a href={telHref(mission.customerPhone)} className="btn-primary min-h-[44px] flex-shrink-0 px-5">
+                <Phone size={16} /> Appeler
+              </a>
+            )}
+          </div>
+          <p className="mt-2 text-xs text-ink/55">Confirmez qu'il est prêt à recevoir avant de passer chercher les colis.</p>
+        </div>
+      )}
+
       {route && (
         <MissionRoute
           route={route}
