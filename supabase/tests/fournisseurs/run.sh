@@ -530,6 +530,14 @@ P -f $SQL/gp-cadeau-retour.sql >/dev/null
 P -f $SQL/gp-cadeau-retour.sql >/dev/null
 if [ "$(P -tA -c "select position('gp-cadeau' in pg_get_functiondef('public.create_international_order(jsonb)'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière du cadeau GP rejoué deux fois"; else echo "ÉCHEC : retour arrière du cadeau GP incomplet"; fi
 P -f $SQL/gp-cadeau.sql >/dev/null
+echo "== Paiement manuel des vendeuses, appliqué deux fois"
+P -f $SQL/paiement-manuel-vendeurs.sql >/dev/null
+P -f $SQL/paiement-manuel-vendeurs.sql >/dev/null
+for t in tests50/*.sql; do T "$t"; done
+P -f $SQL/paiement-manuel-vendeurs-retour.sql >/dev/null
+P -f $SQL/paiement-manuel-vendeurs-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regprocedure('public.admin_pay_shop_manually(uuid,text,text,text)') is null and to_regprocedure('public.admin_sellers_owed()') is null")" = "t" ]; then echo "OK    : retour arrière du paiement manuel rejoué deux fois"; else echo "ÉCHEC : retour arrière du paiement manuel incomplet"; fi
+P -f $SQL/paiement-manuel-vendeurs.sql >/dev/null
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

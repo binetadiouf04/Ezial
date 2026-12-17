@@ -6,6 +6,7 @@ import { formatFCFA } from '../../data';
 import { TrendingUp, Wallet, ArrowDownCircle, ArrowUpCircle, Loader2, AlertCircle } from 'lucide-react';
 import SmartImage from '@/components/SmartImage';
 import AdminPromotions from './AdminPromotions';
+import AdminPayDue from './AdminPayDue';
 
 const statusLabels: Record<AdminFinanceOverview['shops'][number]['status'], string> = {
   no_sales: 'Aucune vente',
@@ -18,7 +19,7 @@ const statusStyles: Record<AdminFinanceOverview['shops'][number]['status'], stri
   owing: 'bg-amber-50 text-amber-700 border-amber-100',
 };
 
-type Tab = 'overview' | 'campaigns';
+type Tab = 'overview' | 'pay' | 'campaigns';
 
 export default function AdminFinances() {
   const { navigate } = usePro();
@@ -55,9 +56,11 @@ export default function AdminFinances() {
 
       <div className="flex rounded-full border border-line p-1 w-fit">
         <button onClick={() => setTab('overview')} className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'overview' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>Vue d'ensemble</button>
+        <button onClick={() => setTab('pay')} className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'pay' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>À payer</button>
         <button onClick={() => setTab('campaigns')} className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'campaigns' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>Campagnes</button>
       </div>
 
+      {tab === 'pay' && <AdminPayDue />}
       {tab === 'campaigns' && <AdminPromotions />}
 
       {tab === 'overview' && (
