@@ -630,7 +630,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
       </ol>
 
       {incidentSheet}
-      {navTarget && <NavigationAppPicker point={navTarget.point} label={navTarget.label} onClose={() => setNavTarget(null)} />}
+      {navTarget && <NavigationAppPicker target={navTarget.point} label={navTarget.label} onClose={() => setNavTarget(null)} />}
     </div>
   );
 }

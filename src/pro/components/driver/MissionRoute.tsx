@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import NavigationAppPicker from '@/components/NavigationAppPicker';
 import { CheckCircle2, Clock, Flag, MapPin, Navigation, Route, Store, Warehouse } from 'lucide-react';
 import { nextRouteStop } from '@/shared/deliveryRoute';
 import type { MissionRoute as MissionRouteData, MissionRouteStop } from '@/lib/supabaseDriverRoute';
@@ -21,10 +23,6 @@ const kmFormat = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maxi
 
 function formatKm(meters: number): string {
   return `${kmFormat.format(meters / 1000)} km`;
-}
-
-function mapsDirectionsUrl(lat: number, lng: number): string {
-  return `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lng.toFixed(6)}`;
 }
 
 function stopTitle(s: MissionRouteStop): string {
@@ -51,6 +49,8 @@ function StopIcon({ kind, className }: { kind: MissionRouteStop['kind']; classNa
 
 export default function MissionRoute(props: Props) {
   const { route, outForDelivery } = props;
+  // Itinéraire : le livreur choisit Google Maps, Plans (Apple) ou Waze ; aucune application n'est imposée.
+  const [navOpen, setNavOpen] = useState(false);
   const done = new Set(route.stops.filter((s) => s.done).map((s) => s.seq));
   const ready = new Set(route.stops.filter((s) => s.ready).map((s) => s.seq));
   const next = nextRouteStop(route.stops, { done, ready, outForDelivery });
@@ -81,14 +81,14 @@ export default function MissionRoute(props: Props) {
               La boutique n'est pas encore prête : passez à l'arrêt suivant si possible.
             </p>
           )}
-          <a
-            href={mapsDirectionsUrl(nextStop.lat, nextStop.lng)}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => setNavOpen(true)}
             className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-cream text-base font-semibold text-burgundy"
           >
             <Navigation size={18} strokeWidth={1.75} /> Itinéraire
-          </a>
+          </button>
+          {navOpen && <NavigationAppPicker target={{ latitude: nextStop.lat, longitude: nextStop.lng }} label={stopTitle(nextStop)} onClose={() => setNavOpen(false)} />}
         </div>
       )}
 
