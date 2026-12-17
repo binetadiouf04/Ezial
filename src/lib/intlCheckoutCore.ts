@@ -110,3 +110,13 @@ export function intlBlockReason(r: IntlReadiness): string | null {
   if (r.quotePriceXof === null) return 'L’expédition vers cette ville est momentanément indisponible. Choisissez une autre ville ou réessayez plus tard.';
   return null;
 }
+
+/**
+ * Détail du frais de collecte (Retrait GP) affiché sous « Frais d'expédition » : « dont collecte : 3 boutiques × 500 FCFA ».
+ * null si la base ne renvoie aucune collecte ou aucune boutique : rien n'est inventé.
+ */
+export function collectBreakdownText(shopCount: number, collectXof: number, formatXof: (n: number) => string): string | null {
+  if (!Number.isFinite(shopCount) || !Number.isFinite(collectXof) || shopCount <= 0 || collectXof <= 0) return null;
+  const per = Math.round(collectXof / shopCount);
+  return `dont collecte : ${shopCount} ${shopCount > 1 ? 'boutiques' : 'boutique'} × ${formatXof(per)}`;
+}
