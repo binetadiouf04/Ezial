@@ -21,6 +21,7 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
   const [checking, setChecking] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const pollUntil = useRef(Date.now() + RETURN_POLL_WINDOW_MS);
+  const loginRef = useRef<HTMLDivElement | null>(null);
 
   // Dans ce navigateur, la page de la commande saura qu'un paiement vient d'être fait :
   // elle affichera « vérification en cours » au lieu de proposer de payer à nouveau.
@@ -76,6 +77,15 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
     if (customerUser) navigate(`/compte/commande/${encodeURIComponent(number)}`);
     else setShowLogin(true);
   };
+  // Le navigateur de retour (Safari) n'a pas la session : le formulaire de connexion s'ouvre sous le bouton, on y amène la vue
+  // (avant, il apparaissait hors de l'écran et le bouton semblait ne rien faire).
+  useEffect(() => {
+    if (showLogin && !customerUser) loginRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [showLogin, customerUser]);
+  // Connexion réussie depuis cette page : on ouvre directement la commande.
+  useEffect(() => {
+    if (showLogin && customerUser) navigate(`/compte/commande/${encodeURIComponent(number)}`);
+  }, [showLogin, customerUser, navigate, number]);
 
   let icon = <Loader2 size={34} className="animate-spin text-burgundy" aria-hidden="true" />;
   let title = 'Vérification en cours…';
@@ -136,7 +146,7 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
       </section>
 
       {showLogin && !customerUser && (
-        <div className="mt-4">
+        <div className="mt-4" ref={loginRef}>
           <CustomerAuthPanel subtitle="Connectez-vous pour voir votre commande." />
         </div>
       )}
