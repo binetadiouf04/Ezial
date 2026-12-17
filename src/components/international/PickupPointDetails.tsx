@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { Clock, Info, MapPin, MessageCircle, Navigation, Phone } from 'lucide-react';
-import { pickupDirectionsUrl, telUrl, whatsappUrl, type PickupPoint } from '@/lib/supabaseInternational';
+import NavigationAppPicker from '@/components/NavigationAppPicker';
+import { hasNavigationTarget } from '@/utils/geo';
+import { telUrl, whatsappUrl, type PickupPoint } from '@/lib/supabaseInternational';
 
 // Fiche d'un point de retrait Retrait GP (paiement, récapitulatif, suivi de commande).
 // Les boutons n'apparaissent que si l'information existe : « Itinéraire » (lien Google Maps saisi, sinon GPS, sinon adresse),
@@ -7,6 +10,24 @@ import { pickupDirectionsUrl, telUrl, whatsappUrl, type PickupPoint } from '@/li
 // que le téléphone est joignable sur WhatsApp). Rien n'est déduit ni inventé ici.
 
 type PointData = Omit<PickupPoint, 'id'>;
+
+/** Bouton « Itinéraire » : Google Maps, Plans (Apple) ou Waze au choix ; à défaut de GPS et d'adresse, le lien enregistré par Ezial. */
+function DirectionsButton({ point, cityName, className, size = 15, children }: { point: PointData; cityName?: string | null; className: string; size?: number; children?: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const fullAddress = [point.address, point.postalCode, cityName].filter((x) => x && String(x).trim()).join(', ');
+  const target = { latitude: point.latitude ?? null, longitude: point.longitude ?? null, address: point.address ? fullAddress : null };
+  const saved = point.mapsUrl && /^https:\/\//i.test(point.mapsUrl) ? point.mapsUrl : null;
+  const label = children ?? 'Itinéraire';
+  if (!hasNavigationTarget(target)) {
+    return saved ? <a href={saved} target="_blank" rel="noopener noreferrer" className={className}><Navigation size={size} strokeWidth={1.75} aria-hidden="true" /> {label}</a> : null;
+  }
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={className}><Navigation size={size} strokeWidth={1.75} aria-hidden="true" /> {label}</button>
+      {open && <NavigationAppPicker target={target} label={point.name} extraLink={saved ? { label: 'Lien enregistré par Ezial', href: saved } : null} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
 
 const btnBase = 'inline-flex min-h-[40px] max-w-full items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors';
 const btnPrimary = `${btnBase} bg-burgundy text-cream hover:bg-burgundy-ruby`;
@@ -27,7 +48,7 @@ export default function PickupPointDetails({ point, cityName, compact = false, s
   className?: string;
 }) {
   const address = [point.address, point.postalCode].filter(Boolean).join(', ');
-  const directions = showActions ? pickupDirectionsUrl(point, cityName) : null;
+  const directions = showActions && (hasNavigationTarget({ latitude: point.latitude, longitude: point.longitude, address: point.address }) || Boolean(point.mapsUrl && /^https:\/\//i.test(point.mapsUrl)));
   const tel = showActions && showContact ? telUrl(point.phone) : null;
   const wa = showActions && showContact ? whatsappUrl(point.whatsapp) : null;
   const hasActions = Boolean(directions || tel || wa);
@@ -39,9 +60,7 @@ export default function PickupPointDetails({ point, cityName, compact = false, s
         {address && <p className="text-xs text-ink/60">{address}</p>}
         {point.hours && <p className="flex items-start gap-1 text-xs text-ink/55"><Clock size={12} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> <span className="min-w-0">{point.hours}</span></p>}
         {directions && (
-          <a href={directions} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-burgundy underline-offset-2 hover:underline">
-            <Navigation size={13} aria-hidden="true" /> Itinéraire
-          </a>
+          <DirectionsButton point={point} cityName={cityName} size={13} className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-burgundy underline-offset-2 hover:underline" />
         )}
       </div>
     );
@@ -57,13 +76,13 @@ export default function PickupPointDetails({ point, cityName, compact = false, s
 
       {hasActions && (prominent ? (
         <div className="flex flex-wrap gap-2 pt-1.5">
-          {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className={btnPrimary}><Navigation size={15} strokeWidth={1.75} aria-hidden="true" /> Itinéraire</a>}
+          {directions && <DirectionsButton point={point} cityName={cityName} className={btnPrimary} />}
           {tel && <a href={tel} className={btnOutline} aria-label={`Appeler ${point.name} au ${point.phone}`}><Phone size={15} strokeWidth={1.75} aria-hidden="true" /> Appeler</a>}
           {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={btnOutline} aria-label={`Écrire à ${point.name} sur WhatsApp`}><MessageCircle size={15} strokeWidth={1.75} aria-hidden="true" /> WhatsApp</a>}
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
-          {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className={btnOutline}><Navigation size={15} strokeWidth={1.75} aria-hidden="true" /> Itinéraire</a>}
+          {directions && <DirectionsButton point={point} cityName={cityName} className={btnOutline} />}
           {tel && <a href={tel} className={linkDiscreet} aria-label={`Appeler ${point.name} au ${point.phone}`}><Phone size={13} strokeWidth={1.75} aria-hidden="true" /> {point.phone}</a>}
           {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={linkDiscreet}><MessageCircle size={13} strokeWidth={1.75} aria-hidden="true" /> WhatsApp</a>}
         </div>

@@ -57,6 +57,30 @@ export function navigationUrl(app: NavigationApp, point: GeoPoint, label?: strin
   }
 }
 
+/** Destination d'un itinéraire : coordonnées GPS si connues, sinon adresse écrite. */
+export interface NavigationTarget { latitude?: number | null; longitude?: number | null; address?: string | null }
+
+/** true si la cible permet d'ouvrir un itinéraire (GPS complet ou adresse non vide). */
+export function hasNavigationTarget(t: NavigationTarget): boolean {
+  return (typeof t.latitude === 'number' && typeof t.longitude === 'number') || Boolean(t.address && t.address.trim());
+}
+
+/**
+ * Lien d'itinéraire pour une application précise, depuis un GPS ou, à défaut, une adresse écrite. Aucune application n'est
+ * imposée : l'écran propose toujours Google Maps, Plans (Apple) et Waze (NavigationAppPicker). null sans GPS ni adresse.
+ */
+export function navigationUrlFor(app: NavigationApp, t: NavigationTarget, label?: string): string | null {
+  if (typeof t.latitude === 'number' && typeof t.longitude === 'number') return navigationUrl(app, { latitude: t.latitude, longitude: t.longitude }, label);
+  const q = t.address ? encodeURIComponent(t.address.trim()) : '';
+  if (!q) return null;
+  switch (app) {
+    case 'apple': return `https://maps.apple.com/?daddr=${q}`;
+    case 'waze': return `https://waze.com/ul?q=${q}&navigate=yes`;
+    case 'google':
+    default: return `https://www.google.com/maps/dir/?api=1&destination=${q}`;
+  }
+}
+
 /** tel: link target — lets the phone's own dialer handle formatting/calling. */
 export function telHref(phone: string): string {
   return `tel:${phone.replace(/[^0-9+]/g, '')}`;
