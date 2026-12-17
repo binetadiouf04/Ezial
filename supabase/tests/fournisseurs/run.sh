@@ -522,6 +522,14 @@ P -f $SQL/wave-testeurs-encaissement-retour.sql >/dev/null
 P -f $SQL/wave-testeurs-encaissement-retour.sql >/dev/null
 if [ "$(P -tA -c "select position('wave-testeurs' in pg_get_functiondef('public.payments_create_transaction(uuid,text,uuid)'::regprocedure)) = 0 and to_regprocedure('public.payments_reconcile_candidates_wave(integer)') is null")" = "t" ]; then echo "OK    : retour arrière Wave testeurs rejoué deux fois"; else echo "ÉCHEC : retour arrière Wave testeurs incomplet"; fi
 P -f $SQL/wave-testeurs-encaissement.sql >/dev/null
+echo "== Retrait GP : cadeau, appliqué deux fois"
+P -f $SQL/gp-cadeau.sql >/dev/null
+P -f $SQL/gp-cadeau.sql >/dev/null
+for t in tests49/*.sql; do T "$t"; done
+P -f $SQL/gp-cadeau-retour.sql >/dev/null
+P -f $SQL/gp-cadeau-retour.sql >/dev/null
+if [ "$(P -tA -c "select position('gp-cadeau' in pg_get_functiondef('public.create_international_order(jsonb)'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière du cadeau GP rejoué deux fois"; else echo "ÉCHEC : retour arrière du cadeau GP incomplet"; fi
+P -f $SQL/gp-cadeau.sql >/dev/null
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

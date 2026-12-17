@@ -76,16 +76,6 @@ function HomeDeliveryNote() {
   );
 }
 
-/** Rappel pour une ville à retrait annoncé : adresse et numéro envoyés par e-mail à l'arrivée. */
-function ArrivalNotice({ compact = false }: { compact?: boolean }) {
-  return (
-    <p className={`flex items-start gap-1.5 ${compact ? 'text-xs text-ink/65' : 'text-sm text-ink/80'}`} aria-live="polite">
-      <Mail size={compact ? 13 : 15} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
-      <span>Adresse de retrait envoyée par e-mail à l’arrivée.</span>
-    </p>
-  );
-}
-
 export interface IntlCartLine { key: string; productId: string; name: string; /** Position de la ligne dans le panier (pour la retirer). */ cartIndex?: number }
 
 /** Récapitulatif de l'expédition (étapes Livraison et Paiement) : uniquement des données du serveur. */
@@ -205,13 +195,7 @@ export default function IntlPickupSelector({ intl, lines, total, shippingOffered
         </div>
       )}
 
-      {/* Ville à retrait annoncé : pas de point à choisir, adresse et numéro envoyés par e-mail à l'arrivée */}
-      {city && pickupOnArrival && (
-        <div className="space-y-3 rounded-lg border border-ink/15 p-4">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={16} className="text-burgundy" aria-hidden="true" /> Récupération à {city.name}</h3>
-          <ArrivalNotice />
-        </div>
-      )}
+      {/* Ville à retrait annoncé : rien à choisir ici ; l'adresse envoyée par e-mail est rappelée dans le récapitulatif « Votre expédition ». */}
 
       {/* Point de retrait */}
       {city && !postForwarding && !pickupOnArrival && (

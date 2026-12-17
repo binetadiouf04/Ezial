@@ -401,7 +401,7 @@ export default function CheckoutPage() {
   const shopsInCart = shopIdsInCart.map((id) => getShop(id)).filter((s): s is NonNullable<typeof s> => Boolean(s));
 
   // Retrait GP : toutes les boutiques sont collectées par Ezial (le serveur fixe lui-même la réception) ;
-  // aucun élément de la livraison à Dakar (position, créneau, urgence, cadeau) ne s'applique.
+  // aucun élément de la livraison à Dakar (position, créneau, urgence) ne s'applique ; le cadeau, lui, est accepté.
   const isGp = intl.active;
   const getShopFulfillment = (shopId: string): 'delivery' | 'pickup' => (isGp ? 'delivery' : shopFulfillments[shopId] ?? 'delivery');
 
@@ -771,6 +771,44 @@ export default function CheckoutPage() {
     );
   });
 
+  const giftSection = (
+          <div className="space-y-3">
+            <label className="flex cursor-pointer items-center gap-2.5">
+              <input type="checkbox" className="h-4 w-4 rounded-[2px] border-ink/30 text-burgundy focus:ring-burgundy/30" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} />
+              <span className="flex items-center gap-1.5 text-sm font-medium text-ink"><Gift size={15} className="text-ink/50" /> C’est un cadeau</span>
+            </label>
+
+            {isGift && (
+              <div className="fade-in space-y-4 rounded-lg border border-ink/15 bg-cream/50 p-4">
+                <div>
+                  <label className="co-label">Nom du destinataire</label>
+                  <input className="co-input" value={giftRecipientName} onChange={(e) => { setGiftRecipientName(e.target.value); setErrors((prev) => { const next = { ...prev }; delete next.giftRecipientName; return next; }); }} />
+                  {errors.giftRecipientName && <p className="mt-1 text-xs text-burgundy">{errors.giftRecipientName}</p>}
+                </div>
+                <div>
+                  <label className="co-label">Téléphone du destinataire</label>
+                  <div className="co-phone"><PhoneField className="co-input" value={giftRecipientPhone} onChange={(v) => { setGiftRecipientPhone(v); setErrors((prev) => { const next = { ...prev }; delete next.giftRecipientPhone; return next; }); }} /></div>
+                  {errors.giftRecipientPhone && <p className="mt-1 text-xs text-burgundy">{errors.giftRecipientPhone}</p>}
+                </div>
+                {!isGp && (
+                  <div>
+                    <label className="co-label">Point de repère <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
+                    <input className="co-input" placeholder="Ex. : près de la pharmacie" value={giftRecipientLandmark} onChange={(e) => setGiftRecipientLandmark(e.target.value)} />
+                  </div>
+                )}
+                <label className="flex cursor-pointer items-center gap-2.5">
+                  <input type="checkbox" className="h-4 w-4 rounded-[2px] border-ink/30 text-burgundy focus:ring-burgundy/30" checked={giftShowBuyerName} onChange={(e) => setGiftShowBuyerName(e.target.checked)} />
+                  <span className="text-sm text-ink">Montrer mon nom</span>
+                </label>
+                <div>
+                  <label className="co-label">Petit mot <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
+                  <textarea className="co-input" rows={2} placeholder="Votre message…" value={giftMessage} onChange={(e) => setGiftMessage(e.target.value)} />
+                </div>
+              </div>
+            )}
+          </div>
+  );
+
   const summaryTotals = isGp ? (
     <div className="space-y-2 text-sm">
       <div className="flex justify-between"><span className="text-ink/60">Produits</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal)}</span></div>
@@ -809,7 +847,7 @@ export default function CheckoutPage() {
       {isGift && (
         <div className="flex items-start gap-1.5 border-t border-ink/10 pt-3 text-xs text-ink/60">
           <Gift size={13} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" />
-          <span>Cadeau pour {giftRecipientName || 'le destinataire'}, livré à son adresse.</span>
+          <span>Cadeau pour {giftRecipientName || 'le destinataire'}{isGp ? '.' : ', livré à son adresse.'}</span>
         </div>
       )}
     </div>
@@ -890,41 +928,10 @@ export default function CheckoutPage() {
               {isGp && (
                 <IntlPickupSelector intl={intl} lines={intlLines} total={intlTotal} shippingOffered={intlShippingOffered} showErrors={intlShowErrors} onGoToCart={() => navigate('/panier')} onRemoveLine={removeFromCart} />
               )}
+              {isGp && giftSection}
 
               {!isGp && (<>
-              <div className="space-y-3">
-                <label className="flex cursor-pointer items-center gap-2.5">
-                  <input type="checkbox" className="h-4 w-4 rounded-[2px] border-ink/30 text-burgundy focus:ring-burgundy/30" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} />
-                  <span className="flex items-center gap-1.5 text-sm font-medium text-ink"><Gift size={15} className="text-ink/50" /> C’est un cadeau</span>
-                </label>
-
-                {isGift && (
-                  <div className="fade-in space-y-4 rounded-lg border border-ink/15 bg-cream/50 p-4">
-                    <div>
-                      <label className="co-label">Nom du destinataire</label>
-                      <input className="co-input" value={giftRecipientName} onChange={(e) => { setGiftRecipientName(e.target.value); setErrors((prev) => { const next = { ...prev }; delete next.giftRecipientName; return next; }); }} />
-                      {errors.giftRecipientName && <p className="mt-1 text-xs text-burgundy">{errors.giftRecipientName}</p>}
-                    </div>
-                    <div>
-                      <label className="co-label">Téléphone du destinataire</label>
-                      <div className="co-phone"><PhoneField className="co-input" value={giftRecipientPhone} onChange={(v) => { setGiftRecipientPhone(v); setErrors((prev) => { const next = { ...prev }; delete next.giftRecipientPhone; return next; }); }} /></div>
-                      {errors.giftRecipientPhone && <p className="mt-1 text-xs text-burgundy">{errors.giftRecipientPhone}</p>}
-                    </div>
-                    <div>
-                      <label className="co-label">Point de repère <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
-                      <input className="co-input" placeholder="Ex. : près de la pharmacie" value={giftRecipientLandmark} onChange={(e) => setGiftRecipientLandmark(e.target.value)} />
-                    </div>
-                    <label className="flex cursor-pointer items-center gap-2.5">
-                      <input type="checkbox" className="h-4 w-4 rounded-[2px] border-ink/30 text-burgundy focus:ring-burgundy/30" checked={giftShowBuyerName} onChange={(e) => setGiftShowBuyerName(e.target.checked)} />
-                      <span className="text-sm text-ink">Montrer mon nom</span>
-                    </label>
-                    <div>
-                      <label className="co-label">Petit mot <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
-                      <textarea className="co-input" rows={2} placeholder="Votre message…" value={giftMessage} onChange={(e) => setGiftMessage(e.target.value)} />
-                    </div>
-                  </div>
-                )}
-              </div>
+              {giftSection}
 
               {anyShopOffersPickup && (
                 <div className="border-t border-ink/10 pt-5">
