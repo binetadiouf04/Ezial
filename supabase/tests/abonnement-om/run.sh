@@ -58,6 +58,9 @@ T tests/20-migration.sql
 echo "== Migration Wave + retrait du test : appliquée deux fois (idempotence)"
 P -f $SQL/abonnement-wave.sql >/dev/null
 P -f $SQL/abonnement-wave.sql >/dev/null
+echo "== Abonnement : montant de test des testeurs + Wave testeurs, appliqué deux fois"
+P -f $SQL/abonnement-test-testeurs.sql >/dev/null
+P -f $SQL/abonnement-test-testeurs.sql >/dev/null
 echo "== Fermeture des commandes jusqu'au lancement : appliquée deux fois, puis ouverte pour les autres tests"
 P -f $SQL/commandes-ouverture.sql >/dev/null
 P -f $SQL/commandes-ouverture.sql >/dev/null
@@ -69,6 +72,9 @@ echo "-- tests/80-concurrence.sh"; ./tests/80-concurrence.sh || true
 P -f $SQL/commandes-ouverture-retour.sql >/dev/null
 P -f $SQL/commandes-ouverture-retour.sql >/dev/null
 echo "OK    : retour arrière des commandes fermées rejoué deux fois sans erreur"
+P -f $SQL/abonnement-test-testeurs-retour.sql >/dev/null
+P -f $SQL/abonnement-test-testeurs-retour.sql >/dev/null
+if [ "$(P -tA -c "select position('abo-test' in pg_get_functiondef('public.subscription_payments_create_attempt(uuid,text,text,uuid)'::regprocedure)) = 0 and position('abo-test' in pg_get_functiondef('ezial_private.subscription_confirm_attempt(uuid,text,integer,uuid)'::regprocedure)) = 0 and not exists (select 1 from information_schema.columns where table_name = 'payment_testers' and column_name = 'subscription_test_amount')")" = "t" ]; then echo "OK    : retour arrière du test d'abonnement rejoué deux fois"; else echo "ÉCHEC : retour arrière du test d'abonnement incomplet"; fi
 echo "== Retour arrière : refusé tant qu'un paiement confirmé existe"
 P -c "select tests.reset_abo()" >/dev/null
 P -c "select tests.attempt(tests.mkshop())" >/dev/null
