@@ -399,7 +399,7 @@ export default function ProductPage({ productId }: { productId: string }) {
             </span>
           )}
           {outOfStock ? (
-            <div role="status" className="flex w-full items-center gap-3 rounded-xl bg-red-600 px-4 py-3 text-white shadow-sm">
+            <div role="status" className="flex w-full items-center gap-3 rounded-xl bg-burgundy-ruby px-4 py-3 text-white shadow-sm">
               <OctagonX size={28} strokeWidth={2.25} className="flex-shrink-0" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="text-lg font-extrabold uppercase leading-tight tracking-wide">{SOLD_OUT_LABEL}</p>
@@ -408,7 +408,7 @@ export default function ProductPage({ productId }: { productId: string }) {
             </div>
           ) : (lowStock && !product.saleMode) ? <p className="text-sm font-medium text-burgundy">Plus que {product.stock} disponibles</p> : null}
           {product.variants.length > 0 && <div className="border-t border-ink/10 pt-5"><VariantSelector variants={product.variants} selected={variants} onChange={handleVariant} isValueSoldOut={isValueSoldOut} /></div>}
-          {variantSoldOut && <p className="flex items-center gap-1.5 text-sm font-semibold text-red-600"><OctagonX size={16} strokeWidth={2.25} aria-hidden="true" /> Cette option est épuisée : choisissez-en une autre.</p>}
+          {variantSoldOut && <p className="flex items-center gap-1.5 text-sm font-semibold text-burgundy-ruby"><OctagonX size={16} strokeWidth={2.25} aria-hidden="true" /> Cette option est épuisée : choisissez-en une autre.</p>}
           <div className="space-y-4">
             {isBaya && (
               <div>
@@ -487,7 +487,7 @@ export default function ProductPage({ productId }: { productId: string }) {
           ) : (
           <MobileBuyBar>
             {soldOut ? (
-              <button type="button" disabled className="btn-shop min-w-0 flex-1 cursor-not-allowed whitespace-nowrap !border-red-600 !bg-red-600 !px-3 !text-sm !font-extrabold uppercase !opacity-100 sm:!text-[15px]"><OctagonX size={18} strokeWidth={2.25} aria-hidden="true" /> Épuisé · Sold out</button>
+              <button type="button" disabled className="btn-shop min-w-0 flex-1 cursor-not-allowed whitespace-nowrap !border-burgundy-ruby !bg-burgundy-ruby !px-3 !text-sm !font-extrabold uppercase !opacity-100 sm:!text-[15px]"><OctagonX size={18} strokeWidth={2.25} aria-hidden="true" /> Épuisé · Sold out</button>
             ) : (
               <>
                 <button onClick={() => handleAdd(false)} disabled={fabricQtyInvalid} className="btn-shop min-w-0 flex-1 whitespace-nowrap !px-3 !text-sm sm:!text-[15px]">{added ? <><Check size={17} /> Ajouté</> : <><ShoppingBag size={17} aria-hidden="true" /> Ajouter au panier</>}</button>
