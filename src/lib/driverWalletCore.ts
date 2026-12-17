@@ -23,6 +23,8 @@ export interface DriverWallet {
   min: number | null;
   max: number | null;
   phone: string | null;
+  /** Moyen du numéro de réception validé : Wave ou Orange Money. */
+  provider: 'wave' | 'orange_money';
   pendingPhone: string | null;
   history: DriverWithdrawal[];
 }
@@ -52,6 +54,7 @@ export function parseDriverWallet(raw: unknown): DriverWallet {
     min: intOrNull(r.min),
     max: intOrNull(r.max),
     phone: method ? strOrNull(method.phone) : null,
+    provider: method && method.provider === 'orange_money' ? 'orange_money' : 'wave',
     pendingPhone: pending ? strOrNull(pending.phone) : null,
     history: history
       .map((h) => (h && typeof h === 'object' ? h as Record<string, unknown> : null))

@@ -46,3 +46,10 @@ test('contrôles avant envoi (le serveur revérifie)', () => {
   assert.equal(isOpenWithdrawal('unknown'), true);
   assert.equal(isOpenWithdrawal('cancelled'), false);
 });
+
+test('moyen de réception : Orange Money reconnu, Wave par défaut, valeur inconnue = Wave', () => {
+  assert.equal(parseDriverWallet({ method: { phone: '+221771112233', provider: 'orange_money' } }).provider, 'orange_money');
+  assert.equal(parseDriverWallet({ method: { phone: '+221771112233', provider: 'wave' } }).provider, 'wave');
+  assert.equal(parseDriverWallet({ method: { phone: '+221771112233', provider: 'paypal' } }).provider, 'wave');
+  assert.equal(parseDriverWallet({}).provider, 'wave');
+});

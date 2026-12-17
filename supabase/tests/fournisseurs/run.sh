@@ -538,6 +538,14 @@ P -f $SQL/paiement-manuel-vendeurs-retour.sql >/dev/null
 P -f $SQL/paiement-manuel-vendeurs-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regprocedure('public.admin_pay_shop_manually(uuid,text,text,text)') is null and to_regprocedure('public.admin_sellers_owed()') is null")" = "t" ]; then echo "OK    : retour arrière du paiement manuel rejoué deux fois"; else echo "ÉCHEC : retour arrière du paiement manuel incomplet"; fi
 P -f $SQL/paiement-manuel-vendeurs.sql >/dev/null
+echo "== Retraits livreurs : Wave ou Orange Money, appliqué deux fois"
+P -f $SQL/livreurs-retrait-orange-money.sql >/dev/null
+P -f $SQL/livreurs-retrait-orange-money.sql >/dev/null
+for t in tests51/*.sql; do T "$t"; done
+P -f $SQL/livreurs-retrait-orange-money-retour.sql >/dev/null
+P -f $SQL/livreurs-retrait-orange-money-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regprocedure('public.driver_submit_payout_method(text,text)') is null and position('driver-om' in pg_get_functiondef('public.driver_request_withdrawal(integer,boolean,uuid)'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière des retraits Orange Money rejoué deux fois"; else echo "ÉCHEC : retour arrière des retraits Orange Money incomplet"; fi
+P -f $SQL/livreurs-retrait-orange-money.sql >/dev/null
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"

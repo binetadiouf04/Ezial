@@ -19,8 +19,8 @@ export async function fetchDriverWallet(): Promise<Res<DriverWallet>> {
   return { data: parseDriverWallet(data), error: null };
 }
 
-export async function submitDriverPayoutPhone(phone: string): Promise<Res<string>> {
-  const { data, error } = await supabase.rpc('driver_submit_payout_method', { p_phone: phone });
+export async function submitDriverPayoutPhone(phone: string, provider: 'wave' | 'orange_money' = 'wave'): Promise<Res<string>> {
+  const { data, error } = await supabase.rpc('driver_submit_payout_method', { p_phone: phone, p_provider: provider });
   if (error) return fail(error);
   return { data: String(data), error: null };
 }

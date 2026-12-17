@@ -23,6 +23,7 @@ export default function DriverEarnings() {
   const [step, setStep] = useState<'form' | 'confirm'>('form');
   const [busy, setBusy] = useState(false);
   const [phone, setPhone] = useState('');
+  const [provider, setProvider] = useState<'wave' | 'orange_money'>('orange_money');
   const [editPhone, setEditPhone] = useState(false);
   const requestId = useRef(newRequestId());
 
@@ -45,7 +46,7 @@ export default function DriverEarnings() {
 
   const savePhone = async () => {
     setBusy(true); setError(''); setMessage('');
-    const res = await submitDriverPayoutPhone(phone);
+    const res = await submitDriverPayoutPhone(phone, provider);
     setBusy(false);
     if (res.error) { setError(res.error); return; }
     setMessage(res.data === 'pending_review' ? 'Nouveau numéro envoyé : Ezial le vérifie avant les prochains retraits.' : 'Numéro Wave enregistré.');
@@ -92,18 +93,26 @@ export default function DriverEarnings() {
       {error && <p className="flex items-start gap-2 rounded-xl bg-burgundy/5 p-3 text-sm text-burgundy"><AlertCircle size={16} className="mt-0.5 shrink-0" />{error}</p>}
 
       <section className="card space-y-3 p-4">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><Wallet size={16} /> Numéro Wave de réception</h2>
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><Wallet size={16} /> Où recevoir mon argent</h2>
         {wallet.phone && !editPhone && (
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm text-ink">{maskPhone(wallet.phone)}</p>
+            <p className="text-sm text-ink">{wallet.provider === 'orange_money' ? 'Orange Money' : 'Wave'} · {maskPhone(wallet.phone)}</p>
             <button type="button" className="text-xs font-semibold text-burgundy" onClick={() => setEditPhone(true)}>Changer</button>
           </div>
         )}
         {wallet.pendingPhone && <p className="text-xs text-ink/55">Nouveau numéro {maskPhone(wallet.pendingPhone)} en cours de vérification par Ezial.</p>}
         {(!wallet.phone || editPhone) && (
+          <div className="space-y-2">
+            <div className="flex gap-2" role="radiogroup" aria-label="Moyen de réception">
+              {([['orange_money', 'Orange Money'], ['wave', 'Wave']] as const).map(([id, label]) => (
+                <button key={id} type="button" role="radio" aria-checked={provider === id} onClick={() => setProvider(id)}
+                  className={`min-h-[44px] flex-1 rounded-lg border px-3 text-sm font-medium ${provider === id ? 'border-burgundy bg-burgundy/5 text-burgundy' : 'border-ink/15 text-ink/70'}`}>{label}</button>
+              ))}
+            </div>
           <div className="flex gap-2">
             <input className="input-field flex-1" inputMode="tel" placeholder="77 123 45 67" value={phone} onChange={(e) => setPhone(e.target.value)} />
             <button type="button" className="btn-primary" disabled={busy || phone.trim().length < 9} onClick={() => void savePhone()}>Enregistrer</button>
+          </div>
           </div>
         )}
       </section>
@@ -128,7 +137,7 @@ export default function DriverEarnings() {
         ) : (
           <>
             <p className="text-sm text-ink">
-              Retirer <strong>{formatFcfa(value ?? 0)}</strong> vers le numéro Wave <strong>{maskPhone(wallet.phone)}</strong> ?
+              Retirer <strong>{formatFcfa(value ?? 0)}</strong> vers votre compte {wallet.provider === 'orange_money' ? 'Orange Money' : 'Wave'} <strong>{maskPhone(wallet.phone)}</strong> ?
             </p>
             <div className="flex gap-2">
               <button type="button" className="btn-outline flex-1" disabled={busy} onClick={() => setStep('form')}>Modifier</button>
