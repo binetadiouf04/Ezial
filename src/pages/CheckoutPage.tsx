@@ -876,7 +876,7 @@ export default function CheckoutPage() {
       )}
       <div className="mx-auto mb-6 max-w-sm sm:mb-8 lg:mx-0 lg:max-w-md"><CheckoutSteps steps={steps} current={step} /></div>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
         <div className="mx-auto w-full max-w-xl lg:mx-0 lg:max-w-none">
           {/* Step 0: Customer info */}
           {step === 0 && (
@@ -998,7 +998,7 @@ export default function CheckoutPage() {
                   )}
 
                   {/* Mode toggle */}
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {/* One tap both selects GPS mode and asks for the position —
                         no second "Utiliser ma position actuelle" button below. */}
                     <button
@@ -1114,7 +1114,7 @@ export default function CheckoutPage() {
               {hasDeliveryShops && (
                 <div className="space-y-3 border-t border-ink/10 pt-5">
                   <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Clock size={17} className="text-burgundy" aria-hidden="true" /> Quand livrer ?</h3>
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <button onClick={() => { setUrgent(false); setPreference({ type: 'none' }); }} className={`opt-row items-center ${preference.type === 'none' ? 'opt-row-active' : ''}`}>
                       <Clock size={16} className={preference.type === 'none' ? 'text-burgundy' : 'text-ink/40'} />
                       <span className="text-sm font-medium text-ink">Dès que possible</span>
@@ -1138,7 +1138,7 @@ export default function CheckoutPage() {
                   </div>
                   {urgentActive && urgentOptions && (
                     <div className="fade-in space-y-3">
-                      <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
                           <label className="co-label">Jour</label>
                           <div className="relative">
@@ -1170,7 +1170,7 @@ export default function CheckoutPage() {
                   )}
                   {preference.type === 'preferred' && !urgentActive && (
                     <div className="fade-in space-y-3">
-                      <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
                           <label className="co-label">Jour</label>
                           <input type="date" className="co-input" min={tomorrowISO()} value={preference.date} onChange={(e) => setPreference({ ...preference, date: e.target.value })} />

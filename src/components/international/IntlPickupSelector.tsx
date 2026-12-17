@@ -157,7 +157,7 @@ export default function IntlPickupSelector({ intl, lines, total, shippingOffered
           <input className="co-input" placeholder="Ex. : Paris, Montréal" value={intl.residenceCity} onChange={(e) => intl.setResidenceCity(e.target.value)} autoComplete="address-level2" />
           {intl.unserved && <p className="mt-1.5 flex items-start gap-1.5 text-xs text-amber-700"><AlertTriangle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {UNSERVED_CITY_MESSAGE}</p>}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Select label="Pays" value={intl.countryCode} onChange={intl.chooseCountry} placeholder="Choisir un pays">
             {offer.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
           </Select>

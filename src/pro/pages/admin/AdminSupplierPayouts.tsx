@@ -306,7 +306,7 @@ function IncidentCard({ i, onChanged }: { i: SupplierIncident; onChanged: () => 
         <span className="text-xs text-ink/55">{resolved ? 'Résolu' : 'Ouvert'}</span>
       </div>
       {i.note && <p className="whitespace-pre-wrap rounded-lg bg-ink/5 p-3 text-sm text-ink/80">{i.note}</p>}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label className="mb-1.5 block text-xs font-medium text-ink/60">Remboursement</label>
           <select className="input-field" value={refundStatus} onChange={(e) => setRefundStatus(e.target.value as SupplierRefundStatus)} disabled={busy}>
@@ -353,7 +353,7 @@ function IncidentForm({ requests, onCreated }: { requests: SupplierRequest[]; on
   return (
     <div className="card space-y-3 p-4">
       <p className="text-sm font-semibold text-ink">Déclarer un incident</p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label className="mb-1.5 block text-xs font-medium text-ink/60">Demande fournisseur</label>
           <select className="input-field" value={requestId} onChange={(e) => setRequestId(e.target.value)}>

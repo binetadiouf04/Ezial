@@ -2402,7 +2402,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
           </div>
         )}
 
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <label className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-line cursor-pointer hover:border-burgundy/30 transition-colors py-6">
             <Camera size={22} className="text-ink/30" />
             <span className="mt-2 text-sm font-medium text-ink/60">Ajouter des photos</span>

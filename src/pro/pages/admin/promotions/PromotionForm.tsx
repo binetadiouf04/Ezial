@@ -321,7 +321,7 @@ export default function PromotionForm({
       </p>
 
       <Section title="Campagne">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Nom" htmlFor="promo-name" error={errors.name}>
             <input id="promo-name" className="input-field" value={f.name} maxLength={80} onChange={(e) => set('name', e.target.value)} placeholder="Ex : Tabaski 2026" />
           </Field>
@@ -347,7 +347,7 @@ export default function PromotionForm({
             <Toggle key={k} active={f.kind === k} onClick={() => set('kind', k)}>{KIND_LABELS[k]}</Toggle>
           ))}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {f.kind !== 'free_delivery' && (
             <Field label={`Valeur (${valueSuffix})`} htmlFor="promo-value" error={errors.value}>
               <input id="promo-value" inputMode="numeric" className="input-field" value={f.value} onChange={(e) => set('value', digits(e.target.value).slice(0, f.kind === 'percent' ? 3 : 9))} placeholder={f.kind === 'percent' ? 'Ex : 10' : 'Ex : 2000'} />
@@ -398,7 +398,7 @@ export default function PromotionForm({
           <Toggle active={f.audience === 'all'} onClick={() => set('audience', 'all')}>Tous les clients</Toggle>
           <Toggle active={f.audience === 'new_customers'} onClick={() => set('audience', 'new_customers')}>Nouveaux clients</Toggle>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Field label="Utilisations max au total" htmlFor="promo-maxuses" error={errors.maxUsesTotal}>
             <input id="promo-maxuses" inputMode="numeric" className="input-field" value={f.maxUsesTotal} onChange={(e) => set('maxUsesTotal', digits(e.target.value).slice(0, 7))} placeholder="Illimité" />
           </Field>
@@ -511,7 +511,7 @@ export default function PromotionForm({
                   <Toggle active={x.shareType === 'fixed'} onClick={() => updateShare(x.shopId, { shareType: 'fixed' })}>FCFA par commande</Toggle>
                   <Toggle active={x.shareType === 'percent'} onClick={() => updateShare(x.shopId, { shareType: 'percent' })}>% de la réduction</Toggle>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr]">
                   <input inputMode="numeric" className="input-field py-2.5" aria-label={x.shareType === 'fixed' ? 'Part du vendeur en FCFA' : 'Part du vendeur en %'} value={x.shareValue} onChange={(e) => updateShare(x.shopId, { shareValue: digits(e.target.value).slice(0, x.shareType === 'percent' ? 3 : 9) })} placeholder={x.shareType === 'fixed' ? 'Ex : 1000' : 'Ex : 40'} />
                   <input className="input-field py-2.5" aria-label="Note sur l’accord" maxLength={200} value={x.agreedNote} onChange={(e) => updateShare(x.shopId, { agreedNote: e.target.value })} placeholder="Note (ex. accord par WhatsApp le 21/11)" />
                 </div>

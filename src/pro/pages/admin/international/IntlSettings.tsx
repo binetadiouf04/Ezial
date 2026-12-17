@@ -44,7 +44,7 @@ export default function IntlSettings({ overview, reload }: { overview: AdminOver
         </label>
         <ErrorNote message={s.error} />
         <SuccessNote message={s.done} />
-        <ul className="grid gap-1.5 text-xs text-ink/65 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-1.5 text-xs text-ink/65 sm:grid-cols-2">
           <li className="flex items-center gap-1.5">{overview.cardLive ? <CheckCircle2 size={14} className="text-green-700" /> : <CircleOff size={14} className="text-ink/40" />} Carte bancaire {overview.cardLive ? 'active' : 'inactive'}</li>
           <li className="flex items-center gap-1.5">{activeCities > 0 ? <CheckCircle2 size={14} className="text-green-700" /> : <CircleOff size={14} className="text-ink/40" />} {activeCities} ville{activeCities > 1 ? 's' : ''} active{activeCities > 1 ? 's' : ''}</li>
           <li className="flex items-center gap-1.5">{missingFx.length === 0 ? <CheckCircle2 size={14} className="text-green-700" /> : <CircleOff size={14} className="text-amber-600" />} {missingFx.length === 0 ? 'Taux de change valables' : `Taux manquant : ${missingFx.join(', ')}`}</li>

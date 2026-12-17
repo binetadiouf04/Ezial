@@ -290,7 +290,7 @@ function PendingMethodsSection({ methods, onReviewed }: { methods: PendingPayout
       {methods.length === 0 ? (
         <div className="card p-6 text-center text-sm text-ink/45">Aucun changement de numéro à vérifier.</div>
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {methods.map((m) => <PendingMethodCard key={m.id} method={m} onReviewed={onReviewed} />)}
         </div>
       )}

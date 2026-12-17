@@ -336,7 +336,7 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
               <textarea className="input-field" rows={2} value={form.addressText} onChange={(e) => set('addressText', e.target.value)} />
             </Field>
             <div>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Latitude"><input className="input-field" inputMode="decimal" placeholder="14.716700" value={form.latitude} onChange={(e) => set('latitude', e.target.value)} /></Field>
                 <Field label="Longitude"><input className="input-field" inputMode="decimal" placeholder="-17.467700" value={form.longitude} onChange={(e) => set('longitude', e.target.value)} /></Field>
               </div>

@@ -94,7 +94,7 @@ function OrderDetail({ order, onChanged }: { order: SupplierFinanceOrder; onChan
           ))}
         </ul>
       )}
-      <div className="grid gap-2 sm:grid-cols-[auto_8rem_1fr_auto]">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_8rem_1fr_auto]">
         <select className="input-field" value={kind} onChange={(e) => setKind(e.target.value as FinanceEntryKind)} aria-label="Type de saisie">
           <option value="payment_fee">{KIND_LABELS.payment_fee}</option>
           <option value="logistics_cost">{KIND_LABELS.logistics_cost}</option>
