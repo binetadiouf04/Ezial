@@ -205,13 +205,7 @@ export default function IntlPickupSelector({ intl, lines, total, shippingOffered
         </div>
       )}
 
-      {/* Ville à retrait annoncé : pas de point à choisir, adresse et numéro envoyés par e-mail à l'arrivée */}
-      {city && pickupOnArrival && (
-        <div className="space-y-3 rounded-lg border border-ink/15 p-4">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={16} className="text-burgundy" aria-hidden="true" /> Récupération à {city.name}</h3>
-          <ArrivalNotice />
-        </div>
-      )}
+      {/* Ville à retrait annoncé : rien à choisir ici ; l'adresse envoyée par e-mail est rappelée dans le récapitulatif « Votre expédition ». */}
 
       {/* Point de retrait */}
       {city && !postForwarding && !pickupOnArrival && (
