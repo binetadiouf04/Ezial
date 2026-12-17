@@ -33,7 +33,7 @@ import FreeDeliveryNote from '@/components/FreeDeliveryNote';
 import { textParagraphs } from '@/shared/seoText';
 import { availableStock } from '@/lib/cartStock';
 import { SOLD_OUT_LABEL } from '@/lib/stockBadge';
-import { ChevronRight, Store, Plus, Minus, Check, Star, Camera, X, ShieldCheck, Loader2, Truck, ShoppingBag } from 'lucide-react';
+import { ChevronRight, Store, Plus, Minus, Check, Star, Camera, X, ShieldCheck, Loader2, Truck, ShoppingBag, OctagonX } from 'lucide-react';
 
 const tabs = ['Description', 'Avis'] as const;
 type Tab = (typeof tabs)[number];
@@ -399,10 +399,16 @@ export default function ProductPage({ productId }: { productId: string }) {
             </span>
           )}
           {outOfStock ? (
-            <span className="inline-flex w-fit items-center rounded-full bg-ink px-3 py-1 text-xs font-semibold text-white">{SOLD_OUT_LABEL}</span>
+            <div role="status" className="flex w-full items-center gap-3 rounded-xl bg-red-600 px-4 py-3 text-white shadow-sm">
+              <OctagonX size={28} strokeWidth={2.25} className="flex-shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-lg font-extrabold uppercase leading-tight tracking-wide">{SOLD_OUT_LABEL}</p>
+                <p className="text-sm font-medium text-white/90">Ce produit est épuisé pour le moment.</p>
+              </div>
+            </div>
           ) : (lowStock && !product.saleMode) ? <p className="text-sm font-medium text-burgundy">Plus que {product.stock} disponibles</p> : null}
           {product.variants.length > 0 && <div className="border-t border-ink/10 pt-5"><VariantSelector variants={product.variants} selected={variants} onChange={handleVariant} isValueSoldOut={isValueSoldOut} /></div>}
-          {variantSoldOut && <p className="text-sm font-medium text-burgundy">Cette option est épuisée : choisissez-en une autre.</p>}
+          {variantSoldOut && <p className="flex items-center gap-1.5 text-sm font-semibold text-red-600"><OctagonX size={16} strokeWidth={2.25} aria-hidden="true" /> Cette option est épuisée : choisissez-en une autre.</p>}
           <div className="space-y-4">
             {isBaya && (
               <div>
@@ -481,7 +487,7 @@ export default function ProductPage({ productId }: { productId: string }) {
           ) : (
           <MobileBuyBar>
             {soldOut ? (
-              <button type="button" disabled className="btn-shop min-w-0 flex-1 whitespace-nowrap !px-3 !text-sm sm:!text-[15px]">Épuisé</button>
+              <button type="button" disabled className="btn-shop min-w-0 flex-1 cursor-not-allowed whitespace-nowrap !border-red-600 !bg-red-600 !px-3 !text-sm !font-extrabold uppercase !opacity-100 sm:!text-[15px]"><OctagonX size={18} strokeWidth={2.25} aria-hidden="true" /> Épuisé · Sold out</button>
             ) : (
               <>
                 <button onClick={() => handleAdd(false)} disabled={fabricQtyInvalid} className="btn-shop min-w-0 flex-1 whitespace-nowrap !px-3 !text-sm sm:!text-[15px]">{added ? <><Check size={17} /> Ajouté</> : <><ShoppingBag size={17} aria-hidden="true" /> Ajouter au panier</>}</button>

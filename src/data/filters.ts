@@ -123,6 +123,12 @@ const hygieneFilters: FilterGroup[] = [
   globalPriceFilter,
 ];
 
+// Appareils de beauté : sèche-cheveux, lisseurs, fers à boucler, tondeuses… (demande de la personne, 17 déc. 2026).
+const appareilsBeauteFilters: FilterGroup[] = [
+  { id: 'type-appareil', label: 'Type d’appareil', options: ['Sèche-cheveux', 'Lisseur', 'Fer à boucler', 'Brosse soufflante', 'Tondeuse', 'Épilateur', 'Masseur visage', OTHER_OPTION] },
+  globalPriceFilter,
+];
+
 // Manucure & Pédicure: Longueur/Forme/Type de style only ever apply to Faux
 // ongles — SellerProductForm adds them conditionally on top of this base
 // list, the same way it already does for Encens & Parfums de maison.
@@ -210,6 +216,7 @@ export const subcategoryFilters: Record<string, FilterGroup[]> = {
   'beaute/skincare': skincareFilters,
   'beaute/soins-capillaires': haircareFilters,
   'beaute/hygiene': hygieneFilters,
+  'beaute/appareils-beaute': appareilsBeauteFilters,
   'beaute/mains-et-pieds': manucurePedicureFilters,
   'vetements/femme': vetementsFemmeFilters,
   'vetements/homme': vetementsHommeFilters,

@@ -129,7 +129,7 @@ const CATEGORY_LABELS = {
 const SUBCATEGORY_LABELS = {
   femme: 'Femme', homme: 'Homme',
   'sacs-a-main': 'Sacs à main', 'sacs-bandouliere': 'Sacs bandoulière', pochette: 'Pochette', portefeuilles: 'Portefeuilles', 'sacs-a-dos': 'Sacs à dos',
-  maquillage: 'Maquillage', skincare: 'Skincare', 'soins-capillaires': 'Soins capillaires', hygiene: 'Hygiène & soins corporels', 'mains-et-pieds': 'Manucure & Pédicure',
+  maquillage: 'Maquillage', skincare: 'Skincare', 'soins-capillaires': 'Soins capillaires', hygiene: 'Hygiène & soins corporels', 'appareils-beaute': 'Appareils de beauté', 'mains-et-pieds': 'Manucure & Pédicure',
   'parfums-femme': 'Parfums Femme', 'parfums-homme': 'Parfums Homme', 'huiles-brumes': 'Huiles & Brumes', 'encens-parfums-maison': 'Encens & Parfums de maison',
   colliers: 'Colliers', bracelets: 'Bracelets', bagues: 'Bagues', 'boucles-oreilles': "Boucles d'oreilles", montres: 'Montres', lunettes: 'Lunettes', baya: 'Baya', 'ensemble-parure': 'Ensemble / Parure',
   'accessoires-mode': 'Accessoires de mode',
