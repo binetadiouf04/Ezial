@@ -130,6 +130,7 @@ export const categories: Category[] = [
   { id: 'beaute', label: 'Beauté', subcategories: [
     { id: 'maquillage', label: 'Maquillage' }, { id: 'skincare', label: 'Skincare' },
     { id: 'soins-capillaires', label: 'Soins capillaires' }, { id: 'hygiene', label: 'Hygiène & soins corporels' },
+    { id: 'appareils-beaute', label: 'Appareils de beauté' },
     { id: 'mains-et-pieds', label: 'Manucure & Pédicure' },
   ]},
   { id: 'parfums', label: 'Parfums & Senteurs', subcategories: [

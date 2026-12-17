@@ -244,6 +244,7 @@ const examplesBySubcategory: Record<string, { name: string; description: string 
   'beaute/maquillage': { name: 'Ex. Rouge à lèvres mat', description: 'Ex. Rouge à lèvres longue tenue, fini mat, confortable à porter.' },
   'beaute/skincare': { name: 'Ex. Sérum hydratant visage', description: 'Ex. Sérum léger pour peau sèche à mixte, hydratation quotidienne.' },
   'beaute/soins-capillaires': { name: 'Ex. Shampoing hydratant', description: 'Ex. Shampoing doux, nettoie en douceur et hydrate les cheveux secs.' },
+  'beaute/appareils-beaute': { name: 'Ex. Sèche-cheveux ionique 2200 W', description: 'Ex. Sèche-cheveux puissant, 3 vitesses, embout concentrateur et diffuseur inclus.' },
   'beaute/hygiene': { name: 'Ex. Gel douche karité', description: 'Ex. Gel douche hydratant au beurre de karité, parfum doux.' },
   'parfums/parfums-femme': { name: 'Ex. Eau de parfum vanille ambrée', description: 'Ex. Parfum femme aux notes vanillées, ambrées et florales.' },
   'parfums/parfums-homme': { name: 'Ex. Eau de parfum boisée épicée', description: 'Ex. Parfum homme aux notes boisées, épicées et ambrées.' },

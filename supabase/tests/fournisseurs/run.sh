@@ -546,6 +546,14 @@ P -f $SQL/livreurs-retrait-orange-money-retour.sql >/dev/null
 P -f $SQL/livreurs-retrait-orange-money-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regprocedure('public.driver_submit_payout_method(text,text)') is null and position('driver-om' in pg_get_functiondef('public.driver_request_withdrawal(integer,boolean,uuid)'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière des retraits Orange Money rejoué deux fois"; else echo "ÉCHEC : retour arrière des retraits Orange Money incomplet"; fi
 P -f $SQL/livreurs-retrait-orange-money.sql >/dev/null
+echo "== Appareils de beauté : poids estimé pour le devis GP, appliqué deux fois"
+P -f $SQL/appareils-beaute.sql >/dev/null
+P -f $SQL/appareils-beaute.sql >/dev/null
+if [ "$(P -tA -c "select count(*) = 1 and min(weight_g) = 800 from public.intl_weight_rules where category = 'beaute' and subcategory = 'appareils-beaute'")" = "t" ]; then echo "OK    : poids d'un appareil de beauté : 800 g (une seule règle)"; else echo "ÉCHEC : règle de poids des appareils de beauté"; fi
+P -f $SQL/appareils-beaute-retour.sql >/dev/null
+P -f $SQL/appareils-beaute-retour.sql >/dev/null
+if [ "$(P -tA -c "select count(*) = 0 from public.intl_weight_rules where subcategory = 'appareils-beaute'")" = "t" ]; then echo "OK    : retour arrière des appareils de beauté rejoué deux fois"; else echo "ÉCHEC : retour arrière des appareils de beauté"; fi
+P -f $SQL/appareils-beaute.sql >/dev/null
 echo
 ok=$(grep -c "OK    :" "$LOGRES" || true); ko=$(grep -cE "ÉCHEC|ERROR" "$LOGRES" || true)
 echo "Bilan : $ok vérifications OK, $ko échec(s) ou erreur(s)"
