@@ -19,8 +19,9 @@ export interface WaveSession {
 
 export function toSession(transactionId: unknown, url: unknown, expiresAt: unknown): WaveSession | null {
   if (typeof transactionId !== 'string' || !transactionId || !isWaveLink(url)) return null;
-  if (typeof expiresAt !== 'string' || Number.isNaN(Date.parse(expiresAt))) return null;
-  return { transactionId, url, validUntil: expiresAt };
+  // Le serveur ne renvoie pas toujours la fin de validité (Wave : 30 minutes) : valeur par défaut prudente.
+  const valid = typeof expiresAt === 'string' && !Number.isNaN(Date.parse(expiresAt));
+  return { transactionId, url, validUntil: valid ? expiresAt : new Date(Date.now() + 29 * 60_000).toISOString() };
 }
 
 /** Crée (ou réutilise, si elle est encore valable) la session de paiement Wave d'une commande. */
