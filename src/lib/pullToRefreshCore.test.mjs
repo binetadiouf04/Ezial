@@ -47,3 +47,15 @@ test('saisies qui comptent comme modifications non enregistrées', () => {
   assert.equal(isUnsavedEntryField('SELECT', null), false);
   assert.equal(isUnsavedEntryField('DIV', null), false);
 });
+
+// Régression (« l'accueil ne répond plus », 18 déc. 2026) : jamais d'écouteur de toucher
+// non passif sur le document, et le rebond natif est coupé par le CSS.
+import { readFileSync } from 'node:fs';
+test('geste d\u2019actualisation : écouteur touchmove passif, sans preventDefault, rebond natif coupé en CSS', () => {
+  const src = readFileSync(new URL('../components/PullToRefresh.tsx', import.meta.url), 'utf8');
+  assert.match(src, /addEventListener\('touchmove', onMove, \{ passive: true \}\)/);
+  assert.doesNotMatch(src, /passive: false/);
+  assert.doesNotMatch(src, /preventDefault\(\)/);
+  const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+  assert.match(css, /display-mode: standalone\)[^}]*overscroll-behavior-y: none/s);
+});

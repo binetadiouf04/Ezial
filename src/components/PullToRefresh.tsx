@@ -85,8 +85,9 @@ export default function PullToRefresh() {
         if (dir === 'ignore' || window.scrollY > 0) { state = 'idle'; return; }
         state = 'pulling';
       }
-      // Le geste nous appartient : pas de rebond de la page en même temps.
-      if (e.cancelable) e.preventDefault();
+      // Pas de preventDefault : le rebond natif est coupé par le CSS
+      // (overscroll-behavior, src/index.css) et l'écouteur reste passif, pour
+      // ne jamais retenir le défilement ni le toucher de toute la page.
       distance = dampedPull(dy);
       setArmed(distance >= PULL_THRESHOLD_PX);
       paint(distance, false);
@@ -107,7 +108,7 @@ export default function PullToRefresh() {
     };
 
     document.addEventListener('touchstart', onStart, { passive: true });
-    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchmove', onMove, { passive: true });
     document.addEventListener('touchend', onEnd, { passive: true });
     document.addEventListener('touchcancel', reset, { passive: true });
     return () => {

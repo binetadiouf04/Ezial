@@ -271,3 +271,11 @@
     height: 6in;
   }
 }
+
+/* Application installée : pas de rebond natif en haut de page. Le geste « tirer pour
+   actualiser » (PullToRefresh.tsx) est un écouteur passif qui n'empêche plus le
+   défilement : un écouteur de toucher non passif sur tout le document ralentit ou
+   fige le toucher (menu, défilement) sur iPhone. */
+@media (display-mode: standalone) {
+  html, body { overscroll-behavior-y: none; }
+}
