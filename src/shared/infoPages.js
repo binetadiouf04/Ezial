@@ -1097,7 +1097,7 @@ Automatiquement : chaque vente est versée sur votre compte Wave ou Orange Money
 
 ### Peut-on vendre des copies de parfums ou de cosmétiques de marque ?
 
-Non. Les contrefaçons sont interdites sur Ezial, notamment les parfums et cosmétiques qui copient une marque connue. Voir les [règles de vente et d’hygiène](${SELLER_RULES_HREF}).
+Non. Sur Ezial, les contrefaçons de parfums et de cosmétiques qui copient une marque connue sont interdites. Cette interdiction ne concerne pas les autres catégories, comme les sacs. Voir les [règles de vente et d’hygiène](${SELLER_RULES_HREF}).
 
 Les règles applicables aux vendeurs figurent dans les [conditions générales](/info/conditions-generales/?section=vendeurs-formules-et-commissions).`,
 };

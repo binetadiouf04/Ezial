@@ -17,11 +17,11 @@ export const SELLER_RULES_HREF = `/info/conditions-generales/?section=${SELLER_R
 
 // Résumé affiché dans la fenêtre d'Ezial Pro : le texte complet fait foi.
 export const SELLER_RULES_SUMMARY = [
-  'Contrefaçons interdites : aucune copie de parfum, de cosmétique ou d’autre produit d’une marque connue.',
+  'Contrefaçons interdites pour les parfums et les cosmétiques : aucune copie d’une marque connue.',
   'Hygiène : parfums et cosmétiques neufs, non ouverts et non périmés ; lingerie jamais portée.',
   'Produits conformes à la description et aux photos.',
   'Stock réel : pas de précommande ni de produit « sur commande ».',
-  'Produit contrefait signalé : retiré de la vente. En cas de récidive, la boutique peut être suspendue.',
+  'Parfum ou cosmétique contrefait signalé : retiré de la vente. En cas de récidive, la boutique peut être suspendue.',
 ];
 
 export const SELLER_RULES_MARKDOWN = `## ${SELLER_RULES_HEADING}
@@ -30,13 +30,15 @@ Toute boutique qui vend sur Ezial accepte ces règles depuis son espace Ezial Pr
 
 ### Les contrefaçons sont-elles autorisées ?
 
-Non. La vente de contrefaçons est interdite sur Ezial, en particulier pour les parfums et les produits cosmétiques. Sont interdits :
+Cela dépend du produit. Les contrefaçons sont interdites pour les parfums et les produits cosmétiques. Sont interdits :
 
 - les copies de parfums ou de cosmétiques de marques connues ;
-- les produits « inspirés de » vendus sous le nom ou le logo d’une marque ;
+- les parfums et cosmétiques « inspirés de » vendus sous le nom ou le logo d’une marque ;
 - les faux emballages, flacons ou étiquettes imitant une marque.
 
-Ezial peut retirer de la vente un produit signalé comme contrefaçon. En cas de récidive, la boutique peut être suspendue.
+Pour les autres catégories (par exemple les sacs), cette interdiction ne s’applique pas.
+
+Ezial peut retirer de la vente un parfum ou un cosmétique signalé comme contrefaçon. En cas de récidive, la boutique peut être suspendue.
 
 ### Règles de vente
 

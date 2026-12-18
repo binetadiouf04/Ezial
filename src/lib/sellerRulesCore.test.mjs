@@ -46,9 +46,12 @@ test('page publique : section présente dans les conditions générales, ancre d
 
 test('règle « contrefaçons interdites » : parfums, cosmétiques, sanctions réelles', () => {
   const text = SELLER_RULES_MARKDOWN;
-  for (const s of ['contrefaçons est interdite', 'parfums', 'cosmétiques', '« inspirés de »', 'faux emballages', 'retirer de la vente', 'récidive', 'suspendue']) {
+  for (const s of ['contrefaçons sont interdites pour les parfums et les produits cosmétiques', 'parfums', 'cosmétiques', '« inspirés de »', 'faux emballages', 'retirer de la vente', 'récidive', 'suspendue']) {
     assert.ok(text.includes(s), s);
   }
+  // L'interdiction ne vise QUE les parfums et les cosmétiques : les autres catégories (sacs…) ne sont pas concernées.
+  assert.ok(text.includes('Pour les autres catégories (par exemple les sacs), cette interdiction ne s’applique pas.'));
+  assert.ok(!SELLER_RULES_SUMMARY.some((r) => /autre produit d’une marque/.test(r)));
   assert.ok(SELLER_RULES_SUMMARY.length >= 3 && SELLER_RULES_SUMMARY.length <= 5);
   assert.ok(SELLER_RULES_SUMMARY.some((r) => r.startsWith('Contrefaçons interdites') && r.includes('parfum') && r.includes('cosmétique')));
 });
