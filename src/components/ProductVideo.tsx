@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, Play, RotateCcw, VideoOff } from 'lucide-react';
+import { Loader2, Maximize2, Play, RotateCcw, VideoOff } from 'lucide-react';
 
 // Vidéo d'une fiche produit, pensée pour l'iPhone et les connexions mobiles
 // (demande du 15 déc. 2026) :
@@ -14,7 +14,8 @@ import { Loader2, Play, RotateCcw, VideoOff } from 'lucide-react';
 // - toujours sans son (muted, et remise en muet si on tente de l'activer) ;
 // - jamais de lecture automatique, jamais de boucle, et rien ne se passe à la fin
 //   (pas de passage au média suivant) ; playsInline évite le plein écran forcé de
-//   l'iPhone ;
+//   l'iPhone, mais un bouton « Plein écran » (demande du 18 déc. 2026) permet de
+//   regarder la vidéo en grand (toujours sans son) ;
 // - une seule vidéo lue à la fois ; mise en pause quand elle sort de l'écran ;
 // - en quittant la fiche (ou en changeant de média), le téléchargement est
 //   arrêté (src retiré) ;
@@ -91,6 +92,19 @@ export default function ProductVideo({
     });
   }, [src]);
 
+  // Plein écran : standard (Android, ordinateur, iPad) ou mode propre à l'iPhone.
+  const fullscreen = () => {
+    const video = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void; webkitRequestFullscreen?: () => void }) | null;
+    if (!video) return;
+    try {
+      if (video.requestFullscreen) void video.requestFullscreen().catch(() => video.webkitEnterFullscreen?.());
+      else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+      else video.webkitRequestFullscreen?.();
+    } catch {
+      video.webkitEnterFullscreen?.();
+    }
+  };
+
   const retry = () => {
     setPhase('idle');
     setAttempt((n) => n + 1);
@@ -117,7 +131,7 @@ export default function ProductVideo({
           controls={phase === 'playing' || phase === 'paused'}
           controlsList="nodownload noremoteplayback"
           aria-label={`Vidéo du produit ${title} (sans son)`}
-          className="relative h-full w-full object-cover"
+          className="relative h-full w-full object-cover [&:fullscreen]:object-contain [&:fullscreen]:bg-black"
           // Toujours sans son : si les commandes réactivent le son, la vidéo repasse en muet.
           onVolumeChange={(e) => { if (!e.currentTarget.muted) e.currentTarget.muted = true; }}
           // Fin de la vidéo : elle reste sur sa dernière image, rien ne défile.
@@ -161,6 +175,17 @@ export default function ProductVideo({
             <Play size={26} fill="currentColor" className="translate-x-0.5" />
           </span>
           <span aria-hidden="true" className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-ink shadow">Lire la vidéo</span>
+        </button>
+      )}
+
+      {(phase === 'playing' || phase === 'paused') && (
+        <button
+          type="button"
+          onClick={fullscreen}
+          aria-label="Voir la vidéo en plein écran"
+          className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white shadow ring-1 ring-white/30"
+        >
+          <Maximize2 size={17} aria-hidden="true" />
         </button>
       )}
 
