@@ -4,13 +4,15 @@ import MobileBuyBar from '@/components/MobileBuyBar';
 import CustomerAuthPanel from '@/components/CustomerAuthPanel';
 import { availabilityMessage, NOTIFY_ME_LABEL, ALERT_ON_LABEL } from '@/lib/productAvailabilityCore';
 import { fetchMyAvailabilityAlert, subscribeAvailabilityAlert, rememberPendingAlert, takePendingAlert } from '@/lib/supabaseProductAvailability';
-import { Bell, BellRing, Loader2 } from 'lucide-react';
+import { Bell, BellRing, Loader2, OctagonX } from 'lucide-react';
 
 // Remplace « Ajouter au panier » tant que le stock propre d'Ezial n'est pas
 // disponible : date (heure de Dakar) + « Me prévenir quand il est disponible ».
 // Aucune commande ni paiement : seule une alerte est enregistrée, et une seule
 // notification est envoyée le jour où le produit est réellement disponible.
-export default function AvailabilityNotice({ productId, availableFrom, productUrl }: { productId: string; availableFrom: string; productUrl: string }) {
+// Sans date (availableFrom absent) : produit épuisé, bouton rouge « Sold out » puis
+// « Me prévenir quand il est disponible » (notification au retour en stock).
+export default function AvailabilityNotice({ productId, availableFrom, productUrl }: { productId: string; availableFrom?: string; productUrl: string }) {
   const { customerUser } = useApp();
   const [subscribed, setSubscribed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -48,7 +50,11 @@ export default function AvailabilityNotice({ productId, availableFrom, productUr
     <>
       <MobileBuyBar>
         <div className="min-w-0 flex-1 space-y-2" data-testid="availability-notice">
-          <p className="text-sm font-medium text-burgundy">{availabilityMessage(availableFrom)}</p>
+          {availableFrom ? (
+            <p className="text-sm font-medium text-burgundy">{availabilityMessage(availableFrom)}</p>
+          ) : (
+            <button type="button" disabled className="btn-shop w-full cursor-not-allowed whitespace-nowrap !border-burgundy-ruby !bg-burgundy-ruby !px-3 !text-sm !font-extrabold uppercase !opacity-100 sm:!text-[15px]"><OctagonX size={18} strokeWidth={2.25} aria-hidden="true" /> Épuisé · Sold out</button>
+          )}
           <button
             type="button"
             onClick={handleClick}
