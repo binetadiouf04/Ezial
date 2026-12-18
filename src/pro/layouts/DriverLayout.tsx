@@ -54,7 +54,7 @@ export default function DriverLayout() {
     <div className="min-h-screen bg-cream/30">
       {/* Top bar — no side menu on this layout, so both actions are shown
           directly as explicit text, never a bare ambiguous icon. */}
-      <div className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur-md px-4 py-3 flex items-center justify-between gap-2">
+      <div className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur-md px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))] flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] text-ink/40 font-medium uppercase tracking-wider">Ezial Livreur</p>
           <p className="truncate text-sm font-semibold text-ink">{name}</p>

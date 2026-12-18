@@ -59,3 +59,15 @@ test('geste d\u2019actualisation : écouteur touchmove passif, sans preventDefau
   const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
   assert.match(css, /display-mode: standalone\)[^}]*overscroll-behavior-y: none/s);
 });
+
+// Régression (« je n'ai plus accès aux 3 traits », 18 déc. 2026) : dans l'application installée le
+// contenu passe sous la barre d'état de l'iPhone ; chaque barre du haut doit donc ajouter la zone
+// de sécurité, sinon le menu est sous l'heure et l'île dynamique et ne reçoit plus le toucher.
+test('barres du haut : zone de sécurité de l\u2019iPhone ajoutée au-dessus du menu', () => {
+  const files = ['../components/Header.tsx', '../components/MobileCategoryDrawer.tsx', '../components/CartDrawer.tsx',
+    '../pro/layouts/SellerLayout.tsx', '../pro/layouts/AdminLayout.tsx', '../pro/layouts/DriverLayout.tsx'];
+  for (const f of files) {
+    const src = readFileSync(new URL(f, import.meta.url), 'utf8');
+    assert.match(src, /env\(safe-area-inset-top\)/, `${f} sans zone de sécurité en haut`);
+  }
+});

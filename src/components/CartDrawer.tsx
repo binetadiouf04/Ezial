@@ -29,7 +29,7 @@ export default function CartDrawer() {
     <div className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-ink/30 fade-in" onClick={() => setCartOpen(false)} />
       <div className="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col slide-up">
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4 pt-[calc(1rem+env(safe-area-inset-top))]">
           <div className="flex items-center gap-2"><ShoppingBag size={20} className="text-ink" /><h3 className="font-display text-base font-semibold">Mon panier</h3></div>
           <button onClick={() => setCartOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-cream"><X size={20} /></button>
         </div>

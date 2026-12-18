@@ -229,7 +229,7 @@ export default function SellerLayout() {
           at every width, compact text on phone); Déconnexion lives as an
           explicit text entry in the mobile menu drawer below, never as a
           bare icon anyone could miss. */}
-      <div className="lg:hidden sticky top-0 z-20 border-b border-line bg-white px-3 py-2.5 flex items-center justify-between gap-2">
+      <div className="lg:hidden sticky top-0 z-20 border-b border-line bg-white px-3 py-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <button onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" className="-ml-1 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-ink hover:bg-cream">
             <Menu size={22} />
@@ -264,7 +264,7 @@ export default function SellerLayout() {
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-ink/30 fade-in" onClick={() => setMenuOpen(false)} />
           <div className="absolute left-0 top-0 h-full w-[82%] max-w-xs bg-white slide-up flex flex-col">
-            <div className="flex items-center justify-between border-b border-line px-4 py-4">
+            <div className="flex items-center justify-between border-b border-line px-4 py-4 pt-[calc(1rem+env(safe-area-inset-top))]">
               <div className="flex min-w-0 items-center gap-3">
                 {sellerShop && <SmartImage src={sellerShop.logo} alt="" className="h-9 w-9 rounded-lg bg-white object-contain" />}
                 <div className="min-w-0">
