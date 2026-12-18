@@ -32,7 +32,6 @@ import { DELIVERY } from '@/shared/siteInfo';
 import FreeDeliveryNote from '@/components/FreeDeliveryNote';
 import { textParagraphs } from '@/shared/seoText';
 import { availableStock } from '@/lib/cartStock';
-import { SOLD_OUT_LABEL } from '@/lib/stockBadge';
 import { ChevronRight, Store, Plus, Minus, Check, Star, Camera, X, ShieldCheck, Loader2, Truck, ShoppingBag, OctagonX } from 'lucide-react';
 
 const tabs = ['Description', 'Avis'] as const;
@@ -398,15 +397,7 @@ export default function ProductPage({ productId }: { productId: string }) {
               {fabricAvailabilityLabels[product.availabilityStatus]}
             </span>
           )}
-          {outOfStock ? (
-            <div role="status" className="flex w-full items-center gap-3 rounded-xl bg-burgundy-ruby px-4 py-3 text-white shadow-sm">
-              <OctagonX size={28} strokeWidth={2.25} className="flex-shrink-0" aria-hidden="true" />
-              <div className="min-w-0">
-                <p className="text-lg font-extrabold uppercase leading-tight tracking-wide">{SOLD_OUT_LABEL}</p>
-                <p className="text-sm font-medium text-white/90">Ce produit est épuisé pour le moment.</p>
-              </div>
-            </div>
-          ) : (lowStock && !product.saleMode) ? <p className="text-sm font-medium text-burgundy">Plus que {product.stock} disponibles</p> : null}
+          {outOfStock ? null : (lowStock && !product.saleMode) ? <p className="text-sm font-medium text-burgundy">Plus que {product.stock} disponibles</p> : null}
           {product.variants.length > 0 && <div className="border-t border-ink/10 pt-5"><VariantSelector variants={product.variants} selected={variants} onChange={handleVariant} isValueSoldOut={isValueSoldOut} /></div>}
           {variantSoldOut && <p className="flex items-center gap-1.5 text-sm font-semibold text-burgundy-ruby"><OctagonX size={16} strokeWidth={2.25} aria-hidden="true" /> Cette option est épuisée : choisissez-en une autre.</p>}
           <div className="space-y-4">
