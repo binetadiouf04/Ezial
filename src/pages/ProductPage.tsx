@@ -484,6 +484,8 @@ export default function ProductPage({ productId }: { productId: string }) {
               masquée pendant la saisie), intégrée à la page sur ordinateur. */}
           {pendingDate ? (
             <AvailabilityNotice productId={product.id} availableFrom={pendingDate} productUrl={productPath(product)} />
+          ) : outOfStock && isRealCatalogId(product.id) ? (
+            <AvailabilityNotice productId={product.id} productUrl={productPath(product)} />
           ) : (
           <MobileBuyBar>
             {soldOut ? (
