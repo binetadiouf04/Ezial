@@ -44,6 +44,8 @@ export default function SellerSubscription() {
   const [activeCount, setActiveCount] = useState(0);
   const [payments, setPayments] = useState<SubscriptionPaymentRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [cancellation, setCancellation] = useState<CancellationState>({ supported: false, requestedAt: null });
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelAccepted, setCancelAccepted] = useState(false);
@@ -56,27 +58,51 @@ export default function SellerSubscription() {
     }
     let cancelled = false;
     setIsLoading(true);
+    setLoadFailed(false);
+    // Jamais de « Chargement… » sans fin : au bout de 15 s (réseau coupé,
+    // connexion qui ne répond plus), on propose de réessayer.
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      cancelled = true;
+      setLoadFailed(true);
+      setIsLoading(false);
+    }, 15000);
     Promise.all([
       fetchSellerSubscription(sellerSupabaseShopId, { isOfficial: sellerShopIsOfficial }),
       fetchActiveProductCount(sellerSupabaseShopId),
       fetchSubscriptionPayments(sellerSupabaseShopId),
       fetchCancellationState(sellerSupabaseShopId),
     ]).then(([sub, count, pays, cancel]) => {
+      window.clearTimeout(timer);
       if (cancelled) return;
       setInfo(sub);
       setCancellation(cancel);
       setActiveCount(count);
       setPayments(pays);
       setIsLoading(false);
+    }).catch(() => {
+      window.clearTimeout(timer);
+      if (cancelled) return;
+      setLoadFailed(true);
+      setIsLoading(false);
     });
-    return () => { cancelled = true; };
-  }, [sellerSupabaseShopId, sellerShopIsOfficial]);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [sellerSupabaseShopId, sellerShopIsOfficial, reloadKey]);
 
   if (!sellerSupabaseShopId) {
     return (
       <div className="card p-10 text-center">
         <Crown size={36} className="mx-auto text-ink/20" />
         <p className="mt-3 text-sm text-ink/55">Aucune boutique liée à ce compte. Contactez Ezial.</p>
+      </div>
+    );
+  }
+
+  if (loadFailed && !info) {
+    return (
+      <div className="card p-10 text-center">
+        <p className="text-sm text-ink/70">Impossible de charger votre abonnement pour le moment. Vérifiez votre connexion.</p>
+        <button type="button" className="btn-primary mt-4" onClick={() => setReloadKey((k) => k + 1)}>Réessayer</button>
       </div>
     );
   }
