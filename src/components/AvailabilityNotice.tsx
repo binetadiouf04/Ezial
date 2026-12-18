@@ -49,23 +49,24 @@ export default function AvailabilityNotice({ productId, availableFrom, productUr
   return (
     <>
       <MobileBuyBar>
-        <div className="min-w-0 flex-1 space-y-2" data-testid="availability-notice">
-          {availableFrom ? (
-            <p className="text-sm font-medium text-burgundy">{availabilityMessage(availableFrom)}</p>
-          ) : (
-            <button type="button" disabled className="btn-shop w-full cursor-not-allowed whitespace-nowrap !border-burgundy-ruby !bg-burgundy-ruby !px-3 !text-sm !font-extrabold uppercase !opacity-100 sm:!text-[15px]"><OctagonX size={18} strokeWidth={2.25} aria-hidden="true" /> Épuisé · Sold out</button>
+        <div className={availableFrom ? 'min-w-0 flex-1 space-y-2' : 'min-w-0 flex-1'} data-testid="availability-notice">
+          {availableFrom && <p className="text-sm font-medium text-burgundy">{availabilityMessage(availableFrom)}</p>}
+          <div className={availableFrom ? '' : 'flex items-center gap-3'}>
+          {!availableFrom && (
+            <p className="flex flex-none items-center gap-1.5 text-sm font-extrabold uppercase tracking-wide text-burgundy-ruby"><OctagonX size={18} strokeWidth={2.25} aria-hidden="true" /> Sold out</p>
           )}
           <button
             type="button"
             onClick={handleClick}
             disabled={busy}
             aria-pressed={subscribed}
-            className={`${subscribed ? 'btn-shop-line' : 'btn-shop'} w-full whitespace-nowrap !px-3 !text-sm sm:!text-[15px]`}
+            className={`${subscribed ? 'btn-shop-line' : 'btn-shop'} ${availableFrom ? 'w-full' : 'min-w-0 flex-1'} whitespace-nowrap !px-3 !text-sm sm:!text-[15px]`}
           >
             {busy ? <Loader2 size={17} className="animate-spin" aria-hidden="true" />
               : subscribed ? <><BellRing size={17} aria-hidden="true" /> {ALERT_ON_LABEL}</>
-              : <><Bell size={17} aria-hidden="true" /> {NOTIFY_ME_LABEL}</>}
+              : <><Bell size={17} aria-hidden="true" /> {availableFrom ? NOTIFY_ME_LABEL : 'Me prévenir du retour'}</>}
           </button>
+          </div>
           {error && <p role="alert" className="text-sm text-burgundy">{error}</p>}
         </div>
       </MobileBuyBar>
