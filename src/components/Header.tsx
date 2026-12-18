@@ -52,7 +52,7 @@ export default function Header() {
     <>
     {/* Seule la rangée du haut reste collée à l'écran ; la barre des catégories
         (ordinateur) défile normalement avec la page. */}
-    <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-line bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <div className="container-pro">
         <div className="flex h-16 items-center gap-3 lg:h-[68px] lg:gap-6">
           <div className="flex items-center gap-2 lg:gap-4">

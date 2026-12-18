@@ -24,7 +24,7 @@ export default function MobileCategoryDrawer() {
     <div className="fixed inset-0 z-50 lg:hidden">
       <div className="absolute inset-0 bg-ink/30 fade-in" onClick={() => setCategoryDrawerOpen(false)} />
       <div className="absolute left-0 top-0 h-full w-[86%] max-w-sm bg-white slide-up flex flex-col">
-        <div className="flex items-center justify-between border-b border-line px-4 py-4">
+        <div className="flex items-center justify-between border-b border-line px-4 py-4 pt-[calc(1rem+env(safe-area-inset-top))]">
           {selectedCategory ? (
             <button onClick={() => setSelectedCat(null)} className="flex items-center gap-1 text-sm font-medium text-ink"><ChevronLeft size={18} /><span className="font-display text-base font-semibold">{selectedCategory.label}</span></button>
           ) : view === 'categories' ? (
