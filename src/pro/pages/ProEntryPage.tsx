@@ -1,4 +1,4 @@
-import { useState, Suspense, lazy } from 'react';
+import { useState, useEffect, Suspense, lazy } from 'react';
 import { usePro } from '../ProContext';
 import { useApp } from '@/store/AppContext';
 import type { Role } from '../data';
@@ -23,6 +23,25 @@ function ProRouteFallback({ label }: { label?: string }) {
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-cream" role="status" aria-live="polite">
       <Loader2 size={24} className="animate-spin text-burgundy/60" />
       {label && <p className="text-sm text-ink/60">{label}</p>}
+    </div>
+  );
+}
+
+// Ouverture de la boutique en cours : le chargement ne bloque jamais la personne.
+// Après 2 s, un bouton « Me connecter » ouvre directement le formulaire de connexion.
+function RestoringScreen({ label, onLogin }: { label: string; onLogin: () => void }) {
+  const [showLogin, setShowLogin] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setShowLogin(true), 2000);
+    return () => window.clearTimeout(t);
+  }, []);
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-cream p-4" role="status" aria-live="polite">
+      <Loader2 size={24} className="animate-spin text-burgundy/60" />
+      <p className="text-sm text-ink/60">{label}</p>
+      {showLogin && (
+        <button type="button" onClick={onLogin} className="btn-primary mt-3 w-full max-w-xs">Me connecter</button>
+      )}
     </div>
   );
 }
@@ -54,7 +73,7 @@ export default function ProEntryPage() {
 
   // Session existante en cours de vérification : jamais l'écran de connexion entre-temps.
   if (authRestoring && !role) {
-    return <ProRouteFallback label={staffSpace === 'driver' ? 'Ouverture de votre espace…' : staffSpace === 'admin' ? 'Ouverture de l’administration…' : 'Ouverture de votre boutique…'} />;
+    return <RestoringScreen label={staffSpace === 'driver' ? 'Ouverture de votre espace…' : staffSpace === 'admin' ? 'Ouverture de l’administration…' : 'Ouverture de votre boutique…'} onLogin={abandonAuthRestore} />;
   }
 
   // Session enregistrée mais vérification impossible (réseau coupé ou lent, serveur

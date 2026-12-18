@@ -39,7 +39,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 export default function SellerSubscription() {
-  const { sellerSupabaseShopId, sellerShopIsOfficial, navigate } = usePro();
+  const { sellerSupabaseShopId, sellerShopIsOfficial, navigate, logout } = usePro();
   const [info, setInfo] = useState<SellerSubscriptionInfo | null>(null);
   const [activeCount, setActiveCount] = useState(0);
   const [payments, setPayments] = useState<SubscriptionPaymentRow[]>([]);
@@ -103,6 +103,7 @@ export default function SellerSubscription() {
       <div className="card p-10 text-center">
         <p className="text-sm text-ink/70">Impossible de charger votre abonnement pour le moment. Vérifiez votre connexion.</p>
         <button type="button" className="btn-primary mt-4" onClick={() => setReloadKey((k) => k + 1)}>Réessayer</button>
+        <button type="button" className="mt-3 block w-full text-xs text-ink/60 underline underline-offset-2" onClick={logout}>Me reconnecter</button>
       </div>
     );
   }
