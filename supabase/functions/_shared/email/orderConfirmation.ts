@@ -14,6 +14,8 @@ export interface OrderMailData {
   createdAt: Date;
   /** 0 confirmée · 1 en préparation · 2 en livraison · 3 livrée. */
   step: number;
+  /** Suivi : livraison à domicile (défaut), colis GP, ou aucun (retrait en boutique). */
+  trackerKind?: 'delivery' | 'gp' | 'none';
   items: OrderMailItem[];
   subtotal: number;
   /** Réduction sur les produits (promotions de boutique), 0 si aucune. */
@@ -56,6 +58,13 @@ export function simplifyAddress(raw: string): { street: string; city: string } {
   return { street, city: 'Dakar, Sénégal' };
 }
 
+const GP_STEPS: TrackerStep[] = [
+  { label: 'Confirmée', icon: 'confirmee' },
+  { label: 'Expédiée', icon: 'livraison' },
+  { label: 'Arrivée', icon: 'livree' },
+  { label: 'Récupérée', icon: 'preparation' },
+];
+
 const PAY_LOGO: Record<string, string> = { wave: 'wave.png', 'orange-money': 'orange-money.png', visa: 'visa.png', mastercard: 'mastercard.png' };
 
 export function buildOrderConfirmation(d: OrderMailData, asset: Asset, opts: { forceDark?: boolean; paymentAsset?: Asset; social?: { instagram?: string; tiktok?: string } } = {}): { subject: string; html: string; text: string } {
@@ -78,8 +87,8 @@ export function buildOrderConfirmation(d: OrderMailData, asset: Asset, opts: { f
 
   let deliveryHtml = '';
   if (d.delivery_) {
-    const a = simplifyAddress(d.delivery_.addressRaw);
-    const lines = [d.delivery_.name, a.street, a.city, d.delivery_.phone ? `Tél. ${d.delivery_.phone}` : '', d.delivery_.note ? `Indication : ${d.delivery_.note}` : '', d.delivery_.eta ? `Délai estimé : ${d.delivery_.eta}` : ''].filter(Boolean);
+    const a = d.delivery_.addressRaw ? simplifyAddress(d.delivery_.addressRaw) : null;
+    const lines = [d.delivery_.name, a?.street ?? '', a?.city ?? '', d.delivery_.phone ? `Tél. ${d.delivery_.phone}` : '', d.delivery_.note ? `Indication : ${d.delivery_.note}` : '', d.delivery_.eta ? `Délai estimé : ${d.delivery_.eta}` : ''].filter(Boolean);
     deliveryHtml = infoBlock('lieu', d.delivery_.mode || 'Livraison', lines, asset);
   }
 
@@ -97,7 +106,7 @@ export function buildOrderConfirmation(d: OrderMailData, asset: Asset, opts: { f
 <tr><td align="center" class="em-mut" style="padding:12px 8px 0;font-family:${SANS};font-size:15px;line-height:23px;color:${C.muted}">Votre commande est confirmée. Nous vous tiendrons au courant à chaque étape, jusqu’à sa livraison.</td></tr>
 <tr><td align="center" class="em-mut" style="padding:14px 0 0;font-family:${SANS};font-size:12px;line-height:18px;color:${C.muted}">Commande n°&nbsp;${esc(d.orderNumber)} · ${esc(dateFr(d.createdAt))}</td></tr>
 <tr><td style="padding:26px 0 0">${button('Suivre ma commande', d.orderUrl)}</td></tr>
-<tr><td style="padding:34px 0 0">${tracker(STEPS, d.step, asset)}</td></tr>
+${d.trackerKind === 'none' ? '' : `<tr><td style="padding:34px 0 0">${tracker(d.trackerKind === 'gp' ? GP_STEPS : STEPS, d.step, asset)}</td></tr>`}
 <tr><td style="padding:36px 0 0">${rule()}</td></tr>
 <tr><td style="padding:26px 0 0">${itemsHtml}</td></tr>
 <tr><td style="padding:22px 0 0">${amounts(rows)}</td></tr>
@@ -109,7 +118,7 @@ ${deliveryHtml ? `<tr><td style="padding:30px 0 0">${rule()}</td></tr><tr><td st
 
   const html = renderEmail({ title: subject, preheader: `Commande ${d.orderNumber} confirmée · ${fcfa(d.total)}`, body, asset, forceDark: opts.forceDark, social: opts.social });
 
-  const a = d.delivery_ ? simplifyAddress(d.delivery_.addressRaw) : null;
+  const a = d.delivery_?.addressRaw ? simplifyAddress(d.delivery_.addressRaw) : null;
   const text = [
     `Merci pour votre commande, ${d.firstName} !`,
     'Votre commande est confirmée. Nous vous tiendrons au courant à chaque étape, jusqu’à sa livraison.',
@@ -120,7 +129,7 @@ ${deliveryHtml ? `<tr><td style="padding:30px 0 0">${rule()}</td></tr><tr><td st
     '',
     ...rows.map((r) => `${r.label} : ${r.value.replace(/&nbsp;/g, ' ')}`),
     '',
-    d.delivery_ ? `Livraison : ${d.delivery_.name}, ${a!.street}, ${a!.city}${d.delivery_.phone ? `, tél. ${d.delivery_.phone}` : ''}` : '',
+    d.delivery_ ? `${d.delivery_.mode || 'Livraison'} : ${[d.delivery_.name, a?.street, a?.city].filter(Boolean).join(', ')}${d.delivery_.phone ? `, tél. ${d.delivery_.phone}` : ''}` : '',
     `Paiement : ${d.payment.label}`,
     '',
     `Facture n° ${d.orderNumber} · ${dateFr(d.createdAt)}${d.invoiceUrl ? ` : ${d.invoiceUrl}` : ''}`,
