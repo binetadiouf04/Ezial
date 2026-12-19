@@ -3,7 +3,7 @@ import { GOLD_JEWELRY_MESSAGE } from '@/lib/goldJewelry';
 import { supplierNameError, normalizeSupplierName } from '@/lib/supplierName';
 import { PRODUCT_IMAGES_BUCKET, resolveImageUrl } from './supabaseCatalog';
 import { assignShopPrefixes, formatReference } from '@/utils/reference';
-import { generateThumbnail } from '@/utils/imageOptimize';
+import { generateThumbnail, reduceImageForUpload } from '@/utils/imageOptimize';
 import { MAX_VIDEO_UPLOAD_MB } from './videoOptimizeCore';
 
 // Writes a seller-created product to Supabase: products, then
@@ -225,7 +225,8 @@ async function uploadMedia(
       // empty file.type would otherwise be stored, and served back, as
       // application/octet-stream, which Safari refuses to play.
       const videoContentType = item.mediaType === 'video' && suffix === '' ? resolveVideoContentType(rawFile) : null;
-      const file = videoContentType ? withContentType(rawFile, videoContentType) : rawFile;
+      // Règle permanente : toute photo est réduite avant l'envoi (photo recadrée, photo d'origine et vignette comprises).
+      const file = videoContentType ? withContentType(rawFile, videoContentType) : await reduceImageForUpload(rawFile, suffix === '-original' ? 1600 : 1280);
       // A short random token makes every upload's path globally unique, even
       // when a seller replaces the photo at the same slot (index i) more
       // than once for the same product — without it, a delete-then-reupload

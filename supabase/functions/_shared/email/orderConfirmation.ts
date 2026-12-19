@@ -88,7 +88,7 @@ export function buildOrderConfirmation(d: OrderMailData, asset: Asset, opts: { f
 <td class="em-mut" style="font-family:${SANS};font-size:14px;line-height:24px;color:${C.muted}">Paiement</td>
 <td align="right" style="font-family:${SANS};font-size:14px;line-height:24px;color:${C.ink}" class="em-tx">${d.payment.logo ? `<img src="${pa(PAY_LOGO[d.payment.logo])}" height="20" alt="" style="display:inline-block;vertical-align:middle;height:20px;width:auto;margin-right:8px;border-radius:3px">` : ''}<span style="vertical-align:middle">${esc(d.payment.label)}</span></td></tr></table>`;
 
-  const invoiceHtml = `<p class="em-mut" style="margin:0;font-family:${SANS};font-size:11px;line-height:17px;color:${C.muted}">Facture n° ${esc(d.orderNumber)} · ${esc(dateFr(d.createdAt))}<br>Ezial, entreprise individuelle · Grand Yoff, quartier Sicap Foire, villa n° 48, Dakar, Sénégal · RCCM SN.DKR.2026.A.40238 · NINEA 013246576 · TVA non applicable${d.invoiceUrl ? `<br><a href="${esc(d.invoiceUrl)}" class="em-acc" style="color:${C.bordeaux};text-decoration:underline">Voir ma facture</a>` : ''}</p>`;
+  const invoiceHtml = `<p class="em-mut" style="margin:0;font-family:${SANS};font-size:11px;line-height:17px;color:${C.muted}">Facture n° ${esc(d.orderNumber)} · ${esc(dateFr(d.createdAt))}${d.invoiceUrl ? `<br><a href="${esc(d.invoiceUrl)}" class="em-acc" style="color:${C.bordeaux};text-decoration:underline">Voir ma facture</a>` : ''}</p>`;
 
   const body = `
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
@@ -123,7 +123,7 @@ ${deliveryHtml ? `<tr><td style="padding:30px 0 0">${rule()}</td></tr><tr><td st
     d.delivery_ ? `Livraison : ${d.delivery_.name}, ${a!.street}, ${a!.city}${d.delivery_.phone ? `, tél. ${d.delivery_.phone}` : ''}` : '',
     `Paiement : ${d.payment.label}`,
     '',
-    `Facture n° ${d.orderNumber} · Ezial, entreprise individuelle · Grand Yoff, quartier Sicap Foire, villa n° 48, Dakar, Sénégal · RCCM SN.DKR.2026.A.40238 · NINEA 013246576 · TVA non applicable`,
+    `Facture n° ${d.orderNumber} · ${dateFr(d.createdAt)}${d.invoiceUrl ? ` : ${d.invoiceUrl}` : ''}`,
     '',
     'Besoin d’aide ? contact@ezial.net',
     `© ${d.createdAt.getFullYear()} Ezial · www.ezial.net`,

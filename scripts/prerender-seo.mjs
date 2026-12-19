@@ -513,7 +513,7 @@ await buildInternationalPage(seoContext);
       '@context': 'https://schema.org', '@type': 'Organization', name: COMPANY.name, url: `${SITE_URL}/`, logo: `${SITE_URL}/apple-touch-icon.png`,
       description: SEO.homeDescription,
       areaServed: 'Dakar',
-      address: { '@type': 'PostalAddress', streetAddress: COMPANY.streetAddress, addressLocality: 'Dakar', addressCountry: 'SN' },
+      address: { '@type': 'PostalAddress', addressLocality: 'Dakar', addressCountry: 'SN' },
       contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer service', email: CONTACT.email, telephone: CONTACT.phone, availableLanguage: 'fr' }],
     },
     { '@context': 'https://schema.org', '@type': 'WebSite', name: COMPANY.name, url: `${SITE_URL}/`, description: SEO.homeDescription, inLanguage: 'fr' },
