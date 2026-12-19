@@ -14,8 +14,9 @@ import NotificationGateModal from '@/components/NotificationGateModal';
 import { ShoppingBag, Package, Wallet, ChevronRight, Truck, Store, Loader2, Crown, Plus, MailCheck } from 'lucide-react';
 
 export default function SellerDashboard() {
-  const { navigate, sellerSupabaseShopId, sellerShopIsOfficial } = usePro();
+  const { navigate, sellerSupabaseShopId, sellerShopIsOfficial, logout } = usePro();
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [orders, setOrders] = useState<SellerOrderSummary[]>([]);
   const [activeProducts, setActiveProducts] = useState(0);
   // Was hardcoded to 25 here — stale from before the Free(10)/Premium(30)
@@ -33,27 +34,40 @@ export default function SellerDashboard() {
 
   const load = useCallback(async (shopId: string, isOfficial: boolean) => {
     setLoading(true);
-    const [sellerOrders, products, finances, onboarding, subscription, subscriptionPayments] = await Promise.all([
-      fetchSellerOrders(shopId),
-      fetchSellerProducts(shopId),
-      fetchSellerFinances(shopId),
-      fetchShopOnboarding(shopId),
-      fetchSellerSubscription(shopId, { isOfficial }),
-      fetchSubscriptionPayments(shopId),
-    ]);
-    setOrders(sellerOrders);
-    setActiveProducts(products.filter((p) => p.status === 'active').length);
-    setAvailableBalance(finances.availableBalance);
-    // Boutique encore en brouillon : l'activation automatique (à la
-    // confirmation de l'e-mail) est retentée ; le bandeau ne reste que si
-    // l'e-mail n'est vraiment pas confirmé.
-    let draft = onboarding?.status === 'draft';
-    if (draft) draft = !(await activateShopIfReady()).ready;
-    setShopDraft(draft);
-    setProductLimit(subscription.productLimit);
-    setGift(subscription.gift);
-    setPlanSummary(summarizeCurrentPlan(subscription, subscriptionPayments));
-    setLoading(false);
+    setLoadFailed(false);
+    // Jamais de chargement sans fin : au bout de 15 s (réseau ou session bloqués), message clair + « Réessayer ».
+    let timer: number | undefined;
+    const timeout = new Promise<never>((_, reject) => { timer = window.setTimeout(() => reject(new Error('timeout')), 15000); });
+    try {
+      const [sellerOrders, products, finances, onboarding, subscription, subscriptionPayments] = await Promise.race([
+        Promise.all([
+          fetchSellerOrders(shopId),
+          fetchSellerProducts(shopId),
+          fetchSellerFinances(shopId),
+          fetchShopOnboarding(shopId),
+          fetchSellerSubscription(shopId, { isOfficial }),
+          fetchSubscriptionPayments(shopId),
+        ]),
+        timeout,
+      ]);
+      setOrders(sellerOrders);
+      setActiveProducts(products.filter((p) => p.status === 'active').length);
+      setAvailableBalance(finances.availableBalance);
+      // Boutique encore en brouillon : l'activation automatique (à la
+      // confirmation de l'e-mail) est retentée ; le bandeau ne reste que si
+      // l'e-mail n'est vraiment pas confirmé.
+      let draft = onboarding?.status === 'draft';
+      if (draft) draft = !(await activateShopIfReady()).ready;
+      setShopDraft(draft);
+      setProductLimit(subscription.productLimit);
+      setGift(subscription.gift);
+      setPlanSummary(summarizeCurrentPlan(subscription, subscriptionPayments));
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      window.clearTimeout(timer);
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -65,6 +79,19 @@ export default function SellerDashboard() {
       <h1 className="font-display text-2xl font-semibold text-ink">Accueil</h1>
     </div>
   );
+
+  if (sellerSupabaseShopId && loadFailed) {
+    return (
+      <div className="space-y-4">
+        {header}
+        <div className="card p-10 text-center">
+          <p className="text-sm text-ink/70">Impossible de charger l’accueil pour le moment. Vérifiez votre connexion.</p>
+          <button type="button" className="btn-primary mt-4" onClick={() => void load(sellerSupabaseShopId, sellerShopIsOfficial)}>Réessayer</button>
+          <button type="button" className="mt-3 block w-full text-xs text-ink/60 underline underline-offset-2" onClick={logout}>Me reconnecter</button>
+        </div>
+      </div>
+    );
+  }
 
   if (!sellerSupabaseShopId || loading) {
     return (
