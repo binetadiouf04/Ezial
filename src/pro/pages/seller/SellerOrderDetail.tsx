@@ -9,7 +9,7 @@ import SellerCancelDialog from '../../components/SellerCancelDialog';
 import { formatFCFA } from '@/data/products';
 import { StatusChip } from '../../components/StatusChip';
 import UrgentBadge from '@/components/UrgentBadge';
-import { ArrowLeft, Truck, Store, Phone, Check, Package, Loader2, AlertCircle, Clock, MessageSquare, Gift, Ban, MapPin } from 'lucide-react';
+import { ArrowLeft, Truck, Store, Check, Package, Loader2, AlertCircle, Clock, MessageSquare, Gift, Ban, MapPin } from 'lucide-react';
 import OrderItemCard from '../../components/OrderItemCard';
 
 function formatDateTime(iso: string): string {
@@ -156,7 +156,6 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
         <div className="space-y-1.5 text-sm text-ink/60">
           <p className="text-base font-semibold text-ink">{order.customerName}</p>
           {order.neighborhood && <p className="flex items-center gap-1.5 text-base font-semibold text-ink"><MapPin size={15} className="text-burgundy" /> {order.neighborhood}</p>}
-          {order.customerPhone && <p className="flex items-center gap-1.5"><Phone size={13} className="text-ink/40" /> {order.customerPhone}</p>}
           {isDelivery && (
             <p className="text-xs text-ink/40">Un livreur Ezial collecte le colis une fois prêt.</p>
           )}
@@ -184,7 +183,6 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
         <div className="card p-5 space-y-2 border-burgundy/20 bg-burgundy/5">
           <h2 className="text-sm font-semibold text-ink flex items-center gap-1.5"><Gift size={15} className="text-burgundy" /> Commande cadeau</h2>
           {order.giftRecipientName && <p className="text-sm text-ink">Destinataire : <span className="font-medium">{order.giftRecipientName}</span></p>}
-          {order.giftRecipientPhone && <p className="text-xs text-ink/55 flex items-center gap-1"><Phone size={11} /> {order.giftRecipientPhone}</p>}
           {order.giftWrap && <p className="text-xs text-ink/55">Emballage cadeau : {formatFCFA(order.giftWrapFee)}</p>}
           {order.giftMessage && <p className="text-sm text-ink/70 italic mt-1">"{order.giftMessage}"</p>}
         </div>

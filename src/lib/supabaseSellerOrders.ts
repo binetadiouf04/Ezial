@@ -72,9 +72,9 @@ function customerNameFrom(order: OrderRow): string {
   return firstString(order.customer_name, order.full_name) ?? 'Client';
 }
 
-function customerPhoneFrom(order: OrderRow): string | null {
-  return firstString(order.phone, order.customer_phone);
-}
+// Confidentialité : les vendeurs ne voient jamais le téléphone ni l'e-mail des clients. On ne lit donc que les
+// colonnes utiles à la préparation de la commande (jamais select('*')) ; le livreur Ezial fait le lien avec le client.
+const SELLER_ORDER_COLUMNS = 'id, order_number, created_at, first_name, last_name, neighborhood, delivery_address, preferred_delivery_date, preferred_delivery_slot, delivery_notes, is_gift, gift_recipient_name, gift_message, gift_wrap, gift_wrap_fee, is_urgent';
 
 export interface SellerOrderSummary {
   orderShopId: string;
@@ -106,7 +106,7 @@ export async function fetchSellerOrders(shopId: string): Promise<SellerOrderSumm
   const orderShopIds = rows.map((r) => r.id);
 
   const [{ data: orderRows }, { data: itemRows }] = await Promise.all([
-    supabase.from('orders').select('*').in('id', orderIds),
+    supabase.from('orders').select(SELLER_ORDER_COLUMNS).in('id', orderIds),
     supabase.from('order_items').select('id, order_shop_id, quantity').in('order_shop_id', orderShopIds),
   ]);
 
@@ -158,7 +158,6 @@ export interface SellerOrderDetail {
   orderNumber: string;
   createdAt: string;
   customerName: string;
-  customerPhone: string | null;
   fulfillmentType: 'delivery' | 'pickup';
   status: string;
   pickupCode: string | null;
@@ -170,10 +169,9 @@ export interface SellerOrderDetail {
   deliveryNotes: string | null;
   // Gift order — deliveryAddress/neighborhood/deliveryNotes above are
   // already the RECIPIENT's when isGift (create_order() stores them that
-  // way). customerName/customerPhone above always stay the buyer's.
+  // way). customerName above always stays the buyer's.
   isGift: boolean;
   giftRecipientName: string | null;
-  giftRecipientPhone: string | null;
   giftMessage: string | null;
   giftWrap: boolean;
   giftWrapFee: number;
@@ -202,7 +200,7 @@ export async function fetchSellerOrderDetail(shopId: string, orderShopId: string
   const row = shopRow as OrderShopRow;
 
   const [{ data: orderRow }, { data: itemRows }] = await Promise.all([
-    supabase.from('orders').select('*').eq('id', row.order_id).maybeSingle(),
+    supabase.from('orders').select(SELLER_ORDER_COLUMNS).eq('id', row.order_id).maybeSingle(),
     supabase.from('order_items').select('*').eq('order_shop_id', orderShopId),
   ]);
   if (!orderRow) return null;
@@ -233,7 +231,6 @@ export async function fetchSellerOrderDetail(shopId: string, orderShopId: string
     orderNumber: order.order_number ?? '',
     createdAt: order.created_at ?? row.created_at ?? '',
     customerName: customerNameFrom(order),
-    customerPhone: customerPhoneFrom(order),
     fulfillmentType: row.fulfillment_type ?? 'delivery',
     status: row.status ?? 'confirmed',
     pickupCode: row.pickup_code ?? null,
@@ -245,7 +242,6 @@ export async function fetchSellerOrderDetail(shopId: string, orderShopId: string
     deliveryNotes: firstString(order.delivery_notes, order.notes, order.instructions),
     isGift: Boolean(order.is_gift),
     giftRecipientName: firstString(order.gift_recipient_name),
-    giftRecipientPhone: firstString(order.gift_recipient_phone),
     giftMessage: firstString(order.gift_message),
     giftWrap: Boolean(order.gift_wrap),
     giftWrapFee: (order.gift_wrap_fee as number) ?? 0,
