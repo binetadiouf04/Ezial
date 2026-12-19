@@ -31,9 +31,9 @@ export const CONTACT = {
 // Official accounts are being created: replace each url with the account's
 // address once it exists (the links stay in place meanwhile).
 export const SOCIAL_LINKS = [
-  { id: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/' },
-  { id: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/' },
-  { id: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/' },
+  { id: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/ezialmarket/' },
+  { id: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@ezial_marketplace' },
+  { id: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/share/1N2MesqeEU/' },
 ];
 
 // Delivery promise, shown prominently wherever delivery is mentioned.
