@@ -63,3 +63,12 @@ test('couleurs ajoutées le 10 déc. 2026 (chemises rayées : tabac, vert d’ea
     assert.ok(getColor(name), `pastille : ${name}`);
   }
 });
+
+test('noms de couleurs de fiches fournisseur : pastille de la couleur de référence, nom conservé', () => {
+  const expected = { 'Marron chocolat': 'Chocolat', 'Orange vif': 'Orange', 'Orange corail': 'Corail', 'Rouge framboise': 'Framboise', 'Jaune citron': 'Jaune' };
+  for (const [name, ref] of Object.entries(expected)) {
+    assert.equal(getColor(name)?.hex, getColor(ref)?.hex, name);
+    assert.equal(getColor(name)?.name, name);
+    assert.equal(canonicalColorName(name), ref);
+  }
+});

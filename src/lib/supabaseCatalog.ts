@@ -62,7 +62,7 @@ export function resolveImageUrl(storagePath: string): string {
 // Chaque nom ci-dessous existe en production (information_schema vérifié).
 export const PUBLIC_SHOP_COLUMNS = 'id, name, slug, description, neighborhood, address_text, logo_url, cover_url, status, is_official, pickup_enabled, latitude, longitude, created_at';
 export const PUBLIC_PRODUCT_COLUMNS = 'id, slug, shop_id, reference, name, description, category, subcategory, base_price, status, is_promo, promo_price, promo_start, promo_end, descriptive_attributes, created_at, fabric_type, sale_mode, availability_status';
-export const PUBLIC_PRODUCT_IMAGE_COLUMNS = 'id, product_id, storage_path, is_primary, sort_order, media_type, thumbnail_storage_path';
+export const PUBLIC_PRODUCT_IMAGE_COLUMNS = 'id, product_id, storage_path, is_primary, sort_order, media_type, thumbnail_storage_path, variant_id';
 export const PUBLIC_PRODUCT_VARIANT_COLUMNS = 'id, product_id, attributes, price, stock';
 
 interface ShopRow {
@@ -129,6 +129,8 @@ interface ProductImageRow {
   // before it (and on any photo uploaded before the thumbnail generation
   // itself shipped, even after the column exists).
   thumbnail_storage_path?: string | null;
+  // Variante (donc couleur) à laquelle la photo est associée, quand il y en a une.
+  variant_id?: string | null;
 }
 
 interface ProductVariantRow {
@@ -223,6 +225,25 @@ function variantRowsForProduct(productId: string, variantRows: ProductVariantRow
   return variantRows.filter((row) => row.product_id === productId && row.attributes);
 }
 
+/**
+ * Photo à afficher quand le client choisit une couleur : position (dans la galerie) de la photo associée à une
+ * variante de cette couleur. Absent pour les produits sans photo associée à une couleur.
+ */
+function colorMediaIndexForProduct(productId: string, imageRows: ProductImageRow[], variantRows: ProductVariantRow[]): Record<string, number> | undefined {
+  const sorted = sortedRowsForProduct(productId, imageRows);
+  const colorOfVariant = new Map<string, string>();
+  for (const v of variantRowsForProduct(productId, variantRows)) {
+    const color = v.attributes?.['Couleur'];
+    if (typeof color === 'string' && color) colorOfVariant.set(v.id, color);
+  }
+  const out: Record<string, number> = {};
+  sorted.forEach((img, index) => {
+    const color = img.variant_id ? colorOfVariant.get(img.variant_id) : undefined;
+    if (color && !(color in out)) out[color] = index;
+  });
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** Attribute names + the distinct values seen across all variant rows, for rendering selectable options. */
 function variantOptionsForProduct(productId: string, variantRows: ProductVariantRow[]): VariantOption[] {
   const grouped = new Map<string, string[]>();
@@ -295,6 +316,7 @@ function mapProduct(row: ProductRow, imageRows: ProductImageRow[], variantRows: 
     images: images.length > 0 ? images : [FALLBACK_PRODUCT_IMAGE],
     media: media.length > 0 ? media : [{ url: FALLBACK_PRODUCT_IMAGE, type: 'image' as const }],
     thumbnailUrl: thumbnailUrlForProduct(row.id, imageRows),
+    colorMediaIndex: colorMediaIndexForProduct(row.id, imageRows, variantRows),
     // Real aggregate from public.reviews (RLS already scopes this to
     // is_hidden = false for a normal customer-facing query — a moderated
     // review never counts toward what's shown here). undefined (not 0)

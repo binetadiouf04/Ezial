@@ -362,7 +362,7 @@ export default function ProductPage({ productId }: { productId: string }) {
       </nav>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:gap-16">
         <div className="relative mx-auto w-full sm:max-w-[480px] lg:sticky lg:top-[90px] lg:mx-0 lg:max-w-[540px] lg:self-start">
-          <ProductGallery media={product.media ?? product.images.map((url) => ({ url, type: 'image' as const }))} alt={product.name} />
+          <ProductGallery media={product.media ?? product.images.map((url) => ({ url, type: 'image' as const }))} alt={product.name} focusIndex={variants['Couleur'] ? product.colorMediaIndex?.[variants['Couleur']] : undefined} />
           <div className="absolute right-3 top-3 z-10 flex flex-col gap-2">
             <FavoriteButton productId={product.id} className="!h-9 !w-9 !p-0" size={18} />
             <ShareProduct product={product} iconOnly />
