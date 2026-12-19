@@ -10,12 +10,16 @@ interface Props {
   onDone: (orderCancelled: boolean) => void;
   /** La fonction n'existe pas en base : la page masque le bouton. */
   onUnavailable: () => void;
+  /** Annulation par l'administratrice : motif « boutique injoignable » proposé, texte adapté. */
+  byAdmin?: boolean;
 }
 
-const reasons: CancelReason[] = ['out_of_stock', 'item_unavailable', 'other'];
+const sellerReasons: CancelReason[] = ['out_of_stock', 'item_unavailable', 'other'];
+const adminReasons: CancelReason[] = ['seller_no_response', 'out_of_stock', 'item_unavailable', 'other'];
 
 // Fenêtre en deux temps : motif, puis confirmation claire (l'annulation est définitive).
-export default function SellerCancelDialog({ orderShopId, orderNumber, onClose, onDone, onUnavailable }: Props) {
+export default function SellerCancelDialog({ orderShopId, orderNumber, onClose, onDone, onUnavailable, byAdmin = false }: Props) {
+  const reasons = byAdmin ? adminReasons : sellerReasons;
   const [step, setStep] = useState<'reason' | 'confirm'>('reason');
   const [reason, setReason] = useState<CancelReason | null>(null);
   const [note, setNote] = useState('');
@@ -26,7 +30,7 @@ export default function SellerCancelDialog({ orderShopId, orderNumber, onClose, 
     if (!reason || busy) return;
     setBusy(true);
     setError('');
-    const result = await cancelOrderShop(orderShopId, reason, note);
+    const result = await cancelOrderShop(orderShopId, reason, note, byAdmin);
     setBusy(false);
     if (result.unavailable) { onUnavailable(); return; }
     if (!result.ok) { setError(result.error ?? 'Annulation impossible. Réessayez.'); setStep('reason'); return; }
@@ -85,8 +89,8 @@ export default function SellerCancelDialog({ orderShopId, orderNumber, onClose, 
           <>
             <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink/70">
               <li>Commande {orderNumber} annulée, sans retour possible.</li>
-              <li>Client prévenu, remboursé par Ezial s’il a payé.</li>
-              <li>Stock remis, aucun versement pour vous.</li>
+              <li>{byAdmin ? 'Client prévenu, remboursement à effectuer par vous s’il a payé.' : 'Client prévenu, remboursé par Ezial s’il a payé.'}</li>
+              <li>{byAdmin ? 'Stock remis, boutique prévenue, aucun versement pour elle.' : 'Stock remis, aucun versement pour vous.'}</li>
             </ul>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => void submit()} disabled={busy} className="btn-danger">

@@ -318,8 +318,9 @@ export interface CancelOrderShopResult {
   orderCancelled?: boolean;
 }
 
-export async function cancelOrderShop(orderShopId: string, reason: CancelReason, note: string): Promise<CancelOrderShopResult> {
-  const { data, error } = await supabase.rpc('seller_cancel_order_shop', {
+/** Annulation par l'administratrice (fonction admin_cancel_order_shop) ; même réponse que celle de la boutique. */
+export async function cancelOrderShop(orderShopId: string, reason: CancelReason, note: string, byAdmin = false): Promise<CancelOrderShopResult> {
+  const { data, error } = await supabase.rpc(byAdmin ? 'admin_cancel_order_shop' : 'seller_cancel_order_shop', {
     p_order_shop_id: orderShopId,
     p_reason: reason,
     p_note: note.trim() ? note.trim().slice(0, 200) : null,

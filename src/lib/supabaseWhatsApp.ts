@@ -12,7 +12,7 @@ import { isModuleMissing, type FeatureResult } from './supabaseFeatureDetect';
 // chaque fonction renvoie alors { supported: false } et l'interface se masque
 // ou affiche « pas encore installé », sans jamais simuler un état.
 
-export type WhatsAppKind = 'buyer_order_confirmed' | 'buyer_out_for_delivery' | 'seller_new_order' | 'seller_order_reminder';
+export type WhatsAppKind = 'buyer_order_confirmed' | 'buyer_out_for_delivery' | 'seller_new_order' | 'seller_reminder_4h' | 'seller_order_reminder';
 export type WhatsAppStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'skipped' | 'expired';
 
 /** Filtres proposés à l'admin : « En attente » regroupe pending et sending. */
