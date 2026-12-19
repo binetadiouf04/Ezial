@@ -24,6 +24,7 @@ const NO_TEMPLATES: TemplateIds = {
   buyer_order_confirmed: null,
   buyer_out_for_delivery: null,
   seller_new_order: null,
+  seller_reminder_4h: null,
   seller_order_reminder: null,
 };
 
@@ -141,6 +142,7 @@ test('templateIdsFromEnv : null si absent', () => {
     buyer_order_confirmed: null,
     buyer_out_for_delivery: null,
     seller_new_order: 'modele_vendeur',
+    seller_reminder_4h: null,
     seller_order_reminder: null,
   });
 });
@@ -337,7 +339,7 @@ test('texte exact : rappel vendeur (aucune donnée acheteur)', () => {
   }, NO_TEMPLATES);
   assert.equal(msg.text,
     'Bonjour,\n\n' +
-    'Votre commande Ezial n°EZ-1001 est toujours en attente de prise en charge.\n\n' +
+    'Vous avez une commande (n°EZ-1001) depuis 24 heures qui n’a pas été prise en charge. Veuillez consulter vos commandes.\n\n' +
     'Consulter la commande :\n' +
     'https://ezial.net/pro/seller/commandes/os-1');
   assert.deepEqual(msg.params, ['EZ-1001', 'https://ezial.net/pro/seller/commandes/os-1']);
@@ -355,4 +357,53 @@ test('mise en forme des nombres et masquage', () => {
   assert.equal(formatQuantity(1200), '1 200');
   assert.equal(maskPhone(BUYER_PHONE), '+22177•••01');
   assert.equal(redactPhones(`Numéro ${BUYER_PHONE} refusé le 2026-11-11`), 'Numéro +22177•••01 refusé le 2026-11-11');
+});
+
+test('texte exact : rappel vendeur à 4 h', () => {
+  const msg = renderMessage('seller_reminder_4h', { orderNumber: 'EZ-1001', link: 'https://ezial.net/pro/seller/commandes/os-1', firstName: 'Awa' }, NO_TEMPLATES);
+  assert.equal(msg.text,
+    'Bonjour,\n\n' +
+    'La commande n°EZ-1001 attend votre action depuis 4 heures. Veuillez la prendre en charge.\n\n' +
+    'Consulter la commande :\n' +
+    'https://ezial.net/pro/seller/commandes/os-1');
+  assert.deepEqual(msg.params, ['EZ-1001', 'https://ezial.net/pro/seller/commandes/os-1']);
+  assert.ok(!msg.text.includes('Awa'));
+});
+
+test('templateIdsFromEnv : modèle du rappel à 4 h', () => {
+  assert.equal(templateIdsFromEnv({ WHATSAPP_TEMPLATE_SELLER_REMINDER_4H: 'rappel_4h' }).seller_reminder_4h, 'rappel_4h');
+});
+
+test('fournisseur Meta : pas prêt sans jeton ni numéro, prêt avec les deux', () => {
+  assert.equal(createProviderFromEnv({ WHATSAPP_PROVIDER: 'meta' }).isReady().ready, false);
+  assert.equal(createProviderFromEnv({ WHATSAPP_PROVIDER: 'meta', WHATSAPP_CLOUD_TOKEN: 't' }).isReady().ready, false);
+  const p = createProviderFromEnv({ WHATSAPP_PROVIDER: 'meta', WHATSAPP_CLOUD_TOKEN: 't', WHATSAPP_PHONE_NUMBER_ID: '123' });
+  assert.equal(p.name, 'meta');
+  assert.equal(p.isReady().ready, true);
+});
+
+test('fournisseur Meta : modèle + variables, jamais de texte libre', async () => {
+  const { MetaCloudProvider } = await import('./meta.ts');
+  const calls: { url: string; body: { to: string; type: string; template: { name: string; components: { parameters: unknown[] }[] } }; auth: string }[] = [];
+  const mk = (status: number, json: unknown) => new MetaCloudProvider('tok', '123', 'fr', async (url, init) => {
+    calls.push({ url, body: JSON.parse(init.body), auth: init.headers.Authorization });
+    return { ok: status < 300, status, json: async () => json };
+  });
+  const msg = { to: '+221780000002', kind: 'seller_order_reminder' as const, templateId: 'rappel_24h', params: ['EZ-1', 'https://ezial.net/x'], text: 'libre' };
+  const ok = await mk(200, { messages: [{ id: 'wamid.1' }] }).send(msg);
+  assert.deepEqual(ok, { ok: true, providerMessageId: 'wamid.1' });
+  assert.equal(calls[0].url, 'https://graph.facebook.com/v21.0/123/messages');
+  assert.equal(calls[0].auth, 'Bearer tok');
+  assert.equal(calls[0].body.to, '221780000002');
+  assert.equal(calls[0].body.type, 'template');
+  assert.equal(calls[0].body.template.name, 'rappel_24h');
+  assert.deepEqual(calls[0].body.template.components[0].parameters, [{ type: 'text', text: 'EZ-1' }, { type: 'text', text: 'https://ezial.net/x' }]);
+  assert.ok(!JSON.stringify(calls[0].body).includes('libre'));
+  const noTpl = await mk(200, {}).send({ ...msg, templateId: null });
+  assert.equal(noTpl.ok, false); assert.equal((noTpl as { retryable: boolean }).retryable, false);
+  assert.equal(calls.length, 1);
+  const temp = await mk(503, {}).send(msg);
+  assert.equal((temp as { retryable: boolean }).retryable, true);
+  const perm = await mk(400, { error: { message: 'numéro invalide' } }).send(msg);
+  assert.equal((perm as { retryable: boolean }).retryable, false);
 });

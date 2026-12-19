@@ -8,6 +8,20 @@ les étapes à suivre pour le mettre en service.
 > fournisseur dont l'adaptateur existe, le service d'envoi ne réserve aucune
 > notification : elles restent « en attente » puis passent « expirées ».
 
+
+> **Mise à jour du 19 déc. 2026 (demande de la personne) — WhatsApp réservé aux vendeurs, activé par l'Admin.**
+> Plus aucun WhatsApp pour les clients (confirmation et « en route » ne sont plus créés ; ceux en attente sont ignorés).
+> Un vendeur reçoit ses notifications de commande sur WhatsApp seulement si l'Admin l'a activé (Admin > Boutiques > fiche
+> de la boutique > « Notifications sur WhatsApp », consentement source `admin`) : nouvelle commande (`seller_new_order`),
+> rappel à 4 h (`seller_reminder_4h`) et rappel à 24 h (`seller_order_reminder`). Les rappels 4 h et 24 h existent aussi en
+> notification du téléphone pour tous les vendeurs (24 h : l'Admin est prévenue). Un vendeur activé ne reçoit plus la
+> notification du téléphone pour ces trois types, seulement quand `whatsapp_settings.provider_ready` est vrai.
+> Modèles Meta à faire approuver (2 variables : numéro de commande, lien) : `WHATSAPP_TEMPLATE_SELLER_NEW_ORDER`,
+> `WHATSAPP_TEMPLATE_SELLER_REMINDER_4H`, `WHATSAPP_TEMPLATE_SELLER_ORDER_REMINDER`. Fournisseur : `WHATSAPP_PROVIDER=meta`
+> avec `WHATSAPP_CLOUD_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` (`supabase/functions/whatsapp-dispatch/meta.ts`).
+> Migration : `docs/sql/whatsapp-vendeurs-admin.sql` (+ `-retour.sql`). Le service d'envoi n'est planifié (section 8) qu'une
+> fois les secrets saisis.
+
 ---
 
 ## 1. Architecture
