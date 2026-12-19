@@ -1,21 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Bell, Check, Loader2, MessageCircle, X } from 'lucide-react';
+import { Bell, Check, Loader2, X } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
 import { getPushSupportStatus, isDeviceRegisteredForUser, subscribeToPush } from '@/lib/supabasePush';
-import { getMyWhatsAppConsent, setMyWhatsAppConsent } from '@/lib/supabaseWhatsApp';
 
 // Invitation à activer les notifications, pour l'acheteur connecté : une petite
 // carte en bas de l'écran (jamais un écran bloquant), avec un bouton « Activer »
-// et « Plus tard ». Deux étapes, l'une après l'autre : les notifications du
-// téléphone (demande d'autorisation du téléphone), puis les messages WhatsApp
-// (consentement explicite, désactivé par défaut). Chaque étape ne s'affiche que
-// si elle est utile : WhatsApp est proposé même quand le téléphone ne sait pas
-// recevoir de notifications.
+// et « Plus tard ». Une seule étape : les notifications du téléphone (demande
+// d'autorisation du téléphone). WhatsApp n'est plus proposé aux clients.
 //
 // Règles :
 // - notifications du téléphone : seulement quand l'appareil sait en recevoir et
 //   que la question n'a pas encore été tranchée (ni acceptée, ni refusée) ;
-// - WhatsApp : seulement si le module est installé et le consentement pas donné ;
 // - jamais pendant le paiement, ni sur une fiche produit (la barre d'achat
 //   occupe le bas de l'écran) ;
 // - « Plus tard » la masque 14 jours ;
@@ -38,7 +33,7 @@ function rememberDismissal(): void {
   try { localStorage.setItem(DISMISSED_KEY, String(Date.now())); } catch { /* sans stockage : réaffichée à la prochaine visite */ }
 }
 
-type Step = 'push' | 'whatsapp';
+type Step = 'push';
 
 export default function CustomerNotificationPrompt() {
   const { customerUser, route } = useApp();
@@ -65,9 +60,7 @@ export default function CustomerNotificationPrompt() {
         const status = getPushSupportStatus();
         // « granted » : l'autorisation existe mais cet appareil n'est pas (ou plus) enregistré pour ce compte.
         const needsPush = status === 'default' || (status === 'granted' && !(await isDeviceRegisteredForUser()));
-        const whatsapp = await getMyWhatsAppConsent();
-        const needsWhatsApp = whatsapp.supported && !('error' in whatsapp) && !whatsapp.optedIn;
-        const needed: Step[] = [...(needsPush ? (['push'] as Step[]) : []), ...(needsWhatsApp ? (['whatsapp'] as Step[]) : [])];
+        const needed: Step[] = needsPush ? ['push'] : [];
         if (!cancelled && needed.length > 0) { setSteps(needed); setCurrent(needed[0]); }
       })();
     }, SHOW_AFTER_MS);
@@ -88,16 +81,9 @@ export default function CustomerNotificationPrompt() {
   const enable = async () => {
     setError('');
     setLoading(true);
-    if (current === 'push') {
-      const result = await subscribeToPush(userId);
-      setLoading(false);
-      if (result.error) { setError(result.error); return; }
-    } else {
-      const result = await setMyWhatsAppConsent(true, 'compte');
-      setLoading(false);
-      if (!result.supported) { setHidden(true); return; }
-      if ('error' in result) { setError(result.error); return; }
-    }
+    const result = await subscribeToPush(userId);
+    setLoading(false);
+    if (result.error) { setError(result.error); return; }
     next(current);
   };
 
@@ -114,20 +100,18 @@ export default function CustomerNotificationPrompt() {
       style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
     >
       {done ? (
-        <p className="flex items-center gap-2 text-sm font-medium text-ink"><Check size={16} className="text-burgundy" /> {done === 'push' ? 'Notifications activées. Merci !' : 'Messages WhatsApp activés. Merci !'}</p>
+        <p className="flex items-center gap-2 text-sm font-medium text-ink"><Check size={16} className="text-burgundy" /> Notifications activées. Merci !</p>
       ) : (
         <>
           <button onClick={later} aria-label="Fermer" className="absolute right-2 top-2 rounded-full p-1.5 text-ink/40 hover:text-ink"><X size={16} /></button>
           <div className="flex items-start gap-3 pr-6">
             <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-burgundy/10 text-burgundy">
-              {current === 'push' ? <Bell size={18} /> : <MessageCircle size={18} />}
+              <Bell size={18} />
             </span>
             <div>
-              <p className="text-sm font-semibold text-ink">{current === 'push' ? 'Suivez vos commandes en direct' : 'Recevez-les aussi sur WhatsApp'}</p>
+              <p className="text-sm font-semibold text-ink">Suivez vos commandes en direct</p>
               <p className="mt-0.5 text-xs leading-relaxed text-ink/60">
-                {current === 'push'
-                  ? 'Recevez une notification quand votre commande est confirmée, préparée et en cours de livraison.'
-                  : 'La confirmation de votre commande et l’avis de livraison en cours, par message WhatsApp. 2 messages au plus par commande, désactivable à tout moment.'}
+                Recevez une notification quand votre commande est confirmée, préparée et en cours de livraison.
               </p>
             </div>
           </div>
