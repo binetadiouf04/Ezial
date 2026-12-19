@@ -1,6 +1,6 @@
 // E-mails transactionnels Ezial autres que la confirmation de commande : un même gabarit (buildMessage), un contenu court par cas.
 // Chaque cas ne montre que ce qui est utile ; aucune section sans donnée. Voir design.ts pour les briques.
-import { C, SANS, SERIF, button, dateFr, esc, fcfa, infoBlock, renderEmail, rule, tracker, type Asset, type TrackerStep } from './design.ts';
+import { C, SANS, SERIF, button, esc, fcfa, infoBlock, renderEmail, rule, tracker, type Asset, type TrackerStep } from './design.ts';
 
 export interface Detail { label: string; value: string }
 export interface MessageOpts {
@@ -52,28 +52,6 @@ const GP_STEPS: TrackerStep[] = [
 ];
 
 export interface Common { asset: Asset; forceDark?: boolean; social?: { instagram?: string; tiktok?: string } }
-const SITE = 'https://www.ezial.net';
-
-export const welcome = (c: Common, firstName: string) => buildMessage({ ...c, subject: 'Bienvenue sur Ezial', preheader: 'Votre compte est créé.',
-  title: `Bienvenue sur Ezial, ${firstName} !`, paragraphs: ['Votre compte est créé. Découvrez les boutiques sénégalaises et commandez en quelques clics.'],
-  button: { label: 'Découvrir Ezial', url: SITE } });
-
-export const paymentReceived = (c: Common, d: { orderNumber: string; amount: number; method: string; date: Date; url: string }) => buildMessage({ ...c,
-  subject: `Paiement reçu · commande ${d.orderNumber}`, preheader: `Nous avons reçu ${fcfa(d.amount)}.`,
-  title: 'Paiement reçu', paragraphs: ['Nous avons bien reçu votre paiement. Merci !'],
-  details: [{ label: 'Commande', value: d.orderNumber }, { label: 'Montant', value: fcfa(d.amount) }, { label: 'Moyen de paiement', value: d.method }, { label: 'Date', value: dateFr(d.date) }],
-  button: { label: 'Voir ma commande', url: d.url } });
-
-export const preparing = (c: Common, d: { orderNumber: string; url: string }) => buildMessage({ ...c,
-  subject: `Commande ${d.orderNumber} en préparation`, preheader: 'Les boutiques préparent vos articles.',
-  title: 'Votre commande est en préparation', paragraphs: ['Les boutiques préparent vos articles avec soin.'], meta: `Commande n° ${d.orderNumber}`,
-  tracker: { steps: DELIVERY_STEPS, current: 1 }, button: { label: 'Suivre ma commande', url: d.url } });
-
-export const outForDelivery = (c: Common, d: { orderNumber: string; url: string; address: string; eta?: string }) => buildMessage({ ...c,
-  subject: `Commande ${d.orderNumber} en route`, preheader: 'Votre livreur est en chemin.',
-  title: 'Votre commande est en route', paragraphs: ['Votre livreur est en chemin. Gardez votre téléphone à portée de main.'], meta: `Commande n° ${d.orderNumber}`,
-  tracker: { steps: DELIVERY_STEPS, current: 2 }, info: { title: 'Livraison', lines: [d.address, ...(d.eta ? [`Délai estimé : ${d.eta}`] : [])] },
-  button: { label: 'Suivre ma commande', url: d.url } });
 
 export const delivered = (c: Common, d: { orderNumber: string; url: string }) => buildMessage({ ...c,
   subject: `Commande ${d.orderNumber} livrée`, preheader: 'Merci pour votre confiance.',
@@ -90,12 +68,6 @@ export const refunded = (c: Common, d: { orderNumber: string; amount: number; me
   title: 'Remboursement effectué', paragraphs: [`Nous vous avons remboursé ${fcfa(d.amount)} sur votre compte ${d.method}.`],
   details: [{ label: 'Commande', value: d.orderNumber }, { label: 'Montant remboursé', value: fcfa(d.amount) }, { label: 'Compte', value: d.method }],
   button: { label: 'Voir ma commande', url: d.url } });
-
-export const sellerWelcome = (c: Common, firstName: string) => buildMessage({ ...c,
-  subject: 'Votre compte vendeur Ezial est prêt', preheader: 'Il vous reste à compléter votre boutique.',
-  title: `Bienvenue parmi les vendeuses Ezial, ${firstName} !`, paragraphs: ['Votre compte est confirmé. Il vous reste à compléter votre boutique et à ajouter vos premiers produits.'],
-  button: { label: 'Ouvrir ma boutique', url: `${SITE}/pro` } });
-
 export const gpShipped = (c: Common, d: { orderNumber: string; url: string; destination: string; delay?: string }) => buildMessage({ ...c,
   subject: `Commande ${d.orderNumber} expédiée`, preheader: `Votre colis part vers ${d.destination}.`,
   title: 'Votre colis est parti', paragraphs: [`Votre commande est expédiée vers ${d.destination}. À son arrivée, vous recevrez l’adresse de récupération.`], meta: `Commande n° ${d.orderNumber}`,
