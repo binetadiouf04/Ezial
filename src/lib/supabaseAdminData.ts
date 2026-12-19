@@ -116,6 +116,7 @@ export async function fetchAdminOrders(): Promise<AdminOrderSummary[]> {
 export interface AdminOrderItem {
   id: string;
   productName: string;
+  imageUrl: string;
   selectedOptions: Record<string, string>;
   quantity: number;
   unitPrice: number;
@@ -191,9 +192,19 @@ export async function fetchAdminOrderDetail(orderId: string): Promise<AdminOrder
   const items = itemRows ?? [];
 
   const productIds = [...new Set(items.map((it) => it.product_id as string))];
-  const { data: productRows } = productIds.length > 0
-    ? await supabase.from('products').select('id, sale_mode').in('id', productIds)
-    : { data: [] };
+  const [{ data: productRows }, { data: imageRows }] = productIds.length > 0
+    ? await Promise.all([
+        supabase.from('products').select('id, sale_mode').in('id', productIds),
+        supabase.from('product_images').select('product_id, storage_path, is_primary, sort_order, media_type').in('product_id', productIds),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const primaryImageByProduct = new Map<string, string>();
+  for (const img of [...(imageRows ?? [])]
+    .filter((i) => (i.media_type ?? 'image') === 'image')
+    .sort((a, b) => (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0) || (a.sort_order ?? 0) - (b.sort_order ?? 0))) {
+    const pid = img.product_id as string;
+    if (!primaryImageByProduct.has(pid)) primaryImageByProduct.set(pid, resolveImageUrl(img.storage_path as string));
+  }
   const saleModeByProduct = new Map<string, string | null>((productRows ?? []).map((p) => [p.id as string, (p.sale_mode as string | null) ?? null]));
 
   const shopsGrouped: AdminOrderShopGroup[] = orderShopRows.map((sr) => ({
@@ -208,6 +219,7 @@ export async function fetchAdminOrderDetail(orderId: string): Promise<AdminOrder
       .map((it) => ({
         id: it.id as string,
         productName: (it.product_name as string) ?? '',
+        imageUrl: primaryImageByProduct.get(it.product_id as string) ?? '',
         selectedOptions: (it.selected_options as Record<string, string>) ?? {},
         quantity: (it.quantity as number) ?? 0,
         unitPrice: (it.unit_price as number) ?? 0,

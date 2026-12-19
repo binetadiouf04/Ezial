@@ -1,11 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { formatWaistCm } from '@/lib/waistMeasure';
 import { usePro } from '../../ProContext';
 import { fetchAdminOrderDetail, type AdminOrderDetail as AdminOrderDetailData } from '@/lib/supabaseAdminData';
 import { formatFCFA } from '../../data';
-import { fabricSaleModeUnit, formatFabricQuantity } from '@/data/categories';
 import { paymentLabels } from '@/data/payments';
 import { StatusChip } from '../../components/StatusChip';
+import OrderItemCard from '../../components/OrderItemCard';
 import UrgentBadge from '@/components/UrgentBadge';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
 import { ArrowLeft, Store, CreditCard, Phone, Loader2, Truck, Clock, Gift, Printer } from 'lucide-react';
@@ -183,20 +182,8 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
                   <StatusChip status={shop.status} />
                 </div>
               </div>
-              <div className="space-y-2">
-                {shop.items.map((item) => (
-                  <div key={item.id} className="flex items-center gap-3">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-ink">{item.productName}</p>
-                      {Object.entries(item.selectedOptions).length > 0 && (
-                        <p className="text-xs text-ink/40">{Object.entries(item.selectedOptions).map(([k, v]) => `${k} : ${v}`).join(' · ')}</p>
-                      )}
-                      {item.waistCm !== null && <p className="text-xs text-ink/55">Tour de taille : {formatWaistCm(item.waistCm)}</p>}
-                    </div>
-                    <span className="text-xs text-ink/50 flex-shrink-0">x{item.saleMode ? `${formatFabricQuantity(item.quantity)} ${fabricSaleModeUnit[item.saleMode as keyof typeof fabricSaleModeUnit]}` : item.quantity}</span>
-                    <span className="text-sm font-medium text-ink flex-shrink-0 w-20 text-right">{formatFCFA(item.lineTotal)}</span>
-                  </div>
-                ))}
+              <div className="space-y-3">
+                {shop.items.map((item) => <OrderItemCard key={item.id} item={item} />)}
               </div>
               <div className="border-t border-line mt-3 pt-2 flex justify-between text-sm">
                 <span className="text-ink/55">Sous-total boutique</span>
