@@ -7,6 +7,7 @@ import { TrendingUp, Wallet, ArrowDownCircle, ArrowUpCircle, Loader2, AlertCircl
 import SmartImage from '@/components/SmartImage';
 import AdminPromotions from './AdminPromotions';
 import AdminPayDue from './AdminPayDue';
+import AdminBalances from './AdminBalances';
 
 const statusLabels: Record<AdminFinanceOverview['shops'][number]['status'], string> = {
   no_sales: 'Aucune vente',
@@ -19,7 +20,7 @@ const statusStyles: Record<AdminFinanceOverview['shops'][number]['status'], stri
   owing: 'bg-amber-50 text-amber-700 border-amber-100',
 };
 
-type Tab = 'overview' | 'pay' | 'campaigns';
+type Tab = 'overview' | 'pay' | 'balances' | 'campaigns';
 
 export default function AdminFinances() {
   const { navigate } = usePro();
@@ -54,13 +55,15 @@ export default function AdminFinances() {
     <div className="space-y-6">
       <h1 className="font-display text-2xl font-semibold text-ink">Finances</h1>
 
-      <div className="flex rounded-full border border-line p-1 w-fit">
+      <div className="flex max-w-full overflow-x-auto rounded-full border border-line p-1 w-fit">
         <button onClick={() => setTab('overview')} className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'overview' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>Vue d'ensemble</button>
         <button onClick={() => setTab('pay')} className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'pay' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>À payer</button>
+        <button onClick={() => setTab('balances')} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'balances' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>Soldes</button>
         <button onClick={() => setTab('campaigns')} className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'campaigns' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>Campagnes</button>
       </div>
 
       {tab === 'pay' && <AdminPayDue />}
+      {tab === 'balances' && <AdminBalances />}
       {tab === 'campaigns' && <AdminPromotions />}
 
       {tab === 'overview' && (
