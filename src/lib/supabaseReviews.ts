@@ -2,7 +2,7 @@ import { supabase } from './supabaseClient';
 import { fetchAllRows, chunk, ID_BATCH } from './supabasePaging';
 import { isRpcMissing } from './supabaseFeatureDetect';
 import { PRODUCT_IMAGES_BUCKET, resolveImageUrl } from './supabaseCatalog';
-import { optimizeImageFile } from '@/utils/imageOptimize';
+import { reduceImageForUpload } from '@/utils/imageOptimize';
 
 // Review photos are illustrative, never zoomed into full-screen — 1280px on
 // the long side is plenty, resized and re-encoded as WebP before upload
@@ -192,7 +192,7 @@ export async function submitReview(userId: string, input: SubmitReviewInput): Pr
   }
 
   for (let i = 0; i < input.photos.slice(0, 3).length; i++) {
-    const file = await optimizeImageFile(input.photos[i], REVIEW_PHOTO_MAX_DIMENSION);
+    const file = await reduceImageForUpload(input.photos[i], REVIEW_PHOTO_MAX_DIMENSION);
     const ext = file.type === 'image/webp' ? 'webp' : file.type === 'image/png' ? 'png' : 'jpg';
     const path = `reviews/${userId}/${reviewId}-${i}-${Date.now()}.${ext}`;
     const { error: uploadError } = await supabase.storage.from(PRODUCT_IMAGES_BUCKET).upload(path, file, { cacheControl: '31536000' });

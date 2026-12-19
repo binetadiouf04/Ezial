@@ -21,6 +21,27 @@ export const COMPANY = {
   vatNote: 'TVA non applicable',
 };
 
+/**
+ * Masque une partie d'un identifiant (RCCM, NINEA) pour l'affichage PUBLIC : on garde le début (préfixe non sensible)
+ * et les derniers caractères, le reste est remplacé par des points. Jamais utilisé sur les factures, qui portent les
+ * valeurs complètes (obligation légale, document remis au seul client concerné).
+ */
+export function maskIdentifier(value, keepEnd = 3) {
+  const v = String(value ?? '');
+  if (v.length <= keepEnd) return v;
+  const head = v.slice(0, v.length - keepEnd);
+  // Le RCCM garde son préfixe (« SN.DKR.2026.A. ») : seuls les chiffres du numéro d'ordre sont masqués.
+  const masked = head.replace(/\d/g, '•');
+  return masked + v.slice(-keepEnd);
+}
+
+/** Identité affichée publiquement (mentions légales, contact, données structurées) : identifiants partiellement masqués, adresse sans rue ni numéro. */
+export const COMPANY_PUBLIC = {
+  rccm: maskIdentifier(COMPANY.rccm, 2),
+  ninea: maskIdentifier(COMPANY.ninea, 3),
+  address: 'Grand Yoff, Dakar, Sénégal',
+};
+
 export const CONTACT = {
   email: 'contact@ezial.net',
   phone: '+221 71 105 52 52',

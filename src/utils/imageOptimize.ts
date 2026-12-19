@@ -92,6 +92,22 @@ export async function optimizeImageFile(file: File, maxDimension: number, qualit
   }
 }
 
+/** Poids visé après réduction : une photo de produit ou d'avis ne dépasse jamais ce poids (règle de la personne, 19 déc. 2026 : « toutes les photos sont réduites au téléversement, toujours »). */
+export const MAX_UPLOAD_IMAGE_BYTES = 300 * 1024;
+
+/**
+ * Réduit TOUJOURS une image avant son envoi : redimensionnée à maxDimension, puis recompressée avec une qualité
+ * décroissante tant qu'elle dépasse MAX_UPLOAD_IMAGE_BYTES (1280 px au plus pour le second passage). Ne touche pas aux
+ * fichiers qui ne sont pas des images (vidéos, SVG). Si la réduction échoue, le fichier d'origine est conservé (jamais de perte).
+ */
+export async function reduceImageForUpload(file: File, maxDimension = 1600): Promise<File> {
+  if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') return file;
+  let out = await optimizeImageFile(file, maxDimension, 0.82);
+  if (out.size > MAX_UPLOAD_IMAGE_BYTES) out = await optimizeImageFile(out, Math.min(maxDimension, 1280), 0.7);
+  if (out.size > MAX_UPLOAD_IMAGE_BYTES) out = await optimizeImageFile(out, 1000, 0.6);
+  return out;
+}
+
 // A small, fixed-size product thumbnail for ProductCard/Home/Catégories/
 // Recherche — every one of those already renders the exact same 4:5 crop
 // the seller confirmed (ImageCropModal's own output), so a plain resize to

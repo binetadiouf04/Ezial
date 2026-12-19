@@ -13,7 +13,7 @@
 // really works (checked in the code). Anchor links between pages use
 // ?section=<heading id> (a #fragment is read as a legacy route by the SPA).
 
-import { COMPANY, CONTACT, DELIVERY, SITE_URL } from './siteInfo.js';
+import { COMPANY, COMPANY_PUBLIC, CONTACT, DELIVERY, SITE_URL } from './siteInfo.js';
 import {
   FREE_PRODUCT_LIMIT, PREMIUM_PRODUCT_LIMIT, FREE_COMMISSION_PERCENT, PREMIUM_COMMISSION_PERCENT, TRIAL_DAYS,
   PLUS_PLAN_NAME, PLUS_BILLING, PLUS_ANNUAL_REFERENCE_PRICE_FCFA, PLUS_ANNUAL_DISCOUNT_PERCENT,
@@ -56,7 +56,7 @@ const contactCards = (withAddress) => ({
   items: [
     { icon: 'mail', title: 'Email', text: EMAIL_LINK },
     { icon: 'phone', title: 'Téléphone', text: PHONE_LINK },
-    ...(withAddress ? [{ icon: 'map', title: 'Adresse', text: COMPANY.address }] : []),
+    ...(withAddress ? [{ icon: 'map', title: 'Adresse', text: COMPANY_PUBLIC.address }] : []),
   ],
 });
 
@@ -831,7 +831,7 @@ const mentionsLegales = {
   toc: true,
   title: 'Mentions légales',
   metaTitle: 'Mentions légales — Ezial',
-  description: `Mentions légales d’ezial.net : entreprise Ezial, entreprise individuelle, RCCM ${COMPANY.rccm}, NINEA ${COMPANY.ninea}, Dakar. Hébergement et contact.`,
+  description: `Mentions légales d’ezial.net : entreprise Ezial, entreprise individuelle immatriculée à Dakar. Hébergement et contact.`,
   updated: LEGAL_UPDATED,
   updatedIso: LEGAL_UPDATED_ISO,
   jsonLdType: 'Organization',
@@ -842,9 +842,9 @@ const mentionsLegales = {
         { label: 'Dénomination', value: COMPANY.denomination },
         { label: 'Nom commercial', value: COMPANY.tradeName },
         { label: 'Forme juridique', value: COMPANY.legalForm },
-        { label: 'RCCM', value: COMPANY.rccm },
-        { label: 'NINEA', value: COMPANY.ninea },
-        { label: 'Adresse', value: COMPANY.address },
+        { label: 'RCCM', value: COMPANY_PUBLIC.rccm },
+        { label: 'NINEA', value: COMPANY_PUBLIC.ninea },
+        { label: 'Adresse', value: COMPANY_PUBLIC.address },
         { label: 'Email', value: CONTACT.email, href: `mailto:${CONTACT.email}` },
         { label: 'Téléphone', value: CONTACT.phone, href: CONTACT.phoneHref },
         { label: 'Site internet', value: SITE_URL, href: '/' },
@@ -856,6 +856,8 @@ const mentionsLegales = {
 Le site ezial.net est exploité par l’entreprise ${COMPANY.name}.
 
 {{identite}}
+
+Pour protéger l’entreprise contre l’usurpation d’identité, les numéros RCCM et NINEA et l’adresse précise sont partiellement masqués sur le site. Ils figurent en entier sur chaque facture et sont communiqués sur demande à ${EMAIL_LINK}.
 
 Ezial est une plateforme de vente en ligne permettant à des boutiques et vendeurs partenaires de proposer leurs produits aux consommateurs, principalement au Sénégal.
 
