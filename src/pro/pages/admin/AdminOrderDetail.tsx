@@ -183,7 +183,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
                 </div>
               </div>
               <div className="space-y-3">
-                {shop.items.map((item) => <OrderItemCard key={item.id} item={item} />)}
+                {shop.items.map((item) => <OrderItemCard key={item.id} item={item} showTotal={shop.items.length > 1} />)}
               </div>
               <div className="border-t border-line mt-3 pt-2 flex justify-between text-sm">
                 <span className="text-ink/55">Sous-total boutique</span>
