@@ -13,16 +13,20 @@
 // Aucun fournisseur réel n'est implémenté ici : il sera ajouté quand la
 // personne aura choisi un fournisseur officiel (voir docs/whatsapp-notifications.md).
 
+import { MetaCloudProvider } from './meta.ts';
+
 export type Kind =
   | 'buyer_order_confirmed'
   | 'buyer_out_for_delivery'
   | 'seller_new_order'
+  | 'seller_reminder_4h'
   | 'seller_order_reminder';
 
 export const KINDS: readonly Kind[] = [
   'buyer_order_confirmed',
   'buyer_out_for_delivery',
   'seller_new_order',
+  'seller_reminder_4h',
   'seller_order_reminder',
 ];
 
@@ -46,7 +50,8 @@ export type TemplateIds = Record<Kind, string | null>;
  *     firstName : chaîne vide si le prénom est inconnu.
  * - buyer_out_for_delivery : [firstName, orderNumber]
  * - seller_new_order       : [orderNumber, link]
- * - seller_order_reminder  : [orderNumber, link]
+ * - seller_reminder_4h     : [orderNumber, link]
+ * - seller_order_reminder  : [orderNumber, link]  (rappel à 24 h)
  *
  * `text` = texte complet en français, pour les fournisseurs qui acceptent
  * du texte libre (dans la fenêtre de conversation autorisée).
@@ -149,6 +154,7 @@ const TEST_MODES: Record<string, TestProviderMode> = {
  * - absent, vide ou « aucun » → DisabledProvider (rien n'est envoyé) ;
  * - « test »                  → TestProvider (rien n'est envoyé, résultats simulés ;
  *                               WHATSAPP_TEST_MODE facultatif : succes | echec_temporaire | echec_definitif) ;
+ * - « meta »                 → WhatsApp Business Cloud API (voir meta.ts ; secrets WHATSAPP_CLOUD_TOKEN, WHATSAPP_PHONE_NUMBER_ID) ;
  * - toute autre valeur        → DisabledProvider : l'adaptateur n'existe pas encore.
  *
  * Pour brancher un vrai fournisseur officiel : implémenter WhatsAppProvider
@@ -158,6 +164,13 @@ export function createProviderFromEnv(env: Record<string, string | undefined>): 
   const name = (env.WHATSAPP_PROVIDER ?? '').trim();
   const key = name.toLowerCase();
   if (key === '' || key === 'aucun') return new DisabledProvider();
+  if (key === 'meta') {
+    return new MetaCloudProvider(
+      (env.WHATSAPP_CLOUD_TOKEN ?? '').trim(),
+      (env.WHATSAPP_PHONE_NUMBER_ID ?? '').trim(),
+      (env.WHATSAPP_TEMPLATE_LANGUAGE ?? '').trim() || 'fr',
+    );
+  }
   if (key === 'test') {
     const mode = TEST_MODES[(env.WHATSAPP_TEST_MODE ?? '').trim().toLowerCase()];
     return new TestProvider(mode ?? 'success');
@@ -174,6 +187,7 @@ export function templateIdsFromEnv(env: Record<string, string | undefined>): Tem
     buyer_order_confirmed: read('WHATSAPP_TEMPLATE_BUYER_ORDER_CONFIRMED'),
     buyer_out_for_delivery: read('WHATSAPP_TEMPLATE_BUYER_OUT_FOR_DELIVERY'),
     seller_new_order: read('WHATSAPP_TEMPLATE_SELLER_NEW_ORDER'),
+    seller_reminder_4h: read('WHATSAPP_TEMPLATE_SELLER_REMINDER_4H'),
     seller_order_reminder: read('WHATSAPP_TEMPLATE_SELLER_ORDER_REMINDER'),
   };
 }
@@ -307,12 +321,21 @@ export function renderMessage(
         `Consulter la commande :\n${link}`;
       return { to, kind, templateId, params: [orderNumber, link], text };
     }
+    case 'seller_reminder_4h': {
+      const orderNumber = requireStr(params, 'orderNumber');
+      const link = requireStr(params, 'link');
+      const text =
+        `Bonjour,\n\n` +
+        `La commande n°${orderNumber} attend votre action depuis 4 heures. Veuillez la prendre en charge.\n\n` +
+        `Consulter la commande :\n${link}`;
+      return { to, kind, templateId, params: [orderNumber, link], text };
+    }
     case 'seller_order_reminder': {
       const orderNumber = requireStr(params, 'orderNumber');
       const link = requireStr(params, 'link');
       const text =
         `Bonjour,\n\n` +
-        `Votre commande Ezial n°${orderNumber} est toujours en attente de prise en charge.\n\n` +
+        `Vous avez une commande (n°${orderNumber}) depuis 24 heures qui n’a pas été prise en charge. Veuillez consulter vos commandes.\n\n` +
         `Consulter la commande :\n${link}`;
       return { to, kind, templateId, params: [orderNumber, link], text };
     }

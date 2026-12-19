@@ -12,6 +12,7 @@ import { ArrowLeft, Phone, MapPin, Loader2, Flag, Check, User, Ban, AlertOctagon
 import SmartImage from '@/components/SmartImage';
 import { fetchSellerContacts, NO_PAYOUT_CONTACT, type SellerContact } from '@/lib/supabaseAdminSellerContacts';
 import { PayoutBadge, SellerContactButtons } from '../../components/SellerContact';
+import SellerWhatsAppCard from '../../components/SellerWhatsAppCard';
 
 const suspensionReasons = ['Produits suspects ou contrefaits', 'Informations trompeuses', 'Comportement inapproprié', 'Non-conformité répétée'];
 
@@ -149,6 +150,8 @@ export default function AdminShopDetail({ shopId }: { shopId: string }) {
         </div>
         <SellerContactButtons phone={contact?.ownerPhone ?? contact?.shopPhone ?? shop.phone} email={contact?.ownerEmail ?? shop.ownerEmail} payout={contact?.payout ?? null} />
       </div>
+
+      <SellerWhatsAppCard shopId={shopId} />
 
       {/* Annulations de commandes par la boutique : information seulement, aucune pénalité automatique. */}
       {cancelStats && (
