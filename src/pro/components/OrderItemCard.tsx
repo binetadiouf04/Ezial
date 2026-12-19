@@ -24,7 +24,7 @@ function formatItemQuantity(item: Pick<OrderItemCardData, 'quantity' | 'saleMode
     : String(item.quantity);
 }
 
-export default function OrderItemCard({ item }: { item: OrderItemCardData }) {
+export default function OrderItemCard({ item, showTotal = true }: { item: OrderItemCardData; showTotal?: boolean }) {
   const options = Object.entries(item.selectedOptions ?? {}).filter(([, v]) => String(v ?? '').trim() !== '');
   return (
     <div className="flex gap-3 rounded-xl border border-line bg-white p-3">
@@ -36,7 +36,7 @@ export default function OrderItemCard({ item }: { item: OrderItemCardData }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="text-base font-semibold leading-snug text-ink">{item.productName}</p>
-          <span className="flex-shrink-0 text-sm font-semibold text-ink">{formatFCFA(item.lineTotal)}</span>
+          {showTotal && <span className="flex-shrink-0 text-sm font-semibold text-ink">{formatFCFA(item.lineTotal)}</span>}
         </div>
         {options.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -52,7 +52,7 @@ export default function OrderItemCard({ item }: { item: OrderItemCardData }) {
         )}
         <p className="mt-2 flex items-center gap-2 text-sm text-ink">
           <span className="rounded-lg bg-ink px-2.5 py-1 text-sm font-bold text-white">Quantité : {formatItemQuantity(item)}</span>
-          {item.unitPrice !== undefined && <span className="text-xs text-ink/45">{formatFCFA(item.unitPrice)} l’unité</span>}
+          {item.unitPrice !== undefined && item.quantity > 1 && <span className="text-xs text-ink/45">{formatFCFA(item.unitPrice)} l’unité</span>}
         </p>
       </div>
     </div>

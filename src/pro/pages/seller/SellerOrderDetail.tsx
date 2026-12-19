@@ -9,7 +9,7 @@ import SellerCancelDialog from '../../components/SellerCancelDialog';
 import { formatFCFA } from '@/data/products';
 import { StatusChip } from '../../components/StatusChip';
 import UrgentBadge from '@/components/UrgentBadge';
-import { ArrowLeft, Truck, Store, Phone, Check, Package, Loader2, AlertCircle, Clock, MessageSquare, Gift, Ban } from 'lucide-react';
+import { ArrowLeft, Truck, Store, Phone, Check, Package, Loader2, AlertCircle, Clock, MessageSquare, Gift, Ban, MapPin } from 'lucide-react';
 import OrderItemCard from '../../components/OrderItemCard';
 
 function formatDateTime(iso: string): string {
@@ -125,10 +125,10 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
       <div className="card p-5">
         <h2 className="text-sm font-semibold text-ink mb-4">Articles</h2>
         <div className="space-y-3">
-          {order.items.map((item) => <OrderItemCard key={item.id} item={item} />)}
+          {order.items.map((item) => <OrderItemCard key={item.id} item={item} showTotal={order.items.length > 1} />)}
         </div>
         <div className="border-t border-line mt-4 pt-3 flex justify-between text-sm">
-          <span className="font-medium text-ink">Sous-total boutique</span>
+          <span className="font-medium text-ink">{order.items.length > 1 ? 'Sous-total boutique' : 'Prix'}</span>
           <span className="font-semibold text-ink">{formatFCFA(order.shopSubtotal)}</span>
         </div>
         {order.promoSellerShare > 0 && (
@@ -154,12 +154,12 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
           {isDelivery ? <><Truck size={15} className="text-burgundy" /> Livraison Ezial</> : <><Store size={15} className="text-burgundy" /> Retrait en boutique</>}
         </h2>
         <div className="space-y-1.5 text-sm text-ink/60">
-          <p>Client : {order.customerName}</p>
+          <p className="text-base font-semibold text-ink">{order.customerName}</p>
+          {order.neighborhood && <p className="flex items-center gap-1.5 text-base font-semibold text-ink"><MapPin size={15} className="text-burgundy" /> {order.neighborhood}</p>}
           {order.customerPhone && <p className="flex items-center gap-1.5"><Phone size={13} className="text-ink/40" /> {order.customerPhone}</p>}
           {isDelivery && (
             <p className="text-xs text-ink/40">Un livreur Ezial collecte le colis une fois prêt.</p>
           )}
-          {order.neighborhood && <p className="text-xs text-ink/40">Quartier : {order.neighborhood}</p>}
         </div>
         {(preferredDate || order.preferredSlot) && (
           <p className="flex items-start gap-1.5 text-sm text-ink/60">
