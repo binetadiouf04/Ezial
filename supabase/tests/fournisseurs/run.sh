@@ -562,6 +562,14 @@ P -f $SQL/livreurs-retrait-om-auto-retour.sql >/dev/null
 P -f $SQL/livreurs-retrait-om-auto-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regprocedure('public.driver_withdrawals_claim(integer,text)') is null and to_regprocedure('public.driver_withdrawals_claim(integer)') is not null")" = "t" ]; then echo "OK    : retour arrière du retrait livreur Orange Money automatique rejoué deux fois"; else echo "ÉCHEC : retour arrière du retrait livreur Orange Money automatique"; fi
 P -f $SQL/livreurs-retrait-om-auto.sql >/dev/null
+echo "== Soldes par moyen (admin), appliqué deux fois"
+P -f $SQL/admin-soldes-par-moyen.sql >/dev/null
+P -f $SQL/admin-soldes-par-moyen.sql >/dev/null
+for t in tests54/*.sql; do T "$t"; done
+P -f $SQL/admin-soldes-par-moyen-retour.sql >/dev/null
+P -f $SQL/admin-soldes-par-moyen-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regprocedure('public.admin_provider_flows()') is null")" = "t" ]; then echo "OK    : retour arrière des soldes par moyen rejoué deux fois"; else echo "ÉCHEC : retour arrière des soldes par moyen"; fi
+P -f $SQL/admin-soldes-par-moyen.sql >/dev/null
 echo "== Appareils de beauté : poids estimé pour le devis GP, appliqué deux fois"
 P -f $SQL/appareils-beaute.sql >/dev/null
 P -f $SQL/appareils-beaute.sql >/dev/null
