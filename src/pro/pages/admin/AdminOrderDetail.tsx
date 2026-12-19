@@ -5,9 +5,11 @@ import { formatFCFA } from '../../data';
 import { paymentLabels } from '@/data/payments';
 import { StatusChip } from '../../components/StatusChip';
 import OrderItemCard from '../../components/OrderItemCard';
+import SellerCancelDialog from '../../components/SellerCancelDialog';
+import { canSellerCancel } from '@/lib/sellerCancelCore';
 import UrgentBadge from '@/components/UrgentBadge';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
-import { ArrowLeft, Store, CreditCard, Phone, Loader2, Truck, Clock, Gift, Printer } from 'lucide-react';
+import { ArrowLeft, Store, CreditCard, Phone, Loader2, Truck, Clock, Gift, Printer, Ban } from 'lucide-react';
 import { fetchTicket, type TicketDetail } from '@/lib/supabaseOps';
 import ShippingLabelPrint from '@/components/labels/ShippingLabelPrint';
 
@@ -27,6 +29,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
   const [labelTicket, setLabelTicket] = useState<TicketDetail | null>(null);
   const [labelLoading, setLabelLoading] = useState(false);
   const [labelError, setLabelError] = useState('');
+  const [cancelShop, setCancelShop] = useState<string | null>(null);
 
   const openLabel = async () => {
     setLabelLoading(true);
@@ -189,10 +192,25 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
                 <span className="text-ink/55">Sous-total boutique</span>
                 <span className="font-semibold text-ink">{formatFCFA(shop.subtotal)}</span>
               </div>
+              {canSellerCancel(shop.status) && (
+                <button onClick={() => setCancelShop(shop.orderShopId)} className="btn-outline mt-3 w-full min-h-[44px] text-red-700">
+                  <Ban size={16} /> Annuler la commande de cette boutique
+                </button>
+              )}
             </div>
           ))}
         </div>
       </div>
+      {cancelShop && (
+        <SellerCancelDialog
+          byAdmin
+          orderShopId={cancelShop}
+          orderNumber={order.orderNumber}
+          onClose={() => setCancelShop(null)}
+          onUnavailable={() => setCancelShop(null)}
+          onDone={() => { setCancelShop(null); void load(); }}
+        />
+      )}
     </div>
   );
 }

@@ -18,6 +18,7 @@ const kindLabels: Record<WhatsAppKind, string> = {
   buyer_order_confirmed: 'Confirmation acheteur',
   buyer_out_for_delivery: 'Livraison en cours',
   seller_new_order: 'Nouvelle commande vendeur',
+  seller_reminder_4h: 'Rappel vendeur 4 h',
   seller_order_reminder: 'Rappel vendeur 24 h',
 };
 

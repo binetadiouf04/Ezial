@@ -1,12 +1,13 @@
 // Annulation d'une commande par la boutique : règles et textes purs (sans réseau), testés par sellerCancelCore.test.mjs.
 // Le serveur (docs/sql/vendeur-annulation.sql) décide de tout ; ce fichier ne fait qu'afficher fidèlement.
 
-export type CancelReason = 'out_of_stock' | 'item_unavailable' | 'other';
+export type CancelReason = 'out_of_stock' | 'item_unavailable' | 'other' | 'seller_no_response';
 
 export const cancelReasonLabels: Record<CancelReason, string> = {
   out_of_stock: 'Rupture de stock',
   item_unavailable: 'Article indisponible',
   other: 'Autre raison',
+  seller_no_response: 'Boutique injoignable',
 };
 
 /** Tant que le colis n'est pas récupéré par le livreur ni remis au client (le serveur revérifie tout). */

@@ -8,9 +8,10 @@ test('bouton disponible tant que le colis n\'est pas récupéré ni remis', () =
   for (const s of ['picked_up', 'delivering', 'delivered', 'collected', 'cancelled']) assert.equal(canSellerCancel(s), false, s);
 });
 
-test('trois motifs, en français', () => {
-  assert.deepEqual(Object.keys(cancelReasonLabels), ['out_of_stock', 'item_unavailable', 'other']);
+test('motifs en français (le dernier est réservé à l\'administratrice)', () => {
+  assert.deepEqual(Object.keys(cancelReasonLabels), ['out_of_stock', 'item_unavailable', 'other', 'seller_no_response']);
   assert.equal(cancelReasonLabels.out_of_stock, 'Rupture de stock');
+  assert.equal(cancelReasonLabels.seller_no_response, 'Boutique injoignable');
 });
 
 test('fonction serveur absente (migration pas exécutée) : reconnue pour masquer le bouton', () => {
