@@ -570,6 +570,22 @@ P -f $SQL/admin-soldes-par-moyen-retour.sql >/dev/null
 P -f $SQL/admin-soldes-par-moyen-retour.sql >/dev/null
 if [ "$(P -tA -c "select to_regprocedure('public.admin_provider_flows()') is null")" = "t" ]; then echo "OK    : retour arrière des soldes par moyen rejoué deux fois"; else echo "ÉCHEC : retour arrière des soldes par moyen"; fi
 P -f $SQL/admin-soldes-par-moyen.sql >/dev/null
+echo "== Compteur d'utilisateurs (admin), appliqué deux fois"
+P -f $SQL/admin-inscriptions.sql >/dev/null
+P -f $SQL/admin-inscriptions.sql >/dev/null
+for t in tests55/*.sql; do T "$t"; done
+P -f $SQL/admin-inscriptions-retour.sql >/dev/null
+P -f $SQL/admin-inscriptions-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regprocedure('public.admin_user_counts()') is null")" = "t" ]; then echo "OK    : retour arrière du compteur d'utilisateurs rejoué deux fois"; else echo "ÉCHEC : retour arrière du compteur d'utilisateurs"; fi
+P -f $SQL/admin-inscriptions.sql >/dev/null
+echo "== E-mails de commande (facture, livraison, colis GP expédié), appliqué deux fois"
+P -f $SQL/courriels-commande.sql >/dev/null
+P -f $SQL/courriels-commande.sql >/dev/null
+for t in tests56/*.sql; do T "$t"; done
+P -f $SQL/courriels-commande-retour.sql >/dev/null
+P -f $SQL/courriels-commande-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regprocedure('ezial_private.enqueue_order_email(uuid,text)') is null and not exists (select 1 from pg_trigger where tgname = 'z_order_mails')")" = "t" ]; then echo "OK    : retour arrière des e-mails de commande rejoué deux fois"; else echo "ÉCHEC : retour arrière des e-mails de commande"; fi
+P -f $SQL/courriels-commande.sql >/dev/null
 echo "== Appareils de beauté : poids estimé pour le devis GP, appliqué deux fois"
 P -f $SQL/appareils-beaute.sql >/dev/null
 P -f $SQL/appareils-beaute.sql >/dev/null
