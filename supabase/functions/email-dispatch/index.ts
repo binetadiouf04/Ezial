@@ -9,6 +9,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { safeEqual } from '../_shared/guards.ts';
 import { reconcileSecret } from '../_shared/payments/vault.ts';
+import { renderOutbox } from '../_shared/email/outbox.ts';
 import { DEFAULT_EMAIL_FROM, emailConfigProblem, resendErrorProblem, type EmailProblem } from '../_shared/emailConfig.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -56,7 +57,7 @@ Deno.serve(async (req) => {
   // Réserve un lot (les lignes « sending » de plus de 10 minutes sont reprises).
   const stale = new Date(Date.now() - 10 * 60_000).toISOString();
   await admin.from('email_outbox').update({ status: 'pending' }).eq('status', 'sending').lt('created_at', stale);
-  const { data: rows } = await admin.from('email_outbox').select('id, to_email, subject, text_body, html_body, attempts')
+  const { data: rows } = await admin.from('email_outbox').select('id, kind, to_email, subject, text_body, html_body, payload, attempts')
     .eq('status', 'pending').lt('attempts', MAX_ATTEMPTS).order('created_at').limit(BATCH);
   let sent = 0; let failed = 0; let problem: EmailProblem | null = null;
   for (const row of rows ?? []) {
@@ -65,11 +66,23 @@ Deno.serve(async (req) => {
       .eq('id', row.id).eq('status', 'pending').select('id');
     if (!claimed || claimed.length === 0) continue;
     let ok = false; let err = ''; let status = 0; let resendMessage = '';
+    // Nouveau design (19 déc. 2026) : le message est composé ici à partir des données enregistrées par la base.
+    let subject = row.subject as string; let html = row.html_body as string; let text = row.text_body as string;
+    if (row.payload) {
+      try {
+        const r = renderOutbox(row.kind as string, row.payload as Record<string, unknown>);
+        subject = r.subject; html = r.html; text = r.text;
+      } catch (e) {
+        failed++;
+        await admin.from('email_outbox').update({ status: 'failed', last_error: `Composition impossible : ${e instanceof Error ? e.message : 'erreur'}`.slice(0, 300) }).eq('id', row.id);
+        continue;
+      }
+    }
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': `ezial-${row.id}` },
-        body: JSON.stringify({ from: EMAIL_FROM, to: [row.to_email], subject: row.subject, text: row.text_body, html: row.html_body }),
+        body: JSON.stringify({ from: EMAIL_FROM, to: [row.to_email], subject, text, html }),
       });
       ok = res.ok;
       if (!ok) {

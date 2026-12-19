@@ -58,15 +58,15 @@ export const delivered = (c: Common, d: { orderNumber: string; url: string }) =>
   title: 'Votre commande est livrée', paragraphs: ['Merci pour votre confiance. Nous espérons que vos articles vous plaisent.'], meta: `Commande n° ${d.orderNumber}`,
   tracker: { steps: DELIVERY_STEPS, current: 3 }, button: { label: 'Donner mon avis', url: d.url } });
 
-export const cancelled = (c: Common, d: { orderNumber: string; url: string; reason?: string }) => buildMessage({ ...c,
-  subject: `Commande ${d.orderNumber} annulée`, preheader: 'Votre commande a été annulée.',
-  title: 'Votre commande est annulée', paragraphs: ['Si un paiement avait été reçu, il vous sera remboursé. Nous vous écrirons à ce moment-là.'], meta: `Commande n° ${d.orderNumber}`,
+export const cancelled = (c: Common, d: { orderNumber: string; url: string; reason?: string; paragraphs?: string[]; title?: string; subject?: string }) => buildMessage({ ...c,
+  subject: d.subject ?? `Commande ${d.orderNumber} annulée`, preheader: d.title ?? 'Votre commande a été annulée.',
+  title: d.title ?? 'Votre commande est annulée', paragraphs: d.paragraphs ?? ['Si un paiement avait été reçu, il vous sera remboursé. Nous vous écrirons à ce moment-là.'], meta: `Commande n° ${d.orderNumber}`,
   details: d.reason ? [{ label: 'Motif', value: d.reason }] : undefined, button: { label: 'Voir ma commande', url: d.url } });
 
 export const refunded = (c: Common, d: { orderNumber: string; amount: number; method: string; url: string }) => buildMessage({ ...c,
   subject: `Remboursement de la commande ${d.orderNumber}`, preheader: `${fcfa(d.amount)} remboursés.`,
-  title: 'Remboursement effectué', paragraphs: [`Nous vous avons remboursé ${fcfa(d.amount)} sur votre compte ${d.method}.`],
-  details: [{ label: 'Commande', value: d.orderNumber }, { label: 'Montant remboursé', value: fcfa(d.amount) }, { label: 'Compte', value: d.method }],
+  title: 'Remboursement effectué', paragraphs: [`Nous vous avons remboursé ${fcfa(d.amount)} (${d.method}).`],
+  details: [{ label: 'Commande', value: d.orderNumber }, { label: 'Montant remboursé', value: fcfa(d.amount) }, { label: 'Moyen', value: d.method }],
   button: { label: 'Voir ma commande', url: d.url } });
 export const gpShipped = (c: Common, d: { orderNumber: string; url: string; destination: string; delay?: string }) => buildMessage({ ...c,
   subject: `Commande ${d.orderNumber} expédiée`, preheader: `Votre colis part vers ${d.destination}.`,
@@ -74,9 +74,9 @@ export const gpShipped = (c: Common, d: { orderNumber: string; url: string; dest
   tracker: { steps: GP_STEPS, current: 1 }, details: d.delay ? [{ label: 'Délai estimé', value: d.delay }] : undefined,
   button: { label: 'Suivre ma commande', url: d.url } });
 
-export const gpArrived = (c: Common, d: { orderNumber: string; url: string; city: string; address: string; phone?: string; note?: string }) => buildMessage({ ...c,
+export const gpArrived = (c: Common, d: { orderNumber: string; url: string; city: string; address: string; phone?: string; note?: string; extra?: string }) => buildMessage({ ...c,
   subject: `Commande ${d.orderNumber} arrivée à ${d.city}`, preheader: 'Voici où récupérer votre colis.',
-  title: 'Votre colis est arrivé', paragraphs: [`Votre commande est arrivée à ${d.city}. Munissez-vous de votre numéro de commande pour la récupérer.`], meta: `Commande n° ${d.orderNumber}`,
+  title: 'Votre colis est arrivé', paragraphs: [`Votre commande est arrivée à ${d.city}. Munissez-vous de votre numéro de commande pour la récupérer.`, ...(d.extra ? [d.extra] : [])], meta: `Commande n° ${d.orderNumber}`,
   tracker: { steps: GP_STEPS, current: 2 },
   info: { title: 'Adresse de récupération', lines: [d.address, ...(d.phone ? [`Tél. ${d.phone}`] : []), ...(d.note ? [d.note] : [])] },
   button: { label: 'Suivre ma commande', url: d.url } });
