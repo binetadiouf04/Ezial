@@ -21,15 +21,10 @@ export function buildSamples(asset: Asset, opts: { paymentAsset?: Asset; photo?:
     delivery_: { name: 'Bineta Diouf', addressRaw: 'Marché HLM 5, Rue HLM-173, HLM 5, Commune de HLM, Arrondissement de Grand Dakar, Dakar, Région de Dakar, 13500, Sénégal', phone: '+221 77 000 00 00', mode: 'Livraison à domicile', eta: '4 à 48 h' },
   };
   const list: [string, string, { subject: string; html: string; text: string }][] = [
-    ['welcome', 'Bienvenue', t.welcome(c, 'Bineta')],
     ['confirmation', 'Confirmation de commande et facture', buildOrderConfirmation(order, asset, { paymentAsset: opts.paymentAsset, social: opts.social })],
-    ['paiement', 'Paiement reçu', t.paymentReceived(c, { orderNumber: no, amount: 41100, method: 'Orange Money', date: new Date('2026-12-19T14:20:00Z'), url })],
-    ['preparation', 'Commande en préparation', t.preparing(c, { orderNumber: no, url })],
-    ['livraison', 'Commande en livraison', t.outForDelivery(c, { orderNumber: no, url, address: 'Marché HLM 5, Rue HLM-173, Dakar, Sénégal', eta: '4 à 48 h' })],
     ['livree', 'Commande livrée', t.delivered(c, { orderNumber: no, url })],
     ['annulation', 'Commande annulée', t.cancelled(c, { orderNumber: no, url })],
     ['remboursement', 'Remboursement', t.refunded(c, { orderNumber: no, amount: 41100, method: 'Orange Money', url })],
-    ['vendeuse', 'Compte vendeur confirmé', t.sellerWelcome(c, 'Fatou')],
     ['gp-expedie', 'Colis GP expédié', t.gpShipped(c, { orderNumber: 'EZI-261219-000082', url: 'https://www.ezial.net/compte/commande/EZI-261219-000082', destination: 'Paris (France)', delay: '3 à 7 jours' })],
     ['gp-arrive', 'Colis GP arrivé', t.gpArrived(c, { orderNumber: 'EZI-261219-000082', url: 'https://www.ezial.net/compte/commande/EZI-261219-000082', city: 'Paris', address: '12 rue de l’Exemple, 75010 Paris', phone: '+33 6 12 34 56 78', note: 'Appelez avant de passer.' })],
   ];

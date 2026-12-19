@@ -1,56 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Megaphone, MessageCircle } from 'lucide-react';
+import { Megaphone } from 'lucide-react';
 import BellSwitchRow from './BellSwitchRow';
-import { getMyWhatsAppConsent, setMyWhatsAppConsent } from '@/lib/supabaseWhatsApp';
 import { getMarketingPushConsent, setMarketingPushConsent } from '@/lib/supabaseMarketingPush';
 
 // Réglages des autres notifications, au même endroit que l'activation des
 // notifications du téléphone : directement dans la cloche. Chaque ligne est un
-// interrupteur enregistré dès le clic. Aucune ligne ne s'affiche si la
-// fonction n'existe pas (WhatsApp pas installé). WhatsApp n’est proposé qu’aux vendeurs : plus aux clients : jamais d'interrupteur qui ne
-// ferait rien.
+// interrupteur enregistré dès le clic. Plus aucune option WhatsApp (clients
+// et vendeurs) : seules restent les promotions, pour les clients.
 export type BellAudience = 'customer' | 'seller' | 'driver';
-
-function WhatsAppRow() {
-  const [visible, setVisible] = useState(false);
-  const [checked, setChecked] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let cancelled = false;
-    void getMyWhatsAppConsent().then((r) => {
-      if (cancelled || !r.supported || 'error' in r) return;
-      setChecked(r.optedIn);
-      setVisible(true);
-    });
-    return () => { cancelled = true; };
-  }, []);
-
-  if (!visible) return null;
-
-  const toggle = async () => {
-    setSaving(true);
-    setError('');
-    const r = await setMyWhatsAppConsent(!checked, 'boutique');
-    setSaving(false);
-    if (!r.supported) { setVisible(false); return; }
-    if ('error' in r) { setError(r.error); return; }
-    setChecked(r.optedIn);
-  };
-
-  return (
-    <BellSwitchRow
-      icon={<MessageCircle size={14} />}
-      title="Rappel WhatsApp"
-      description="Un seul message, 24 h après une commande que vous n’avez pas encore prise en charge."
-      checked={checked}
-      saving={saving}
-      onToggle={() => void toggle()}
-      error={error}
-    />
-  );
-}
 
 function PromoRow() {
   const [loaded, setLoaded] = useState(false);
@@ -92,7 +49,6 @@ export default function BellPreferences({ audience }: { audience: BellAudience }
   if (audience === 'driver') return null;
   return (
     <>
-      {audience === 'seller' && <WhatsAppRow />}
       {audience === 'customer' && <PromoRow />}
     </>
   );
