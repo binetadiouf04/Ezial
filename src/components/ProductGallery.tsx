@@ -31,8 +31,14 @@ export interface GalleryMediaItem {
 // isn't exactly 4:5; ImageCropModal is what actually chooses what gets
 // shown before that crop, so nothing is lost that the vendor didn't
 // already frame out.
-export default function ProductGallery({ media, alt }: { media: GalleryMediaItem[]; alt: string }) {
+export default function ProductGallery({ media, alt, focusIndex }: { media: GalleryMediaItem[]; alt: string; focusIndex?: number }) {
   const [active, setActive] = useState(0);
+  // Le client vient de choisir une couleur : on montre sa photo (geste de la personne, jamais automatique).
+  const [lastFocus, setLastFocus] = useState<number | undefined>(undefined);
+  if (focusIndex !== lastFocus) {
+    setLastFocus(focusIndex);
+    if (focusIndex !== undefined && focusIndex >= 0 && focusIndex < media.length) setActive(focusIndex);
+  }
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const count = media.length;
   const current = media[active] ?? media[0];

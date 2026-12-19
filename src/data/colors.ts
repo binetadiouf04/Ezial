@@ -187,6 +187,12 @@ export const COLOR_ALIASES: Record<string, string> = {
   Anthracite: 'Gris anthracite',
   Kaki: 'Vert kaki',
   'Rose fuchsia': 'Fuchsia',
+  // Noms de couleurs de fiches fournisseur (19 déc. 2026) : même pastille que la couleur de référence, nom conservé à l'affichage.
+  'Marron chocolat': 'Chocolat',
+  'Orange vif': 'Orange',
+  'Orange corail': 'Corail',
+  'Rouge framboise': 'Framboise',
+  'Jaune citron': 'Jaune',
   // Motif renommé le 16 déc. 2026 : les anciennes fiches « Floral / fleurs » restent trouvées par le filtre « Floral ».
   'Floral / fleurs': 'Floral',
 };
