@@ -8,6 +8,7 @@
 // les e-mails restent en file sans consommer de tentative (canada-retrait-courriel.sql, 15 déc. 2026).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { safeEqual } from '../_shared/guards.ts';
+import { reconcileSecret } from '../_shared/payments/vault.ts';
 import { DEFAULT_EMAIL_FROM, emailConfigProblem, resendErrorProblem, type EmailProblem } from '../_shared/emailConfig.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -32,9 +33,16 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée.' }, 405);
   const authHeader = req.headers.get('Authorization') ?? '';
-  if (!authHeader) return json({ error: 'Non authentifié.' }, 401);
-  // Clé serveur (tâche planifiée) ou session d'un membre de l'équipe.
-  const isService = SERVICE_ROLE_KEY !== '' && safeEqual(authHeader, `Bearer ${SERVICE_ROLE_KEY}`);
+  // Secret partagé des tâches planifiées (même coffre que les autres envois automatiques) : e-mails de commande, passage de secours.
+  const secretHeader = req.headers.get('x-webhook-secret') ?? '';
+  let isSecret = false;
+  if (secretHeader) {
+    const expected = await reconcileSecret(admin, Deno.env.get('PAYMENTS_RECONCILE_SECRET'));
+    isSecret = expected.length >= 24 && safeEqual(secretHeader, expected);
+  }
+  if (!authHeader && !isSecret) return json({ error: 'Non authentifié.' }, 401);
+  // Secret partagé, clé serveur ou session d'un membre de l'équipe.
+  const isService = isSecret || (SERVICE_ROLE_KEY !== '' && safeEqual(authHeader, `Bearer ${SERVICE_ROLE_KEY}`));
   if (!isService) {
     const asUser = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data: role } = await asUser.rpc('staff_access');
