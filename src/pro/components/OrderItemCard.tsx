@@ -26,34 +26,31 @@ function formatItemQuantity(item: Pick<OrderItemCardData, 'quantity' | 'saleMode
 
 export default function OrderItemCard({ item, showTotal = true }: { item: OrderItemCardData; showTotal?: boolean }) {
   const options = Object.entries(item.selectedOptions ?? {}).filter(([, v]) => String(v ?? '').trim() !== '');
+  const qty = formatItemQuantity(item);
   return (
-    <div className="flex gap-3 rounded-xl border border-line bg-white p-3">
+    <div className="flex gap-3 rounded-xl border border-line bg-white p-2.5">
       {item.imageUrl ? (
-        <SmartImage src={item.imageUrl} alt={item.productName} className="h-28 w-24 flex-shrink-0 rounded-lg object-cover sm:h-32 sm:w-28" />
+        <SmartImage src={item.imageUrl} alt={item.productName} className="h-24 w-20 flex-shrink-0 rounded-lg object-cover" />
       ) : (
-        <div className="flex h-28 w-24 flex-shrink-0 items-center justify-center rounded-lg bg-ink/5 text-[10px] text-ink/40 sm:h-32 sm:w-28">Sans photo</div>
+        <div className="flex h-24 w-20 flex-shrink-0 items-center justify-center rounded-lg bg-ink/5 text-[10px] text-ink/40">Sans photo</div>
       )}
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="text-base font-semibold leading-snug text-ink">{item.productName}</p>
-          {showTotal && <span className="flex-shrink-0 text-sm font-semibold text-ink">{formatFCFA(item.lineTotal)}</span>}
+          {/* Quantité : un simple chiffre encadré, comme dans le panier. */}
+          <span className="flex h-7 min-w-[1.75rem] flex-shrink-0 items-center justify-center rounded-md border border-ink/25 px-1.5 text-sm font-semibold text-ink" aria-label={`Quantité ${qty}`}>{qty}</span>
         </div>
         {options.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-1.5 flex flex-wrap gap-1">
             {options.map(([k, v]) => (
-              <span key={k} className="inline-flex items-center gap-1 rounded-lg bg-burgundy px-2.5 py-1 text-sm font-semibold text-white">
-                <span className="font-normal text-white/70">{k} :</span> {v}
-              </span>
+              <span key={k} className="rounded-md bg-burgundy/10 px-2 py-0.5 text-sm font-semibold text-burgundy">{v}<span className="sr-only"> ({k})</span></span>
             ))}
           </div>
         )}
         {item.waistCm !== null && (
-          <p className="mt-2 inline-flex rounded-lg bg-burgundy/10 px-2.5 py-1 text-sm font-semibold text-burgundy">Tour de taille : {formatWaistCm(item.waistCm)} (à respecter)</p>
+          <p className="mt-1.5 inline-flex rounded-md bg-burgundy/10 px-2 py-0.5 text-sm font-semibold text-burgundy">Tour de taille : {formatWaistCm(item.waistCm)}</p>
         )}
-        <p className="mt-2 flex items-center gap-2 text-sm text-ink">
-          <span className="rounded-lg bg-ink px-2.5 py-1 text-sm font-bold text-white">Quantité : {formatItemQuantity(item)}</span>
-          {item.unitPrice !== undefined && item.quantity > 1 && <span className="text-xs text-ink/45">{formatFCFA(item.unitPrice)} l’unité</span>}
-        </p>
+        {showTotal && <p className="mt-1.5 text-sm text-ink/60">{formatFCFA(item.lineTotal)}</p>}
       </div>
     </div>
   );
