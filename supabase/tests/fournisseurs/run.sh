@@ -554,6 +554,14 @@ P -f $SQL/alerte-retour-en-stock-retour.sql >/dev/null
 P -f $SQL/alerte-retour-en-stock-retour.sql >/dev/null
 if [ "$(P -tA -c "select position('alerte-retour-en-stock' in pg_get_functiondef('public.subscribe_availability_alert(uuid)'::regprocedure)) = 0")" = "t" ]; then echo "OK    : retour arrière de l'alerte retour en stock rejoué deux fois"; else echo "ÉCHEC : retour arrière de l'alerte retour en stock"; fi
 P -f $SQL/alerte-retour-en-stock.sql >/dev/null
+echo "== Retraits livreurs Orange Money : envoi automatique, appliqué deux fois"
+P -f $SQL/livreurs-retrait-om-auto.sql >/dev/null
+P -f $SQL/livreurs-retrait-om-auto.sql >/dev/null
+for t in tests53/*.sql; do T "$t"; done
+P -f $SQL/livreurs-retrait-om-auto-retour.sql >/dev/null
+P -f $SQL/livreurs-retrait-om-auto-retour.sql >/dev/null
+if [ "$(P -tA -c "select to_regprocedure('public.driver_withdrawals_claim(integer,text)') is null and to_regprocedure('public.driver_withdrawals_claim(integer)') is not null")" = "t" ]; then echo "OK    : retour arrière du retrait livreur Orange Money automatique rejoué deux fois"; else echo "ÉCHEC : retour arrière du retrait livreur Orange Money automatique"; fi
+P -f $SQL/livreurs-retrait-om-auto.sql >/dev/null
 echo "== Appareils de beauté : poids estimé pour le devis GP, appliqué deux fois"
 P -f $SQL/appareils-beaute.sql >/dev/null
 P -f $SQL/appareils-beaute.sql >/dev/null

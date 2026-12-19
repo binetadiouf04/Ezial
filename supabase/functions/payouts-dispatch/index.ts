@@ -107,6 +107,22 @@ const withdrawalDb: WithdrawalDb = {
   },
 };
 
+// Retraits des livreurs en Orange Money (docs/sql/livreurs-retrait-om-auto.sql) : mêmes garanties, même fonction
+// d'envoi ; seules les lignes dont le moyen est Orange Money sont réservées et rapprochées ici.
+const withdrawalDbOrange: WithdrawalDb = {
+  async toReconcile(limit) {
+    const { data, error } = await supabase.rpc('driver_withdrawals_to_reconcile', { p_limit: limit, p_provider: 'orange_money' });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as WithdrawalRow[];
+  },
+  async claim(limit) {
+    const { data, error } = await supabase.rpc('driver_withdrawals_claim', { p_limit: limit, p_provider: 'orange_money' });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as WithdrawalRow[];
+  },
+  record: withdrawalDb.record,
+};
+
 // Reversements demandés par un administrateur (sommes à récupérer) : jamais automatiques.
 const reversalDb: ReversalDb = {
   async toReverse(limit) {
@@ -146,14 +162,24 @@ Deno.serve(async (req) => {
     );
     // Livreurs et reversements : indépendants des versements vendeurs (une erreur ici n'annule rien de ce qui précède).
     let drivers: unknown = null;
+    let driversOrange: unknown = null;
     let reversals: unknown = null;
     try {
       drivers = await runDriverWithdrawals(withdrawalDb, adapters.disbursement.wave);
+    } catch (err) {
+      console.error('[retraits livreurs Wave] passage interrompu :', err instanceof Error ? err.message : String(err));
+    }
+    try {
+      driversOrange = await runDriverWithdrawals(withdrawalDbOrange, adapters.disbursement.orange_money);
+    } catch (err) {
+      console.error('[retraits livreurs Orange Money] passage interrompu :', err instanceof Error ? err.message : String(err));
+    }
+    try {
       reversals = await runReversals(reversalDb, adapters.disbursement.wave);
     } catch (err) {
       console.error('[retraits livreurs] passage interrompu :', err instanceof Error ? err.message : String(err));
     }
-    return json({ ok: !summary.error, environment: adapters.environment, ...summary, drivers, reversals }, summary.error ? 500 : 200);
+    return json({ ok: !summary.error, environment: adapters.environment, ...summary, drivers, driversOrange, reversals }, summary.error ? 500 : 200);
   } catch (err) {
     // Erreur inattendue (ex. base injoignable) ; aucun numéro dans le message.
     console.error('[versements] passage interrompu :', err instanceof Error ? err.message : String(err));

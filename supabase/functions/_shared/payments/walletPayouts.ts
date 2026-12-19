@@ -53,7 +53,7 @@ async function applyStatus(db: WithdrawalDb, adapter: DisbursementAdapter, row: 
 
 export async function runDriverWithdrawals(db: WithdrawalDb, adapter: DisbursementAdapter, opts: { limit?: number } = {}): Promise<WithdrawalSummary> {
   const s: WithdrawalSummary = { ready: adapter.status().ready, reconciled: 0, claimed: 0, succeeded: 0, failed: 0, unknown: 0, retried: 0 };
-  if (!s.ready) { s.reason = adapter.status().reason ?? 'Wave versements non prêts.'; return s; }
+  if (!s.ready) { s.reason = adapter.status().reason ?? 'Versements non prêts.'; return s; }
 
   // 1. Rapprochement d'abord : jamais de nouvel envoi tant qu'un retrait est incertain.
   for (const row of await db.toReconcile(20)) {
