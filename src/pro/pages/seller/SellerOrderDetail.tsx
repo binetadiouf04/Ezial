@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { formatWaistCm } from '@/lib/waistMeasure';
 import { usePro } from '../../ProContext';
 import {
   fetchSellerOrderDetail, advanceOrderShopStatus, nextSellerStatus, sellerActionLabel,
@@ -8,11 +7,10 @@ import {
 } from '@/lib/supabaseSellerOrders';
 import SellerCancelDialog from '../../components/SellerCancelDialog';
 import { formatFCFA } from '@/data/products';
-import { fabricSaleModeUnit, formatFabricQuantity } from '@/data/categories';
 import { StatusChip } from '../../components/StatusChip';
 import UrgentBadge from '@/components/UrgentBadge';
 import { ArrowLeft, Truck, Store, Phone, Check, Package, Loader2, AlertCircle, Clock, MessageSquare, Gift, Ban } from 'lucide-react';
-import SmartImage from '@/components/SmartImage';
+import OrderItemCard from '../../components/OrderItemCard';
 
 function formatDateTime(iso: string): string {
   if (!iso) return '';
@@ -126,24 +124,8 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
       {/* Products — this shop's items only */}
       <div className="card p-5">
         <h2 className="text-sm font-semibold text-ink mb-4">Articles</h2>
-        <div className="space-y-4">
-          {order.items.map((item) => (
-            <div key={item.id} className="flex gap-3">
-              {item.imageUrl && <SmartImage src={item.imageUrl} alt="" className="h-16 w-14 rounded-lg object-cover flex-shrink-0" />}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-ink">{item.productName}</p>
-                {Object.entries(item.selectedOptions).length > 0 && (
-                  <p className="text-xs text-ink/50 mt-0.5">{Object.entries(item.selectedOptions).map(([k, v]) => `${k} : ${v}`).join(' · ')}</p>
-                )}
-                {item.waistCm !== null && (
-                  <p className="mt-1 inline-flex rounded-md bg-burgundy/10 px-2 py-0.5 text-xs font-semibold text-burgundy">Tour de taille : {formatWaistCm(item.waistCm)} (à respecter)</p>
-                )}
-                <p className="text-xs text-ink/50 mt-0.5">Quantité : {item.saleMode ? `${formatFabricQuantity(item.quantity)} ${fabricSaleModeUnit[item.saleMode as keyof typeof fabricSaleModeUnit]}` : item.quantity}</p>
-                <p className="text-xs text-ink/40 mt-0.5">Prix unitaire : {formatFCFA(item.unitPrice)}</p>
-              </div>
-              <span className="text-sm font-semibold text-ink flex-shrink-0">{formatFCFA(item.lineTotal)}</span>
-            </div>
-          ))}
+        <div className="space-y-3">
+          {order.items.map((item) => <OrderItemCard key={item.id} item={item} />)}
         </div>
         <div className="border-t border-line mt-4 pt-3 flex justify-between text-sm">
           <span className="font-medium text-ink">Sous-total boutique</span>
