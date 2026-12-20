@@ -1,0 +1,10 @@
+-- 20 déc. 2026 — Un produit supprimé ne doit plus prendre de place (demande de la personne). Exécuté en production.
+--  * Produit sans commande ni avis : il disparaît entièrement (lignes, variantes, favoris) ; ses fichiers sont retirés.
+--  * Produit avec historique : archivé LÉGER — seule la petite vignette de la photo principale est gardée (historique des
+--    commandes), toutes les autres photos, originaux et vidéos sont supprimés ; favoris effacés.
+--  * public.storage_orphans() liste les fichiers inutilisés (plus de 24 h, sous « <propriétaire>/<produit>/ » ou « reviews/ ») ;
+--    la fonction storage-orphans-cleanup les supprime chaque nuit à 03:50 UTC (pg_cron + ezial_private.kick_storage_cleanup).
+--  * Nettoyage initial : 85 fichiers, 73 Mo (le stockage passe de 166 Mo à 93 Mo).
+-- Définitions complètes : voir la migration « stockage_orphelins_archive_legere » (fonctions public.storage_orphans et
+-- public.seller_delete_or_archive_product). Retour : recréer seller_delete_or_archive_product sans le bloc « archive légère »,
+-- puis select cron.unschedule('storage-orphans-cleanup');
