@@ -75,6 +75,7 @@ function HomeProductPreview({
   products,
   seeAllRoute,
   seeAllLabel = 'Voir tout',
+  fadeFrom,
   onNavigate,
   priority = false,
   keepOrder = false,
@@ -86,6 +87,8 @@ function HomeProductPreview({
   seeAllRoute: string;
   /** Texte court du bouton en bas de section (téléphone). */
   seeAllLabel?: string;
+  /** Couleur de départ du dégradé du bord droit de la rangée (ordinateur / iPad en mode ordinateur). */
+  fadeFrom?: string;
   onNavigate: (route: string) => void;
   /** Only the first section actually rendered on the page (closest to the
    * fold) should skip lazy loading — marking every section priority would
@@ -100,6 +103,12 @@ function HomeProductPreview({
   const preview = keepOrder
     ? capPerSubcategory(products, HOME_SECTION_LIMIT, 4)
     : diversifyBySubcategory(products, HOME_SECTION_LIMIT);
+  // Ordinateur (≥ 1024 px, iPad en « site pour ordinateur » compris) : même rangée glissante que Vêtements et
+  // Bijoux, avec de grandes fiches de taille identique, au lieu de 6 petites fiches serrées. Téléphone et
+  // tablette en portrait gardent la grille.
+  const wide = keepOrder
+    ? capPerSubcategory(products, HOME_ROW_LIMIT, 4)
+    : diversifyBySubcategory(products, HOME_ROW_LIMIT);
   return (
     <>
       <div className="mb-6"><p className={`eyebrow mb-1.5 ${dark ? '!text-white/80' : ''}`}>{eyebrow}</p><h2 className={`section-title ${dark ? '!text-white' : ''}`}>{title}</h2></div>
@@ -107,11 +116,16 @@ function HomeProductPreview({
         <div className="flex flex-col items-center justify-center py-20 text-center"><p className="text-sm text-ink/50">Aucun produit trouvé.</p></div>
       ) : (
         // 6 produits, lignes complètes : 3 lignes de 2 (téléphone), 2 de 3 (tablette), 1 de 6 (ordinateur).
-        <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-6">
-          {preview.map((p, i) => dark
-            ? <div key={p.id} className="rounded-2xl bg-white p-2 sm:p-3"><ProductCard product={p} priority={priority && i < 4} /></div>
-            : <ProductCard key={p.id} product={p} priority={priority && i < 4} />)}
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-8 lg:hidden">
+            {preview.map((p, i) => dark
+              ? <div key={p.id} className="rounded-2xl bg-white p-2 sm:p-3"><ProductCard product={p} priority={priority && i < 4} /></div>
+              : <ProductCard key={p.id} product={p} priority={priority && i < 4} />)}
+          </div>
+          <div className="hidden lg:block">
+            <ProductCarousel products={wide} fadeFrom={fadeFrom} onDark={dark} auto={false} priority={priority} />
+          </div>
+        </>
       )}
       {/* Un seul « Voir tout » par section : centré en bas, sur toutes les tailles d'écran (demande du 4 déc. 2026). */}
       {preview.length > 0 && (
@@ -258,13 +272,13 @@ export default function HomePage() {
       picked.forEach((p) => shown.add(p.id));
       return picked;
     };
-    const vousAimerez = take(rankForYou(products, signalsRef.current, isPlusShop), HOME_SECTION_LIMIT);
+    const vousAimerez = take(rankForYou(products, signalsRef.current, isPlusShop), HOME_ROW_LIMIT);
     const fashionRow = take(variedByShop(products.filter((p) => p.category === 'vetements'), isPlusShop), HOME_ROW_LIMIT);
-    const promos = take(variedByShop(products.filter((p) => p.isPromo), isPlusShop), HOME_SECTION_LIMIT);
+    const promos = take(variedByShop(products.filter((p) => p.isPromo), isPlusShop), HOME_ROW_LIMIT);
     // Tendances : tirage parmi les 30 produits les plus populaires, pour varier à chaque visite.
-    const trending = take(variedByShop(rankForTrendingByPopularity(products, popularity, isPlusShop).slice(0, 30), isPlusShop), HOME_SECTION_LIMIT);
+    const trending = take(variedByShop(rankForTrendingByPopularity(products, popularity, isPlusShop).slice(0, 30), isPlusShop), HOME_ROW_LIMIT);
     const jewelryRow = take(variedByShop(products.filter((p) => p.category === 'bijoux'), isPlusShop), HOME_ROW_LIMIT);
-    const beautyProducts = take(variedByShop(products.filter((p) => p.category === 'beaute' || p.category === 'parfums'), isPlusShop), HOME_SECTION_LIMIT);
+    const beautyProducts = take(variedByShop(products.filter((p) => p.category === 'beaute' || p.category === 'parfums'), isPlusShop), HOME_ROW_LIMIT);
     return { vousAimerez, fashionRow, promos, trending, jewelryRow, beautyProducts };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above (signals read through the ref)
   }, [products, popularity, purchasedCount]);
@@ -319,14 +333,14 @@ export default function HomePage() {
         ) : (
           <>
             <section className={bandClass(0)}>
-              <HomeProductPreview eyebrow="Selon vos envies" title="Vous aimerez" products={vousAimerez} seeAllRoute="/pour-vous" seeAllLabel="Voir toute la sélection" onNavigate={navigate} priority keepOrder />
+              <HomeProductPreview eyebrow="Selon vos envies" title="Vous aimerez" fadeFrom={BAND_FADE[0]} products={vousAimerez} seeAllRoute="/pour-vous" seeAllLabel="Voir toute la sélection" onNavigate={navigate} priority keepOrder />
             </section>
 
             <HomeProductRow eyebrow="Mode" title="Vêtements" products={fashionRow} seeAllRoute="/categorie/vetements" onNavigate={navigate} band={1} />
 
             {promos.length > 0 && (
               <section className={bandClass(2)}>
-                <HomeProductPreview eyebrow="Promotions" title="Offres à ne pas manquer" products={promos} seeAllRoute="/promos" seeAllLabel="Voir toutes les offres" onNavigate={navigate} keepOrder dark />
+                <HomeProductPreview eyebrow="Promotions" title="Offres à ne pas manquer" fadeFrom={BAND_FADE[2]} products={promos} seeAllRoute="/promos" seeAllLabel="Voir toutes les offres" onNavigate={navigate} keepOrder dark />
               </section>
             )}
 
@@ -343,14 +357,14 @@ export default function HomePage() {
             )}
 
             <section className={bandClass(4)}>
-              <HomeProductPreview eyebrow="Les plus aimés" title="Tendances" products={trending} seeAllRoute="/tendances" seeAllLabel="Voir toutes les tendances" onNavigate={navigate} keepOrder />
+              <HomeProductPreview eyebrow="Les plus aimés" title="Tendances" fadeFrom={BAND_FADE[4]} products={trending} seeAllRoute="/tendances" seeAllLabel="Voir toutes les tendances" onNavigate={navigate} keepOrder />
             </section>
 
             <HomeProductRow eyebrow="Accessoires" title="Bijoux & accessoires" products={jewelryRow} seeAllRoute="/categorie/bijoux" onNavigate={navigate} band={5} />
 
             {beautyProducts.length > 0 && (
               <section className={bandClass(6)}>
-                <HomeProductPreview eyebrow="Beauté" title="Beauté & parfumerie" products={beautyProducts} seeAllRoute="/categorie/beaute" seeAllLabel="Voir la beauté" onNavigate={navigate} keepOrder />
+                <HomeProductPreview eyebrow="Beauté" title="Beauté & parfumerie" fadeFrom={BAND_FADE[6]} products={beautyProducts} seeAllRoute="/categorie/beaute" seeAllLabel="Voir la beauté" onNavigate={navigate} keepOrder />
               </section>
             )}
           </>

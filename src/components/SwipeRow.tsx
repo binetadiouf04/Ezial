@@ -41,10 +41,44 @@ export default function SwipeRow({ children, fadeFrom = 'from-white', auto = tru
   }, [auto]);
 
   const pause = () => { paused.current = true; };
+
+  // Ordinateur : on peut aussi faire glisser la rangée avec la souris (le tactile et le pavé tactile
+  // défilent déjà tout seuls). Un glissé ne déclenche jamais le clic sur une fiche produit.
+  const drag = useRef({ active: false, moved: false, startX: 0, startLeft: 0 });
+  const [dragging, setDragging] = useState(false);
+  const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || !ref.current) return;
+    const el = ref.current;
+    drag.current = { active: true, moved: false, startX: e.clientX, startLeft: el.scrollLeft };
+    const move = (ev: MouseEvent) => {
+      const d = drag.current;
+      if (!d.active) return;
+      const dx = ev.clientX - d.startX;
+      if (!d.moved && Math.abs(dx) > 5) { d.moved = true; el.style.scrollSnapType = 'none'; setDragging(true); }
+      if (d.moved) { el.scrollLeft = d.startLeft - dx; ev.preventDefault(); }
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+      drag.current.active = false;
+      el.style.scrollSnapType = '';
+      setDragging(false);
+      if (drag.current.moved) window.setTimeout(() => { drag.current.moved = false; }, 0);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
   const arrow = 'absolute top-[38%] z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-burgundy shadow-md ring-1 ring-black/5 transition-opacity';
   return (
     <div className="relative" onPointerDown={pause} onMouseEnter={pause} onFocus={pause}>
-      <div ref={ref} onScroll={update} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
+      <div
+        ref={ref}
+        onScroll={update}
+        onMouseDown={onMouseDown}
+        onClickCapture={(e) => { if (drag.current.moved) { e.preventDefault(); e.stopPropagation(); } }}
+        onDragStart={(e) => e.preventDefault()}
+        className={`no-scrollbar flex gap-4 overflow-x-auto pb-2 lg:cursor-grab ${dragging ? 'cursor-grabbing select-none' : 'snap-x snap-mandatory'}`}
+      >
         {children}
       </div>
       {!atEnd && fadeFrom && <div aria-hidden="true" className={`pointer-events-none absolute right-0 top-0 h-full w-12 bg-gradient-to-l ${fadeFrom} to-transparent`} />}
