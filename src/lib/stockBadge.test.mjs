@@ -1,7 +1,7 @@
 // Badge de stock des cartes produits.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stockBadge } from './stockBadge.ts';
+import { stockBadge, isSoldOut } from './stockBadge.ts';
 
 test('1 à 3 unités : « Plus que X ! »', () => {
   assert.deepEqual(stockBadge({ stock: 1 }), { kind: 'low', label: 'Plus que 1 !' });
@@ -39,4 +39,12 @@ test('stock = somme des variantes : une variante vide ne suffit pas à rendre «
   assert.deepEqual(stockBadge({ stock }), { kind: 'low', label: 'Plus que 2 !' });
   assert.deepEqual(stockBadge({ stock: [{ stock: 0 }, { stock: 0 }].reduce((s, v) => s + v.stock, 0) }), { kind: 'out', label: 'Sold out' });
   assert.equal(stockBadge({ stock: [{ stock: 2 }, { stock: 3 }].reduce((s, v) => s + v.stock, 0) }), null);
+});
+
+test('isSoldOut : seulement un stock nul connu', () => {
+  assert.equal(isSoldOut({ stock: 0 }), true);
+  assert.equal(isSoldOut({ stock: 1 }), false);
+  assert.equal(isSoldOut({ stock: 40 }), false);
+  assert.equal(isSoldOut({}), false);
+  assert.equal(isSoldOut({ stock: null }), false);
 });

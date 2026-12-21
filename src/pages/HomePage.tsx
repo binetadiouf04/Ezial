@@ -5,6 +5,7 @@ import { searchProducts, type Product } from '@/data/products';
 import { getShop, type Shop } from '@/data/shops';
 import { homeCircleTiles, type HomeCircleTile } from '@/data/categories';
 import ProductCard from '@/components/ProductCard';
+import { isSoldOut } from '@/lib/stockBadge';
 import ProductCarousel from '@/components/ProductCarousel';
 import SwipeRow from '@/components/SwipeRow';
 import ShopCard from '@/components/ShopCard';
@@ -211,7 +212,10 @@ const staticHeroSlides: HeroSlide[] = [
 ];
 
 export default function HomePage() {
-  const { navigate, catalogProducts: products, catalogShops: displayShops, catalogLoading } = useApp();
+  const { navigate, catalogProducts: allProducts, catalogShops: displayShops, catalogLoading } = useApp();
+  // Un produit épuisé (« Sold out ») n'apparaît pas sur l'accueil ; il reste sur sa fiche,
+  // sa boutique et sa catégorie, avec son badge, tant que le vendeur ne le supprime pas.
+  const products = useMemo(() => allProducts.filter((p) => !isSoldOut(p)), [allProducts]);
 
   // Hero and "À découvrir" are manually managed from the admin (hero_slides /
   // home_discover_tiles) — the static arrays above/in categories.ts are only
