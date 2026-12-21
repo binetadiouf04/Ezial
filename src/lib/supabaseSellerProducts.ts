@@ -532,6 +532,43 @@ export async function fetchSellerProducts(shopId: string): Promise<SellerProduct
   });
 }
 
+export interface ArchivedSellerProduct {
+  id: string;
+  reference: string;
+  name: string;
+  archivedAt: string;
+  imageUrl: string;
+}
+
+// Archive du vendeur : produits « supprimés » mais conservés parce que des commandes ou des avis y
+// renvoient (archive légère : une seule petite vignette gardée, voir seller_delete_or_archive_product).
+export async function fetchArchivedSellerProducts(shopId: string): Promise<ArchivedSellerProduct[]> {
+  const { data: rows, error } = await supabase
+    .from('products')
+    .select('id, reference, name, archived_at')
+    .eq('shop_id', shopId)
+    .not('archived_at', 'is', null)
+    .order('archived_at', { ascending: false })
+    .limit(200);
+  if (error || !rows || rows.length === 0) return [];
+  const { data: imgs } = await supabase
+    .from('product_images')
+    .select('product_id, storage_path, thumbnail_storage_path')
+    .in('product_id', rows.map((r) => r.id as string));
+  const imageByProduct = new Map<string, string>();
+  for (const row of imgs ?? []) {
+    const path = ((row.thumbnail_storage_path as string | null) || (row.storage_path as string | null)) ?? '';
+    if (path) imageByProduct.set(row.product_id as string, resolveImageUrl(path));
+  }
+  return rows.map((r) => ({
+    id: r.id as string,
+    reference: (r.reference as string) ?? '',
+    name: (r.name as string) ?? '',
+    archivedAt: (r.archived_at as string) ?? '',
+    imageUrl: imageByProduct.get(r.id as string) ?? '',
+  }));
+}
+
 export async function setSellerProductStatus(productId: string, status: SupabaseProductStatus): Promise<{ error?: string }> {
   const { error } = await supabase.from('products').update({ status }).eq('id', productId);
   return error ? { error: error.message } : {};

@@ -4,10 +4,12 @@ import { usePro } from '../../ProContext';
 import { formatFCFA } from '../../data';
 import { categoryMap, type CategoryId } from '@/data/categories';
 import { StatusChip } from '../../components/StatusChip';
-import { Plus, Package, Pencil, Power, Flag, Trash2, X, AlertTriangle, ArrowRight } from 'lucide-react';
+import { Plus, Package, Pencil, Power, Flag, Trash2, X, AlertTriangle, ArrowRight, Archive, ChevronDown } from 'lucide-react';
 import SmartImage from '@/components/SmartImage';
 import {
   fetchSellerProducts,
+  fetchArchivedSellerProducts,
+  type ArchivedSellerProduct,
   setSellerProductStatus,
   deleteSellerProduct,
   type SellerProductSummary,
@@ -24,6 +26,8 @@ export default function SellerProducts() {
   const [isLoading, setIsLoading] = useState(true);
   const [actionError, setActionError] = useState('');
   const [actionNotice, setActionNotice] = useState('');
+  const [archived, setArchived] = useState<ArchivedSellerProduct[]>([]);
+  const [showArchive, setShowArchive] = useState(false);
   const [productPendingDelete, setProductPendingDelete] = useState<SellerProductSummary | null>(null);
   // null until known / migration not run: no « Choisir mes produits » entry.
   const [offlineByPlanCount, setOfflineByPlanCount] = useState<number | null>(null);
@@ -42,9 +46,11 @@ export default function SellerProducts() {
       fetchSellerProducts(sellerSupabaseShopId),
       fetchSellerSubscription(sellerSupabaseShopId, { isOfficial: sellerShopIsOfficial }),
       fetchPlanUnpublishedProducts(sellerSupabaseShopId),
-    ]).then(async ([rows, sub, offline]) => {
+      fetchArchivedSellerProducts(sellerSupabaseShopId),
+    ]).then(async ([rows, sub, offline, archivedRows]) => {
       if (cancelled) return;
       setProducts(rows);
+      setArchived(archivedRows);
       setSubscription(sub);
       setOfflineByPlanCount(offline.supported ? offline.ids.length : null);
       setFlagsByProduct(await fetchModerationFlagsForTargets('product', rows.map((p) => p.id)));
@@ -112,10 +118,10 @@ export default function SellerProducts() {
       return;
     }
     if (result.softDeleted) {
-      // Has real order/review history — archived (status disabled) instead
-      // of removed, exactly like "Désactiver" already does.
-      restore({ ...product, status: 'disabled' });
-      setActionNotice('Produit déjà commandé : retiré de la vente, historique conservé.');
+      // Déjà commandé ou noté : retiré de la liste et de la vente, rangé dans « Produits archivés ».
+      // Il ne revient jamais dans la liste (il est exclu au rechargement).
+      setArchived((prev) => [{ id: product.id, reference: product.reference, name: product.name, archivedAt: new Date().toISOString(), imageUrl: product.imageUrl }, ...prev]);
+      setActionNotice('Produit retiré de la vente et rangé dans « Produits archivés » : son historique de commandes est conservé.');
     }
   };
 
@@ -233,6 +239,32 @@ export default function SellerProducts() {
         )}
       </div>
 
+      {/* Archive : produits supprimés mais conservés pour l'historique des commandes. */}
+      {!isLoading && archived.length > 0 && (
+        <div className="card">
+          <button onClick={() => setShowArchive((v) => !v)} className="flex w-full items-center justify-between gap-3 p-4 text-left" aria-expanded={showArchive}>
+            <span className="flex items-center gap-2 text-sm font-semibold text-ink"><Archive size={16} className="text-ink/50" /> Produits archivés ({archived.length})</span>
+            <ChevronDown size={16} className={`text-ink/40 transition-transform ${showArchive ? 'rotate-180' : ''}`} />
+          </button>
+          {showArchive && (
+            <div className="divide-y divide-line border-t border-line">
+              {archived.map((a) => (
+                <div key={a.id} className="flex items-center gap-3 p-4">
+                  <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-cream">
+                    {a.imageUrl ? <SmartImage src={a.imageUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-ink/20"><Package size={18} /></div>}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-1 text-sm font-medium text-ink">{a.name.trim() || 'Produit sans nom'}</p>
+                    <p className="mt-0.5 text-xs text-ink/45">Réf. {a.reference}{a.archivedAt ? ` · archivé le ${new Date(a.archivedAt).toLocaleDateString('fr-FR')}` : ''}</p>
+                  </div>
+                </div>
+              ))}
+              <p className="p-4 text-xs text-ink/50">Ces produits ne sont plus en vente. Ils sont gardés uniquement parce que des commandes ou des avis y renvoient.</p>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Confirmation obligatoire — jamais de suppression au premier clic. */}
       {productPendingDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onClick={() => setProductPendingDelete(null)}>
@@ -243,7 +275,7 @@ export default function SellerProducts() {
             </div>
             <div className="flex items-start gap-2 mb-5 rounded-lg bg-burgundy/5 border border-burgundy/10 p-3">
               <AlertTriangle size={16} className="text-burgundy flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-burgundy/90">« {productPendingDelete.name} » sera supprimé définitivement.</p>
+              <p className="text-xs text-burgundy/90">« {productPendingDelete.name} » sera supprimé. S'il a déjà été commandé ou noté, il est rangé dans « Produits archivés » (retiré de la vente, historique conservé).</p>
             </div>
             <div className="flex gap-3">
               <button onClick={() => setProductPendingDelete(null)} className="btn-outline flex-1">Annuler</button>

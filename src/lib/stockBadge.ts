@@ -29,3 +29,10 @@ export function stockBadge(product: { stock?: number | null; saleMode?: string |
   if (stock >= 1 && stock <= LOW_STOCK_MAX) return { kind: 'low', label: `Plus que ${Math.floor(stock)} !` };
   return null;
 }
+
+// Produit épuisé (toutes variantes à 0) : masqué de l'écran d'accueil tant que
+// le vendeur ne l'a pas réapprovisionné ou supprimé (demande du 21 déc. 2026).
+// Stock inconnu → jamais considéré épuisé (aucune information inventée).
+export function isSoldOut(product: { stock?: number | null }): boolean {
+  return stockBadge(product)?.kind === 'out';
+}
