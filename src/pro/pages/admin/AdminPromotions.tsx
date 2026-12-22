@@ -3,7 +3,7 @@ import { AlertCircle, Check, Loader2, Pause, Pencil, Play, Plus, Square } from '
 import { formatFCFA } from '@/data/products';
 import {
   fetchAdminPromotions, fetchActiveShopOptions, setAdminPromotionStatus,
-  formatDakarDateTime, KIND_LABELS, PROMOTIONS_MISSING_MESSAGE,
+  formatDakarDateTime, kindLabel, PROMOTIONS_MISSING_MESSAGE,
   type AdminPromotion, type AdminShopOption, type PromotionStatus,
 } from '@/lib/supabaseAdminPromotions';
 import ConfirmDialog from '../../components/blog/ConfirmDialog';
@@ -46,6 +46,7 @@ function displayStatus(p: AdminPromotion, now: number): DisplayStatus {
 
 function valueLabel(p: AdminPromotion): string {
   if (p.kind === 'fixed') return `−${formatFCFA(p.value)}`;
+  if (p.kind === 'lot') return 'Prix dégressif : 1, 2, 3 ou 6 articles';
   if (p.kind === 'percent') return `−${p.value} %${p.maxDiscount ? ` (max ${formatFCFA(p.maxDiscount)})` : ''}`;
   return p.deliveryCap ? `Livraison offerte jusqu’à ${formatFCFA(p.deliveryCap)}` : 'Livraison offerte';
 }
@@ -175,7 +176,7 @@ export default function AdminPromotions() {
                           {p.code
                             ? <span className="rounded-md bg-burgundy/5 px-2 py-0.5 font-mono text-xs font-semibold text-burgundy">{p.code}</span>
                             : <span className="rounded-md bg-ink/5 px-2 py-0.5 text-xs font-medium text-ink/60">Automatique</span>}
-                          <span className="text-xs text-ink/55">{KIND_LABELS[p.kind]} · {valueLabel(p)}</span>
+                          <span className="text-xs text-ink/55">{kindLabel(p.kind)} · {valueLabel(p)}</span>
                         </div>
                       </div>
                       <span className={`flex-shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium ${displayStyles[ds]}`}>{displayLabels[ds]}</span>

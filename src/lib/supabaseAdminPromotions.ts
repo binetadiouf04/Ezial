@@ -27,17 +27,19 @@ import { isModuleMissing, isRpcMissing } from './supabaseFeatureDetect';
 export const PROMOTIONS_MISSING_MESSAGE = 'Les campagnes seront disponibles après la mise à jour de la base.';
 
 /** test_price : code de test interne (comptes de test seulement), créé en base, jamais depuis le formulaire. */
-export type PromotionKind = 'fixed' | 'percent' | 'free_delivery' | 'test_price';
+export type PromotionKind = 'fixed' | 'percent' | 'free_delivery' | 'test_price' | 'lot';
 export type PromotionStatus = 'draft' | 'active' | 'paused' | 'ended';
 export type PromotionAudience = 'all' | 'new_customers';
 export type PromotionTargetType = 'product' | 'shop' | 'category' | 'subcategory';
 
-export const KIND_LABELS: Record<PromotionKind, string> = {
+// « lot » (prix dégressif par quantité) est créé par la base, jamais par ce formulaire : pas dans la liste de choix.
+export const KIND_LABELS: Record<Exclude<PromotionKind, 'lot'>, string> = {
   fixed: 'Réduction fixe',
   percent: 'Pourcentage',
   free_delivery: 'Livraison offerte',
   test_price: 'Test interne (prix fixe)',
 };
+export const kindLabel = (kind: PromotionKind): string => (kind === 'lot' ? 'Prix de lot (quantité)' : KIND_LABELS[kind]);
 
 export interface PromotionTarget { type: PromotionTargetType; ref: string }
 

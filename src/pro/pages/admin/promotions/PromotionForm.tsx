@@ -343,7 +343,7 @@ export default function PromotionForm({
 
       <Section title="Réduction">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Type de réduction">
-          {(Object.keys(KIND_LABELS) as PromotionKind[]).map((k) => (
+          {(Object.keys(KIND_LABELS) as Exclude<PromotionKind, 'lot'>[]).map((k) => (
             <Toggle key={k} active={f.kind === k} onClick={() => set('kind', k)}>{KIND_LABELS[k]}</Toggle>
           ))}
         </div>
