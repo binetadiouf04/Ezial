@@ -10,6 +10,9 @@
          jamais sur admin.ezial.net ni livreur.ezial.net. Ne pas ajouter en plus une balise GA4 dans Tag Manager
          (les visites seraient comptées deux fois). -->
     <script>(function(w,d){if(/^(admin|livreur)\./.test(w.location.hostname))return;w.dataLayer=w.dataLayer||[];function g(){w.dataLayer.push(arguments);}w.gtag=g;g('js',new Date());g('config','G-4X56TC92EV');var s=d.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-4X56TC92EV';d.head.appendChild(s);})(window,document);</script>
+    <!-- Pixel Meta (jeu de données « Ezial connect », ID 1004022122356534) : même règle que GTM et GA4, jamais sur admin.ezial.net
+         ni livreur.ezial.net. Ne pas l'ajouter en plus dans Tag Manager (évènements comptés deux fois). -->
+    <script>(function(f,b,e,v,n,t,s){if(/^(admin|livreur)\./.test(f.location.hostname))return;if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)})(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','1004022122356534');fbq('track','PageView');</script>
     <!-- Favicon : le papillon officiel (crème sur fond bordeaux), jamais la lettre E.
          favicon.ico (16, 32, 48 px) pour les navigateurs, les favoris et les moteurs de
          recherche (Google demande un multiple de 48 px) ; PNG 32 et 16 px pour les onglets.
@@ -61,6 +64,7 @@
   <body class="bg-white">
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NCZ846V8" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1004022122356534&amp;ev=PageView&amp;noscript=1" /></noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

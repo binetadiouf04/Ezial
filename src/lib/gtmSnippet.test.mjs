@@ -35,3 +35,13 @@ test('GA4 direct (G-4X56TC92EV) : dans le <head>, jamais sur admin / livreur, em
   assert.ok(headers.includes(`'sha256-${hash}'`), 'empreinte GA4 absente de public/_headers');
   assert.equal((html.match(/G-4X56TC92EV/g) || []).length, 3, 'identifiant GA4 attendu 3 fois (commentaire exclu : config, src)');
 });
+
+test('pixel Meta (1004022122356534) : dans le <head>, jamais sur admin / livreur, empreinte autorisée, noscript', () => {
+  const px = html.match(/<script>(\(function\(f,b,e,v,n,t,s\)[\s\S]*?fbevents\.js[\s\S]*?)<\/script>/);
+  assert.ok(px, 'script du pixel introuvable');
+  assert.ok(html.indexOf(px[0]) < html.indexOf('</head>'));
+  assert.ok(px[1].includes('admin|livreur') && px[1].includes("fbq('init','1004022122356534')"));
+  const hash = createHash('sha256').update(px[1]).digest('base64');
+  assert.ok(headers.includes(`'sha256-${hash}'`), 'empreinte du pixel absente de public/_headers');
+  assert.ok(html.indexOf('facebook.com/tr?id=1004022122356534') > html.indexOf('<body'));
+});
