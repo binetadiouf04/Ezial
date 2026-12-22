@@ -9,11 +9,12 @@ import { registerSupabaseShops, type Shop } from '@/data/shops';
 import { fetchActiveCatalogFromSupabase } from '@/lib/supabaseCatalog';
 import { loadCatalogSnapshot, saveCatalogSnapshot } from '@/lib/catalogSnapshot';
 import {
-  signUpCustomer, signInCustomer, restoreCustomerSession, signOutCustomer,
+  signUpCustomer, signInCustomer, restoreCustomerSession, signOutCustomer, takeGuestCarryOver,
   updateCustomerProfile, requestCustomerPasswordReset, resendCustomerConfirmation, changeCustomerPassword,
   type CustomerProfile, type SignUpCustomerInput, type SignUpCustomerResult, type UpdateCustomerProfileInput,
 } from '@/lib/supabaseCustomerAuth';
 import { deleteMyAccount } from '@/lib/supabaseAccountDeletion';
+import { packGuestState, mergeCartLines } from '@/lib/guestCarryOverCore';
 import { fetchFavoriteIds, addFavorite, removeFavorite, mergeLocalFavoritesIntoAccount } from '@/lib/supabaseFavorites';
 import { fetchCustomerOrders } from '@/lib/supabaseCustomerOrders';
 import { fetchReviewStatsForProducts } from '@/lib/supabaseReviews';
@@ -294,6 +295,15 @@ export function consumeLastBrowseRoute(): string | null {
   }
 }
 
+// Panier et favoris laissés à la création du compte (voir guestCarryOverCore.ts) : ajoutés au panier de cet appareil et aux
+// favoris du compte, avant que la liste des favoris ne soit relue. Sans effet s'il n'y a rien.
+async function applyGuestCarryOver(profileId: string, setCartState: (fn: (prev: CartItem[]) => CartItem[]) => void): Promise<void> {
+  const carry = await takeGuestCarryOver();
+  if (!carry) return;
+  if (carry.cart.length > 0) setCartState((prev) => mergeCartLines(prev, carry.cart as CartItem[]));
+  if (carry.favorites.length > 0) await mergeLocalFavoritesIntoAccount(profileId, carry.favorites);
+}
+
 function loadStoredCart(): CartItem[] {
   try {
     const raw = localStorage.getItem(CART_STORAGE_KEY);
@@ -518,6 +528,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setCustomerUser(profile);
       setAuthLoading(false);
       if (profile) {
+        await applyGuestCarryOver(profile.id, setCart);
         const [favIds, realOrders, realAddresses] = await Promise.all([fetchFavoriteIds(profile.id), fetchCustomerOrders(profile.id), fetchCustomerAddresses(profile.id)]);
         if (cancelled) return;
         setFavorites(favIds);
@@ -643,22 +654,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const isFavorite = useCallback((productId: string) => favorites.includes(productId), [favorites]);
 
   const signUpCustomerAccount = useCallback(async (input: SignUpCustomerInput): Promise<{ status: 'confirmed' | 'pending_confirmation' } | { error: string; code?: 'email_taken' }> => {
-    const result: SignUpCustomerResult = await signUpCustomer(input);
+    const result: SignUpCustomerResult = await signUpCustomer({ ...input, guestState: packGuestState(cart, favorites) });
     if ('error' in result) return { error: result.error, code: result.code };
     if (result.status === 'pending_confirmation') return { status: 'pending_confirmation' };
     setCustomerUser(result.profile);
+    await applyGuestCarryOver(result.profile.id, setCart);
     await mergeLocalFavoritesIntoAccount(result.profile.id, favorites);
     const [favIds, realOrders, realAddresses] = await Promise.all([fetchFavoriteIds(result.profile.id), fetchCustomerOrders(result.profile.id), fetchCustomerAddresses(result.profile.id)]);
     setFavorites(favIds);
     setOrders((prev) => mergeOrders(prev, realOrders));
     setAddresses(realAddresses);
     return { status: 'confirmed' };
-  }, [favorites]);
+  }, [favorites, cart]);
 
   const signInCustomerAccount = useCallback(async (email: string, password: string): Promise<{ error?: string; code?: 'unconfirmed' }> => {
     const result = await signInCustomer(email, password);
     if ('error' in result) return { error: result.error, code: result.code };
     setCustomerUser(result);
+    await applyGuestCarryOver(result.id, setCart);
     await mergeLocalFavoritesIntoAccount(result.id, favorites);
     const [favIds, realOrders, realAddresses] = await Promise.all([fetchFavoriteIds(result.id), fetchCustomerOrders(result.id), fetchCustomerAddresses(result.id)]);
     setFavorites(favIds);

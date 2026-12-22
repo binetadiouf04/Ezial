@@ -1,3 +1,4 @@
+import { unpackGuestState, type GuestCarryOver } from './guestCarryOverCore';
 import { supabase } from './supabaseClient';
 import { forgetThisDeviceOnSignOut } from './supabasePush';
 import { mapAuthErrorMessage, isValidEmail } from './authErrors';
@@ -50,6 +51,8 @@ function mapProfile(row: CustomerProfileRow): CustomerProfile {
 }
 
 export interface SignUpCustomerInput {
+  /** Panier et favoris du visiteur, emportés avec le compte (voir guestCarryOverCore.ts). */
+  guestState?: GuestCarryOver | null;
   firstName: string;
   lastName: string;
   phone?: string;
@@ -78,6 +81,7 @@ export async function signUpCustomer(input: SignUpCustomerInput): Promise<SignUp
         first_name: input.firstName.trim(),
         last_name: input.lastName.trim(),
         phone: input.phone?.trim() || null,
+        ...(input.guestState ? { guest_state: input.guestState } : {}),
       },
     },
   });
@@ -149,6 +153,23 @@ export async function restoreCustomerSession(): Promise<CustomerProfile | null> 
   const { data, error } = await supabase.auth.getSession();
   if (error || !data.session) return null;
   return fetchOwnProfile();
+}
+
+/**
+ * Panier et favoris laissés par le visiteur à la création du compte : rendus UNE seule fois (la clé est effacée du compte
+ * aussitôt, ce qui allège aussi le jeton de connexion), quel que soit l'appareil ou le navigateur où la connexion a lieu.
+ */
+export async function takeGuestCarryOver(): Promise<GuestCarryOver | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const raw = (data.session?.user.user_metadata as Record<string, unknown> | undefined)?.guest_state;
+    if (raw === undefined || raw === null) return null;
+    const state = unpackGuestState(raw);
+    await supabase.auth.updateUser({ data: { guest_state: null } });
+    return state;
+  } catch {
+    return null;
+  }
 }
 
 export async function signOutCustomer(): Promise<void> {
