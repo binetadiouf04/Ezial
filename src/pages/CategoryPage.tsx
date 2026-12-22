@@ -1,3 +1,5 @@
+import { sortByDate } from '@/lib/productSort';
+import { usePersistedState } from '@/lib/usePersistedState';
 import { useState, useMemo } from 'react';
 import { useApp } from '@/store/AppContext';
 import { categoryMap, type CategoryId } from '@/data/categories';
@@ -24,13 +26,17 @@ import { SlidersHorizontal, ChevronRight } from 'lucide-react';
 // createdAt, not the same isNew-boolean bucket either) is the honest
 // default instead. "Meilleures évaluations" now uses the real aggregate
 // from public.reviews (fetchActiveCatalogFromSupabase), not a fake one.
-const sortOptions = [{ id: 'recent', label: 'Plus récents' }, { id: 'prix-asc', label: 'Prix croissant' }, { id: 'prix-desc', label: 'Prix décroissant' }, { id: 'note', label: 'Meilleures évaluations' }];
+const sortOptions = [{ id: 'melange', label: 'Sélection variée' }, { id: 'recent', label: 'Plus récents' }, { id: 'ancien', label: 'Plus anciens' }, { id: 'prix-asc', label: 'Prix croissant' }, { id: 'prix-desc', label: 'Prix décroissant' }, { id: 'note', label: 'Meilleures évaluations' }];
+
+const EMPTY_FILTERS: SelectedFilters = {};
 
 export default function CategoryPage({ categoryId, subId }: { categoryId: string; subId?: string }) {
   const { navigate, catalogProducts, catalogShops, catalogLoading } = useApp();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [selectedFilters, setSelectedFilters] = useState<SelectedFilters>({});
-  const [sort, setSort] = useState('recent');
+  // Filtres et tri gardés pour la session : « Retour » depuis une fiche produit rouvre la catégorie dans le même état.
+  const pageKey = `categorie:${categoryId}/${subId ?? ''}`;
+  const [selectedFilters, setSelectedFilters] = usePersistedState<SelectedFilters>(`${pageKey}:filtres`, EMPTY_FILTERS, (v) => typeof v === 'object' && v !== null && !Array.isArray(v));
+  const [sort, setSort] = usePersistedState<string>(`${pageKey}:tri`, 'melange', (v) => sortOptions.some((o) => o.id === v));
 
   const cat = categoryMap[categoryId as CategoryId];
   const sub = subId ? cat?.subcategories.find((s) => s.id === subId) : undefined;
@@ -128,8 +134,11 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
       case 'prix-asc': result.sort((a, b) => a.price - b.price); break;
       case 'prix-desc': result.sort((a, b) => b.price - a.price); break;
       case 'note': result.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)); break;
-      // Par défaut : les plus récents, boutiques à tour de rôle (demande du 10 déc. 2026).
-      default: result.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')); return interleaveByShop(result, new Set(), isPlusShop);
+      // « Plus récents » / « Plus anciens » : strictement chronologique, jamais mélangé (demande du 22 déc. 2026).
+      case 'recent': return sortByDate(result, 'desc');
+      case 'ancien': return sortByDate(result, 'asc');
+      // Sans tri choisi : sélection variée, boutiques à tour de rôle, les plus récents d'abord (demande du 10 déc. 2026).
+      default: return interleaveByShop(sortByDate(result, 'desc'), new Set(), isPlusShop);
     }
     return result;
   }, [baseProducts, selectedFilters, sort, catalogShops, allFilters]);

@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { validatePromoCode } from './supabasePromoCode';
 import type { PromotionTarget, PublicPromotion } from './promotionEligibility';
+import { parseLotOffers, type LotOffer } from './lotOfferCore';
 
 // Campagnes promotionnelles côté site (voir docs/promotions/contrat-phase1.md).
 //   * promotions_preview : APERÇU calculé par le serveur (réduction, livraison offerte) ;
@@ -97,5 +98,17 @@ export async function fetchActivePromotions(): Promise<PublicPromotion[]> {
     neighborhoods: Array.isArray(r.neighborhoods) ? (r.neighborhoods as unknown[]).map(String) : [],
   }));
   activeCache = { at: Date.now(), list };
+  return list;
+}
+
+let lotCache: { at: number; list: LotOffer[] } | null = null;
+
+/** Offres de lot en cours (prix dégressif par quantité), mises en cache 5 minutes. Liste vide si indisponible. */
+export async function fetchLotOffers(): Promise<LotOffer[]> {
+  if (lotCache && Date.now() - lotCache.at < ACTIVE_TTL_MS) return lotCache.list;
+  const { data, error } = await supabase.rpc('public_lot_offers');
+  if (error) return lotCache?.list ?? [];
+  const list = parseLotOffers(data);
+  lotCache = { at: Date.now(), list };
   return list;
 }
