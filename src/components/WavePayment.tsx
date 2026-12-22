@@ -150,6 +150,13 @@ export default function WavePayment({ order, autoStart = false, autoOpen = false
       <p className="mt-1 text-2xl font-semibold text-ink">{formatFCFA(order.total)}</p>
 
       {error && <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-red-50 p-3 text-sm text-red-700"><AlertTriangle size={15} className="mt-0.5 flex-shrink-0" /> {error}</p>}
+      {/* Wave indisponible (réseau, accès refusé à nos serveurs…) : la commande reste payable avec Orange Money, sans recommencer.
+          Le serveur accepte ce changement de moyen (payments_create_transaction) et passe la commande en Orange Money. */}
+      {error && resumable && (
+        <button type="button" onClick={() => patchOrder(order.id, { payment: 'orange_money' })} className="btn-outline mt-3 w-full">
+          Payer avec Orange Money à la place
+        </button>
+      )}
 
       {(!session || sessionExpired) && (
         <div className="mt-4">
