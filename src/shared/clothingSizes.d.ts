@@ -7,3 +7,7 @@ export const CUSTOM_SIZE_MAX_LENGTH: number;
 export function sizeSystemOf(size: string): string;
 export function sortSizes(values: string[]): string[];
 export function normalizeCustomSize(input: string): string | null;
+export const BRA_BANDS: string[];
+export const BRA_CUPS: string[];
+export const BRA_SIZES: string[];
+export function normalizeBraSize(input: string): string | null;

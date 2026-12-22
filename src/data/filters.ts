@@ -2,7 +2,7 @@ import { fabricTypes, fabricSaleModeLabels, type CategoryId } from './categories
 import { COMMON_COLOR_NAMES, JEWELRY_COLOR_NAMES } from './colors';
 import { OTHER_OPTION, ALL_SKIN_TYPES } from '@/lib/otherOption';
 
-import { ALL_CLOTHING_SIZES } from '@/shared/clothingSizes';
+import { ALL_CLOTHING_SIZES, BRA_SIZES } from '@/shared/clothingSizes';
 
 export interface FilterGroup { id: string; label: string; options: string[]; collapsible?: boolean }
 
@@ -27,6 +27,8 @@ export const commonPrints: string[] = [
 // voir src/shared/clothingSizes.js. Le formulaire vendeur les présente par système ; côté client,
 // le filtre « Taille » ne montre que les tailles présentes dans la catégorie (CategoryPage).
 export const clothingSizes: string[] = ALL_CLOTHING_SIZES;
+/** Soutiens-gorge : « tour de dos + bonnet » (42D, 52F), jamais mélangé aux tailles de vêtements. */
+export const braSizes: string[] = BRA_SIZES;
 
 const parfumsFemmeNotes = ['Floral', 'Fruité', 'Vanillé', 'Gourmand', 'Musqué', 'Ambré', 'Poudré', 'Frais', 'Agrumes', 'Oriental'];
 const parfumsHommeNotes = ['Boisé', 'Aromatique', 'Épicé', 'Ambré', 'Musqué', 'Cuir', 'Frais', 'Agrumes', 'Aquatique', 'Fougère', 'Oriental'];
@@ -65,6 +67,8 @@ const clothingTypesHomme = [
 // Un « Type » ne répète jamais la sous-catégorie : il précise la pièce.
 const nightwearTypes = ['Pyjama', 'Nuisette', 'Chemise de nuit', 'Peignoir', OTHER_OPTION];
 const lingerieTypes = ['Soutien-gorge', 'Culotte', 'Ensemble', 'Body', 'Caleçon / boxer', OTHER_OPTION];
+const braTypes = ['Push-up', 'Bonnets moulés', 'Triangle', 'Bralette', 'Sans armatures', 'À armatures', 'Brassière de sport', OTHER_OPTION];
+const pantyTypes = ['Culotte', 'Slip', 'String', 'Shorty', 'Boxer', OTHER_OPTION];
 
 // Bagues : tailles américaines (8, 8.5, 10…), celles utilisées par Ezial et ses
 // vendeurs, de 5 à 13 par demi-taille, plus « Taille standard » pour les bagues
@@ -238,6 +242,20 @@ export const subcategoryFilters: Record<string, FilterGroup[]> = {
   ],
   'lingerie/pyjamas': [
     { id: 'type', label: 'Type', options: nightwearTypes },
+    { id: 'taille', label: 'Taille', options: clothingSizes },
+    { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
+    { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },
+    globalPriceFilter,
+  ],
+  'lingerie/soutiens-gorge': [
+    { id: 'type', label: 'Type', options: braTypes },
+    { id: 'taille', label: 'Taille', options: braSizes },
+    { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
+    { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },
+    globalPriceFilter,
+  ],
+  'lingerie/slips-culottes': [
+    { id: 'type', label: 'Type', options: pantyTypes },
     { id: 'taille', label: 'Taille', options: clothingSizes },
     { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
     { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },

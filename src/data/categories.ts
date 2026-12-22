@@ -147,7 +147,9 @@ export const categories: Category[] = [
     { id: 'accessoires-mode', label: 'Accessoires de mode' },
   ]},
   { id: 'lingerie', label: 'Pyjamas & Lingerie', subcategories: [
-    { id: 'pyjamas', label: 'Pyjamas & nuisettes' }, { id: 'lingerie', label: 'Lingerie & sous-vêtements' },
+    { id: 'pyjamas', label: 'Pyjamas & nuisettes' },
+    { id: 'soutiens-gorge', label: 'Soutiens-gorge' }, { id: 'slips-culottes', label: 'Slips et culottes' },
+    { id: 'lingerie', label: 'Lingerie & sous-vêtements' },
   ]},
   // No subcategories — a Tissus product is differentiated by fabric_type
   // (see fabricTypes above), a dedicated filter, not a subcategory.

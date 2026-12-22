@@ -252,6 +252,8 @@ const examplesBySubcategory: Record<string, { name: string; description: string 
   'parfums/encens-parfums-maison': { name: 'Ex. Encens oud premium', description: 'Ex. Encens naturel au oud, parfum boisé et enveloppant.' },
   'bijoux/colliers': { name: 'Ex. Collier fin plaqué or', description: 'Ex. Collier fin et délicat, plaqué or, pour un port quotidien.' },
   'bijoux/accessoires-mode': { name: 'Ex. Foulard en soie imprimé', description: 'Ex. Foulard léger et doux, à porter en turban, en voile ou autour du cou.' },
+  'lingerie/soutiens-gorge': { name: 'Ex. Soutien-gorge push-up en dentelle', description: 'Ex. Soutien-gorge à bonnets lisses, finition dentelle florale, bretelles réglables.' },
+  'lingerie/slips-culottes': { name: 'Ex. Culotte en coton sans couture', description: 'Ex. Culotte confortable en coton doux, coupe invisible sous les vêtements.' },
   'lingerie/lingerie': { name: 'Ex. Culotte coton sans couture', description: 'Ex. Culotte confortable en coton doux, coupe invisible sous les vêtements.' },
 };
 

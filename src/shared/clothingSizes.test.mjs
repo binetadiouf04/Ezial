@@ -35,3 +35,18 @@ test('taille personnalisée', () => {
   assert.equal(normalizeCustomSize('x'.repeat(21)), null);
   assert.equal(normalizeCustomSize('<b>'), null);
 });
+
+import { BRA_SIZES, BRA_BANDS, BRA_CUPS, normalizeBraSize } from './clothingSizes.js';
+
+test('soutiens-gorge : format nombre + bonnet, triés par tour de dos puis bonnet', () => {
+  assert.ok(BRA_SIZES.includes('42D') && BRA_SIZES.includes('52F') && BRA_SIZES.includes('60F'));
+  assert.equal(BRA_SIZES.length, BRA_BANDS.length * BRA_CUPS.length);
+  assert.deepEqual(sortSizes(['52F', '44D', '42D', '42DD', '44D', '50D']), ['42D', '42DD', '44D', '44D', '50D', '52F']);
+  assert.deepEqual(sortSizes(['M', '42D', '36', 'S']), ['S', 'M', '36', '42D']);
+});
+test('soutiens-gorge : normalisation et refus des autres formats', () => {
+  assert.equal(normalizeBraSize('42 d'), '42D');
+  assert.equal(normalizeBraSize(' 52f '), '52F');
+  assert.equal(normalizeBraSize('M'), null);
+  assert.equal(normalizeBraSize('42'), null);
+});
