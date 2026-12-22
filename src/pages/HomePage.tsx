@@ -331,20 +331,6 @@ export default function HomePage() {
       <div className="space-y-4 lg:space-y-6">
         <HeroCarousel slides={heroSlides} />
 
-        {collectionViews.map((c) => (
-          <section key={c.id} aria-labelledby={`collection-${c.slug}`} className="ez-band-ruby-satin overflow-hidden rounded-2xl px-4 py-7 sm:px-6 lg:px-8">
-            <div className="mb-5 flex items-end justify-between gap-3">
-              <div>
-                <p className="eyebrow mb-1.5 !text-white/80">Collection</p>
-                <h2 id={`collection-${c.slug}`} className="section-title !text-white">{c.title}</h2>
-                {c.subtitle && <p className="mt-1.5 text-sm text-white/80">{c.subtitle}</p>}
-              </div>
-              <button onClick={() => navigate(`/collection/${c.slug}`)} className="flex flex-shrink-0 items-center gap-1 text-sm font-medium text-white">Voir tout <ChevronRight size={15} aria-hidden="true" /></button>
-            </div>
-            <ProductCarousel products={c.items} onDark auto={false} />
-          </section>
-        ))}
-
         {visibleTiles.length > 0 && (
           <section>
             <div className="mb-5 flex items-end justify-between"><h2 className="section-title">À découvrir</h2></div>
@@ -361,6 +347,21 @@ export default function HomePage() {
           <section className="py-16 text-center"><p className="text-sm text-ink/45">Chargement des produits…</p></section>
         ) : (
           <>
+            {/* Collections d'événements activées depuis l'Admin : première section de produits, sur fond blanc, avant « Vous aimerez ». */}
+            {collectionViews.map((c) => (
+              <section key={c.id} aria-labelledby={`collection-${c.slug}`} className={bandClass(1)}>
+                <div className="mb-5 flex items-end justify-between gap-3">
+                  <div>
+                    <p className="eyebrow mb-1.5">Collection</p>
+                    <h2 id={`collection-${c.slug}`} className="section-title">{c.title}</h2>
+                    {c.subtitle && <p className="mt-1.5 text-sm text-ink/60">{c.subtitle}</p>}
+                  </div>
+                  <button onClick={() => navigate(`/collection/${c.slug}`)} className="flex flex-shrink-0 items-center gap-1 text-sm font-medium text-burgundy">Voir tout <ChevronRight size={15} aria-hidden="true" /></button>
+                </div>
+                <ProductCarousel products={c.items} fadeFrom={BAND_FADE[1]} auto={false} />
+              </section>
+            ))}
+
             <section className={bandClass(0)}>
               <HomeProductPreview eyebrow="Selon vos envies" title="Vous aimerez" fadeFrom={BAND_FADE[0]} products={vousAimerez} seeAllRoute="/pour-vous" seeAllLabel="Voir toute la sélection" onNavigate={navigate} priority keepOrder />
             </section>

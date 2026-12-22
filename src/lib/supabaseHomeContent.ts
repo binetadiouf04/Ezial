@@ -14,7 +14,7 @@ export const SITE_CONTENT_BUCKET = 'site-content';
 
 export function resolveSiteContentUrl(path: string): string {
   if (!path) return '';
-  if (/^https?:\/\//.test(path)) return path; // already a full URL
+  if (/^https?:\/\//.test(path) || path.startsWith('/')) return path; // URL complète, ou fichier du site (/hero/…)
   return supabase.storage.from(SITE_CONTENT_BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
@@ -37,7 +37,10 @@ export async function uploadSiteContentImage(file: File, folder: 'hero' | 'disco
 
 export interface HeroSlideRow {
   id: string;
+  /** Image téléphone (750 × 600) ; sert aussi de repli pour les deux autres formats. */
   image_url: string;
+  image_url_tablet?: string | null;
+  image_url_desktop?: string | null;
   title: string;
   subtitle: string | null;
   cta_label: string;
@@ -50,6 +53,8 @@ export interface HeroSlideRow {
 
 export interface HeroSlideInput {
   imageUrl: string;
+  imageUrlTablet?: string | null;
+  imageUrlDesktop?: string | null;
   title: string;
   subtitle: string;
   ctaLabel: string;
@@ -66,7 +71,11 @@ function mapHeroSlide(row: HeroSlideRow): HeroSlide {
     id: row.id,
     alt: row.title,
     route: row.cta_link || undefined,
-    images: { mobile: row.image_url, tablet: row.image_url, desktop: row.image_url },
+    images: {
+      mobile: resolveSiteContentUrl(row.image_url),
+      tablet: resolveSiteContentUrl(row.image_url_tablet || row.image_url),
+      desktop: resolveSiteContentUrl(row.image_url_desktop || row.image_url),
+    },
   };
 }
 
@@ -91,6 +100,8 @@ export async function fetchAllHeroSlidesForAdmin(): Promise<{ rows: HeroSlideRow
 export async function createHeroSlide(input: HeroSlideInput): Promise<{ error?: string }> {
   const { error } = await supabase.from('hero_slides').insert({
     image_url: input.imageUrl,
+    image_url_tablet: input.imageUrlTablet ?? null,
+    image_url_desktop: input.imageUrlDesktop ?? null,
     title: input.title,
     subtitle: input.subtitle || null,
     cta_label: input.ctaLabel,
@@ -106,6 +117,8 @@ export async function updateHeroSlide(id: string, input: HeroSlideInput): Promis
     .from('hero_slides')
     .update({
       image_url: input.imageUrl,
+      image_url_tablet: input.imageUrlTablet ?? null,
+      image_url_desktop: input.imageUrlDesktop ?? null,
       title: input.title,
       subtitle: input.subtitle || null,
       cta_label: input.ctaLabel,
