@@ -1,3 +1,5 @@
+import { trackCommerce } from '@/lib/tracking';
+import { linesToTrackItems } from '@/lib/trackingItems';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { optionsLine, lineNeedsWaist, normalizeStoredWaist } from '@/lib/waistMeasure';
 import { useApp, type Order, type ShopFulfillment, type DeliveryPreference, type DeliveryStepStatus, quartierToZone, deliveryWindows } from '@/store/AppContext';
@@ -368,6 +370,15 @@ export default function CheckoutPage() {
 
   const hasMockItem = cart.some((item) => !isRealCatalogId(item.productId));
 
+  // Début de commande (une seule fois par visite de cette page).
+  const beginCheckoutSent = useRef(false);
+  const shippingSent = useRef(false);
+  useEffect(() => {
+    if (beginCheckoutSent.current || cart.length === 0 || catalogProducts.length === 0) return;
+    beginCheckoutSent.current = true;
+    trackCommerce({ type: 'begin_checkout', items: linesToTrackItems(cart, catalogProducts), coupon: promoCode ?? undefined });
+  }, [cart, catalogProducts, promoCode]);
+
   if (cart.length === 0) {
     return <div className="container-pro py-20 text-center"><p className="text-sm text-ink/60">Votre panier est vide</p><button onClick={() => navigate('/')} className="btn-primary mt-4">Découvrir les produits</button></div>;
   }
@@ -646,6 +657,7 @@ export default function CheckoutPage() {
     }
     setSubmitError('');
     setProcessing(true);
+    trackCommerce({ type: 'add_payment_info', items: linesToTrackItems(cart, catalogProducts), paymentType: payment });
     // finally garantit que "processing" ne reste jamais bloqué, y compris
     // sur une exception inattendue — le panier n'est jamais vidé tant que
     // la commande n'est pas réellement créée dans Supabase.
@@ -734,6 +746,13 @@ export default function CheckoutPage() {
     } finally {
       setProcessing(false);
     }
+  };
+
+  // Étape « Livraison » validée : mode de livraison choisi (une fois par visite). Aucune adresse n'est envoyée.
+  const trackShippingStep = () => {
+    if (shippingSent.current) return;
+    shippingSent.current = true;
+    trackCommerce({ type: 'add_shipping_info', items: linesToTrackItems(cart, catalogProducts), shippingTier: isGp ? 'retrait_gp' : hasDeliveryShops ? 'livraison' : 'retrait_boutique' });
   };
 
   const steps = [
@@ -1213,9 +1232,9 @@ export default function CheckoutPage() {
               <div className="grid grid-cols-[auto_1fr] gap-3 pt-1">
                 <button onClick={() => setStep(0)} className="btn-shop-line">Retour</button>
                 {isGp ? (
-                  <button onClick={() => { setIntlShowErrors(true); if (!intlBlock) setStep(2); }} disabled={intl.quoteLoading || intl.ineligibleIds.length > 0} className="btn-shop">Continuer</button>
+                  <button onClick={() => { setIntlShowErrors(true); if (!intlBlock) { trackShippingStep(); setStep(2); } }} disabled={intl.quoteLoading || intl.ineligibleIds.length > 0} className="btn-shop">Continuer</button>
                 ) : (
-                  <button onClick={() => { if (validateDeliveryInfo()) setStep(2); }} disabled={hasDeliveryShops && !location} className="btn-shop">Continuer</button>
+                  <button onClick={() => { if (validateDeliveryInfo()) { trackShippingStep(); setStep(2); } }} disabled={hasDeliveryShops && !location} className="btn-shop">Continuer</button>
                 )}
               </div>
             </div>

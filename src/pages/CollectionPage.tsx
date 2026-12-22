@@ -55,7 +55,7 @@ export default function CollectionPage({ slug }: { slug: string }) {
         {collection.subtitle && <p className="mt-2 text-sm text-ink/60">{collection.subtitle}</p>}
         <p className="mt-2 text-sm text-ink/55">{products.length} produit{products.length > 1 ? 's' : ''}</p>
       </div>
-      <ProductGrid products={products} columns={4} />
+      <ProductGrid products={products} columns={4} listId={`collection-${collection.slug}`} listName={collection.title} />
     </div>
   );
 }

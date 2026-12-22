@@ -1,5 +1,6 @@
+import { trackCommerce } from '@/lib/tracking';
 import { sortByDate } from '@/lib/productSort';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useApp } from '@/store/AppContext';
 import { searchProducts } from '@/data/products';
 import { categories } from '@/data/categories';
@@ -47,6 +48,15 @@ export default function SearchPage({ query }: { query: string }) {
     return result;
   }, [exactRaw, sort, enStock, enPromotion]);
 
+  // Recherche effectuée : une fois par mot recherché, quand les résultats sont connus.
+  const searchedTerm = useRef('');
+  useEffect(() => {
+    const term = query.trim();
+    if (catalogLoading || term.length < 2 || searchedTerm.current === term) return;
+    searchedTerm.current = term;
+    trackCommerce({ type: 'search', term, resultCount: exactRaw.length });
+  }, [query, catalogLoading, exactRaw.length]);
+
   const suggestions = query.trim().length >= 2 ? categories.filter((c) => c.label.toLowerCase().includes(query.toLowerCase())).slice(0, 3) : [];
   const totalCount = exact.length + shops.length;
 
@@ -80,7 +90,7 @@ export default function SearchPage({ query }: { query: string }) {
                   </select>
                 </div>
               </div>
-              {exact.length > 0 ? <ProductGrid products={exact} columns={4} /> : <p className="text-sm text-ink/45">Aucun produit ne correspond à ces filtres.</p>}
+              {exact.length > 0 ? <ProductGrid products={exact} columns={4} listId="recherche" listName="Résultats de recherche" /> : <p className="text-sm text-ink/45">Aucun produit ne correspond à ces filtres.</p>}
             </section>
           )}
           {exact.length === 0 && shops.length === 0 && exactRaw.length === 0 && (

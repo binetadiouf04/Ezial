@@ -16,7 +16,7 @@ import { useCardAutoSwipe } from '@/lib/useCardAutoSwipe';
 
 // inRow : carte dans une rangée horizontale — le glissement du doigt fait défiler la rangée
 // (les photos continuent de tourner seules), au lieu de changer de photo.
-export default function ProductCard({ product, priority = false, inRow = false }: { product: Product; priority?: boolean; inRow?: boolean }) {
+export default function ProductCard({ product, priority = false, inRow = false, onSelect }: { product: Product; priority?: boolean; inRow?: boolean; /** Appelé au clic sur la carte (suivi « produit choisi »). */ onSelect?: () => void }) {
   const { navigate } = useApp();
   const shop = getShop(product.shopId);
   // Badge posé sur la photo : « Sold out » (stock nul) ou « Plus que X ! »
@@ -42,7 +42,7 @@ export default function ProductCard({ product, priority = false, inRow = false }
     // discover and follow this link to the product's static SEO page
     // (scripts/prerender-seo.mjs) — preventDefault keeps the click itself
     // on the existing in-app (hash) navigation, unchanged for visitors.
-    <a href={productPublicPath(product)} onClick={(e) => { e.preventDefault(); navigate(productPath(product)); }} className="group block cursor-pointer">
+    <a href={productPublicPath(product)} onClick={(e) => { e.preventDefault(); onSelect?.(); navigate(productPath(product)); }} className="group block cursor-pointer">
       <div ref={swipe.containerRef} {...(inRow ? {} : swipe.handlers)} className={`relative aspect-[4/5] overflow-hidden rounded-xl bg-cream ${swipe.enabled && !inRow ? 'touch-pan-y select-none' : ''}`}>
         {/* The dedicated small crop when one exists (every photo uploaded
            since the thumbnail feature shipped) — never the full-size

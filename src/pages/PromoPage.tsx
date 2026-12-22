@@ -26,7 +26,7 @@ export default function PromoPage() {
           <h1 className="font-display text-3xl font-semibold text-ink sm:text-4xl">Promotions</h1>
           <p className="mt-2 text-sm text-ink/55">{promoProducts.length} produit{promoProducts.length > 1 ? 's' : ''} en promotion</p>
         </div>
-        <ProductGrid products={promoProducts} columns={4} />
+        <ProductGrid products={promoProducts} columns={4} listId="promotions" listName="Promotions" />
       </div>
     </div>
   );

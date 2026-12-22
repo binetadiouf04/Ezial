@@ -185,7 +185,7 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
              3-column grid together; only phones need the drawer instead. */}
           <div className="hidden md:block w-[220px] flex-shrink-0"><div className="sticky top-[96px]"><FilterPanel filters={panelFilters} selected={selectedFilters} onChange={setSelectedFilters} onClear={() => setSelectedFilters({})} /></div></div>
           <div className="min-w-0 flex-1">
-            {catalogLoading ? <p className="py-16 text-center text-sm text-ink/45">Chargement des produits…</p> : <ProductGrid products={filtered} columns={4} />}
+            {catalogLoading ? <p className="py-16 text-center text-sm text-ink/45">Chargement des produits…</p> : <ProductGrid products={filtered} columns={4} listId={`categorie-${categoryId}${subId ? '-' + subId : ''}`} listName={subId ? `${cat?.label ?? categoryId} — ${subId}` : (cat?.label ?? categoryId)} />}
           </div>
         </div>
       </div>

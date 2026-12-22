@@ -769,7 +769,13 @@ Vous pouvez modifier vos informations depuis « Mes informations » et supprimer
 
 Le site utilise des technologies de stockage du navigateur (stockage local et technologies similaires) nécessaires à son fonctionnement : maintien de votre connexion, contenu de votre panier et de vos favoris, informations saisies lors d’une commande en cours.
 
-Ezial n’utilise pas de cookies publicitaires. Si des outils de mesure d’audience ou de marketing sont activés, les utilisateurs reçoivent les informations nécessaires et leur consentement est recueilli lorsqu’il est requis. Les services tiers intégrés au site, comme la carte Google Maps, appliquent leurs propres règles.
+## Mesure d’audience et publicité : votre choix
+
+Ezial mesure l’audience du site avec **Google Tag Manager** et **Google Analytics 4** (Google), et mesure l’efficacité de ses publicités avec le **pixel Meta** (Facebook et Instagram). Ces outils ne sont activés qu’avec votre accord : à votre première visite, une bannière vous propose « Accepter » ou « Refuser » avec la même visibilité. Tant que vous n’avez pas accepté, aucun cookie de mesure ou de publicité n’est déposé et le pixel Meta reste en veille ; Google ne reçoit alors que des signaux de mesure anonymes, sans cookie ni identifiant.
+
+Si vous acceptez, Ezial transmet les pages consultées, les produits vus, ajoutés au panier ou aux favoris, les recherches effectuées et les montants des commandes en FCFA. Ezial ne transmet jamais votre nom, votre téléphone, votre adresse ni votre e-mail à ces outils, et retire des adresses de pages les numéros de commande et les identifiants de suivi. L’espace vendeur et les applications d’administration et de livraison ne sont pas suivis.
+
+Vous pouvez changer d’avis à tout moment avec le lien « Gérer mes cookies » en bas de chaque page. Les services tiers intégrés au site, comme la carte Google Maps, appliquent leurs propres règles.
 
 Vous pouvez à tout moment effacer les données de navigation enregistrées par votre navigateur depuis ses réglages ; vous serez alors déconnecté et votre panier sera vidé.
 

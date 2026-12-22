@@ -131,7 +131,7 @@ export default function ShopPage({ shopKey }: { shopKey: string }) {
             <div className="space-y-8">
               <section>
                 <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-ink/50">Produits phares</h2>
-                {catalogLoading ? <p className="py-10 text-center text-sm text-ink/45">Chargement…</p> : <ProductGrid products={allProducts.slice(0, 4)} columns={4} />}
+                {catalogLoading ? <p className="py-10 text-center text-sm text-ink/45">Chargement…</p> : <ProductGrid products={allProducts.slice(0, 4)} columns={4} listId={`boutique-${shopKey}-phares`} listName={`${shop.name} — produits phares`} />}
               </section>
             </div>
           )}
@@ -148,7 +148,7 @@ export default function ShopPage({ shopKey }: { shopKey: string }) {
                   </select></div>
                 </div>
               )}
-              {catalogLoading ? <p className="py-10 text-center text-sm text-ink/45">Chargement…</p> : <ProductGrid products={sortedProducts} columns={4} />}
+              {catalogLoading ? <p className="py-10 text-center text-sm text-ink/45">Chargement…</p> : <ProductGrid products={sortedProducts} columns={4} listId={`boutique-${shopKey}`} listName={`${shop.name} — produits`} />}
             </div>
           )}
           {tab === 'Avis' && (
