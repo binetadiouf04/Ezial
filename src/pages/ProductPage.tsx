@@ -1,3 +1,5 @@
+import { trackCommerce } from '@/lib/tracking';
+import { productToTrackItem } from '@/lib/trackingItems';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { shopPath } from '@/lib/shopUrl';
@@ -89,6 +91,14 @@ export default function ProductPage({ productId }: { productId: string }) {
   }, [productId]);
 
   const product = supabaseProduct;
+
+  // Fiche consultée : une fois par produit et par visite de la page.
+  const viewedItemId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!product?.id || viewedItemId.current === product.id) return;
+    viewedItemId.current = product.id;
+    trackCommerce({ type: 'view_item', item: productToTrackItem(product) });
+  }, [product]);
 
   // Nom du fournisseur (Ezial Boutique uniquement) : lu par une fonction serveur
   // qui ne renvoie que le nom — voir fetchPublicProductSupplier.

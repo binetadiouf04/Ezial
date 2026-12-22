@@ -36,7 +36,7 @@ export default function TrendingPage() {
           <h1 className="font-display text-3xl font-semibold text-ink sm:text-4xl">Tendances</h1>
           <p className="mt-2 text-sm text-ink/55">{trendingProducts.length} produit{trendingProducts.length > 1 ? 's' : ''}</p>
         </div>
-        <ProductGrid products={trendingProducts} columns={4} />
+        <ProductGrid products={trendingProducts} columns={4} listId="tendances" listName="Tendances" />
       </div>
     </div>
   );

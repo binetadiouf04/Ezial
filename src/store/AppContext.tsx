@@ -1,6 +1,6 @@
 import { isOverlayHistoryEntry } from '@/lib/useBackToClose';
 import { normalizeStoredWaist, sameCartLine } from '@/lib/waistMeasure';
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { getStaffSpace } from '@/lib/staffSpace';
 import { scrollToTopNow } from '@/lib/scrollTop';
 import { rememberBeforePush, startHistoryScroll, syncAfterPush } from '@/lib/historyScroll';
@@ -15,6 +15,8 @@ import {
 } from '@/lib/supabaseCustomerAuth';
 import { deleteMyAccount } from '@/lib/supabaseAccountDeletion';
 import { packGuestState, mergeCartLines } from '@/lib/guestCarryOverCore';
+import { trackCommerce } from '@/lib/tracking';
+import { lineToTrackItem, productToTrackItem } from '@/lib/trackingItems';
 import { fetchFavoriteIds, addFavorite, removeFavorite, mergeLocalFavoritesIntoAccount } from '@/lib/supabaseFavorites';
 import { fetchCustomerOrders } from '@/lib/supabaseCustomerOrders';
 import { fetchReviewStatsForProducts } from '@/lib/supabaseReviews';
@@ -479,6 +481,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // par la liste à jour dès qu'elle arrive. Données réelles, jamais de démo.
   const [initialCatalog] = useState(readInitialCatalog);
   const [catalogProducts, setCatalogProducts] = useState<Product[]>(initialCatalog?.products ?? []);
+  // Dernières valeurs lues par les événements de suivi (évite de relancer les fonctions à chaque changement).
+  const trackRefs = useRef<{ cart: CartItem[]; catalog: Product[]; favorites: string[] }>({ cart: [], catalog: [], favorites: [] });
+  trackRefs.current.catalog = catalogProducts;
   const [catalogShops, setCatalogShops] = useState<Shop[]>(initialCatalog?.shops ?? []);
   const [catalogLoading, setCatalogLoading] = useState(!initialCatalog);
   // Vrai une fois la liste À JOUR reçue (ou en échec) : tant que seule la copie
@@ -486,6 +491,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [catalogFresh, setCatalogFresh] = useState(false);
   const [favorites, setFavorites] = useState<string[]>(loadStoredFavorites);
   const [cart, setCart] = useState<CartItem[]>(loadStoredCart);
+  trackRefs.current.cart = cart; trackRefs.current.favorites = favorites;
   const [savedItems, setSavedItems] = useState<SavedItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [categoryDrawerOpen, setCategoryDrawerOpen] = useState(false);
@@ -638,6 +644,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [navigate]);
 
   const toggleFavorite = useCallback((productId: string) => {
+    // Seul l'AJOUT d'un favori est un événement de suivi (jamais le retrait).
+    if (!trackRefs.current.favorites.includes(productId)) {
+      const p = trackRefs.current.catalog.find((c) => c.id === productId);
+      if (p) trackCommerce({ type: 'add_to_wishlist', item: productToTrackItem(p) });
+    }
     setFavorites((prev) => {
       const isRemoving = prev.includes(productId);
       const next = isRemoving ? prev.filter((id) => id !== productId) : [...prev, productId];
@@ -656,6 +667,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const signUpCustomerAccount = useCallback(async (input: SignUpCustomerInput): Promise<{ status: 'confirmed' | 'pending_confirmation' } | { error: string; code?: 'email_taken' }> => {
     const result: SignUpCustomerResult = await signUpCustomer({ ...input, guestState: packGuestState(cart, favorites) });
     if ('error' in result) return { error: result.error, code: result.code };
+    trackCommerce({ type: 'sign_up', method: 'email' }); // compte créé (même si l'e-mail reste à confirmer)
     if (result.status === 'pending_confirmation') return { status: 'pending_confirmation' };
     setCustomerUser(result.profile);
     await applyGuestCarryOver(result.profile.id, setCart);
@@ -670,6 +682,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const signInCustomerAccount = useCallback(async (email: string, password: string): Promise<{ error?: string; code?: 'unconfirmed' }> => {
     const result = await signInCustomer(email, password);
     if ('error' in result) return { error: result.error, code: result.code };
+    trackCommerce({ type: 'login', method: 'email' });
     setCustomerUser(result);
     await applyGuestCarryOver(result.id, setCart);
     await mergeLocalFavoritesIntoAccount(result.id, favorites);
@@ -725,6 +738,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // should visibly react. "Acheter maintenant" calls this then navigates to
   // checkout itself; a plain "Ajouter au panier" click does nothing more.
   const addToCart = useCallback((item: CartItem) => {
+    trackCommerce({ type: 'add_to_cart', item: lineToTrackItem(item, trackRefs.current.catalog) });
     setCart((prev) => {
       const idx = prev.findIndex((i) => sameCartLine(i, item));
       if (idx >= 0) { const next = [...prev]; next[idx] = { ...next[idx], quantity: next[idx].quantity + item.quantity }; return next; }
@@ -732,7 +746,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const removeFromCart = useCallback((index: number) => setCart((prev) => prev.filter((_, i) => i !== index)), []);
+  const removeFromCart = useCallback((index: number) => {
+    const line = trackRefs.current.cart[index];
+    if (line) trackCommerce({ type: 'remove_from_cart', item: lineToTrackItem(line, trackRefs.current.catalog) });
+    setCart((prev) => prev.filter((_, i) => i !== index));
+  }, []);
 
   // min defaults to 1 (every non-Tissus category) — a Tissus cart line sold
   // au mètre/kilogramme passes 0.5 here (see fabricQuantityRules), the one

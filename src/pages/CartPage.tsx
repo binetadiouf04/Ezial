@@ -1,3 +1,6 @@
+import { useEffect, useRef } from 'react';
+import { trackCommerce } from '@/lib/tracking';
+import { linesToTrackItems } from '@/lib/trackingItems';
 import { useApp } from '@/store/AppContext';
 import WaistEditor from '@/components/WaistEditor';
 import { isBayaProduct, lineNeedsWaist, optionsLine } from '@/lib/waistMeasure';
@@ -22,6 +25,14 @@ export default function CartPage() {
   // Article devenu épuisé, ou quantité au-delà du stock : signalé sur sa ligne
   // et commande bloquée (create_order() le refuserait de toute façon).
   const hasStockIssue = cart.some((item) => lineStockIssue(catalogProducts.find((p) => p.id === item.productId), item) !== null);
+
+  // Panier consulté : une fois par visite de la page, seulement s'il contient des articles.
+  const viewCartSent = useRef(false);
+  useEffect(() => {
+    if (viewCartSent.current || cart.length === 0 || catalogProducts.length === 0) return;
+    viewCartSent.current = true;
+    trackCommerce({ type: 'view_cart', items: linesToTrackItems(cart, catalogProducts) });
+  }, [cart, catalogProducts]);
 
   if (cart.length === 0 && savedItems.length === 0) {
     return (

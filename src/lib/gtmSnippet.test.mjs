@@ -33,7 +33,8 @@ test('GA4 direct (G-4X56TC92EV) : dans le <head>, jamais sur admin / livreur, em
   assert.ok(ga[1].includes('admin|livreur'));
   const hash = createHash('sha256').update(ga[1]).digest('base64');
   assert.ok(headers.includes(`'sha256-${hash}'`), 'empreinte GA4 absente de public/_headers');
-  assert.equal((html.match(/G-4X56TC92EV/g) || []).length, 3, 'identifiant GA4 attendu 3 fois (commentaire exclu : config, src)');
+  assert.ok(ga[1].includes("send_page_view:false"), 'pages vues envoyées par le code (adresses nettoyées), pas automatiquement');
+  assert.ok(ga[1].includes("ga-disable-G-4X56TC92EV"), 'espace vendeur exclu');
 });
 
 test('pixel Meta (1004022122356534) : dans le <head>, jamais sur admin / livreur, empreinte autorisée, noscript', () => {
@@ -44,4 +45,18 @@ test('pixel Meta (1004022122356534) : dans le <head>, jamais sur admin / livreur
   const hash = createHash('sha256').update(px[1]).digest('base64');
   assert.ok(headers.includes(`'sha256-${hash}'`), 'empreinte du pixel absente de public/_headers');
   assert.ok(html.indexOf('facebook.com/tr?id=1004022122356534') > html.indexOf('<body'));
+});
+
+test('consentement : refus par défaut, avant Tag Manager et Google Analytics', () => {
+  const c = html.match(/<script>(\(function\(w\)\{[\s\S]*?'consent','default'[\s\S]*?)<\/script>/);
+  assert.ok(c, 'script de consentement introuvable');
+  assert.ok(c[1].includes("analytics_storage:a") && c[1].includes("ad_storage:m") && c[1].includes("denied"));
+  assert.ok(html.indexOf(c[0]) < html.indexOf("gtm.start") && html.indexOf(c[0]) < html.indexOf("g('config'"));
+  const hash = createHash('sha256').update(c[1]).digest('base64');
+  assert.ok(headers.includes(`'sha256-${hash}'`), 'empreinte du script de consentement absente de public/_headers');
+});
+test('pixel Meta : consentement refusé par défaut, pas de page vue ni de configuration automatique', () => {
+  const px = html.match(/<script>(\(function\(f,b,e,v,n,t,s\)[\s\S]*?fbevents\.js[\s\S]*?)<\/script>/);
+  assert.ok(px[1].includes("fbq('consent','revoke')") && px[1].includes('disablePushState'));
+  assert.ok(px[1].includes("'autoConfig',false") && !px[1].includes("fbq('track'"));
 });

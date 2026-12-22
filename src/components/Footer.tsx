@@ -1,3 +1,4 @@
+import { openConsentChoices } from '@/lib/tracking';
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { useApp } from '@/store/AppContext';
 // Moyens de paiement : Wave, Orange Money et les cartes acceptées par Bictorys (Visa, Mastercard).
@@ -246,6 +247,7 @@ export default function Footer() {
             <p className="text-xs text-white/50">© 2026 Ezial</p>
             <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5">
               {legalLinks.map((link) => <FooterLink key={link.route} {...link} />)}
+              <li><button type="button" onClick={openConsentChoices} className={linkBase}>Gérer mes cookies</button></li>
             </ul>
           </div>
         </div>

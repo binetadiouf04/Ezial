@@ -6,6 +6,7 @@ import { getShop, type Shop } from '@/data/shops';
 import { homeCircleTiles, type HomeCircleTile } from '@/data/categories';
 import ProductCard from '@/components/ProductCard';
 import { isSoldOut } from '@/lib/stockBadge';
+import { useListTracking } from '@/lib/useListTracking';
 import { fetchActiveCollections, type HomeCollection } from '@/lib/supabaseCollections';
 import ProductCarousel from '@/components/ProductCarousel';
 import SwipeRow from '@/components/SwipeRow';
@@ -107,6 +108,7 @@ function HomeProductPreview({
   // Ordinateur (≥ 1024 px, iPad en « site pour ordinateur » compris) : même rangée glissante que Vêtements et
   // Bijoux, avec de grandes fiches de taille identique, au lieu de 6 petites fiches serrées. Téléphone et
   // tablette en portrait gardent la grille.
+  const selectItem = useListTracking(`accueil-${title}`, `Accueil — ${title}`, []);
   const wide = keepOrder
     ? capPerSubcategory(products, HOME_ROW_LIMIT, 4)
     : diversifyBySubcategory(products, HOME_ROW_LIMIT);
@@ -120,11 +122,11 @@ function HomeProductPreview({
         <>
           <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-8 lg:hidden">
             {preview.map((p, i) => dark
-              ? <div key={p.id} className="rounded-2xl bg-white p-2 sm:p-3"><ProductCard product={p} priority={priority && i < 4} /></div>
-              : <ProductCard key={p.id} product={p} priority={priority && i < 4} />)}
+              ? <div key={p.id} className="rounded-2xl bg-white p-2 sm:p-3"><ProductCard product={p} priority={priority && i < 4} onSelect={() => selectItem(p, i)} /></div>
+              : <ProductCard key={p.id} product={p} priority={priority && i < 4} onSelect={() => selectItem(p, i)} />)}
           </div>
           <div className="hidden lg:block">
-            <ProductCarousel products={wide} fadeFrom={fadeFrom} onDark={dark} auto={false} priority={priority} />
+            <ProductCarousel products={wide} fadeFrom={fadeFrom} onDark={dark} auto={false} priority={priority} listId={`accueil-${title}`} listName={`Accueil — ${title}`} />
           </div>
         </>
       )}
@@ -168,7 +170,7 @@ function HomeProductRow({ eyebrow, title, products, seeAllRoute, onNavigate, ban
         <div><p className={`eyebrow mb-1.5 ${dark ? '!text-white/80' : ''}`}>{eyebrow}</p><h2 className={`section-title ${dark ? '!text-white' : ''}`}>{title}</h2></div>
         <button onClick={() => onNavigate(seeAllRoute)} className={`flex flex-shrink-0 items-center gap-1 text-sm font-medium ${dark ? 'text-white' : 'text-burgundy'}`}>Voir tout <ChevronRight size={15} aria-hidden="true" /></button>
       </div>
-      <ProductCarousel products={products} fadeFrom={BAND_FADE[band % BANDS.length]} onDark={dark} />
+      <ProductCarousel products={products} fadeFrom={BAND_FADE[band % BANDS.length]} onDark={dark} listId={`accueil-${title}`} listName={`Accueil — ${title}`} />
     </section>
   );
 }
@@ -358,7 +360,7 @@ export default function HomePage() {
                   </div>
                   <button onClick={() => navigate(`/collection/${c.slug}`)} className="flex flex-shrink-0 items-center gap-1 text-sm font-medium text-burgundy">Voir tout <ChevronRight size={15} aria-hidden="true" /></button>
                 </div>
-                <ProductCarousel products={c.items} fadeFrom={BAND_FADE[1]} auto={false} />
+                <ProductCarousel products={c.items} fadeFrom={BAND_FADE[1]} auto={false} listId={`accueil-collection-${c.slug}`} listName={`Collection — ${c.title}`} />
               </section>
             ))}
 

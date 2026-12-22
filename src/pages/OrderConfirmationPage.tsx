@@ -1,3 +1,5 @@
+import { trackOnce } from '@/lib/tracking';
+import { linesToTrackItems } from '@/lib/trackingItems';
 import { useState, useEffect } from 'react';
 import { useApp } from '@/store/AppContext';
 import { ensureOrderDeliveryCode } from '@/lib/supabaseOrders';
@@ -13,7 +15,7 @@ import { useMyShipment } from '@/components/international/useMyShipment';
 // « Commande validée » + numéro, le code de livraison, la facture (avec l'adresse de livraison).
 // Tant qu'Orange Money n'a pas confirmé le paiement : le paiement et le récapitulatif seulement.
 export default function OrderConfirmationPage({ orderId }: { orderId: string }) {
-  const { orders, navigate } = useApp();
+  const { orders, navigate, catalogProducts } = useApp();
   const order = orders.find((o) => o.id === orderId);
   const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
   // Retrait GP : point de retrait et destination (null pour une commande locale).
@@ -25,6 +27,16 @@ export default function OrderConfirmationPage({ orderId }: { orderId: string }) 
     if (!order?.supabaseOrderId || awaitingOnlinePayment || cancelled) return;
     void ensureOrderDeliveryCode(order.supabaseOrderId).then(setDeliveryCode);
   }, [order?.supabaseOrderId, awaitingOnlinePayment, cancelled]);
+
+  // ACHAT : seulement quand la base a confirmé le paiement (jamais sur la simple page de retour de Wave / Orange Money),
+  // et une seule fois par commande et par appareil. value = articles ; la livraison part à part.
+  useEffect(() => {
+    if (!order || order.paymentStatus !== 'paid' || order.orderStatus === 'cancelled' || catalogProducts.length === 0) return;
+    const shipping = Math.max(0, (order.delivery ?? 0) - (order.deliveryDiscount ?? 0)) + (order.urgentFee ?? 0);
+    trackOnce(`purchase:${order.id}`, {
+      type: 'purchase', transactionId: order.id, items: linesToTrackItems(order.items, catalogProducts), shipping, value: Math.max(0, order.total - shipping),
+    });
+  }, [order, catalogProducts]);
 
   if (!order) {
     return (

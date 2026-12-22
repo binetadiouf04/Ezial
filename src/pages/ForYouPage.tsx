@@ -38,7 +38,7 @@ export default function ForYouPage() {
           <h1 className="font-display text-3xl font-semibold text-ink sm:text-4xl">Vous aimerez</h1>
           <p className="mt-2 text-sm text-ink/55">{forYouProducts.length} produit{forYouProducts.length > 1 ? 's' : ''}</p>
         </div>
-        <ProductGrid products={forYouProducts} columns={4} />
+        <ProductGrid products={forYouProducts} columns={4} listId="pour-vous" listName="Vous aimerez" />
       </div>
     </div>
   );

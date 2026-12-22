@@ -1,3 +1,5 @@
+import ConsentBanner from '@/components/ConsentBanner';
+import { trackPageView } from '@/lib/tracking';
 import { useEffect, useState, Suspense, lazy } from 'react';
 import { getStaffSpace } from '@/lib/staffSpace';
 import { SEO } from '@/shared/siteInfo';
@@ -335,6 +337,12 @@ function Layout() {
     if (tags) applyHeadTags(tags);
   }, [route, catalogProducts, catalogShops, catalogLoading]);
 
+  // Page vue Google / Meta à chaque changement de page, une fois le titre de la page à jour (adresse nettoyée, jamais dans l'espace vendeur).
+  useEffect(() => {
+    const t = window.setTimeout(() => trackPageView(route), 250);
+    return () => window.clearTimeout(t);
+  }, [route]);
+
   // PRO page renders standalone — no marketplace header/nav
   if (isPro) {
     return (
@@ -373,6 +381,7 @@ function Layout() {
 
       <Footer />
       <CustomerNotificationPrompt />
+      <ConsentBanner />
     </div>
   );
 }
