@@ -25,3 +25,13 @@ test("l'empreinte du script est dans la politique de sécurité", () => {
   const hash = createHash('sha256').update(inline[1]).digest('base64');
   assert.ok(headers.includes(`'sha256-${hash}'`), 'empreinte absente de public/_headers');
 });
+
+test('GA4 direct (G-4X56TC92EV) : dans le <head>, jamais sur admin / livreur, empreinte autorisée', () => {
+  const ga = html.match(/<script>(\(function\(w,d\)\{if[\s\S]*?G-4X56TC92EV[\s\S]*?)<\/script>/);
+  assert.ok(ga, 'script GA4 introuvable');
+  assert.ok(html.indexOf(ga[0]) < html.indexOf('</head>'));
+  assert.ok(ga[1].includes('admin|livreur'));
+  const hash = createHash('sha256').update(ga[1]).digest('base64');
+  assert.ok(headers.includes(`'sha256-${hash}'`), 'empreinte GA4 absente de public/_headers');
+  assert.equal((html.match(/G-4X56TC92EV/g) || []).length, 3, 'identifiant GA4 attendu 3 fois (commentaire exclu : config, src)');
+});
