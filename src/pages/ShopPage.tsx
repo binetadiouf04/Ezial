@@ -3,6 +3,8 @@ import { useApp } from '@/store/AppContext';
 import { getShop } from '@/data/shops';
 import ProductGrid from '@/components/ProductGrid';
 import { diversifyBySubcategory } from '@/lib/productRanking';
+import { sortByDate } from '@/lib/productSort';
+import { usePersistedState } from '@/lib/usePersistedState';
 import Rating from '@/components/Rating';
 import { Package, MapPin, Flag } from 'lucide-react';
 import { ShopCover, ShopAvatar } from '@/components/ShopAvatar';
@@ -21,7 +23,9 @@ type Tab = (typeof tabs)[number];
 // "Meilleures évaluations" uses the real aggregate from public.reviews
 // (fetchActiveCatalogFromSupabase), not a fake one.
 const sortOptions = [
+  { id: 'melange', label: 'Sélection variée' },
   { id: 'recent', label: 'Plus récents' },
+  { id: 'ancien', label: 'Plus anciens' },
   { id: 'prix-asc', label: 'Prix croissant' },
   { id: 'prix-desc', label: 'Prix décroissant' },
   { id: 'note', label: 'Meilleures évaluations' },
@@ -29,6 +33,7 @@ const sortOptions = [
 type SortId = (typeof sortOptions)[number]['id'];
 
 interface ShopFilters { enStock: boolean; enPromotion: boolean }
+const DEFAULT_SHOP_FILTERS: ShopFilters = { enStock: false, enPromotion: false };
 
 // La clé de l'adresse est le nom court de la boutique (/boutique/tiass-brand)
 // ou, pour les anciens liens, son identifiant (/boutique/<uuid>).
@@ -36,10 +41,11 @@ export default function ShopPage({ shopKey }: { shopKey: string }) {
   const { catalogProducts, catalogLoading, customerUser, navigate } = useApp();
   const shop = getShop(shopKey);
   const shopId = shop?.id ?? shopKey;
-  const [tab, setTab] = useState<Tab>('Accueil');
-  const [sort, setSort] = useState<SortId>('recent');
+  // Onglet, tri et filtres gardés pour la session : « Retour » depuis une fiche produit rouvre la boutique au même endroit.
+  const [tab, setTab] = usePersistedState<Tab>(`boutique:${shopKey}:onglet`, 'Accueil', (v) => (tabs as readonly unknown[]).includes(v));
+  const [sort, setSort] = usePersistedState<SortId>(`boutique:${shopKey}:tri`, 'melange', (v) => sortOptions.some((o) => o.id === v));
   const [showReportModal, setShowReportModal] = useState(false);
-  const [shopFilters, setShopFilters] = useState<ShopFilters>({ enStock: false, enPromotion: false });
+  const [shopFilters, setShopFilters] = usePersistedState<ShopFilters>(`boutique:${shopKey}:filtres`, DEFAULT_SHOP_FILTERS, (v) => typeof v === 'object' && v !== null && typeof (v as ShopFilters).enStock === 'boolean' && typeof (v as ShopFilters).enPromotion === 'boolean');
 
   // Real shops resolve their products from the merged Supabase+mock
   // catalog (catalogProducts is already scoped to status = 'active' by
@@ -68,7 +74,11 @@ export default function ShopPage({ shopKey }: { shopKey: string }) {
       case 'prix-desc': result.sort((a, b) => b.price - a.price); break;
       case 'note': result.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)); break;
       // Par défaut : produits variés (une sous-catégorie après l'autre), les plus récents d'abord dans chacune.
-      default: result.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')); return diversifyBySubcategory(result, result.length);
+      // « Plus récents » / « Plus anciens » : strictement chronologique, jamais mélangé.
+      case 'recent': return sortByDate(result, 'desc');
+      case 'ancien': return sortByDate(result, 'asc');
+      // Sans tri choisi : sélection variée (une sous-catégorie après l'autre), les plus récents d'abord dans chacune.
+      default: return diversifyBySubcategory(sortByDate(result, 'desc'), result.length);
     }
     return result;
   }, [filteredProducts, sort]);

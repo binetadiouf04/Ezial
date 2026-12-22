@@ -1255,7 +1255,7 @@ export default function CheckoutPage() {
                 {promoError && <p className="text-xs text-burgundy">{promoError}</p>}
                 {promoCode && appliedPromo && promoPercentNote && <p className="text-xs text-ink/60">{promoPercentNote}</p>}
                 {!promoCode && appliedPromo?.automatic && (appliedPromo.productDiscount > 0 || appliedPromo.deliveryDiscount > 0) && (
-                  <p className="text-xs text-green-700">Offre : {appliedPromo.name}</p>
+                  <p className="text-xs text-green-700">Offre : {appliedPromo.name}{appliedPromo.productDiscount > 0 ? ` (−${formatFCFA(appliedPromo.productDiscount)})` : ''}</p>
                 )}
               </div>
 

@@ -1,3 +1,4 @@
+import { sortByDate } from '@/lib/productSort';
 import { useState, useMemo } from 'react';
 import { useApp } from '@/store/AppContext';
 import { searchProducts } from '@/data/products';
@@ -10,13 +11,14 @@ const isPlusShop = isPlusShopOf(getShop);
 import ShopCard from '@/components/ShopCard';
 import { Search as SearchIcon, X } from 'lucide-react';
 
-type SortId = 'pertinence' | 'recent' | 'prix-asc' | 'prix-desc' | 'note';
+type SortId = 'pertinence' | 'recent' | 'ancien' | 'prix-asc' | 'prix-desc' | 'note';
 // Same rationale as CategoryPage/ShopPage: no "Popularité", there's no real
 // signal for it. "Meilleures évaluations" uses the real public.reviews
 // aggregate (fetchActiveCatalogFromSupabase), not a fake one.
 const sortOptions: { id: SortId; label: string }[] = [
   { id: 'pertinence', label: 'Pertinence' },
   { id: 'recent', label: 'Plus récents' },
+  { id: 'ancien', label: 'Plus anciens' },
   { id: 'prix-asc', label: 'Prix croissant' },
   { id: 'prix-desc', label: 'Prix décroissant' },
   { id: 'note', label: 'Meilleures évaluations' },
@@ -37,7 +39,8 @@ export default function SearchPage({ query }: { query: string }) {
     switch (sort) {
       case 'prix-asc': result.sort((a, b) => a.price - b.price); break;
       case 'prix-desc': result.sort((a, b) => b.price - a.price); break;
-      case 'recent': result.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')); break;
+      case 'recent': return sortByDate(result, 'desc'); // strictement chronologique, jamais mélangé
+      case 'ancien': return sortByDate(result, 'asc');
       case 'note': result.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)); break;
       default: return interleaveByShop(result, new Set(), isPlusShop); // 'pertinence' : ordre de pertinence, boutiques à tour de rôle
     }

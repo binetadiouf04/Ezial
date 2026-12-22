@@ -30,6 +30,7 @@ import { isBayaProduct, parseWaistCm, waistError, WAIST_LABEL, WAIST_HINT } from
 import { CopyReference, ShareProduct } from '@/components/ProductShareActions';
 import { DELIVERY } from '@/shared/siteInfo';
 import FreeDeliveryNote from '@/components/FreeDeliveryNote';
+import LotOfferNote from '@/components/LotOfferNote';
 import { textParagraphs } from '@/shared/seoText';
 import { availableStock } from '@/lib/cartStock';
 import { ChevronRight, Store, Plus, Minus, Check, Star, Camera, X, ShieldCheck, Loader2, Truck, ShoppingBag, OctagonX } from 'lucide-react';
@@ -498,6 +499,7 @@ export default function ProductPage({ productId }: { productId: string }) {
             </p>
           </div>
           <FreeDeliveryNote product={product} />
+          <LotOfferNote product={{ id: product.id, shopId: product.shopId, category: product.category, subcategory: product.subcategory, price: product.price }} />
           {product.pickup && (
             <div className="rounded-lg border border-ink/10 px-3.5 py-3">
               <div className="flex items-center gap-3 text-sm text-ink/75"><Store size={18} className="flex-shrink-0 text-burgundy" aria-hidden="true" /><span>{product.pickup}</span></div>
