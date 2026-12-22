@@ -1263,6 +1263,9 @@ export default function CheckoutPage() {
 
               <div className="space-y-3">
                 <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Wallet size={17} className="text-burgundy" aria-hidden="true" /> Payer avec</h3>
+                {openMethods?.waveUnavailable && (
+                  <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status">Wave est momentanément indisponible. Vous pouvez payer avec Orange Money, ou réessayer Wave dans quelques minutes.</p>
+                )}
                 <div className="space-y-2">
                   {(cardAvailable ? [...shownMethods, cardOption] : shownMethods).map((p) => {
                     const Icon = p.icon;

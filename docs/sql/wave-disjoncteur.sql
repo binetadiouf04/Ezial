@@ -1,0 +1,6 @@
+-- 22 déc. 2026 — Disjoncteur Wave (appliqué en production). Wave refuse parfois de créer des pages de paiement (liste d'adresses IP
+-- autorisées, panne) : après 3 refus en 15 minutes sans aucune page créée entre-temps, le choix « Wave » n'est plus proposé au
+-- paiement pendant 15 minutes, puis réessayé automatiquement. Les comptes testeurs voient toujours Wave. Les commandes déjà créées
+-- gardent la possibilité de passer à Orange Money (bouton sur l'écran de paiement). Retour : remettre payment_methods_open d'avant
+-- (wave = collections_enabled ou testeur, sans waveUnavailable) et supprimer ezial_private.wave_breaker_open / wave_breaker_decision.
+-- Définitions : voir la migration « wave_disjoncteur » de la base.

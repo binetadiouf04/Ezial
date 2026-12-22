@@ -12,6 +12,6 @@ export async function fetchOpenPaymentMethods(): Promise<OpenPaymentMethods | nu
   const { data, error } = await supabase.rpc('payment_methods_open');
   if (error || !data || typeof data !== 'object') return null;
   const d = data as Record<string, unknown>;
-  return { wave: d.wave === true, orangeMoney: d.orangeMoney === true };
+  return { wave: d.wave === true, orangeMoney: d.orangeMoney === true, waveUnavailable: d.waveUnavailable === true };
 }
 
