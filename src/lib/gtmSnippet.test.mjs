@@ -1,0 +1,27 @@
+// Balise Google Tag Manager : présente sur toutes les pages (index.html sert de modèle au prérendu),
+// jamais sur admin / livreur, et autorisée par son empreinte dans la politique de sécurité (_headers).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+
+const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+const headers = readFileSync(new URL('../../public/_headers', import.meta.url), 'utf8');
+const ID = 'GTM-NCZ846V8';
+const inline = html.match(/<script>(\(function\(w,d,s,l,i\)[\s\S]*?)<\/script>/);
+
+test('le script GTM standard est dans le <head>, avec gtm.start', () => {
+  assert.ok(inline, 'script GTM introuvable');
+  assert.ok(html.indexOf(inline[0]) < html.indexOf('</head>'));
+  assert.ok(inline[1].includes("'gtm.start'") && inline[1].includes(`'${ID}'`));
+});
+test('non chargé sur admin et livreur', () => {
+  assert.ok(inline[1].includes('admin|livreur'));
+});
+test('noscript dans le <body> avec le même identifiant', () => {
+  assert.ok(html.indexOf(`ns.html?id=${ID}`) > html.indexOf('<body'));
+});
+test("l'empreinte du script est dans la politique de sécurité", () => {
+  const hash = createHash('sha256').update(inline[1]).digest('base64');
+  assert.ok(headers.includes(`'sha256-${hash}'`), 'empreinte absente de public/_headers');
+});
