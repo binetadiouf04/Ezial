@@ -6,6 +6,10 @@
          de charger le conteneur, ce que le code collé au départ ne faisait pas. Non chargé sur admin.ezial.net ni
          livreur.ezial.net (applications internes). Le script est autorisé par son empreinte dans public/_headers. -->
     <script>(function(w,d,s,l,i){if(/^(admin|livreur)\./.test(w.location.hostname))return;w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-NCZ846V8');</script>
+    <!-- Google Analytics 4 (flux www.ezial.net, ID de mesure G-4X56TC92EV), chargé directement. Même règle que GTM :
+         jamais sur admin.ezial.net ni livreur.ezial.net. Ne pas ajouter en plus une balise GA4 dans Tag Manager
+         (les visites seraient comptées deux fois). -->
+    <script>(function(w,d){if(/^(admin|livreur)\./.test(w.location.hostname))return;w.dataLayer=w.dataLayer||[];function g(){w.dataLayer.push(arguments);}w.gtag=g;g('js',new Date());g('config','G-4X56TC92EV');var s=d.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-4X56TC92EV';d.head.appendChild(s);})(window,document);</script>
     <!-- Favicon : le papillon officiel (crème sur fond bordeaux), jamais la lettre E.
          favicon.ico (16, 32, 48 px) pour les navigateurs, les favoris et les moteurs de
          recherche (Google demande un multiple de 48 px) ; PNG 32 et 16 px pour les onglets.
