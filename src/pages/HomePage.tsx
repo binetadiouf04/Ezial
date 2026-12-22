@@ -6,6 +6,7 @@ import { getShop, type Shop } from '@/data/shops';
 import { homeCircleTiles, type HomeCircleTile } from '@/data/categories';
 import ProductCard from '@/components/ProductCard';
 import { isSoldOut } from '@/lib/stockBadge';
+import { fetchActiveCollections, type HomeCollection } from '@/lib/supabaseCollections';
 import ProductCarousel from '@/components/ProductCarousel';
 import SwipeRow from '@/components/SwipeRow';
 import ShopCard from '@/components/ShopCard';
@@ -231,6 +232,20 @@ export default function HomePage() {
   // sa boutique et sa catégorie, avec son badge, tant que le vendeur ne le supprime pas.
   const products = useMemo(() => allProducts.filter((p) => !isSoldOut(p)), [allProducts]);
 
+  // Collections d'événements (Korité, Tabaski…) activées depuis l'Admin : tout en haut de l'accueil, sous le bandeau.
+  const [collections, setCollections] = useState<HomeCollection[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    void fetchActiveCollections().then((list) => { if (!cancelled) setCollections(list); });
+    return () => { cancelled = true; };
+  }, []);
+  const collectionViews = useMemo(() => {
+    const byId = new Map(products.map((p) => [p.id, p]));
+    return collections
+      .map((c) => ({ ...c, items: c.productIds.map((id) => byId.get(id)).filter((p): p is Product => Boolean(p)) }))
+      .filter((c) => c.items.length > 0);
+  }, [collections, products]);
+
   // Hero and "À découvrir" are manually managed from the admin (hero_slides /
   // home_discover_tiles) — the static arrays above/in categories.ts are only
   // ever shown until an admin has published active rows, or if the tables
@@ -315,6 +330,20 @@ export default function HomePage() {
           spacing between the sections further down. */}
       <div className="space-y-4 lg:space-y-6">
         <HeroCarousel slides={heroSlides} />
+
+        {collectionViews.map((c) => (
+          <section key={c.id} aria-labelledby={`collection-${c.slug}`} className="ez-band-ruby-satin overflow-hidden rounded-2xl px-4 py-7 sm:px-6 lg:px-8">
+            <div className="mb-5 flex items-end justify-between gap-3">
+              <div>
+                <p className="eyebrow mb-1.5 !text-white/80">Collection</p>
+                <h2 id={`collection-${c.slug}`} className="section-title !text-white">{c.title}</h2>
+                {c.subtitle && <p className="mt-1.5 text-sm text-white/80">{c.subtitle}</p>}
+              </div>
+              <button onClick={() => navigate(`/collection/${c.slug}`)} className="flex flex-shrink-0 items-center gap-1 text-sm font-medium text-white">Voir tout <ChevronRight size={15} aria-hidden="true" /></button>
+            </div>
+            <ProductCarousel products={c.items} onDark auto={false} />
+          </section>
+        ))}
 
         {visibleTiles.length > 0 && (
           <section>

@@ -45,6 +45,7 @@ const BecomeSellerPage = lazy(() => import('@/pages/BecomeSellerPage'));
 const InternationalPage = lazy(() => import('@/pages/InternationalPage'));
 const PromoPage = lazy(() => import('@/pages/PromoPage'));
 const TrendingPage = lazy(() => import('@/pages/TrendingPage'));
+const CollectionPage = lazy(() => import('@/pages/CollectionPage'));
 const ForYouPage = lazy(() => import('@/pages/ForYouPage'));
 const ShopsPage = lazy(() => import('@/pages/ShopsPage'));
 const SimilarProductsPage = lazy(() => import('@/pages/SimilarProductsPage'));
@@ -125,6 +126,12 @@ function RouteView() {
 
   // Promos: /promos
   if (clean === '/promos') return <PromoPage />;
+
+  // Collections d'événements (Korité…) : /collection/<adresse>
+  if (clean.startsWith('/collection/')) {
+    const collectionSlug = clean.split('/')[2];
+    if (collectionSlug) return <CollectionPage key={collectionSlug} slug={collectionSlug} />;
+  }
 
   // Trending: /tendances
   if (clean === '/tendances') return <TrendingPage />;
@@ -303,6 +310,7 @@ function headTagsFor(route: string, { catalogProducts, catalogShops }: CatalogFo
   if (clean === '/favoris') return plainTags(`Favoris — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.favoris);
   if (clean === '/profil' || clean === '/commandes' || clean === '/compte/commandes') return plainTags(`Mon compte — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.compte);
   if (clean === '/promos') return plainTags(`Promotions — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.promos);
+  if (clean.startsWith('/collection/')) return plainTags(`Collection — ${SITE_TITLE}`, 'Collection d’événement Ezial : une sélection de produits des boutiques sénégalaises pour les fêtes, à acheter en ligne à Dakar.');
   if (clean === '/tendances') return plainTags(`Tendances — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.tendances);
   if (clean === '/pour-vous') return plainTags(`Vous aimerez — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.pourVous);
   if (clean.startsWith('/recherche')) return plainTags(`Recherche — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.recherche);
