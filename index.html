@@ -2,6 +2,10 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <!-- Google Tag Manager (conteneur GTM-NCZ846V8). Version standard de Google : elle enregistre « gtm.start » avant
+         de charger le conteneur, ce que le code collé au départ ne faisait pas. Non chargé sur admin.ezial.net ni
+         livreur.ezial.net (applications internes). Le script est autorisé par son empreinte dans public/_headers. -->
+    <script>(function(w,d,s,l,i){if(/^(admin|livreur)\./.test(w.location.hostname))return;w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-NCZ846V8');</script>
     <!-- Favicon : le papillon officiel (crème sur fond bordeaux), jamais la lettre E.
          favicon.ico (16, 32, 48 px) pour les navigateurs, les favoris et les moteurs de
          recherche (Google demande un multiple de 48 px) ; PNG 32 et 16 px pour les onglets.
@@ -51,6 +55,8 @@
     <meta name="twitter:image" content="https://ezial.net/ezial-partage.png" />
   </head>
   <body class="bg-white">
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NCZ846V8" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
