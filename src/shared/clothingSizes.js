@@ -22,6 +22,19 @@ export const LEGACY_CLOTHING_SIZES = ['XXL', 'Taille unique'];
 
 export const ALL_CLOTHING_SIZES = [...new Set([...SIZE_SYSTEMS.flatMap((s) => s.sizes), ...LEGACY_CLOTHING_SIZES])];
 
+// Soutiens-gorge (demande de la personne, 22 déc. 2026) : toujours « tour de dos + bonnet » collés, sans espace
+// (42D, 44D, 52F), jamais mélangés avec les tailles de vêtements. Tailles enregistrées telles quelles, jamais converties
+// d'un système à l'autre. Une taille hors de cette liste reste possible (taille personnalisée), sous le même format.
+export const BRA_BANDS = range(34, 60, 2);
+export const BRA_CUPS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+export const BRA_SIZES = BRA_BANDS.flatMap((band) => BRA_CUPS.map((cup) => `${band}${cup}`));
+const BRA_SIZE_RE = /^(\d{2,3})\s*([A-Za-z]{1,2})$/;
+/** Remet une taille de soutien-gorge au format « nombre + bonnet » (« 42 d » → « 42D ») ; null si ce n'en est pas une. */
+export function normalizeBraSize(input) {
+  const m = String(input ?? '').trim().match(BRA_SIZE_RE);
+  return m ? `${m[1]}${m[2].toUpperCase()}` : null;
+}
+
 export const CUSTOM_SIZE_MAX_LENGTH = 20;
 
 const LETTERS = SIZE_SYSTEMS[0].sizes;
@@ -43,6 +56,8 @@ function sortKey(size) {
   const pair = s.split('/');
   if (pair.length === 2 && letterRank(pair[0]) >= 0) return [1, letterRank(pair[0]), s];
   if (/^\d+(\.\d+)?$/.test(s)) return [2, Number(s), ''];
+  const bra = s.match(/^(\d{2,3})([A-Z]{1,2})$/);
+  if (bra) return [2, Number(bra[1]) + 0.5, bra[2].padStart(2, ' ')];
   if (pair.length === 2 && /^\d+$/.test(pair[0])) return [3, Number(pair[0]), s];
   if (s === 'Taille unique' || s === 'Taille standard') return [4, 0, s];
   return [5, 0, s.toLocaleLowerCase('fr')];
