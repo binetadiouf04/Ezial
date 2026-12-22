@@ -1,4 +1,4 @@
--- BROUILLON, NON APPLIQUÉ EN PRODUCTION (en attente de la validation de la personne, 22 déc. 2026).
+-- 22 déc. 2026 — Prix de lot soutiens-gorge, appliqué en production à la demande de la personne.
 -- 22 déc. 2026 — Prix de lot « soutiens-gorge » (demande de la personne) : 1 à 2 500, 2 à 4 500, 3 à 7 000, 6 à 12 500 FCFA,
 -- tous modèles et toutes couleurs confondus. Réutilise le moteur de campagnes (promotion_compute) : le serveur recalcule le
 -- prix à la commande, Ezial finance la remise (la vente du vendeur n'est jamais réduite), une seule promotion par commande.
@@ -30,7 +30,7 @@ begin
     raise exception 'Repères de promotion_compute introuvables exactement une fois : rien modifié.';
   end if;
   n := replace(d, 'v_fail jsonb; v_targeted numeric := 0;',
-    'v_fail jsonb; v_targeted numeric := 0; v_lot_n integer := 0; v_lot_sum numeric := 0; v_lot_best integer; v_cost integer[]; v_i integer; v_t record;');
+    'v_fail jsonb; v_targeted numeric := 0; v_lot_n integer := 0; v_lot_sum numeric := 0; v_lot_best integer; v_lc integer[]; v_i integer; v_t record;');
   n := replace(n, 'elsif p.kind = ''test_price'' then', $lot$elsif p.kind = 'lot' then
     -- Prix de lot (boutique officielle) : p.value = prix unitaire de référence, p.tiers = [{"qty":2,"price":4500}, …].
     select coalesce(sum(greatest(coalesce((e->>'quantity')::numeric, 0), 0)), 0)::integer, coalesce(sum(greatest(coalesce((e->>'line_total')::numeric, 0), 0)), 0)
@@ -43,16 +43,16 @@ begin
     if v_lot_n < 2 or v_lot_n > 300 then
       return v_fail || jsonb_build_object('message', 'Ajoutez un autre article pour profiter du prix de lot.');
     end if;
-    v_cost := array_fill(0, array[v_lot_n + 1]);
+    v_lc := array_fill(0, array[v_lot_n + 1]);
     for v_i in 1..v_lot_n loop
-      v_cost[v_i + 1] := null;
+      v_lc[v_i + 1] := null;
       for v_t in select (t->>'qty')::integer q, (t->>'price')::integer pr from jsonb_array_elements(p.tiers) t loop
-        if v_t.q > 0 and v_t.q <= v_i and v_cost[v_i - v_t.q + 1] is not null then
-          v_cost[v_i + 1] := least(coalesce(v_cost[v_i + 1], 2147483647), v_cost[v_i - v_t.q + 1] + v_t.pr);
+        if v_t.q > 0 and v_t.q <= v_i and v_lc[v_i - v_t.q + 1] is not null then
+          v_lc[v_i + 1] := least(coalesce(v_lc[v_i + 1], 2147483647), v_lc[v_i - v_t.q + 1] + v_t.pr);
         end if;
       end loop;
     end loop;
-    v_lot_best := v_cost[v_lot_n + 1];
+    v_lot_best := v_lc[v_lot_n + 1];
     v_pd := greatest(round(v_lot_sum)::integer - coalesce(v_lot_best, round(v_lot_sum)::integer), 0);
     if v_pd <= 0 then
       return v_fail || jsonb_build_object('message', 'Aucune remise de lot pour cette quantité.');
