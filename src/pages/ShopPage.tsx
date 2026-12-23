@@ -12,6 +12,7 @@ import ShopReportModal from '@/components/ShopReportModal';
 import { createShopReport, type ShopReportReason } from '@/lib/supabaseShopReports';
 import { isRealCatalogId } from '@/data/products';
 import PremiumBadge from '@/components/PremiumBadge';
+import { ShareShop } from '@/components/ProductShareActions';
 import { useNoIndex } from '@/lib/seoHead';
 
 const tabs = ['Accueil', 'Produits', 'Avis'] as const;
@@ -121,6 +122,7 @@ export default function ShopPage({ shopKey }: { shopKey: string }) {
               {location && <span className="flex items-center gap-1"><MapPin size={14} /> {location}</span>}
             </div>
           </div>
+          <div className="flex-shrink-0 pb-1"><ShareShop shop={{ id: shop.id, slug: shop.slug, name: shop.name }} /></div>
         </div>
         {shop.description && <p className="mt-5 max-w-2xl text-sm text-ink/65">{shop.description}</p>}
         {!catalogLoading && allProducts.length === 0 && (
