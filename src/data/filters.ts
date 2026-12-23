@@ -2,7 +2,7 @@ import { fabricTypes, fabricSaleModeLabels, type CategoryId } from './categories
 import { COMMON_COLOR_NAMES, JEWELRY_COLOR_NAMES } from './colors';
 import { OTHER_OPTION, ALL_SKIN_TYPES } from '@/lib/otherOption';
 
-import { ALL_CLOTHING_SIZES, BRA_SIZES } from '@/shared/clothingSizes';
+import { ALL_CLOTHING_SIZES, BRA_SIZES, KIDS_SIZES } from '@/shared/clothingSizes';
 
 export interface FilterGroup { id: string; label: string; options: string[]; collapsible?: boolean }
 
@@ -29,6 +29,8 @@ export const commonPrints: string[] = [
 export const clothingSizes: string[] = ALL_CLOTHING_SIZES;
 /** Soutiens-gorge : « tour de dos + bonnet » (42D, 52F), jamais mélangé aux tailles de vêtements. */
 export const braSizes: string[] = BRA_SIZES;
+/** Enfants et bébés : tailles par âge (« 3-6 mois », « 4 ans »), jamais mélangées aux tailles d'adulte. */
+export const kidsSizes: string[] = KIDS_SIZES;
 
 const parfumsFemmeNotes = ['Floral', 'Fruité', 'Vanillé', 'Gourmand', 'Musqué', 'Ambré', 'Poudré', 'Frais', 'Agrumes', 'Oriental'];
 const parfumsHommeNotes = ['Boisé', 'Aromatique', 'Épicé', 'Ambré', 'Musqué', 'Cuir', 'Frais', 'Agrumes', 'Aquatique', 'Fougère', 'Oriental'];
@@ -62,6 +64,12 @@ const clothingTypesHomme = [
   'Jogging & sweatpants', 'Tenues de sport', 'Sweats & hoodies', 'Vestes & blazers', 'Boubous & tenues traditionnelles',
   'Grande taille', OTHER_OPTION,
 ];
+
+// Enfants (23 déc. 2026) : un « Type » précise la pièce, la sous-catégorie dit pour qui.
+const kidsGirlTypes = ['Robes', 'Ensembles', 'Hauts & T-shirts', 'Pantalons & leggings', 'Jupes', 'Shorts', 'Pyjamas', 'Tenues de fête', 'Vestes & manteaux', 'Tenues traditionnelles', OTHER_OPTION];
+const kidsBoyTypes = ['Ensembles', 'T-shirts & polos', 'Chemises', 'Pantalons', 'Shorts', 'Pyjamas', 'Tenues de fête', 'Vestes & manteaux', 'Tenues traditionnelles', OTHER_OPTION];
+const babyTypes = ['Bodies', 'Ensembles', 'Pyjamas & grenouillères', 'Robes', 'Gilets & vestes', 'Bonnets & chaussons', 'Couvertures & gigoteuses', OTHER_OPTION];
+const kidsCosmeticTypes = ['Soin du corps', 'Soin du visage', 'Soin des cheveux', 'Bain & toilette', 'Crème & lait', 'Huile', OTHER_OPTION];
 
 // Pyjamas & Lingerie : deux sous-catégories seulement, sans doublon entre elles.
 // Un « Type » ne répète jamais la sous-catégorie : il précise la pièce.
@@ -240,6 +248,31 @@ export const subcategoryFilters: Record<string, FilterGroup[]> = {
     { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },
     globalPriceFilter,
   ],
+  'enfants/cosmetiques': [
+    { id: 'typeproduit', label: 'Type de produit', options: kidsCosmeticTypes },
+    globalPriceFilter,
+  ],
+  'enfants/habits-filles': [
+    { id: 'type', label: 'Type', options: kidsGirlTypes },
+    { id: 'taille', label: 'Taille', options: kidsSizes },
+    { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
+    { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },
+    globalPriceFilter,
+  ],
+  'enfants/habits-garcons': [
+    { id: 'type', label: 'Type', options: kidsBoyTypes },
+    { id: 'taille', label: 'Taille', options: kidsSizes },
+    { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
+    { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },
+    globalPriceFilter,
+  ],
+  'enfants/bebes': [
+    { id: 'type', label: 'Type', options: babyTypes },
+    { id: 'taille', label: 'Taille', options: kidsSizes },
+    { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
+    { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },
+    globalPriceFilter,
+  ],
   'lingerie/pyjamas': [
     { id: 'type', label: 'Type', options: nightwearTypes },
     { id: 'taille', label: 'Taille', options: clothingSizes },
@@ -326,6 +359,12 @@ export const filterConfig: Record<CategoryId, FilterGroup[]> = {
   lingerie: [
     { id: 'type', label: 'Type', options: [...new Set([...nightwearTypes, ...lingerieTypes])] },
     { id: 'taille', label: 'Taille', options: clothingSizes },
+    { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
+    { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },
+    globalPriceFilter,
+  ],
+  enfants: [
+    { id: 'taille', label: 'Taille', options: kidsSizes },
     { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
     { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },
     globalPriceFilter,

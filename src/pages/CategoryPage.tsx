@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import { useApp } from '@/store/AppContext';
 import { categoryMap, type CategoryId } from '@/data/categories';
 import { variantNameMatchesFilterGroup, type Product } from '@/data/products';
-import { getFilters, clothingSizes, type FilterGroup } from '@/data/filters';
+import { getFilters, clothingSizes, kidsSizes, type FilterGroup } from '@/data/filters';
 import { sortSizes } from '@/shared/clothingSizes';
 import { canonicalColorName } from '@/data/colors';
 import { fabricSaleModeLabels } from '@/data/categories';
@@ -78,7 +78,7 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
 
   const allFilters: FilterGroup[] = useMemo(() => [
     ...categoryFilters
-      .map((f) => (f.options === clothingSizes ? { ...f, options: sizesPresent } : f))
+      .map((f) => (f.options === clothingSizes || f.options === kidsSizes ? { ...f, options: sizesPresent } : f))
       .filter((f) => f.options !== sizesPresent || sizesPresent.length > 0),
     { id: 'disponibilite', label: 'Disponibilité', options: ['En stock'] },
     { id: 'promotions', label: 'Promotions', options: ['En promotion'] },

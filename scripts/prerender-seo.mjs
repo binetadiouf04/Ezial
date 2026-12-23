@@ -124,7 +124,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const CATEGORY_LABELS = {
   vetements: 'Vêtements', chaussures: 'Chaussures', sacs: 'Sacs & Maroquinerie',
   beaute: 'Beauté', parfums: 'Parfums & Senteurs', bijoux: 'Bijoux & Accessoires', lingerie: 'Pyjamas & Lingerie',
-  tissus: 'Tissus', 'gift-box': 'Gift Box', autres: 'Autres',
+  enfants: 'Enfants', tissus: 'Tissus', 'gift-box': 'Gift Box', autres: 'Autres',
 };
 const SUBCATEGORY_LABELS = {
   femme: 'Femme', homme: 'Homme',
@@ -133,6 +133,7 @@ const SUBCATEGORY_LABELS = {
   'parfums-femme': 'Parfums Femme', 'parfums-homme': 'Parfums Homme', 'huiles-brumes': 'Huiles & Brumes', 'encens-parfums-maison': 'Encens & Parfums de maison',
   colliers: 'Colliers', bracelets: 'Bracelets', bagues: 'Bagues', 'boucles-oreilles': "Boucles d'oreilles", montres: 'Montres', lunettes: 'Lunettes', baya: 'Baya', 'ensemble-parure': 'Ensemble / Parure',
   'accessoires-mode': 'Accessoires de mode',
+  cosmetiques: 'Cosmétiques', 'habits-filles': 'Habits filles', 'habits-garcons': 'Habits garçons', bebes: 'Bébés',
   pyjamas: 'Pyjamas & nuisettes', 'soutiens-gorge': 'Soutiens-gorge', 'slips-culottes': 'Slips et culottes', lingerie: 'Lingerie & sous-vêtements',
   // Anciennes sous-catégories (regroupées le 21 nov. 2026) : même libellé que leur remplaçante.
   'bijoux-de-taille': 'Baya', 'sous-vetements': 'Lingerie & sous-vêtements', 'vetements-de-nuit': 'Pyjamas & nuisettes',

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SIZE_SYSTEMS, OTHER_SIZE_SYSTEM_IDS, ALL_CLOTHING_SIZES, sizeSystemOf, sortSizes, normalizeCustomSize } from './clothingSizes.js';
+import { KIDS_SIZES, SIZE_SYSTEMS, OTHER_SIZE_SYSTEM_IDS, ALL_CLOTHING_SIZES, sizeSystemOf, sortSizes, normalizeCustomSize } from './clothingSizes.js';
 
 const sys = (id) => SIZE_SYSTEMS.find((s) => s.id === id).sizes;
 
@@ -49,4 +49,10 @@ test('soutiens-gorge : normalisation et refus des autres formats', () => {
   assert.equal(normalizeBraSize(' 52f '), '52F');
   assert.equal(normalizeBraSize('M'), null);
   assert.equal(normalizeBraSize('42'), null);
+});
+
+test('tailles enfants : classées par âge, jamais mélangées aux tailles adultes', () => {
+  assert.deepEqual(sortSizes(['4 ans', '3-6 mois', '10 ans', '12-18 mois', '2 ans', '0-3 mois']), ['0-3 mois', '3-6 mois', '12-18 mois', '2 ans', '4 ans', '10 ans']);
+  assert.equal(KIDS_SIZES.includes('14 ans'), true);
+  assert.equal(KIDS_SIZES.some((s) => ALL_CLOTHING_SIZES.includes(s)), false);
 });

@@ -253,6 +253,10 @@ const examplesBySubcategory: Record<string, { name: string; description: string 
   'bijoux/colliers': { name: 'Ex. Collier fin plaqué or', description: 'Ex. Collier fin et délicat, plaqué or, pour un port quotidien.' },
   'bijoux/accessoires-mode': { name: 'Ex. Foulard en soie imprimé', description: 'Ex. Foulard léger et doux, à porter en turban, en voile ou autour du cou.' },
   'lingerie/soutiens-gorge': { name: 'Ex. Soutien-gorge push-up en dentelle', description: 'Ex. Soutien-gorge à bonnets lisses, finition dentelle florale, bretelles réglables.' },
+  'enfants/cosmetiques': { name: 'Ex. Crème hydratante douce pour enfants', description: 'Ex. Crème sans parfum fort, adaptée à la peau sensible des enfants, à partir de quel âge.' },
+  'enfants/habits-filles': { name: 'Ex. Robe fille 4-6 ans en coton', description: 'Ex. Robe légère en coton, tailles par âge, idéale pour les fêtes.' },
+  'enfants/habits-garcons': { name: 'Ex. Polo garçon manches longues 2-8 ans', description: 'Ex. Polo en coton doux, tailles par âge, coupe confortable.' },
+  'enfants/bebes': { name: 'Ex. Body bébé coton 3-6 mois', description: 'Ex. Body doux en coton, ouverture à pressions, de la naissance à 24 mois.' },
   'lingerie/slips-culottes': { name: 'Ex. Culotte en coton sans couture', description: 'Ex. Culotte confortable en coton doux, coupe invisible sous les vêtements.' },
   'lingerie/lingerie': { name: 'Ex. Culotte coton sans couture', description: 'Ex. Culotte confortable en coton doux, coupe invisible sous les vêtements.' },
 };
@@ -265,6 +269,7 @@ const examplesByCategory: Record<string, { name: string; description: string }> 
   parfums: { name: 'Ex. Eau de parfum vanille ambrée', description: 'Ex. Parfum femme aux notes vanillées, ambrées et florales.' },
   bijoux: { name: 'Ex. Collier fin plaqué or', description: 'Ex. Collier délicat pour un port quotidien.' },
   lingerie: { name: 'Ex. Pyjama deux pièces en coton', description: 'Ex. Pyjama doux et confortable, idéal pour les soirées fraîches.' },
+  enfants: { name: 'Ex. Robe fille 4-6 ans', description: 'Ex. Ce que c\'est, la matière, pour quel âge.' },
   'gift-box': { name: 'Ex. Coffret cadeau parfum et bougie', description: 'Ex. Ce que contient le coffret, pour qui, et l\'occasion.' },
   autres: { name: 'Ex. Nom précis du produit', description: 'Ex. Ce que c\'est, sa matière, ses dimensions et son usage.' },
 };
