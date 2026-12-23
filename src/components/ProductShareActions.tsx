@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Copy, Check, Share2 } from 'lucide-react';
 import { productPublicPath } from '@/lib/productUrl';
+import { shopShareUrl } from '@/lib/shopUrl';
 import { copyText } from '@/lib/clipboard';
 
 // « Copier la réf » et « Partager » de la page produit.
@@ -56,6 +57,34 @@ export function ShareProduct({ product, iconOnly = false }: { product: { id: str
       onClick={() => void handleShare()}
       className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-sm font-medium text-ink hover:border-ink/30"
       aria-label="Partager ce produit"
+    >
+      {copied ? <><Check size={16} className="text-green-700" aria-hidden="true" /> Lien copié</> : <><Share2 size={16} aria-hidden="true" /> Partager</>}
+    </button>
+  );
+}
+
+/** « Partager » de la page boutique : lien court de la boutique (nom court), comme pour un produit. */
+export function ShareShop({ shop }: { shop: { id: string; slug?: string | null; name: string } }) {
+  const [copied, setCopied] = useState(false);
+  const handleShare = async () => {
+    const url = shopShareUrl(shop, window.location.origin);
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: `${shop.name} sur Ezial`, text: `${shop.name} sur Ezial`, url });
+        return;
+      } catch (e) {
+        // Fenêtre de partage fermée par la personne : rien à faire.
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+      }
+    }
+    if (await copyText(url)) { setCopied(true); window.setTimeout(() => setCopied(false), 1800); }
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void handleShare()}
+      className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-sm font-medium text-ink hover:border-ink/30"
+      aria-label="Partager cette boutique"
     >
       {copied ? <><Check size={16} className="text-green-700" aria-hidden="true" /> Lien copié</> : <><Share2 size={16} aria-hidden="true" /> Partager</>}
     </button>
