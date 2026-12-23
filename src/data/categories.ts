@@ -12,7 +12,6 @@ import discover07 from '@/assets/discover/07.webp';
 import discover08 from '@/assets/discover/08.webp';
 import discover09 from '@/assets/discover/09.webp';
 import discover10 from '@/assets/discover/10.webp';
-import discover11 from '@/assets/discover/11.webp';
 import discover12 from '@/assets/discover/12.webp';
 import discover14 from '@/assets/discover/14.webp';
 import discover15 from '@/assets/discover/15.webp';
@@ -234,7 +233,9 @@ export const homeCircleTiles: HomeCircleTile[] = [
   { id: 'chaussures', label: 'Chaussures', image: discover08, route: '/categorie/chaussures/femme' },
   { id: 'sacs-a-main', label: 'Sacs', image: discover09, route: '/categorie/sacs/sacs-a-main' },
   { id: 'maquillage', label: 'Maquillage', image: discover10, route: '/categorie/beaute/maquillage' },
-  { id: 'faux-cils', label: 'Faux cils', image: discover11, route: '/recherche?q=faux cils' },
+  // Enfants (23 déc. 2026) : remplace « Faux cils ». Pas de photo imposée : la tuile utilise la photo d'un vrai produit de la catégorie
+  // et n'apparaît que s'il y en a un.
+  { id: 'enfants', label: 'Enfants', image: '', route: '/categorie/enfants' },
   { id: 'skincare', label: 'Skincare', image: discover12, route: '/categorie/beaute/skincare' },
   // Placeholder visual (stock photo, not one of the user-provided WebP
   // crops the other 23 circles use) — swapped in on explicit "mets ce que
