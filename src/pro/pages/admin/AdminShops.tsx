@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
-import { fetchAdminShops, updateShopStatus, type AdminShopSummary } from '@/lib/supabaseAdminData';
+import { fetchAdminShops, updateShopStatus, setShopHidden, type AdminShopSummary } from '@/lib/supabaseAdminData';
 import { fetchShopCancellationStats, type ShopCancellationStats } from '@/lib/supabaseAdminRefunds';
 import { StatusChip } from '../../components/StatusChip';
 import FlagModal from '../../components/FlagModal';
-import { Search, Loader2, AlertCircle, Check, Ban, Crown, Gift } from 'lucide-react';
+import { Search, Loader2, AlertCircle, Check, Ban, Crown, Gift, EyeOff, Eye } from 'lucide-react';
 import { formatDate } from '../../data';
 import SmartImage from '@/components/SmartImage';
 import { fetchSellerContacts, NO_PAYOUT_CONTACT, type SellerContact } from '@/lib/supabaseAdminSellerContacts';
@@ -107,6 +107,16 @@ export default function AdminShops() {
     setShops((prev) => prev.map((s) => s.id === shopId ? { ...s, status, suspensionReason: status === 'suspended' ? (reason ?? null) : null } : s));
   };
 
+  // Masquer / ré-afficher : le serveur refuse si la boutique a des produits en vente ou des infos complètes ; il lève le masquage tout seul ensuite.
+  const toggleHidden = async (shop: AdminShopSummary) => {
+    setActing(shop.id);
+    setActionError('');
+    const result = await setShopHidden(shop.id, !shop.hidden);
+    setActing(null);
+    if (result.error) { setActionError(result.error); return; }
+    setShops((prev) => prev.map((s) => s.id === shop.id ? { ...s, hidden: !shop.hidden } : s));
+  };
+
   const confirmSuspend = async (reason: string) => {
     if (!suspendTarget) return;
     await act(suspendTarget, 'suspended', reason);
@@ -174,6 +184,7 @@ export default function AdminShops() {
                       {shop.sellerCode && <p className="text-xs text-ink/45 font-mono mt-0.5">{shop.sellerCode}</p>}
                       <SubscriptionLine sub={shop.subscription} />
                       <p className="text-xs text-ink/45 mt-1.5">{shop.activeProductCount} produit{shop.activeProductCount > 1 ? 's' : ''} actif{shop.activeProductCount > 1 ? 's' : ''}</p>
+                      {shop.hidden && <p className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-700"><EyeOff size={12} /> Masquée du public : se réaffiche toute seule dès que ses infos sont complètes ou qu’un produit est en vente</p>}
                       {(cancelStats?.get(shop.id)?.total ?? 0) > 0 && (
                         <p className="mt-1 text-xs text-amber-700">Annulations : {cancelStats?.get(shop.id)?.last30Days} sur 30 j · {cancelStats?.get(shop.id)?.total} au total</p>
                       )}
@@ -182,6 +193,9 @@ export default function AdminShops() {
                     </div>
                   </button>
                   <StatusChip status={shop.status} size="md" label={shop.status === 'paused' ? PAUSED_BY_SELLER_LABEL : shop.status === 'draft' ? DRAFT_LABEL : undefined} />
+                  {shop.status === 'active' && (shop.hidden || shop.activeProductCount === 0) && (
+                    <button onClick={() => void toggleHidden(shop)} disabled={acting === shop.id} title={shop.hidden ? 'Réafficher la boutique' : 'Masquer la boutique'} className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-ink/40 hover:bg-amber-50 hover:text-amber-700">{shop.hidden ? <Eye size={16} /> : <EyeOff size={16} />}</button>
+                  )}
                   {shop.status === 'active' && (
                     <button onClick={() => setSuspendTarget(shop.id)} disabled={acting === shop.id} title="Désactiver la boutique" className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-ink/40 hover:bg-burgundy/5 hover:text-burgundy"><Ban size={16} /></button>
                   )}

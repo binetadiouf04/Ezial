@@ -270,6 +270,8 @@ export interface AdminShopSummary {
   neighborhood: string | null;
   createdAt: string;
   suspensionReason: string | null;
+  /** Boutique masquée du public par l'Admin (se lève toute seule : infos complètes ou produit en vente). */
+  hidden: boolean;
   subscription: AdminShopSubscription;
 }
 
@@ -360,7 +362,14 @@ export async function fetchAdminShops(): Promise<AdminShopSummary[]> {
     neighborhood: (s.neighborhood as string | null) ?? null,
     createdAt: (s.created_at as string) ?? '',
     suspensionReason: (s.suspension_reason as string | null) ?? null,
+    hidden: !!s.hidden_at,
   }));
+}
+
+/** Masque ou ré-affiche une boutique au public (réservé aux administrateurs, vérifié par la base). */
+export async function setShopHidden(shopId: string, hidden: boolean): Promise<{ error?: string }> {
+  const { error } = await supabase.rpc('admin_set_shop_hidden', { p_shop: shopId, p_hidden: hidden });
+  return error ? { error: error.message } : {};
 }
 
 // The only client-side way a shop's status ever changes to/from 'active' —

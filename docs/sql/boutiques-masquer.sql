@@ -1,4 +1,3 @@
--- BROUILLON : ni testé ni appliqué en production (travail interrompu le 23 déc. 2026). À tester dans une transaction annulée avant toute application.
 -- Masquer une boutique depuis l'Admin (demande du 23 déc. 2026).
 -- Une boutique masquée n'apparaît plus au public (liste, recherche, page, plan du site). Le masquage vaut pour une boutique
 -- dont les informations ne sont pas complètes et qui n'a aucun produit en vente : il se lève TOUT SEUL dès que
