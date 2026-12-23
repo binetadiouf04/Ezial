@@ -123,6 +123,9 @@ export default function ShopPage({ shopKey }: { shopKey: string }) {
           </div>
         </div>
         {shop.description && <p className="mt-5 max-w-2xl text-sm text-ink/65">{shop.description}</p>}
+        {!catalogLoading && allProducts.length === 0 && (
+          <p className="mt-6 rounded-xl bg-cream px-4 py-3 text-sm text-ink/65">Cette boutique prépare ses premiers produits. Revenez bientôt, ou découvrez <button type="button" onClick={() => navigate('/boutiques')} className="font-medium text-burgundy underline">les autres boutiques Ezial</button>.</p>
+        )}
         <div className="mt-6 flex gap-5 border-b border-line overflow-x-auto no-scrollbar">
           {tabs.map((t) => <button key={t} onClick={() => setTab(t)} className={`whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition-colors ${tab === t ? 'border-burgundy text-burgundy' : 'border-transparent text-ink/50 hover:text-ink'}`}>{t}</button>)}
         </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { shopsWithProducts } from '@/lib/shopListing';
 import { shopPath } from '@/lib/shopUrl';
 import { Search, Heart, ShoppingBag, User, Menu, Store } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
@@ -34,7 +35,7 @@ export default function Header() {
 
   useEffect(() => () => { if (blurTimer.current) window.clearTimeout(blurTimer.current); }, []);
 
-  const { exact, similar, shops: shopMatches } = query.trim().length >= 2 ? searchProducts(query, catalogProducts, catalogShops) : { exact: [], similar: [], shops: [] };
+  const { exact, similar, shops: shopMatches } = query.trim().length >= 2 ? searchProducts(query, catalogProducts, shopsWithProducts(catalogShops, catalogProducts)) : { exact: [], similar: [], shops: [] };
   // A quick preview only has room for one product list — real matches when
   // there are any, otherwise a few close alternatives (still visually
   // distinct via the "Suggestions" label below, never called "Produits").

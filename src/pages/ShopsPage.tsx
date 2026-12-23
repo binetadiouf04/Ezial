@@ -1,12 +1,15 @@
+import { useMemo } from 'react';
 import { useApp } from '@/store/AppContext';
+import { shopsWithProducts } from '@/lib/shopListing';
 import ShopCard from '@/components/ShopCard';
 import { ChevronRight } from 'lucide-react';
 
-// Every active shop, listed the same way — no Ezial Plus filter. A shop's
+// Every active shop that has products, listed the same way — no Ezial Plus filter. A shop's
 // Ezial Plus badge (server-computed isPremium) is still shown on its card.
 export default function ShopsPage() {
-  const { navigate, catalogShops } = useApp();
-  const shops = catalogShops;
+  const { navigate, catalogShops, catalogProducts } = useApp();
+  // Boutiques avec au moins un produit : une boutique encore vide n'est pas mise en avant (elle apparaît dès son premier produit).
+  const shops = useMemo(() => shopsWithProducts(catalogShops, catalogProducts), [catalogShops, catalogProducts]);
 
   return (
     <div className="container-pro py-6">
