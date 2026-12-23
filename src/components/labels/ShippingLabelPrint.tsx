@@ -13,6 +13,8 @@ import { ticketLabelData, ticketQrPayload } from '@/lib/ticketLabel';
 // le reste de l'application ; le format de page (@page 4in 6in, marge 0) n'est imposé que tant que la fenêtre est ouverte.
 
 const PAGE_STYLE_ID = 'ship-label-page-size';
+const FILL_KEY = 'ezial-label-fill';
+const pageRule = (fill: boolean) => `@media print { @page { size: ${fill ? 'auto' : '4in 6in'}; margin: 0; } }`;
 const FONT = "Helvetica, Arial, 'Liberation Sans', sans-serif";
 
 function qrMatrix(payload: string): boolean[][] {
@@ -49,6 +51,8 @@ async function loadLogoHref(): Promise<string> {
 
 export default function ShippingLabelPrint({ tickets, onClose, title = 'Étiquette d’expédition' }: { tickets: TicketDetail[]; onClose: () => void; title?: string }) {
   const [logoHref, setLogoHref] = useState<string | null>(null);
+  // Papier plus grand que l'étiquette (A4, A5) : par défaut l'étiquette garde sa taille réelle, centrée ; l'option la fait remplir la feuille.
+  const [fill, setFill] = useState<boolean>(() => { try { return window.localStorage.getItem(FILL_KEY) === '1'; } catch { return false; } });
 
   useEffect(() => {
     let cancelled = false;
@@ -77,7 +81,7 @@ export default function ShippingLabelPrint({ tickets, onClose, title = 'Étiquet
     if (!style) {
       style = document.createElement('style');
       style.id = PAGE_STYLE_ID;
-      style.textContent = '@media print { @page { size: 4in 6in; margin: 0; } }';
+      style.textContent = pageRule(false);
       document.head.appendChild(style);
     }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -88,6 +92,15 @@ export default function ShippingLabelPrint({ tickets, onClose, title = 'Étiquet
       window.removeEventListener('keydown', onKey);
     };
   }, [onClose]);
+
+  // L'option « remplir la feuille » change le format de page demandé (papier choisi dans la fenêtre d'impression) et la mise en page.
+  useEffect(() => {
+    document.body.classList.toggle('ship-label-fill', fill);
+    const style = document.getElementById(PAGE_STYLE_ID);
+    if (style) style.textContent = pageRule(fill);
+    try { window.localStorage.setItem(FILL_KEY, fill ? '1' : '0'); } catch { /* stockage indisponible : l'option n'est pas retenue */ }
+    return () => { document.body.classList.remove('ship-label-fill'); };
+  }, [fill]);
 
   const count = tickets.length;
 
@@ -111,10 +124,14 @@ export default function ShippingLabelPrint({ tickets, onClose, title = 'Étiquet
             ))}
           </div>
           <div className="border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <label className="mb-3 flex cursor-pointer items-start gap-2 text-sm text-ink/70">
+              <input type="checkbox" checked={fill} onChange={(e) => setFill(e.target.checked)} className="mt-0.5 h-4 w-4 accent-burgundy" />
+              <span>Remplir toute la feuille <span className="block text-[11px] text-ink/45">Pour une feuille A4 ou A5 : l'étiquette est agrandie et centrée. Sinon, elle garde sa taille réelle (4 × 6 po), centrée en haut.</span></span>
+            </label>
             <button type="button" onClick={() => window.print()} disabled={!ready || count === 0} className="btn-primary w-full">
               {!ready ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />} Imprimer {count > 1 ? `les ${count} étiquettes` : 'l’étiquette'}
             </button>
-            <p className="mt-2 text-center text-[11px] text-ink/45">Dans la fenêtre d’impression : format 4 × 6 po (ou 101,6 × 152,4 mm), marges « aucune », échelle 100 %. L’impression ne change aucun statut.</p>
+            <p className="mt-2 text-center text-[11px] text-ink/45">Dans la fenêtre d’impression : choisissez votre papier (4 × 6 po pour une imprimante d’étiquettes, A4 ou A5 sinon), marges « aucune », échelle 100 %. L’impression ne change aucun statut.</p>
           </div>
         </div>
       </div>
