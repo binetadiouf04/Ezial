@@ -70,6 +70,10 @@ let lastPageKey = '';
 
 /** Page vue (adresse nettoyée). Appelée à chaque changement de page ; jamais dans l'espace vendeur. */
 export function trackPageView(pathAndSearch: string): void {
+  try { trackPageViewUnsafe(pathAndSearch); } catch { /* le suivi ne doit jamais gêner le site */ }
+}
+
+function trackPageViewUnsafe(pathAndSearch: string): void {
   if (!active()) return;
   const privateArea = isPrivateArea(pathAndSearch);
   (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`] = privateArea; // coupe tout envoi Google dans l'espace vendeur
@@ -83,11 +87,13 @@ export function trackPageView(pathAndSearch: string): void {
 
 /** Événement de commerce : GA4 (noms officiels) + Meta (standard ou personnalisé). */
 export function trackCommerce(event: CommerceEvent): void {
-  if (!active() || isPrivateArea(currentPath())) return;
-  const ga = toGa4(event);
-  sendGa(ga.name, ga.params, sanitizePath(currentPath()));
-  const meta = toMeta(event);
-  sendMeta(meta.kind, meta.name, meta.params, meta.eventId);
+  try {
+    if (!active() || isPrivateArea(currentPath())) return;
+    const ga = toGa4(event);
+    sendGa(ga.name, ga.params, sanitizePath(currentPath()));
+    const meta = toMeta(event);
+    sendMeta(meta.kind, meta.name, meta.params, meta.eventId);
+  } catch { /* le suivi ne doit jamais gêner le site (ni afficher une page d'erreur) */ }
 }
 
 /** Un seul envoi par clé et par appareil (ex. achat d'une commande), même si la page est rouverte. */
