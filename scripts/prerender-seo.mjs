@@ -397,8 +397,12 @@ for (const p of products) {
   sitemapUrls.push({ loc: canonical, lastmod: lastModByProduct.get(p.id) });
 }
 
+// Boutiques présentées : au moins un produit en vente (une boutique encore vide reste accessible par son lien, mais n'est ni
+// listée ni dans le plan du site).
+const listedShops = shops.filter((s) => products.some((p) => p.shop_id === s.id));
+
 // --- Shops --------------------------------------------------------------
-for (const shop of shops) {
+for (const shop of listedShops) {
   const canonical = `${SITE_URL}${shopPath(shop)}`;
   const shopProducts = products.filter((p) => p.shop_id === shop.id);
   const title = `${shop.name} — Boutique Ezial`;
@@ -439,14 +443,14 @@ for (const shop of shops) {
     ${breadcrumbNav(breadcrumbItems)}
     <main>
       <h1>${esc(title)}</h1>
-      <ul>${shops.map((s) => `<li><a href="${esc(`${SITE_URL}${shopPath(s)}`)}">${esc(s.name)}</a>${s.description ? ` — ${esc(s.description)}` : ''}</li>`).join('')}</ul>
+      <ul>${listedShops.map((s) => `<li><a href="${esc(`${SITE_URL}${shopPath(s)}`)}">${esc(s.name)}</a>${s.description ? ` — ${esc(s.description)}` : ''}</li>`).join('')}</ul>
     </main>`;
   writeFile('/boutiques/index.html', renderPage({
     title: `${title} | Ezial`,
     description: SHOPS_INDEX_DESCRIPTION,
     canonical, bodyHtml, jsonLd: [breadcrumbJsonLd(breadcrumbItems)],
   }));
-  sitemapUrls.push({ loc: canonical, lastmod: maxLastMod(shops.map((s) => lastModByShop.get(s.id))) });
+  sitemapUrls.push({ loc: canonical, lastmod: maxLastMod(listedShops.map((s) => lastModByShop.get(s.id))) });
 }
 
 // --- Categories + subcategories ------------------------------------------

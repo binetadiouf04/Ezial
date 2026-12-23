@@ -1,3 +1,4 @@
+import { shopsWithProducts } from '@/lib/shopListing';
 import { trackCommerce } from '@/lib/tracking';
 import { sortByDate } from '@/lib/productSort';
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -31,7 +32,7 @@ export default function SearchPage({ query }: { query: string }) {
   const [sort, setSort] = useState<SortId>('pertinence');
   const [enStock, setEnStock] = useState(false);
   const [enPromotion, setEnPromotion] = useState(false);
-  const { exact: exactRaw, similar, shops } = searchProducts(query, catalogProducts, catalogShops);
+  const { exact: exactRaw, similar, shops } = searchProducts(query, catalogProducts, shopsWithProducts(catalogShops, catalogProducts));
 
   const exact = useMemo(() => {
     let result = [...exactRaw];
