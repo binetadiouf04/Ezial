@@ -252,7 +252,8 @@
   #ship-label-print-root .ship-label-page {
     width: 4in;
     height: 6in;
-    margin: 0;
+    /* Sur une feuille plus grande que 4 × 6 po (A4…), l'étiquette est centrée en largeur, jamais collée dans un coin. */
+    margin: 0 auto;
     padding: 0;
     overflow: hidden;
     break-after: page;
@@ -269,6 +270,16 @@
     display: block;
     width: 4in;
     height: 6in;
+  }
+  /* Option « remplir la feuille » : l'étiquette occupe toute la page, quel que soit le papier (centrée, proportions gardées). */
+  body.ship-label-fill #ship-label-print-root .ship-label-page {
+    width: 100vw;
+    height: 100vh;
+    margin: 0;
+  }
+  body.ship-label-fill #ship-label-print-root .ship-label-page svg {
+    width: 100%;
+    height: 100%;
   }
 }
 
