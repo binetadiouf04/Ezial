@@ -35,6 +35,10 @@ export function normalizeBraSize(input) {
   return m ? `${m[1]}${m[2].toUpperCase()}` : null;
 }
 
+// Enfants et bébés (demande de la personne, 23 déc. 2026) : tailles par âge, enregistrées telles quelles
+// (« 3-6 mois », « 4 ans »), jamais converties en tailles d'adulte.
+export const KIDS_SIZES = ['0-3 mois', '3-6 mois', '6-9 mois', '9-12 mois', '12-18 mois', '18-24 mois', ...range(2, 14).map((n) => `${n} ans`)];
+
 export const CUSTOM_SIZE_MAX_LENGTH = 20;
 
 const LETTERS = SIZE_SYSTEMS[0].sizes;
@@ -56,6 +60,8 @@ function sortKey(size) {
   const pair = s.split('/');
   if (pair.length === 2 && letterRank(pair[0]) >= 0) return [1, letterRank(pair[0]), s];
   if (/^\d+(\.\d+)?$/.test(s)) return [2, Number(s), ''];
+  const age = s.match(/^(\d+)(?:-(\d+))?\s*(mois|ans?)$/i);
+  if (age) return [2.5, Number(age[1]) * (age[3].toLowerCase() === 'mois' ? 1 : 12) + Number(age[2] ?? 0) / 1000, ''];
   const bra = s.match(/^(\d{2,3})([A-Z]{1,2})$/);
   if (bra) return [2, Number(bra[1]) + 0.5, bra[2].padStart(2, ' ')];
   if (pair.length === 2 && /^\d+$/.test(pair[0])) return [3, Number(pair[0]), s];
