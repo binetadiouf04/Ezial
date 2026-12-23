@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import ShopLinkCard from '../../components/ShopLinkCard';
+import DelegationCard from '../../components/DelegationCard';
 import { usePro } from '../../ProContext';
 import VendorNoticeBanner, { type VendorNotice } from '../../components/VendorNoticeBanner';
 import GoogleLocationPickerMap from '@/components/GoogleLocationPickerMap';
@@ -273,6 +274,7 @@ export default function SellerShop() {
       {latestModeration && <VendorNoticeBanner entry={latestModeration} />}
 
       <ShopLinkCard shopId={sellerSupabaseShopId} />
+      <DelegationCard />
 
       {/* Plus aucune validation par Ezial : la boutique passe en ligne toute
           seule dès que l'e-mail est confirmé (déclencheurs en base). Un

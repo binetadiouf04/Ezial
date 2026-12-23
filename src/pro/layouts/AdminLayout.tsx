@@ -18,6 +18,7 @@ import AdminSupplierHub from '../pages/admin/AdminSupplierHub';
 import AdminInventory from '../pages/admin/AdminInventory';
 import AdminShops from '../pages/admin/AdminShops';
 import AdminShopDetail from '../pages/admin/AdminShopDetail';
+import AdminShopNewProduct from '../pages/admin/AdminShopNewProduct';
 import AdminDeliveries from '../pages/admin/AdminDeliveries';
 import AdminDeliveryDetail from '../pages/admin/AdminDeliveryDetail';
 import AdminDrivers from '../pages/admin/AdminDrivers';
@@ -84,7 +85,8 @@ export default function AdminLayout() {
 
   const orderDetailMatch = clean.match(/^\/admin\/commandes\/(.+)$/);
   const claimDetailMatch = clean.match(/^\/admin\/reclamations\/(.+)$/);
-  const shopDetailMatch = clean.match(/^\/admin\/boutiques\/(.+)$/);
+  const shopNewProductMatch = clean.match(/^\/admin\/boutiques\/([^/]+)\/nouveau-produit$/);
+  const shopDetailMatch = clean.match(/^\/admin\/boutiques\/([^/]+)$/);
   const deliveryDetailMatch = clean.match(/^\/admin\/livraisons\/(.+)$/);
   const supplierDetailMatch = clean.match(/^\/admin\/fournisseurs\/(.+)$/);
   const driverDetailMatch = clean.match(/^\/admin\/livreurs\/(.+)$/);
@@ -118,6 +120,7 @@ export default function AdminLayout() {
     if (clean === '/admin/notifications-promo') return <AdminPushCampaigns />;
     if (clean === '/admin/whatsapp') return <AdminWhatsApp />;
     if (clean === '/admin/boutiques') return <AdminShops />;
+    if (shopNewProductMatch) return <AdminShopNewProduct shopId={shopNewProductMatch[1]} />;
     if (shopDetailMatch) return <AdminShopDetail shopId={shopDetailMatch[1]} />;
     if (clean === '/admin/fournisseurs') return <AdminSupplierHub tab="fiches" />;
     if (clean === '/admin/inventaire') return <AdminInventory />;

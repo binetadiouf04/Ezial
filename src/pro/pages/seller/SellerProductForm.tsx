@@ -9,6 +9,7 @@ import {
 } from '@/lib/supabaseProductSuppliers';
 import { isWaistMeasureSupported } from '@/lib/waistSupport';
 import { usePro } from '../../ProContext';
+import { useActingShop } from '../../actingShop';
 import {
   categories, categoryMap, type CategoryId,
   fabricTypes, fabricSaleModes, fabricSaleModeLabels, fabricSaleModeUnit,
@@ -425,7 +426,13 @@ export default function SellerProductForm({ productId }: { productId?: string })
 }
 
 function SellerProductFormInner({ productId, onRestart }: { productId?: string; onRestart: () => void }) {
-  const { navigate, name: sellerShopName, sellerSupabaseShopId, sellerShopIsOfficial } = usePro();
+  const pro = usePro();
+  const { navigate } = pro;
+  // Administrateur qui saisit pour une boutique ayant donné son autorisation : la boutique visée remplace celle du vendeur connecté.
+  const acting = useActingShop();
+  const sellerShopName = acting ? acting.shopName : pro.name;
+  const sellerSupabaseShopId = acting ? acting.shopId : pro.sellerSupabaseShopId;
+  const sellerShopIsOfficial = acting ? acting.isOfficial : pro.sellerShopIsOfficial;
   const isEditing = Boolean(productId);
 
   // Real moderation flag on this product (public.moderation_flags), never
@@ -1647,7 +1654,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
       // Enregistré par le vendeur : « Ajouter un produit » repartira d'un formulaire vierge.
       submitted = true;
       if (existingProductId) forgetDraftId(safeLocalStorage(), sellerSupabaseShopId, existingProductId);
-      navigate('/seller/produits');
+      navigate(acting ? acting.backRoute : '/seller/produits');
     } finally {
       // Échec (quota, réseau…) : le brouillon automatique reprend.
       if (!submitted) autosaveStoppedRef.current = false;
