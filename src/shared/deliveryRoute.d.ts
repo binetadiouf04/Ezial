@@ -6,6 +6,7 @@ export interface LatLng { lat: number; lng: number }
 export interface RouteStop { seq: number; kind: 'pickup' | 'hub' | 'client'; key: string; lat: number; lng: number; names: string[]; shopIds: string[]; supplierIds: string[]; legMeters: number }
 export interface PlannedRoute { stops: RouteStop[]; totalMeters: number; feeFcfa: number; usesHub: boolean }
 export interface RouteNode { id: string; lat: number; lng: number }
+export const MAX_DELIVERY_FEE: number;
 export function deliveryFeeForMeters(meters: number): number | null;
 export function pointKey(lat: number, lng: number): string;
 export function haversineMeters(a: LatLng, b: LatLng): number;

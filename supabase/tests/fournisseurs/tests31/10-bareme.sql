@@ -12,6 +12,7 @@ begin
   perform tests.check(ezial_private.delivery_fee_for_meters(1200) = 500 and ezial_private.delivery_fee_for_meters(1201) = 800
     and ezial_private.delivery_fee_for_meters(2000) = 800 and ezial_private.delivery_fee_for_meters(2005) = 801, 'Barème 2026-12 : 500 jusqu''à 1,2 km, 800 jusqu''à 2 km');
   perform tests.check(ezial_private.delivery_fee_for_meters(3000) = 900 and ezial_private.delivery_fee_for_meters(4000) = 1000 and ezial_private.delivery_fee_for_meters(10000) = 1600, 'Barème 2026-12 : +100 FCFA par km au-delà de 2 km');
+  perform tests.check(ezial_private.delivery_fee_for_meters(34000) = 4000 and ezial_private.delivery_fee_for_meters(100000) = 4000 and ezial_private.delivery_fee_for_meters(20000) = 2600, 'Plafond : 4 000 FCFA maximum');
   perform tests.check(public.calculate_delivery_fee(4) = 1000, 'calculate_delivery_fee applique le nouveau barème');
 
   -- Siège : Boutique Un (officielle) au siège, Boutique Deux ailleurs
