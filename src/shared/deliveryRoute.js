@@ -23,15 +23,16 @@ export const MAX_ROUTE_POINTS = 7;
 
 /**
  * Barème client (13 déc. 2026), appliqué une seule fois à la distance totale (mètres entiers ou décimaux).
- * ≤ 1,2 km : 500 ; ≤ 2 km : 800 ; au-delà : 800 + (km − 2) × 100, arrondi au franc.
+ * ≤ 1,2 km : 500 ; ≤ 2 km : 800 ; au-delà : 800 + (km − 2) × 100, arrondi au franc, plafonné à 4 000 FCFA (24 déc. 2026).
  * Renvoie null pour une distance absente, nulle ou invalide (jamais de tarif sur 0 km).
  * Même règle en base : ezial_private.delivery_fee_for_meters.
  */
+export const MAX_DELIVERY_FEE = 4000;
 export function deliveryFeeForMeters(meters) {
   if (typeof meters !== 'number' || !Number.isFinite(meters) || meters <= 0) return null;
   if (meters <= 1200) return 500;
   if (meters <= 2000) return 800;
-  return Math.round(800 + ((meters - 2000) * 100) / 1000);
+  return Math.min(MAX_DELIVERY_FEE, Math.round(800 + ((meters - 2000) * 100) / 1000));
 }
 
 /** Clé d'adresse stable (5 décimales ≈ 1 m). */

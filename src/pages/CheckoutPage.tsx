@@ -16,7 +16,6 @@ import { isDiscountedLine, percentCodeNote, promoMessageForDisplay } from '@/sha
 import { reverseGeocode, type GeocodeResult } from '@/lib/geocoding';
 import { useAddressSearch } from '@/lib/useAddressSearch';
 import { fetchDeliveryFeeQuote, type DeliveryFeeQuote } from '@/lib/supabaseDeliveryFee';
-import DeliveryRouteSummary from '@/components/checkout/DeliveryRouteSummary';
 import CheckoutSteps from '@/components/CheckoutSteps';
 import GoogleLocationPickerMap from '@/components/GoogleLocationPickerMap';
 import PhoneField from '@/components/PhoneField';
@@ -853,7 +852,6 @@ export default function CheckoutPage() {
             {deliveryFeeText}
           </span>
         </div>
-        {deliveryQuote && <DeliveryRouteSummary quote={deliveryQuote} />}
         {deliveryToConfirmReason && <p className="mt-1 text-[11px] leading-relaxed text-ink/50">{deliveryToConfirmReason}</p>}
       </div>
       {urgentActive && <div className="flex justify-between"><span className="text-ink/60">Livraison urgente</span><span className="font-medium text-ink">{formatFCFA(estimatedUrgentFee)}</span></div>}

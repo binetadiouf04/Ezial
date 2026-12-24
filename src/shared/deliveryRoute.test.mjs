@@ -22,6 +22,11 @@ test('barème (13 déc. 2026) : 500 jusqu’à 1,2 km, 800 jusqu’à 2 km, puis
   assert.equal(deliveryFeeForMeters(3000), 900);
   assert.equal(deliveryFeeForMeters(4000), 1000);
   assert.equal(deliveryFeeForMeters(10000), 1600);
+  // plafond : 4 000 FCFA maximum (24 déc. 2026)
+  assert.equal(deliveryFeeForMeters(34000), 4000);
+  assert.equal(deliveryFeeForMeters(33900), 3990);
+  assert.equal(deliveryFeeForMeters(60000), 4000);
+  assert.equal(deliveryFeeForMeters(500000), 4000);
   assert.equal(deliveryFeeForMeters(0), null);
   assert.equal(deliveryFeeForMeters(NaN), null);
 });
