@@ -10,7 +10,7 @@ export default function CategorySidebar() {
   const toggle = (id: CategoryId) => setExpanded((prev) => prev === id ? null : id);
 
   return (
-    <aside className="sticky top-[76px] hidden lg:block w-[250px] flex-shrink-0 self-start">
+    <aside className="sticky top-[76px] hidden xl:block w-[250px] flex-shrink-0 self-start">
       <div className="py-6 pr-4">
         <h2 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink/40">Catégories</h2>
         <nav className="space-y-0.5">
