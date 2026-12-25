@@ -13,7 +13,6 @@ import SmartImage from '@/components/SmartImage';
 import { fetchSellerContacts, NO_PAYOUT_CONTACT, type SellerContact } from '@/lib/supabaseAdminSellerContacts';
 import { PayoutBadge, SellerContactButtons } from '../../components/SellerContact';
 import SellerWhatsAppCard from '../../components/SellerWhatsAppCard';
-import { adminHasDelegation } from '@/lib/supabaseDelegation';
 
 const suspensionReasons = ['Produits suspects ou contrefaits', 'Informations trompeuses', 'Comportement inapproprié', 'Non-conformité répétée'];
 
@@ -47,8 +46,6 @@ function formatDateTime(iso: string): string {
 
 export default function AdminShopDetail({ shopId }: { shopId: string }) {
   const { navigate } = usePro();
-  const [delegated, setDelegated] = useState<boolean | null>(null);
-  useEffect(() => { let off = false; void adminHasDelegation(shopId).then((v) => { if (!off) setDelegated(v); }); return () => { off = true; }; }, [shopId]);
   const [shop, setShop] = useState<AdminShopDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -155,19 +152,6 @@ export default function AdminShopDetail({ shopId }: { shopId: string }) {
       </div>
 
       <SellerWhatsAppCard shopId={shopId} />
-
-      {/* Ajouter des produits pour cette boutique : seulement si elle en a donné l'autorisation. */}
-      <div className="card p-4 space-y-2">
-        <h2 className="text-sm font-semibold text-ink">Ajouter des produits pour cette boutique</h2>
-        {delegated === null ? <p className="text-sm text-ink/45">Vérification de l’autorisation…</p> : delegated ? (
-          <>
-            <p className="text-xs text-green-700">La boutique a donné son autorisation.</p>
-            <button onClick={() => navigate(`/admin/boutiques/${shopId}/nouveau-produit`)} className="btn-primary !py-2 text-sm">Ajouter un produit</button>
-          </>
-        ) : (
-          <p className="text-sm text-ink/55">Pas d’autorisation. La boutique doit l’activer dans son espace vendeur (« Laisser Ezial ajouter mes produits »).</p>
-        )}
-      </div>
 
       {/* Annulations de commandes par la boutique : information seulement, aucune pénalité automatique. */}
       {cancelStats && (

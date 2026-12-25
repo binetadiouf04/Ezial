@@ -1,4 +1,5 @@
--- Retour arrière : seul le propriétaire écrit dans sa boutique, comme avant.
+-- Retrait de la délégation « Ezial ajoute des produits pour une boutique » (demande de la personne, 25 déc. 2026).
+-- Appliquée en production (migration retrait_delegation_admin_produits) : 0 délégation existait. Annule boutiques-delegation.sql.
 drop trigger if exists trg_log_admin_product_insert on public.products;
 drop function if exists ezial_private.log_admin_product_insert();
 drop function if exists public.admin_has_delegation(uuid);
