@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { isDeletedShop } from './deletedShop';
+import { countsAsSale, financeStatus, remainingDue, salesByShop, type SaleLedgerRow, type ShopFinanceStatus } from './adminFinancesCore';
 
 // Real seller financial tracking, built on the pre-existing
 // public.seller_transactions table (schema confirmed with the user before
@@ -8,19 +9,9 @@ import { isDeletedShop } from './deletedShop';
 // ('sale','commission','payout','refund','adjustment'), status in
 // ('pending','available','paid','cancelled')).
 //
-// Sales/commission/net figures are read from order_shops.subtotal /
-// commission_amount / net_amount — computed and stored once, server-side,
-// by create_order() itself (per shop, at that shop's own plan rate: 10%
-// Free / 8% Premium, trial or paid, read from seller_subscriptions at
-// order time; on the amount actually paid after discount, delivery fees
-// never included — see the migration this file ships with). Never
-// recomputed here with a flat rate: the rate depends on each shop's own
-// plan and can differ shop by shop within the same order, and trusting a
-// rate computed in the browser at all is not something a real payout
-// amount can be built on. Payouts are
-// only ever written through the record_seller_payout() RPC (security
-// definer) — never inserted directly from the client, so the "amount
-// can't exceed what's owed" rule is enforced in the database.
+// Ventes, commission et net viennent du registre des ventes (type « sale ») : une ligne n'y est écrite, côté serveur, qu'une fois
+// la commande payée, avec la commission calculée au moment de la vente ; elle passe à « cancelled » si la vente est annulée.
+// Rien n'est recalculé ici. Règles : adminFinancesCore.ts. Les versements passent uniquement par des fonctions serveur.
 
 export interface AdminShopFinanceSummary {
   shopId: string;
@@ -31,7 +22,7 @@ export interface AdminShopFinanceSummary {
   netToSeller: number;
   alreadyPaid: number;
   remaining: number;
-  status: 'no_sales' | 'settled' | 'owing';
+  status: ShopFinanceStatus;
 }
 
 export interface AdminFinanceOverview {
@@ -42,27 +33,14 @@ export interface AdminFinanceOverview {
   shops: AdminShopFinanceSummary[];
 }
 
-function statusFor(netToSeller: number, remaining: number): AdminShopFinanceSummary['status'] {
-  if (netToSeller <= 0) return 'no_sales';
-  return remaining <= 0 ? 'settled' : 'owing';
-}
-
 export async function fetchAdminFinanceOverview(): Promise<AdminFinanceOverview> {
-  const [{ data: shopRows }, { data: orderShopRows }, { data: payoutRows }] = await Promise.all([
-    supabase.from('shops').select('id, name, logo_url, status').order('name', { ascending: true }),
-    supabase.from('order_shops').select('shop_id, subtotal, commission_amount, net_amount'),
+  const [{ data: shopRows }, { data: saleRows }, { data: payoutRows }] = await Promise.all([
+    supabase.from('shops').select('id, name, logo_url, status, is_official').order('name', { ascending: true }),
+    supabase.from('seller_transactions').select('shop_id, gross_amount, commission_amount, net_amount, status').eq('type', 'sale'),
     supabase.from('seller_transactions').select('shop_id, net_amount').eq('type', 'payout').eq('status', 'paid'),
   ]);
 
-  const grossByShop = new Map<string, number>();
-  const commissionByShop = new Map<string, number>();
-  const netByShop = new Map<string, number>();
-  for (const row of orderShopRows ?? []) {
-    const sid = row.shop_id as string;
-    grossByShop.set(sid, (grossByShop.get(sid) ?? 0) + ((row.subtotal as number) ?? 0));
-    commissionByShop.set(sid, (commissionByShop.get(sid) ?? 0) + ((row.commission_amount as number) ?? 0));
-    netByShop.set(sid, (netByShop.get(sid) ?? 0) + ((row.net_amount as number) ?? 0));
-  }
+  const totals = salesByShop((saleRows ?? []) as SaleLedgerRow[]);
 
   const paidByShop = new Map<string, number>();
   for (const row of payoutRows ?? []) {
@@ -72,12 +50,11 @@ export async function fetchAdminFinanceOverview(): Promise<AdminFinanceOverview>
 
   // Une boutique supprimée n'est listée que si elle a un historique de ventes
   // (l'argent éventuellement dû doit rester visible).
-  const shops: AdminShopFinanceSummary[] = (shopRows ?? []).filter((s) => !isDeletedShop(s) || grossByShop.has(s.id as string)).map((s) => {
-    const sales = grossByShop.get(s.id as string) ?? 0;
-    const commission = commissionByShop.get(s.id as string) ?? 0;
-    const netToSeller = netByShop.get(s.id as string) ?? 0;
+  const shops: AdminShopFinanceSummary[] = (shopRows ?? []).filter((s) => !isDeletedShop(s) || totals.has(s.id as string)).map((s) => {
+    const { sales, commission, net: netToSeller } = totals.get(s.id as string) ?? { sales: 0, commission: 0, net: 0 };
+    const isOfficial = s.is_official === true;
     const alreadyPaid = paidByShop.get(s.id as string) ?? 0;
-    const remaining = netToSeller - alreadyPaid;
+    const remaining = remainingDue(netToSeller, alreadyPaid, isOfficial);
     return {
       shopId: s.id as string,
       shopName: (s.name as string) ?? '',
@@ -87,7 +64,7 @@ export async function fetchAdminFinanceOverview(): Promise<AdminFinanceOverview>
       netToSeller,
       alreadyPaid,
       remaining,
-      status: statusFor(netToSeller, remaining),
+      status: financeStatus(netToSeller, remaining, isOfficial),
     };
   });
 
@@ -123,15 +100,16 @@ export interface AdminShopFinanceDetail {
 }
 
 export async function fetchAdminShopFinanceDetail(shopId: string): Promise<AdminShopFinanceDetail | null> {
-  const { data: shopRow, error } = await supabase.from('shops').select('id, name, logo_url').eq('id', shopId).maybeSingle();
+  const { data: shopRow, error } = await supabase.from('shops').select('id, name, logo_url, is_official').eq('id', shopId).maybeSingle();
   if (error || !shopRow) return null;
 
-  const [{ data: orderShopRows }, { data: payoutRows }] = await Promise.all([
-    supabase.from('order_shops').select('id, order_id, subtotal, commission_amount, net_amount').eq('shop_id', shopId),
+  const [{ data: ledgerRows }, { data: payoutRows }] = await Promise.all([
+    supabase.from('seller_transactions').select('id, order_id, gross_amount, commission_amount, net_amount, status, created_at').eq('shop_id', shopId).eq('type', 'sale'),
     supabase.from('seller_transactions').select('id, net_amount, status, created_at').eq('shop_id', shopId).eq('type', 'payout').order('created_at', { ascending: false }),
   ]);
 
-  const orderIds = [...new Set((orderShopRows ?? []).map((r) => r.order_id as string).filter(Boolean))];
+  const saleRows = (ledgerRows ?? []).filter((r) => countsAsSale({ status: r.status as string | null }));
+  const orderIds = [...new Set(saleRows.map((r) => r.order_id as string).filter(Boolean))];
   const { data: orderRows } = orderIds.length > 0
     ? await supabase.from('orders').select('id, order_number, created_at').in('id', orderIds)
     : { data: [] };
@@ -139,13 +117,13 @@ export async function fetchAdminShopFinanceDetail(shopId: string): Promise<Admin
     (orderRows ?? []).map((o) => [o.id as string, { order_number: o.order_number as string, created_at: o.created_at as string }]),
   );
 
-  const saleEntries: FinanceHistoryEntry[] = (orderShopRows ?? []).map((os) => {
-    const gross = (os.subtotal as number) ?? 0;
+  const saleEntries: FinanceHistoryEntry[] = saleRows.map((os) => {
+    const gross = (os.gross_amount as number) ?? 0;
     const commission = (os.commission_amount as number) ?? 0;
     const order = orderById.get(os.order_id as string);
     return {
       id: `sale-${os.id}`,
-      date: order?.created_at ?? '',
+      date: order?.created_at ?? (os.created_at as string) ?? '',
       kind: 'sale' as const,
       orderNumber: order?.order_number ?? null,
       grossAmount: gross,
@@ -171,7 +149,7 @@ export async function fetchAdminShopFinanceDetail(shopId: string): Promise<Admin
   const commission = saleEntries.reduce((sum, e) => sum + e.commissionAmount, 0);
   const netToSeller = saleEntries.reduce((sum, e) => sum + e.netAmount, 0);
   const alreadyPaid = payoutEntries.reduce((sum, e) => sum + e.netAmount, 0);
-  const remaining = netToSeller - alreadyPaid;
+  const remaining = remainingDue(netToSeller, alreadyPaid, shopRow.is_official === true);
 
   return {
     shopId: shopRow.id as string,

@@ -14,11 +14,13 @@ const statusLabels: Record<AdminFinanceOverview['shops'][number]['status'], stri
   no_sales: 'Aucune vente',
   settled: 'Soldé',
   owing: 'À verser',
+  own: 'Votre boutique',
 };
 const statusStyles: Record<AdminFinanceOverview['shops'][number]['status'], string> = {
   no_sales: 'bg-ink/5 text-ink/50 border-line',
   settled: 'bg-green-50 text-green-700 border-green-100',
   owing: 'bg-amber-50 text-amber-700 border-amber-100',
+  own: 'bg-burgundy/5 text-burgundy border-burgundy/10',
 };
 
 type Tab = 'overview' | 'pay' | 'balances' | 'campaigns' | 'refunds';
