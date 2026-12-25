@@ -85,12 +85,16 @@ export interface AdminDashboardStats {
   recentOrders: AdminOrderSummary[];
 }
 
+// Une commande dont le paiement n'a jamais abouti (échoué, expiré, abandonné) n'est pas une commande :
+// même règle que public.order_is_unpaid() en base (payment_required ET jamais payée).
+const REAL_ORDER_FILTER = 'payment_required.eq.false,paid_processed_at.not.is.null';
+
 export async function fetchAdminDashboardStats(): Promise<AdminDashboardStats> {
   const [ordersCountRes, shopsCountRes, productsCountRes, recentRes, activeDeliveryIds] = await Promise.all([
-    supabase.from('orders').select('id', { count: 'exact', head: true }),
+    supabase.from('orders').select('id', { count: 'exact', head: true }).or(REAL_ORDER_FILTER),
     supabase.from('shops').select('id', { count: 'exact', head: true }).neq('status', 'deleted').neq('name', DELETED_SHOP_NAME),
     supabase.from('products').select('id', { count: 'exact', head: true }).eq('status', 'active'),
-    supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(5),
+    supabase.from('orders').select('*').or(REAL_ORDER_FILTER).order('created_at', { ascending: false }).limit(5),
     fetchActiveDeliveryOrderIds(),
   ]);
 
@@ -106,7 +110,7 @@ export async function fetchAdminDashboardStats(): Promise<AdminDashboardStats> {
 
 export async function fetchAdminOrders(): Promise<AdminOrderSummary[]> {
   const [{ data, error }, activeDeliveryIds] = await Promise.all([
-    supabase.from('orders').select('*').order('created_at', { ascending: false }),
+    supabase.from('orders').select('*').or(REAL_ORDER_FILTER).order('created_at', { ascending: false }),
     fetchActiveDeliveryOrderIds(),
   ]);
   if (error || !data) return [];
