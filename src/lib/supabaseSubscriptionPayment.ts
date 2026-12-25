@@ -1,7 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from './supabaseClient';
 import { toQr, type OrangeQr } from './supabaseOrangeMoney';
-import { toSession, WAVE_REGION, type WaveSession } from './supabaseWave';
+import { toSession, WAVE_REGION_QUERY, type WaveSession } from './supabaseWave';
 import { isSubscriptionPayState, type SubscriptionPayPeriod, type SubscriptionPayState, type SubscriptionProvider } from './subscriptionPaymentCore';
 
 // Paiement de l'abonnement Ezial Plus avec Wave ou Orange Money. La session (QR Orange ou page Wave) est créée par la fonction Edge
@@ -13,7 +13,7 @@ export type StartSubscriptionResult = { qr: OrangeQr; amount: number } | { wave:
 
 export async function startSubscriptionPayment(shopId: string, period: SubscriptionPayPeriod, provider: SubscriptionProvider = 'orange_money'): Promise<StartSubscriptionResult> {
   const label = provider === 'wave' ? 'Wave' : 'Orange Money';
-  const { data, error } = await supabase.functions.invoke(SUBSCRIPTION_INITIATE_FUNCTION, { body: { shopId, billingPeriod: period, provider }, region: WAVE_REGION });
+  const { data, error } = await supabase.functions.invoke(SUBSCRIPTION_INITIATE_FUNCTION + WAVE_REGION_QUERY, { body: { shopId, billingPeriod: period, provider } });
   if (error) {
     if (error instanceof FunctionsHttpError) {
       try {

@@ -1,4 +1,4 @@
-import { FunctionRegion, FunctionsHttpError } from '@supabase/supabase-js';
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from './supabaseClient';
 import { isWaveLink } from './orderPayment';
 import { PAYMENT_INITIATE_FUNCTION } from './supabaseOrangeMoney';
@@ -13,7 +13,10 @@ import { PAYMENT_INITIATE_FUNCTION } from './supabaseOrangeMoney';
 
 // Wave n'accepte que des adresses serveur listées : on exécute toujours la création du paiement
 // dans la même région (Paris), pour que l'adresse de sortie reste dans les plages autorisées.
-export const WAVE_REGION = FunctionRegion.EuWest3;
+// La région passe par l'adresse (forceFunctionRegion) et JAMAIS par l'option « region » de functions.invoke : celle-ci ajoute
+// l'en-tête « x-region », que nos fonctions n'autorisent pas (CORS) ; le navigateur bloquait alors l'appel avant l'envoi
+// (paiements Wave des 24 et 25 déc. 2026 jamais lancés, sans trace en base). Test : src/lib/waveRegion.test.mjs.
+export const WAVE_REGION_QUERY = '?forceFunctionRegion=eu-west-3';
 
 export interface WaveSession {
   transactionId: string;
@@ -30,7 +33,7 @@ export function toSession(transactionId: unknown, url: unknown, expiresAt: unkno
 
 /** Crée (ou réutilise, si elle est encore valable) la session de paiement Wave d'une commande. */
 export async function startWavePayment(orderId: string): Promise<{ session: WaveSession } | { error: string }> {
-  const { data, error } = await supabase.functions.invoke(PAYMENT_INITIATE_FUNCTION, { body: { orderId, provider: 'wave' }, region: WAVE_REGION });
+  const { data, error } = await supabase.functions.invoke(PAYMENT_INITIATE_FUNCTION + WAVE_REGION_QUERY, { body: { orderId, provider: 'wave' } });
   if (error) {
     if (error instanceof FunctionsHttpError) {
       try {
