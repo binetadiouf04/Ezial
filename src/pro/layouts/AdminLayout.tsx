@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { getStaffSpace, publicSiteOrigin } from '@/lib/staffSpace';
 import { usePro } from '../ProContext';
 import { navigateTo } from '@/store/AppContext';
-import { LayoutDashboard, ShoppingBag, Package, Store, Wallet, LogOut, ArrowLeft, Layers, Truck, AlertTriangle, Star, Megaphone, MessageCircle, Menu, X, Landmark, ShieldCheck, Undo2, Crown, PackageSearch, Ticket, UserCog, ClipboardList } from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, Package, Store, Wallet, LogOut, ArrowLeft, Layers, Truck, AlertTriangle, Star, Megaphone, Menu, X, Landmark, Undo2, PackageSearch, Ticket, UserCog, ClipboardList } from 'lucide-react';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import AdminContent from '../pages/admin/AdminContent';
 import AdminOrders from '../pages/admin/AdminOrders';
@@ -11,14 +11,11 @@ import AdminClaims from '../pages/admin/AdminClaims';
 import AdminClaimDetail from '../pages/admin/AdminClaimDetail';
 import AdminReviews from '../pages/admin/AdminReviews';
 import AdminPushCampaigns from '../pages/admin/AdminPushCampaigns';
-import AdminWhatsApp from '../pages/admin/AdminWhatsApp';
 import AdminProducts from '../pages/admin/AdminProducts';
 import AdminSuppliers from '../pages/admin/AdminSuppliers';
 import AdminSupplierHub from '../pages/admin/AdminSupplierHub';
-import AdminInventory from '../pages/admin/AdminInventory';
 import AdminShops from '../pages/admin/AdminShops';
 import AdminShopDetail from '../pages/admin/AdminShopDetail';
-import AdminShopNewProduct from '../pages/admin/AdminShopNewProduct';
 import AdminDeliveries from '../pages/admin/AdminDeliveries';
 import AdminDeliveryDetail from '../pages/admin/AdminDeliveryDetail';
 import AdminDrivers from '../pages/admin/AdminDrivers';
@@ -27,12 +24,10 @@ import AdminFinances from '../pages/admin/AdminFinances';
 import AdminShopFinanceDetail from '../pages/admin/AdminShopFinanceDetail';
 import AdminPayments from '../pages/admin/AdminPayments';
 import AdminRefunds from '../pages/admin/AdminRefunds';
-import AdminSubscriptions from '../pages/admin/AdminSubscriptions';
 import AdminBlog from '../pages/admin/AdminBlog';
 import AdminBlogForm from '../pages/admin/AdminBlogForm';
 import AdminBlogPreview from '../pages/admin/AdminBlogPreview';
 import AdminBlogCategories from '../pages/admin/AdminBlogCategories';
-import AdminSecurity from '../pages/admin/AdminSecurity';
 import AdminTickets from '../pages/admin/AdminTickets';
 import AdminTicketDetail from '../pages/admin/AdminTicketDetail';
 import AdminAccounts from '../pages/admin/AdminAccounts';
@@ -51,17 +46,13 @@ const adminNavItems = [
   { route: '/admin/produits', label: 'Produits', icon: Package },
   { route: '/admin/avis', label: 'Avis', icon: Star },
   { route: '/admin/notifications-promo', label: 'Promo', icon: Megaphone },
-  { route: '/admin/whatsapp', label: 'WhatsApp', icon: MessageCircle },
   { route: '/admin/boutiques', label: 'Boutiques', icon: Store },
   { route: '/admin/fournisseurs', label: 'Fournisseurs', icon: PackageSearch },
-  { route: '/admin/inventaire', label: 'Inventaire', icon: ClipboardList },
   { route: '/admin/livreurs', label: 'Livreurs', icon: Truck },
   { route: '/admin/contenu', label: 'Contenu', icon: Layers },
   { route: '/admin/finances', label: 'Finances', icon: Wallet },
   { route: '/admin/paiements', label: 'Paiements', icon: Landmark },
-  { route: '/admin/abonnements', label: 'Abonnements', icon: Crown },
   { route: '/admin/remboursements', label: 'Remboursements', icon: Undo2 },
-  { route: '/admin/securite', label: 'Sécurité', icon: ShieldCheck },
 ];
 
 export default function AdminLayout() {
@@ -85,8 +76,7 @@ export default function AdminLayout() {
 
   const orderDetailMatch = clean.match(/^\/admin\/commandes\/(.+)$/);
   const claimDetailMatch = clean.match(/^\/admin\/reclamations\/(.+)$/);
-  const shopNewProductMatch = clean.match(/^\/admin\/boutiques\/([^/]+)\/nouveau-produit$/);
-  const shopDetailMatch = clean.match(/^\/admin\/boutiques\/([^/]+)$/);
+  const shopDetailMatch = clean.match(/^\/admin\/boutiques\/(.+)$/);
   const deliveryDetailMatch = clean.match(/^\/admin\/livraisons\/(.+)$/);
   const supplierDetailMatch = clean.match(/^\/admin\/fournisseurs\/(.+)$/);
   const driverDetailMatch = clean.match(/^\/admin\/livreurs\/(.+)$/);
@@ -118,12 +108,9 @@ export default function AdminLayout() {
     if (clean === '/admin/produits') return <AdminProducts />;
     if (clean === '/admin/avis') return <AdminReviews />;
     if (clean === '/admin/notifications-promo') return <AdminPushCampaigns />;
-    if (clean === '/admin/whatsapp') return <AdminWhatsApp />;
     if (clean === '/admin/boutiques') return <AdminShops />;
-    if (shopNewProductMatch) return <AdminShopNewProduct shopId={shopNewProductMatch[1]} />;
     if (shopDetailMatch) return <AdminShopDetail shopId={shopDetailMatch[1]} />;
     if (clean === '/admin/fournisseurs') return <AdminSupplierHub tab="fiches" />;
-    if (clean === '/admin/inventaire') return <AdminInventory />;
     if (clean === '/admin/fournisseurs/demandes' || clean === '/admin/demandes-fournisseurs') return <AdminSupplierHub tab="demandes" />;
     if (clean === '/admin/fournisseurs/versements' || clean === '/admin/versements-fournisseurs') return <AdminSupplierHub tab="versements" />;
     if (clean === '/admin/fournisseurs/marge' || clean === '/admin/finance-fournisseurs') return <AdminSupplierHub tab="marge" />;
@@ -141,9 +128,7 @@ export default function AdminLayout() {
     if (clean === '/admin/finances') return <AdminFinances />;
     if (financeDetailMatch) return <AdminShopFinanceDetail shopId={financeDetailMatch[1]} />;
     if (clean === '/admin/paiements') return <AdminPayments />;
-    if (clean === '/admin/abonnements') return <AdminSubscriptions />;
     if (clean === '/admin/remboursements') return <AdminRefunds />;
-    if (clean === '/admin/securite') return <AdminSecurity />;
     return null;
   };
 
