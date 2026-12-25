@@ -331,6 +331,12 @@ export async function cancelOrderShop(orderShopId: string, reason: CancelReason,
   return { ok: true, already: !!r.already, refundRequired: !!r.refund_required, refundAmount: r.refund_amount ?? 0, orderCancelled: !!r.order_cancelled };
 }
 
+/** Rétablit une part annulée, payée et non remboursée (fonction admin_restore_order_shop, docs/sql/retablir-commande.sql). */
+export async function restoreOrderShop(orderShopId: string): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await supabase.rpc('admin_restore_order_shop', { p_order_shop_id: orderShopId });
+  return error ? { ok: false, error: error.message || 'Impossible de rétablir la commande. Réessayez.' } : { ok: true };
+}
+
 export interface SellerCancellation {
   reason: CancelReason;
   note: string | null;
