@@ -181,10 +181,12 @@ export default function CheckoutPage() {
   }, [openMethods]);
   // Carte bancaire : proposée seulement si la base l'autorise pour ce client (interrupteur Admin + API Bictorys vérifiée).
   const [cardAvailable, setCardAvailable] = useState(false);
+  // Vrai une fois la réponse reçue : le message « carte en cours d'activation » n'apparaît qu'ensuite (pas de clignotement).
+  const [cardChecked, setCardChecked] = useState(false);
   useEffect(() => {
     let alive = true;
-    if (!customerUser) { setCardAvailable(false); return; }
-    void fetchCardPaymentAvailable().then((ok) => { if (alive) setCardAvailable(ok); });
+    if (!customerUser) { setCardAvailable(false); setCardChecked(false); return; }
+    void fetchCardPaymentAvailable().then((ok) => { if (alive) { setCardAvailable(ok); setCardChecked(true); } });
     return () => { alive = false; };
   }, [customerUser]);
   useEffect(() => {
@@ -1302,6 +1304,12 @@ export default function CheckoutPage() {
                     );
                   })}
                 </div>
+                {cardChecked && !cardAvailable && (
+                  <p className="rounded-lg bg-cream/70 p-3 text-xs leading-relaxed text-ink/70" role="status">
+                    Le paiement par carte bancaire (Visa, Mastercard) est en cours d’activation. En attendant, vous pouvez payer avec Orange Money
+                    {openMethods?.wave ? ' ou Wave' : ''}, ou <button type="button" onClick={() => navigate('/info/contact')} className="font-medium text-burgundy underline underline-offset-2">contacter le service clientèle</button>.
+                  </p>
+                )}
               </div>
 
 
