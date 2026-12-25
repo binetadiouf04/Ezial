@@ -1303,6 +1303,17 @@ export default function CheckoutPage() {
                       </button>
                     );
                   })}
+                  {/* Carte bancaire pas encore ouverte au public : ligne grisée avec étiquette, non sélectionnable. */}
+                  {cardChecked && !cardAvailable && (
+                    <div className="opt-row items-center !p-4 cursor-not-allowed opacity-60" aria-disabled="true" role="group" aria-label="Carte bancaire : en cours d’activation">
+                      <span className="flex flex-shrink-0 items-center gap-1" aria-hidden="true">
+                        <img src="/paiement/visa.png" alt="" width={31} height={12} className="h-3 w-auto" />
+                        <img src="/paiement/mastercard.png" alt="" width={28} height={18} className="h-[18px] w-auto" />
+                      </span>
+                      <p className="text-sm font-medium text-ink">Carte bancaire</p>
+                      <span className="ml-auto whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">En cours d’activation</span>
+                    </div>
+                  )}
                 </div>
                 {cardChecked && !cardAvailable && (
                   <p className="rounded-lg bg-cream/70 p-3 text-xs leading-relaxed text-ink/70" role="status">
