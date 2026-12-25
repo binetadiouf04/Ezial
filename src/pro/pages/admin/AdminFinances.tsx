@@ -8,6 +8,7 @@ import SmartImage from '@/components/SmartImage';
 import AdminPromotions from './AdminPromotions';
 import AdminPayDue from './AdminPayDue';
 import AdminBalances from './AdminBalances';
+import AdminRefunds from './AdminRefunds';
 
 const statusLabels: Record<AdminFinanceOverview['shops'][number]['status'], string> = {
   no_sales: 'Aucune vente',
@@ -20,11 +21,11 @@ const statusStyles: Record<AdminFinanceOverview['shops'][number]['status'], stri
   owing: 'bg-amber-50 text-amber-700 border-amber-100',
 };
 
-type Tab = 'overview' | 'pay' | 'balances' | 'campaigns';
+type Tab = 'overview' | 'pay' | 'balances' | 'campaigns' | 'refunds';
 
-export default function AdminFinances() {
+export default function AdminFinances({ initialTab = 'overview' }: { initialTab?: Tab } = {}) {
   const { navigate } = usePro();
-  const [tab, setTab] = useState<Tab>('overview');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [overview, setOverview] = useState<AdminFinanceOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const rememberBeforeLeaving = useScrollMemory('admin-finances', !loading);
@@ -60,11 +61,13 @@ export default function AdminFinances() {
         <button onClick={() => setTab('pay')} className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'pay' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>À payer</button>
         <button onClick={() => setTab('balances')} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'balances' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>Soldes</button>
         <button onClick={() => setTab('campaigns')} className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'campaigns' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>Campagnes</button>
+        <button onClick={() => setTab('refunds')} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'refunds' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>Remboursements</button>
       </div>
 
       {tab === 'pay' && <AdminPayDue />}
       {tab === 'balances' && <AdminBalances />}
       {tab === 'campaigns' && <AdminPromotions />}
+      {tab === 'refunds' && <AdminRefunds />}
 
       {tab === 'overview' && (
       <>
