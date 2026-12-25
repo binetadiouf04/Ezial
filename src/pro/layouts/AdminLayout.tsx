@@ -18,7 +18,6 @@ import AdminShops from '../pages/admin/AdminShops';
 import AdminShopDetail from '../pages/admin/AdminShopDetail';
 import AdminDeliveries from '../pages/admin/AdminDeliveries';
 import AdminDeliveryDetail from '../pages/admin/AdminDeliveryDetail';
-import AdminDrivers from '../pages/admin/AdminDrivers';
 import AdminDriverDetail from '../pages/admin/AdminDriverDetail';
 import AdminFinances from '../pages/admin/AdminFinances';
 import AdminShopFinanceDetail from '../pages/admin/AdminShopFinanceDetail';
@@ -30,6 +29,7 @@ import AdminBlogCategories from '../pages/admin/AdminBlogCategories';
 import AdminTickets from '../pages/admin/AdminTickets';
 import AdminTicketDetail from '../pages/admin/AdminTicketDetail';
 import AdminAccounts from '../pages/admin/AdminAccounts';
+import AdminShippingHub, { SHIPPING_HUB_ROUTE } from '../pages/admin/AdminShippingHub';
 import AdminNotificationBell from '../components/AdminNotificationBell';
 
 const TICKETS_ROUTE = '/admin/tickets';
@@ -47,7 +47,7 @@ const adminNavItems = [
   { route: '/admin/notifications-promo', label: 'Promo', icon: Megaphone },
   { route: '/admin/boutiques', label: 'Boutiques', icon: Store },
   { route: '/admin/fournisseurs', label: 'Fournisseurs', icon: PackageSearch },
-  { route: '/admin/livreurs', label: 'Livreurs', icon: Truck },
+  { route: SHIPPING_HUB_ROUTE, label: 'Livraison et expédition', icon: Truck },
   { route: '/admin/contenu', label: 'Contenu', icon: Layers },
   { route: '/admin/finances', label: 'Finances', icon: Wallet },
   { route: '/admin/paiements', label: 'Paiements', icon: Landmark },
@@ -121,7 +121,9 @@ export default function AdminLayout() {
     if (blogPreviewMatch) return <AdminBlogPreview postId={blogPreviewMatch[1]} />;
     if (clean === '/admin/livraisons') return <AdminDeliveries />;
     if (deliveryDetailMatch) return <AdminDeliveryDetail missionId={deliveryDetailMatch[1]} />;
-    if (clean === '/admin/livreurs') return <AdminDrivers />;
+    if (clean === SHIPPING_HUB_ROUTE) return <AdminShippingHub tab="gp" />;
+    if (clean === `${SHIPPING_HUB_ROUTE}/livreurs` || clean === '/admin/livreurs') return <AdminShippingHub tab="livreurs" />;
+    if (clean === `${SHIPPING_HUB_ROUTE}/destinations`) return <AdminShippingHub tab="destinations" />;
     if (driverDetailMatch) return <AdminDriverDetail driverId={driverDetailMatch[1]} />;
     if (clean === '/admin/finances') return <AdminFinances />;
     if (financeDetailMatch) return <AdminShopFinanceDetail shopId={financeDetailMatch[1]} />;
@@ -155,6 +157,8 @@ export default function AdminLayout() {
     if (itemRoute === '/admin/contenu' && clean.startsWith('/admin/blog')) return true;
     // Les remboursements sont un onglet de « Finances ».
     if (itemRoute === '/admin/finances' && clean.startsWith('/admin/remboursements')) return true;
+    // Livreurs (fiches et détail), livraisons et GP appartiennent à « Livraison et expédition ».
+    if (itemRoute === SHIPPING_HUB_ROUTE && (clean.startsWith('/admin/livreurs') || clean.startsWith('/admin/livraisons'))) return true;
     return clean.startsWith(itemRoute);
   };
 
