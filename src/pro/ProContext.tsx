@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { getStaffSpace } from '@/lib/staffSpace';
 import { readProMarker, writeProMarker, clearProMarker, hasStoredSupabaseSession } from './proAuthMarker';
 import { checkSellerSession } from './sellerSessionCheck';
+import type { TeamSection } from '@/lib/shopTeamCore';
 
 type Route = string;
 
@@ -160,6 +161,8 @@ interface ProState extends AuthState {
   // hardcoded id/slug/name. Drives removing the active-product limit for
   // the official Ezial shop (SellerProducts, SellerDashboard).
   sellerShopIsOfficial: boolean;
+  /** null = propriétaire ; sinon personne de l'équipe d'Ezial Boutique, limitée à ces pages (la base revérifie tout). */
+  sellerMemberSections: TeamSection[] | null;
   // Seller login — authenticates seller_code + password against Supabase
   // Auth, then verifies the account owns a real shop (shops.owner_id =
   // auth.uid()) before granting access.
@@ -308,6 +311,9 @@ export function ProProvider({ children }: { children: ReactNode }) {
   const [sellerShop, setSellerShop] = useState<Shop | null>(null);
   const [sellerSupabaseShopId, setSellerSupabaseShopId] = useState<string | null>(null);
   const [sellerShopIsOfficial, setSellerShopIsOfficial] = useState(false);
+  const [sellerMemberSections, setSellerMemberSections] = useState<TeamSection[] | null>(null);
+  // Rempli par la vérification du compte (connexion ou reprise), lu par login().
+  const memberSectionsRef = useRef<TeamSection[] | null>(null);
   const [sellerTransactions] = useState(initialTransactions);
   const [driverAvailable, setDriverAvailable] = useState(true);
   // Real, Supabase-backed missions visible to the signed-in driver — starts
@@ -460,6 +466,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
       setSellerShop(shop ?? null);
       setSellerSupabaseShopId(shopInfo?.supabaseShopId ?? null);
       setSellerShopIsOfficial(shopInfo?.isOfficial ?? false);
+      setSellerMemberSections(memberSectionsRef.current);
     }
     if (r === 'driver') {
       // The QR-code deep link (/pro?driver_order=...) can only be resolved
@@ -514,12 +521,14 @@ export function ProProvider({ children }: { children: ReactNode }) {
         return;
       }
       const { shop } = check;
+      memberSectionsRef.current = shop.memberSections;
       if (marker) {
         setRole('seller');
         setIdentifier(marker.identifier);
         setName(shop.shopName);
         setSellerSupabaseShopId(shop.shopId);
         setSellerShopIsOfficial(shop.isOfficial);
+        setSellerMemberSections(shop.memberSections);
         if (requested === '/') { setRoute('/seller'); writeProRoute('/seller'); }
         setSellerShop(initialShops.find((s) => s.sellerId === marker.identifier) ?? null);
       } else {
@@ -574,6 +583,8 @@ export function ProProvider({ children }: { children: ReactNode }) {
     setSellerShop(null);
     setSellerSupabaseShopId(null);
     setSellerShopIsOfficial(false);
+    memberSectionsRef.current = null;
+    setSellerMemberSections(null);
     setDriverVisibleMissions([]);
     setDriverActionError(null);
     setAdminMfaChallenge(null);
@@ -665,6 +676,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
     const id = rawIdentifier.trim();
     const result = await signInSeller(id, password);
     if ('error' in result) return { error: result.error, code: result.code };
+    memberSectionsRef.current = result.memberSections;
     return { shop: { sellerId: id.toUpperCase(), name: result.shopName, supabaseShopId: result.shopId, isOfficial: result.isOfficial } };
   }, []);
 
@@ -1027,6 +1039,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
     updateSellerPin,
     sellerSupabaseShopId,
     sellerShopIsOfficial,
+    sellerMemberSections,
     verifySellerLogin,
     resendSellerConfirmationForLogin,
     signUpSellerAccount,

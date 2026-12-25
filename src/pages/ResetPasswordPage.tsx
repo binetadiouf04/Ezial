@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { staffSpaceOrigin } from '@/lib/staffSpace';
+import { fetchMyShopAccess } from '@/lib/supabaseShopTeam';
 import PasswordField from '@/components/PasswordField';
 import { Check, Loader2, AlertCircle } from 'lucide-react';
 
@@ -32,6 +33,7 @@ export default function ResetPasswordPage({ invite = false }: { invite?: boolean
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const [teamShop, setTeamShop] = useState('');
   const [linkValid, setLinkValid] = useState<'checking' | 'valid' | 'invalid'>('checking');
 
   useEffect(() => {
@@ -49,6 +51,11 @@ export default function ResetPasswordPage({ invite = false }: { invite?: boolean
     const { error: updateError } = await supabase.auth.updateUser({ password });
     setSubmitting(false);
     if (updateError) { setLinkValid('invalid'); return; }
+    if (invite) {
+      // Équipe d'Ezial Boutique : la session est gardée, l'espace boutique s'ouvre directement.
+      const access = await fetchMyShopAccess();
+      if (access && 'shopId' in access) { setTeamShop(access.shopName); setDone(true); window.setTimeout(() => goTo('/pro/seller'), 1500); return; }
+    }
     setDone(true);
     if (invite) {
       // La personne se connecte ensuite elle-même (courriel + mot de passe) dans Ezial Pro, où son
@@ -72,6 +79,11 @@ export default function ResetPasswordPage({ invite = false }: { invite?: boolean
         <h1 className="font-display text-xl font-semibold text-ink">{invite ? 'Bienvenue sur Ezial Pro' : 'Nouveau mot de passe'}</h1>
         {linkValid === 'checking' ? (
           <div className="mt-6 flex justify-center"><Loader2 size={20} className="animate-spin text-ink/30" /></div>
+        ) : done && teamShop ? (
+          <div className="mt-5 space-y-4">
+            <p className="flex items-center gap-2 text-sm font-medium text-green-700"><Check size={16} /> Mot de passe enregistré.</p>
+            <button onClick={() => goTo('/pro/seller')} className="btn-primary w-full">Ouvrir {teamShop}</button>
+          </div>
         ) : done && invite ? (
           <div className="mt-5 space-y-4">
             <p className="flex items-center gap-2 text-sm font-medium text-green-700"><Check size={16} /> Mot de passe enregistré.</p>
@@ -101,7 +113,7 @@ export default function ResetPasswordPage({ invite = false }: { invite?: boolean
           </div>
         ) : (
           <div className="mt-5 space-y-4">
-            <p className="text-sm text-ink/55">{invite ? 'Choisissez votre mot de passe pour activer votre accès aux tickets de livraison.' : 'Choisissez un nouveau mot de passe pour votre compte.'}</p>
+            <p className="text-sm text-ink/55">{invite ? 'Choisissez votre mot de passe pour activer votre accès.' : 'Choisissez un nouveau mot de passe pour votre compte.'}</p>
             <div>
               <label className="block text-xs font-medium text-ink/60 mb-1.5">Nouveau mot de passe</label>
               <PasswordField value={password} onChange={setPassword} placeholder="8 caractères minimum" />

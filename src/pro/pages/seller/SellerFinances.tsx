@@ -38,7 +38,7 @@ async function loadPaymentsState(shopId: string): Promise<PaymentsState> {
 }
 
 export default function SellerFinances() {
-  const { sellerSupabaseShopId, sellerShopIsOfficial } = usePro();
+  const { sellerSupabaseShopId, sellerShopIsOfficial, sellerMemberSections } = usePro();
   const [transactions, setTransactions] = useState<SellerTransactionRow[]>([]);
   const [grossTotal, setGrossTotal] = useState(0);
   const [commissionTotal, setCommissionTotal] = useState(0);
@@ -153,8 +153,9 @@ export default function SellerFinances() {
 
       {payments.kind === 'ready' && (
         <>
-          <SellerPayoutMethodCard methods={payments.methods} onSubmitted={reloadPayments} />
-          <SellerPayoutHistory payouts={payments.payouts} />
+          {/* Compte de versement : la propriétaire seulement. */}
+          {!sellerMemberSections && <SellerPayoutMethodCard methods={payments.methods} onSubmitted={reloadPayments} />}
+          {!sellerMemberSections && <SellerPayoutHistory payouts={payments.payouts} />}
         </>
       )}
 

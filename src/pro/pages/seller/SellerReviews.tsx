@@ -12,23 +12,23 @@ function formatDate(iso: string): string {
 }
 
 export default function SellerReviews() {
-  const { sellerShop } = usePro();
+  const { sellerSupabaseShopId } = usePro();
   const [reviews, setReviews] = useState<SellerReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
   const load = useCallback(async () => {
-    if (!sellerShop) return;
+    if (!sellerSupabaseShopId) return;
     setLoading(true);
     setLoadError('');
     try {
-      setReviews(await fetchSellerReviews(sellerShop.id));
+      setReviews(await fetchSellerReviews(sellerSupabaseShopId));
     } catch {
       setLoadError('Chargement impossible. Réessayez.');
     } finally {
       setLoading(false);
     }
-  }, [sellerShop]);
+  }, [sellerSupabaseShopId]);
 
   useEffect(() => { void load(); }, [load]);
 
