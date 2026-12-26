@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toGa4, toMeta, itemsValue, isPrivateArea, isSensitivePath, sanitizePath, parseConsent, consentSignals, CURRENCY } from './trackingCore.ts';
+import { toGa4, toMeta, itemsValue, isPrivateArea, isSensitivePath, sanitizePath, parseConsent, consentSignals, CURRENCY, isTrackablePurchase } from './trackingCore.ts';
 
 const a = { id: 'EZ-EZI-0153', name: 'Veste perfecto', price: 16000, quantity: 2, category: 'vetements', subcategory: 'femme', shop: 'Ezial Boutique', variant: 'M / Noir' };
 const b = { id: 'EZ-TIA-0001', name: 'Bague', price: 2500 };
@@ -62,4 +62,13 @@ test('purchase : la valeur peut être le montant réellement payé hors livraiso
   assert.equal(toGa4(e).params.value, 30000);
   assert.equal(toMeta(e).params.value, 30000);
   assert.equal(toGa4({ ...e, value: undefined }).params.value, 34500);
+});
+
+test('achat compté aussi au retour de Wave / Orange Money, jamais pour une ancienne commande', () => {
+  const now = Date.parse('2026-12-26T12:00:00Z'); const o = { paymentStatus: 'paid', orderStatus: 'confirmed', date: '2026-12-26T11:30:00Z' };
+  assert.equal(isTrackablePurchase(o, now), true);
+  assert.equal(isTrackablePurchase({ ...o, paymentStatus: 'pending' }, now), false);
+  assert.equal(isTrackablePurchase({ ...o, orderStatus: 'cancelled' }, now), false);
+  assert.equal(isTrackablePurchase({ ...o, date: '2026-12-25T11:30:00Z' }, now), false);
+  assert.equal(isTrackablePurchase({ ...o, date: '' }, now), false);
 });
