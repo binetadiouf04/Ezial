@@ -35,6 +35,10 @@ const errorBox = (msg: string) => (
 
 // ───────────────────────── Envoi automatique ─────────────────────────
 
+// Aucun envoi de remboursement n'est branché : « Autoriser l'envoi » et ses réglages ne faisaient rien partir. Masqués tant que
+// la propriétaire n'a pas validé le remboursement automatique (argent réel). Passer à true le jour où l'envoi existe.
+const REFUND_SENDING_LIVE: boolean = false;
+
 function SettingsBlock({ settings, loading, error, onChanged }: {
   settings: RefundSettings | null; loading: boolean; error: string; onChanged: () => Promise<void>;
 }) {
@@ -122,7 +126,7 @@ function RefundCard({ r, onChanged, cardRefundApi }: { r: CustomerRefund; onChan
   const toggle = (p: 'phone' | 'manual' | 'cancel') => { setPanel((cur) => (cur === p ? 'none' : p)); setFormError(''); };
 
   const pending = r.status === 'pending_authorization';
-  const canAuthorize = pending && r.provider !== 'manual';
+  const canAuthorize = REFUND_SENDING_LIVE && pending && r.provider !== 'manual';
   const canManual = pending || r.status === 'uncertain' || r.status === 'failed';
   const canCancel = pending || r.status === 'authorized' || r.status === 'failed';
   const who = r.customer_name || 'le client';
@@ -302,7 +306,9 @@ export default function AdminRefunds() {
         <p className="mt-1 text-sm text-ink/55">Par le moyen de paiement initial.</p>
       </div>
 
-      <SettingsBlock settings={settings} loading={settingsLoading} error={settingsError} onChanged={loadSettings} />
+      {REFUND_SENDING_LIVE
+        ? <SettingsBlock settings={settings} loading={settingsLoading} error={settingsError} onChanged={loadSettings} />
+        : <p className="rounded-lg bg-cream p-3 text-sm text-ink/70">Remboursez le client depuis votre téléphone, puis appuyez sur « Marquer comme remboursé ».</p>}
 
       <div className="flex gap-2">
         {([['todo', 'À rembourser'], ['done', 'Remboursés']] as [Tab, string][]).map(([id, label]) => (

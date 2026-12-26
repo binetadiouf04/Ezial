@@ -74,7 +74,7 @@ function mapOrderSummary(row: OrderRow, activeDeliveryOrderIds: Set<string>): Ad
 }
 
 async function fetchActiveDeliveryOrderIds(): Promise<Set<string>> {
-  const { data } = await supabase.from('order_shops').select('order_id, fulfillment_type, status').eq('fulfillment_type', 'delivery').neq('status', 'delivered');
+  const { data } = await supabase.from('order_shops').select('order_id, fulfillment_type, status').eq('fulfillment_type', 'delivery').not('status', 'in', '(delivered,cancelled)');
   return new Set((data ?? []).map((r) => r.order_id as string));
 }
 

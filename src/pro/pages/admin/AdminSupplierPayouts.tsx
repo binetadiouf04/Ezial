@@ -125,14 +125,13 @@ function SwitchesBlock({ switches, supported, loading, error, onChanged }: {
             <span>Paiements automatiques<span className="block text-xs text-ink/45">Interrupteur général.</span></span>
           </label>
           <label className="flex items-start gap-3 text-sm text-ink">
-            <input type="checkbox" className="mt-1" checked={switches.wavePayoutsEnabled} disabled={saving || !switches.autoPaymentsEnabled} onChange={(e) => toggleWave(e.target.checked)} />
-            <span>Versements Wave<span className="block text-xs text-ink/45">Nécessite l’interrupteur général.</span></span>
+            <input type="checkbox" className="mt-1" checked={switches.wavePayoutsEnabled} disabled={saving || !switches.wavePayoutsEnabled} onChange={(e) => toggleWave(e.target.checked)} />
+            <span>Versements Wave<span className="block text-xs text-ink/45">Pas encore possible : payez à la main.</span></span>
           </label>
           <label className="flex items-start gap-3 text-sm text-ink">
             <input type="checkbox" className="mt-1" checked={switches.orangePayoutsEnabled} disabled={saving || !switches.autoPaymentsEnabled} onChange={(e) => toggleOrange(e.target.checked)} />
             <span>Versements Orange Money<span className="block text-xs text-ink/45">Nécessite l’interrupteur général.</span></span>
           </label>
-          <p className="border-t border-line pt-3 text-xs text-ink/55">Wave : envoi automatique indisponible (API non reçue).</p>
         </div>
       )}
     </section>
@@ -142,7 +141,8 @@ function SwitchesBlock({ switches, supported, loading, error, onChanged }: {
 // ───────────────────────── Versements ─────────────────────────
 
 function PayoutCard({ p, onChanged }: { p: SupplierPayout; onChanged: () => void }) {
-  const [open, setOpen] = useState(false);
+  // À traiter : ligne ouverte d'office, pour que les boutons se voient.
+  const [open, setOpen] = useState(['pending_authorization', 'uncertain', 'failed'].includes(p.status));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [manualOpen, setManualOpen] = useState(false);
@@ -160,7 +160,8 @@ function PayoutCard({ p, onChanged }: { p: SupplierPayout; onChanged: () => void
   };
 
   const who = p.beneficiary_name || p.supplier_name || 'le fournisseur';
-  const canAuthorize = p.status === 'pending_authorization' && p.provider !== 'manual';
+  // Seul Orange Money part réellement du site ; Wave se paie à la main.
+  const canAuthorize = p.status === 'pending_authorization' && p.provider === 'orange_money';
   const canManual = p.status === 'pending_authorization' || p.status === 'uncertain' || p.status === 'failed';
   const canCancel = p.status === 'pending_authorization' || p.status === 'authorized' || p.status === 'failed';
 
@@ -238,8 +239,8 @@ function PayoutCard({ p, onChanged }: { p: SupplierPayout; onChanged: () => void
           {(canAuthorize || canManual || canCancel) && (
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2">
-                {canAuthorize && <button className="btn-primary" onClick={authorize} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Autoriser l’envoi</button>}
-                {canManual && <button className="btn-outline" onClick={() => { setManualOpen((o) => !o); setCancelOpen(false); setFormError(''); }} disabled={busy}>Paiement manuel</button>}
+                {canAuthorize && <button className="btn-primary" onClick={authorize} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Envoyer par Orange Money</button>}
+                {canManual && <button className="btn-outline" onClick={() => { setManualOpen((o) => !o); setCancelOpen(false); setFormError(''); }} disabled={busy}>J’ai déjà payé moi-même</button>}
                 {canCancel && <button className="btn-outline" onClick={() => { setCancelOpen((o) => !o); setManualOpen(false); setFormError(''); }} disabled={busy}>Annuler</button>}
               </div>
 
@@ -431,9 +432,9 @@ export default function AdminSupplierPayouts() {
       <SwitchesBlock switches={switches} supported={switchesSupported} loading={switchesLoading} error={switchesError} onChanged={loadSwitches} />
 
       <section className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-semibold text-ink">Versements</h2>
-          <select className="input-field !w-auto" value={status} onChange={(e) => setStatus(e.target.value as SupplierPayoutStatus | '')} aria-label="Filtrer par statut">
+          <select className="input-field !w-auto max-w-full" value={status} onChange={(e) => setStatus(e.target.value as SupplierPayoutStatus | '')} aria-label="Filtrer par statut">
             <option value="">Tous les statuts</option>
             {STATUS_ORDER.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
           </select>

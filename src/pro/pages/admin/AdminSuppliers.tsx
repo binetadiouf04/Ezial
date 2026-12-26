@@ -379,6 +379,14 @@ function SupplierDetail({ supplierId }: { supplierId: string }) {
               </div>
             )}
 
+            {!isNew && (
+              <label className="flex items-start gap-3">
+                <input type="checkbox" className="mt-0.5 h-5 w-5 flex-shrink-0 accent-burgundy" checked={form.autoPaymentsEnabled && autoAllowed} disabled={saving || !autoAllowed} onChange={(e) => set('autoPaymentsEnabled', e.target.checked)} />
+                <span className="text-sm font-medium text-ink">Payer automatiquement dès « prête »
+                  <span className="mt-0.5 block text-xs font-normal text-ink/55">{autoAllowed ? 'Argent réel, par Orange Money seulement. Pensez à enregistrer.' : 'Disponible une fois le paiement vérifié.'}</span>
+                </span>
+              </label>
+            )}
           </section>
 
           <section className="card space-y-4 p-4">
