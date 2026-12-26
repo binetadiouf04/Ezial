@@ -22,6 +22,12 @@ export async function fetchActiveCollections(): Promise<HomeCollection[]> {
   return data.map(parse).filter((c): c is HomeCollection => c !== null);
 }
 
+/** Une collection active par son adresse, même si elle n'est pas montrée sur l'accueil. */
+export async function fetchCollectionBySlug(slug: string): Promise<HomeCollection | null> {
+  const { data, error } = await supabase.rpc('public_collection', { p_slug: slug });
+  return error ? null : parse(data);
+}
+
 export async function fetchAdminCollections(): Promise<{ items: AdminCollection[]; error?: string }> {
   const { data, error } = await supabase.rpc('admin_collections');
   if (error || !Array.isArray(data)) return { items: [], error: 'Impossible de charger les collections.' };

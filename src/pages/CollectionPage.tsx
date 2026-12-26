@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
 import ProductGrid from '@/components/ProductGrid';
-import { fetchActiveCollections, type HomeCollection } from '@/lib/supabaseCollections';
+import { fetchCollectionBySlug, type HomeCollection } from '@/lib/supabaseCollections';
 
 // Page d'une collection d'événement active (Korité, Tabaski…), créée depuis l'Admin. Une collection désactivée
 // ou inconnue affiche un message neutre (jamais de produit d'une collection cachée).
@@ -12,7 +12,7 @@ export default function CollectionPage({ slug }: { slug: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    void fetchActiveCollections().then((list) => { if (!cancelled) setCollection(list.find((c) => c.slug === slug) ?? null); });
+    void fetchCollectionBySlug(slug).then((c) => { if (!cancelled) setCollection(c); });
     return () => { cancelled = true; };
   }, [slug]);
 
