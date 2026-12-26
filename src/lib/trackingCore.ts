@@ -85,6 +85,12 @@ export function toMeta(e: CommerceEvent): MetaDispatch {
   }
 }
 
+/** Achat à compter : payé, pas annulé, et commande récente (rouvrir une ancienne commande ne recompte jamais une vente). */
+export function isTrackablePurchase(o: { paymentStatus?: string; orderStatus?: string; date: string }, now: number): boolean {
+  const age = now - Date.parse(o.date);
+  return o.paymentStatus === 'paid' && o.orderStatus !== 'cancelled' && age > -10 * 60_000 && age < 3 * 60 * 60_000;
+}
+
 // ---------------------------------------------------------------- adresses de page
 
 /** Espace privé (vendeur) : jamais suivi. */

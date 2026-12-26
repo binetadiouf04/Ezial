@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { usePurchaseTracking } from '@/lib/usePurchaseTracking';
 import { useApp, type DeliveryStepStatus, type PickupStepStatus, type Order } from '@/store/AppContext';
 import { getShop } from '@/data/shops';
 import { ensureOrderDeliveryCode, fetchOrderDeliveryMissionStatus } from '@/lib/supabaseOrders';
@@ -42,6 +43,7 @@ function getOrderStatus(order: Order, effectiveStatus: DeliveryStepStatus): { la
 export default function OrderDetailPage({ orderId }: { orderId: string }) {
   const { orders, navigate, customerUser } = useApp();
   const order = orders.find((o) => o.id === orderId);
+  usePurchaseTracking(order); // retour de Wave / Orange Money : c'est ici que le client revient
   const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
   const [missionStatus, setMissionStatus] = useState<string | null>(null);
   const [claimModal, setClaimModal] = useState<'retour_echange' | 'probleme' | null>(null);
