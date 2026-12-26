@@ -25,7 +25,7 @@ export const ALL_CLOTHING_SIZES = [...new Set([...SIZE_SYSTEMS.flatMap((s) => s.
 // Soutiens-gorge (demande de la personne, 22 déc. 2026) : toujours « tour de dos + bonnet » collés, sans espace
 // (42D, 44D, 52F), jamais mélangés avec les tailles de vêtements. Tailles enregistrées telles quelles, jamais converties
 // d'un système à l'autre. Une taille hors de cette liste reste possible (taille personnalisée), sous le même format.
-export const BRA_BANDS = range(34, 60, 2);
+export const BRA_BANDS = range(32, 60, 2);
 export const BRA_CUPS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 export const BRA_SIZES = BRA_BANDS.flatMap((band) => BRA_CUPS.map((cup) => `${band}${cup}`));
 const BRA_SIZE_RE = /^(\d{2,3})\s*([A-Za-z]{1,2})$/;

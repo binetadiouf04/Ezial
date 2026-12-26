@@ -39,7 +39,7 @@ test('taille personnalisée', () => {
 import { BRA_SIZES, BRA_BANDS, BRA_CUPS, normalizeBraSize } from './clothingSizes.js';
 
 test('soutiens-gorge : format nombre + bonnet, triés par tour de dos puis bonnet', () => {
-  assert.ok(BRA_SIZES.includes('42D') && BRA_SIZES.includes('52F') && BRA_SIZES.includes('60F'));
+  assert.ok(BRA_SIZES.includes('32B') && BRA_SIZES.includes('42D') && BRA_SIZES.includes('52F') && BRA_SIZES.includes('60F'));
   assert.equal(BRA_SIZES.length, BRA_BANDS.length * BRA_CUPS.length);
   assert.deepEqual(sortSizes(['52F', '44D', '42D', '42DD', '44D', '50D']), ['42D', '42DD', '44D', '44D', '50D', '52F']);
   assert.deepEqual(sortSizes(['M', '42D', '36', 'S']), ['S', 'M', '36', '42D']);
