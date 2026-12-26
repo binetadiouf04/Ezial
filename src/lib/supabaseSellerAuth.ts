@@ -1,6 +1,8 @@
 import { supabase } from './supabaseClient';
 import { forgetThisDeviceOnSignOut } from './supabasePush';
 import { mapAuthErrorMessage, isValidEmail } from './authErrors';
+import { fetchMyShopAccess, type TeamAccess } from './supabaseShopTeam';
+import type { TeamSection } from './shopTeamCore';
 
 // Sellers log in with their username (`seller_code`) or their email, plus
 // a password. Supabase Auth itself only knows email + password; the email
@@ -28,6 +30,13 @@ export interface SellerAuthShop {
   // From shops.is_official — the only signal used anywhere to recognize
   // the official Ezial shop (no hardcoded id/slug/name).
   isOfficial: boolean;
+  /** null = propriétaire ; sinon personne de l'équipe d'Ezial Boutique, limitée à ces pages. */
+  memberSections: TeamSection[] | null;
+}
+
+/** Boutique vue par une personne de l'équipe : même forme, limitée aux pages choisies par la propriétaire. */
+export function shopFromTeamAccess(a: TeamAccess): SellerAuthShop {
+  return { shopId: a.shopId, shopName: a.shopName, sellerCode: a.memberName, isOfficial: a.isOfficial, memberSections: a.sections };
 }
 
 // The one real authorization check for the seller area: the signed-in
@@ -56,13 +65,18 @@ export async function shopForCurrentUser(knownUserId?: string): Promise<SellerAu
     .select('id, name, owner_id, is_official, seller_code')
     .eq('owner_id', userId)
     .maybeSingle();
-  if (shopError || !shop) return null;
+  if (shopError) return null;
+  if (!shop) {
+    const access = await fetchMyShopAccess();
+    return access && 'shopId' in access ? shopFromTeamAccess(access) : null;
+  }
 
   return {
     shopId: shop.id as string,
     shopName: shop.name as string,
     sellerCode: (shop.seller_code as string | null) ?? '',
     isOfficial: Boolean(shop.is_official),
+    memberSections: null,
   };
 }
 

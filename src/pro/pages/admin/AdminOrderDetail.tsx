@@ -7,9 +7,10 @@ import { StatusChip } from '../../components/StatusChip';
 import OrderItemCard from '../../components/OrderItemCard';
 import SellerCancelDialog from '../../components/SellerCancelDialog';
 import { canSellerCancel } from '@/lib/sellerCancelCore';
+import { restoreOrderShop } from '@/lib/supabaseSellerOrders';
 import UrgentBadge from '@/components/UrgentBadge';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
-import { ArrowLeft, Store, CreditCard, Phone, Loader2, Truck, Clock, Gift, Printer, Ban } from 'lucide-react';
+import { ArrowLeft, Store, CreditCard, Phone, Loader2, Truck, Clock, Gift, Printer, Ban, RotateCcw } from 'lucide-react';
 import { fetchTicket, type TicketDetail } from '@/lib/supabaseOps';
 import ShippingLabelPrint from '@/components/labels/ShippingLabelPrint';
 
@@ -30,6 +31,16 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
   const [labelLoading, setLabelLoading] = useState(false);
   const [labelError, setLabelError] = useState('');
   const [cancelShop, setCancelShop] = useState<string | null>(null);
+
+  const [restoring, setRestoring] = useState<{ id: string; busy: boolean; error: string } | null>(null);
+
+  const restore = async (id: string) => {
+    setRestoring({ id, busy: true, error: '' });
+    const r = await restoreOrderShop(id);
+    if (!r.ok) { setRestoring({ id, busy: false, error: r.error ?? '' }); return; }
+    setRestoring(null);
+    void load();
+  };
 
   const openLabel = async () => {
     setLabelLoading(true);
@@ -196,6 +207,24 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
                 <button onClick={() => setCancelShop(shop.orderShopId)} className="btn-outline mt-3 w-full min-h-[44px] text-red-700">
                   <Ban size={16} /> Annuler la commande de cette boutique
                 </button>
+              )}
+              {shop.canRestore && restoring?.id !== shop.orderShopId && (
+                <button onClick={() => setRestoring({ id: shop.orderShopId, busy: false, error: '' })} className="btn-outline mt-3 w-full min-h-[44px]">
+                  <RotateCcw size={16} /> Rétablir la commande
+                </button>
+              )}
+              {shop.canRestore && restoring?.id === shop.orderShopId && (
+                <div className="mt-3 space-y-3 rounded-lg bg-burgundy/5 p-3">
+                  <p className="text-sm text-ink">La commande repart en préparation et le remboursement prévu est annulé. Le client est prévenu.</p>
+                  <p className="text-sm font-medium text-burgundy">Ne le faites pas si vous avez déjà rendu l’argent vous-même.</p>
+                  {restoring.error && <p role="alert" className="text-sm text-red-700">{restoring.error}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <button onClick={() => void restore(shop.orderShopId)} disabled={restoring.busy} className="btn-primary min-h-[44px]">
+                      {restoring.busy && <Loader2 size={15} className="animate-spin" />} Oui, rétablir
+                    </button>
+                    <button onClick={() => setRestoring(null)} disabled={restoring.busy} className="btn-outline min-h-[44px]">Non</button>
+                  </div>
+                </div>
               )}
             </div>
           ))}

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { usePro } from '../ProContext';
 import { navigateTo } from '@/store/AppContext';
-import { Home, ShoppingBag, Package, Wallet, Store, LogOut, ArrowLeft, Menu, X, AlertTriangle, Star, Crown, Loader2 } from 'lucide-react';
+import { Home, ShoppingBag, Package, Wallet, Store, LogOut, ArrowLeft, Menu, X, AlertTriangle, Star, Crown, Loader2, Users } from 'lucide-react';
 import { fetchSellerSubscription, chooseFreePlan, subscriptionPaymentRoute } from '@/lib/supabaseSellerSubscription';
 import { readSellerIntent, clearSellerIntent } from '@/lib/sellerIntent';
 import { scheduleAutoLightening, readLastLighteningReport, clearLastLighteningReport, type LightenResult } from '@/lib/supabasePhotoLightening';
@@ -22,11 +22,15 @@ import SellerShop from '../pages/seller/SellerShop';
 import SellerClaims from '../pages/seller/SellerClaims';
 import SellerClaimDetail from '../pages/seller/SellerClaimDetail';
 import SellerReviews from '../pages/seller/SellerReviews';
+import SellerTeam from '../pages/seller/SellerTeam';
+import TeamHome from '../pages/seller/TeamHome';
+import TeamOrders from '../pages/seller/TeamOrders';
+import { canOpenSellerRoute } from '@/lib/shopTeamCore';
 import SmartImage from '@/components/SmartImage';
 import NotificationBell from '@/components/NotificationBell';
 
 // Regroupées par usage ; « short » sert aux onglets du téléphone.
-const navGroups = [
+const allNavGroups = [
   { title: 'Ventes', items: [
     { route: '/seller', label: 'Accueil', short: 'Accueil', icon: Home },
     { route: '/seller/commandes', label: 'Commandes', short: 'Commandes', icon: ShoppingBag },
@@ -43,7 +47,12 @@ const navGroups = [
   ] },
 ];
 export default function SellerLayout() {
-  const { route, navigate, logout, name, identifier, sellerShop, sellerSupabaseShopId, sellerShopIsOfficial } = usePro();
+  const { route, navigate, logout, name, identifier, sellerShop, sellerSupabaseShopId, sellerShopIsOfficial, sellerMemberSections } = usePro();
+  const isMember = sellerMemberSections !== null;
+  // « Équipe » : propriétaire d'Ezial Boutique seulement. Une personne de l'équipe ne voit que ses pages.
+  const navGroups = allNavGroups
+    .map((g) => ({ ...g, items: [...g.items, ...(g.title === 'Compte' && sellerShopIsOfficial && !isMember ? [{ route: '/seller/equipe', label: 'Équipe', short: 'Équipe', icon: Users }] : [])].filter((i) => canOpenSellerRoute(i.route, sellerMemberSections)) }))
+    .filter((g) => g.items.length > 0);
   const [menuOpen, setMenuOpen] = useState(false);
   // Heavy product photos from before the iPad upload fix are lightened in
   // the background, automatically (see supabasePhotoLightening.ts).
@@ -56,7 +65,7 @@ export default function SellerLayout() {
   };
   // Result of the previous run, if the seller had left before it ended.
   const [photoReport, setPhotoReport] = useState(() => { const last = readLastLighteningReport(); return last ? describeReport(last) : ''; });
-  useEffect(() => (sellerSupabaseShopId ? scheduleAutoLightening(sellerSupabaseShopId, setPhotoProgress, (r) => setPhotoReport(describeReport(r))) : undefined), [sellerSupabaseShopId]);
+  useEffect(() => (sellerSupabaseShopId && !isMember ? scheduleAutoLightening(sellerSupabaseShopId, setPhotoProgress, (r) => setPhotoReport(describeReport(r))) : undefined), [sellerSupabaseShopId, isMember]);
 
   const clean = route.split('?')[0];
 
@@ -69,6 +78,7 @@ export default function SellerLayout() {
   const [planChosen, setPlanChosen] = useState<boolean | null>(null);
   useEffect(() => {
     if (!sellerSupabaseShopId) return;
+    if (isMember) { setPlanChosen(true); return; }
     let cancelled = false;
     void (async () => {
       const info = await fetchSellerSubscription(sellerSupabaseShopId);
@@ -98,7 +108,7 @@ export default function SellerLayout() {
     return () => { cancelled = true; };
     // navigate is stable (useCallback in ProContext).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sellerSupabaseShopId, sellerShopIsOfficial]);
+  }, [sellerSupabaseShopId, sellerShopIsOfficial, isMember]);
   // Règles de vente et d'hygiène : fenêtre bloquante tant que la version en
   // vigueur n'est pas acceptée (nouvelles boutiques comme existantes). Jamais
   // affichée si la migration n'est pas encore exécutée, ni pour Ezial Boutique.
@@ -142,6 +152,11 @@ export default function SellerLayout() {
   const goToMarketplace = () => { navigateTo('/'); };
 
   const renderPage = () => {
+    if (isMember) {
+      if (clean === '/seller' || !canOpenSellerRoute(clean, sellerMemberSections)) return <TeamHome />;
+      if (clean === '/seller/commandes' || orderDetailMatch) return <TeamOrders />;
+    }
+    if (clean === '/seller/equipe' && sellerShopIsOfficial) return <SellerTeam />;
     if (clean === '/seller') return <SellerDashboard />;
     if (clean === '/seller/commandes') return <SellerOrders />;
     if (orderDetailMatch) return <SellerOrderDetail orderId={orderDetailMatch[1]} />;

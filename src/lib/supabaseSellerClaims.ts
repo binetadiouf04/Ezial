@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { resolveSecurePhotoUrls } from './secureStorage';
+import { fetchTeamOrderNumbers } from './supabaseShopTeam';
 import type { ClaimType, ClaimStatus, DesiredSolution } from './supabaseClaims';
 
 // Seller-side view of public.order_claims — RLS (order_claims_select_seller)
@@ -43,13 +44,21 @@ async function mapRow(row: Record<string, unknown>): Promise<SellerClaim> {
   };
 }
 
+/** Personne de l'équipe : la commande liée ne se lit pas directement, seulement son numéro. */
+async function withOrderNumbers(claims: SellerClaim[]): Promise<SellerClaim[]> {
+  const missing = claims.filter((c) => !c.orderNumber && c.orderId).map((c) => c.orderId);
+  if (missing.length === 0) return claims;
+  const numbers = await fetchTeamOrderNumbers(missing);
+  return claims.map((c) => (c.orderNumber ? c : { ...c, orderNumber: numbers.get(c.orderId) ?? '' }));
+}
+
 export async function fetchSellerClaims(): Promise<SellerClaim[]> {
   const { data, error } = await supabase
     .from('order_claims')
     .select('*, orders(order_number)')
     .order('created_at', { ascending: false });
   if (error || !data) return [];
-  return Promise.all(data.map(mapRow));
+  return withOrderNumbers(await Promise.all(data.map(mapRow)));
 }
 
 export async function fetchSellerClaimDetail(claimId: string): Promise<SellerClaim | null> {
@@ -59,7 +68,7 @@ export async function fetchSellerClaimDetail(claimId: string): Promise<SellerCla
     .eq('id', claimId)
     .maybeSingle();
   if (error || !data) return null;
-  return await mapRow(data);
+  return (await withOrderNumbers([await mapRow(data)]))[0];
 }
 
 export async function sellerRespondToClaim(claimId: string, response: string): Promise<{ error?: string }> {

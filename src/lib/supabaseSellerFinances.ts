@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { fetchTeamOrderNumbers } from './supabaseShopTeam';
 
 // Real per-shop financial history for the seller's own "Finances" page —
 // reads the same public.seller_transactions table supabaseAdminFinances.ts
@@ -55,6 +56,9 @@ export async function fetchSellerFinances(shopId: string): Promise<SellerFinance
     ? await supabase.from('orders').select('id, order_number').in('id', orderIds)
     : { data: [] };
   const orderNumberById = new Map((orderRows ?? []).map((o) => [o.id as string, o.order_number as string]));
+  // Personne de l'équipe : les commandes ne se lisent pas directement, seulement leur numéro.
+  const missing = orderIds.filter((id) => !orderNumberById.has(id));
+  if (missing.length > 0) for (const [id, number] of await fetchTeamOrderNumbers(missing)) orderNumberById.set(id, number);
 
   const transactions: SellerTransactionRow[] = (saleRows ?? []).map((r) => ({
     id: r.id as string,

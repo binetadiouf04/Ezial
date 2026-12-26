@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabaseClient';
-import type { SellerAuthShop } from '@/lib/supabaseSellerAuth';
+import { shopFromTeamAccess, type SellerAuthShop } from '@/lib/supabaseSellerAuth';
+import { fetchMyShopAccess } from '@/lib/supabaseShopTeam';
 import { hasStoredSupabaseSession } from './proAuthMarker';
 import { classifySessionCheckError, type ErrorLike } from './sellerSessionCore';
 
@@ -47,7 +48,13 @@ async function runCheck(): Promise<SellerSessionCheck> {
   // Lecture de la boutique impossible (réseau, serveur) : rien ne dit que la personne
   // n'est plus vendeuse — on réessaiera.
   if (shopError) return hasStoredSupabaseSession() ? { kind: 'unavailable' } : { kind: 'signed_out' };
-  if (!shop) return { kind: 'no_shop' };
+  if (!shop) {
+    // Pas de boutique à soi : peut-être une personne de l'équipe d'Ezial Boutique.
+    const access = await fetchMyShopAccess();
+    if (access === null) return { kind: 'no_shop' };
+    if ('error' in access) return hasStoredSupabaseSession() ? { kind: 'unavailable' } : { kind: 'signed_out' };
+    return { kind: 'seller', shop: shopFromTeamAccess(access) };
+  }
 
   return {
     kind: 'seller',
@@ -56,6 +63,7 @@ async function runCheck(): Promise<SellerSessionCheck> {
       shopName: shop.name as string,
       sellerCode: (shop.seller_code as string | null) ?? '',
       isOfficial: Boolean(shop.is_official),
+      memberSections: null,
     },
   };
 }

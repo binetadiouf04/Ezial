@@ -140,6 +140,8 @@ export interface AdminOrderShopGroup {
   status: string;
   subtotal: number;
   items: AdminOrderItem[];
+  /** Part annulée, payée et non remboursée : le serveur accepte de la rétablir. */
+  canRestore: boolean;
 }
 
 export interface AdminOrderDetail {
@@ -187,9 +189,11 @@ export async function fetchAdminOrderDetail(orderId: string): Promise<AdminOrder
   const orderShopIds = orderShopRows.map((r) => r.id as string);
   const shopIds = [...new Set(orderShopRows.map((r) => r.shop_id as string))];
 
-  const [{ data: itemRows }, { data: shopNameRows }] = await Promise.all([
+  const [{ data: itemRows }, { data: shopNameRows }, { data: restorableIds }] = await Promise.all([
     orderShopIds.length > 0 ? supabase.from('order_items').select('*').in('order_shop_id', orderShopIds) : Promise.resolve({ data: [] }),
     shopIds.length > 0 ? supabase.from('shops').select('id, name').in('id', shopIds) : Promise.resolve({ data: [] }),
+    // Erreur éventuelle -> aucun bouton « Rétablir » (docs/sql/retablir-commande.sql).
+    orderShopRows.some((r) => r.status === 'cancelled') ? supabase.rpc('admin_restorable_order_shops', { p_order_id: orderId }) : Promise.resolve({ data: [] }),
   ]);
 
   const shopNameById = new Map<string, string>((shopNameRows ?? []).map((s) => [s.id as string, s.name as string]));
@@ -211,7 +215,9 @@ export async function fetchAdminOrderDetail(orderId: string): Promise<AdminOrder
   }
   const saleModeByProduct = new Map<string, string | null>((productRows ?? []).map((p) => [p.id as string, (p.sale_mode as string | null) ?? null]));
 
+  const restorable = new Set((restorableIds ?? []) as string[]);
   const shopsGrouped: AdminOrderShopGroup[] = orderShopRows.map((sr) => ({
+    canRestore: restorable.has(sr.id as string),
     orderShopId: sr.id as string,
     shopId: sr.shop_id as string,
     shopName: shopNameById.get(sr.shop_id as string) ?? sr.shop_id as string,
