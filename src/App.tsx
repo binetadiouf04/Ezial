@@ -216,8 +216,8 @@ function RouteView() {
     if (slug) return <BlogPostPage slug={slug} />;
   }
 
-  // Fallback
-  return <HomePage />;
+  // Adresse inconnue : l'accueil, avec les mêmes marges que « / » (sinon la page déborde sur téléphone).
+  return <div className="container-page pt-2 pb-6"><HomePage /></div>;
 }
 
 const SITE_TITLE = 'Ezial';
