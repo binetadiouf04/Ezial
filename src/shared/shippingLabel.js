@@ -24,9 +24,14 @@ const REF_X = 98;
 // Papillon (rapport 283 × 240) : même hauteur que les capitales de « Ezial ».
 const LOGO = { w: 26, h: 22 };
 
-/** Contenu du QR code : identifie le colis (jamais de coordonnées du destinataire). Même format que les étiquettes GP existantes. */
-export function labelQrPayload(parcelCode, orderNumber) {
-  return `EZIAL|COLIS:${parcelCode || '-'}|CMD:${orderNumber || '-'}`;
+/**
+ * Contenu du QR code : le lien de suivi de la commande (jamais de coordonnées ni de code de remise). Un appareil photo
+ * l'ouvre directement ; l'ancien contenu « EZIAL|COLIS:…|CMD:… » était du texte que le téléphone ne pouvait pas ouvrir.
+ * La page demande la connexion du compte de la commande. Le code du colis reste écrit en clair sur l'étiquette.
+ */
+export function labelQrPayload(orderNumber) {
+  const n = String(orderNumber ?? '').trim();
+  return n ? `https://www.ezial.net/suivi/${encodeURIComponent(n)}` : 'https://www.ezial.net/profil';
 }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

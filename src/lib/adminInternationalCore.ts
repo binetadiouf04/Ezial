@@ -364,13 +364,6 @@ export function nextBatchStatus(s: string): string | null {
   return i >= 0 && i < BATCH_FLOW.length - 1 ? BATCH_FLOW[i + 1] : null;
 }
 
-// ─── Étiquettes ─────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** Contenu du QR code d'une étiquette : code colis et n° de commande, lisibles par n'importe quel lecteur. */
-export function labelQrPayload(o: { parcelCode: string | null; orderNumber: string }): string {
-  return `EZIAL|COLIS:${o.parcelCode ?? '-'}|CMD:${o.orderNumber || '-'}`;
-}
-
 // ─── Réglages ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 export type CityState = 'active' | 'disabled' | 'incomplete';

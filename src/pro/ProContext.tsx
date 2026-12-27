@@ -455,6 +455,8 @@ export function ProProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback((r: Role, id: string, n: string, shopInfo?: SellerShopInfo) => {
+    // Lu avant writeProRoute, qui remplace l'adresse : sinon le lien du QR code était perdu à la connexion.
+    const pendingOrderId = r === 'driver' ? pendingDriverOrderId() : null;
     setRole(r);
     setIdentifier(id);
     setName(n);
@@ -473,7 +475,6 @@ export function ProProvider({ children }: { children: ReactNode }) {
       // once real missions are fetched — jump there once they land instead
       // of blocking the initial navigation on the network round trip.
       void loadDriverMissions().then((real) => {
-        const pendingOrderId = pendingDriverOrderId();
         const pendingMission = pendingOrderId ? real.find((m) => m.orderId === pendingOrderId) : undefined;
         if (pendingMission) {
           const t = `/driver/livraisons/${pendingMission.id}`;

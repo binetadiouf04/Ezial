@@ -7,7 +7,8 @@ import { ensureOrderDeliveryCode, fetchOrderDeliveryMissionStatus } from '@/lib/
 import { DeliveryTimeline, PickupTimeline } from '@/components/OrderTimeline';
 import { pickupStepLabels, computeDeliveryStepStatus } from '@/data/orderStatusLabels';
 import { paymentLabels } from '@/data/payments';
-import { Phone, MapPin, Package, Store, Check, Clock, KeySquare, Truck, Smartphone } from 'lucide-react';
+import { Phone, MapPin, Store, Check, Clock, KeySquare, Truck, Smartphone } from 'lucide-react';
+import OrderAccessNotice from '@/components/OrderAccessNotice';
 import SmartImage from '@/components/SmartImage';
 import { DeliveryCodeCard, ShopCancellationCard } from '@/components/OrderParts';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
@@ -39,9 +40,7 @@ export default function OrderTrackingPage({ orderId }: { orderId: string }) {
     void fetchOrderDeliveryMissionStatus(order.supabaseOrderId).then(setMissionStatus);
   }, [order?.supabaseOrderId, noCode]);
 
-  if (!order) {
-    return <div className="container-pro py-20 text-center"><Package size={42} className="mx-auto text-ink/20" /><p className="mt-4 text-sm text-ink/60">Commande introuvable.</p><button onClick={() => navigate('/profil')} className="btn-outline mt-6">Mes commandes</button></div>;
-  }
+  if (!order) return <OrderAccessNotice orderId={orderId} />;
 
   const hasDelivery = !shipment && order.shopFulfillments.some((f) => f.type === 'delivery' && !f.cancelled);
   const pickupFulfillments = order.shopFulfillments.filter((f) => f.type === 'pickup' && !f.cancelled);

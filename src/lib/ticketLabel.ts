@@ -1,7 +1,7 @@
 // Tickets de livraison : données de l'étiquette 4 × 6 pouces et libellés français.
 // TypeScript pur, sans accès réseau ni DOM (testé par src/lib/ticketLabel.test.mjs).
 // Une commande = UN colis (décision de la personne) : « COLIS 1 / 1 ».
-// Jamais de code secret de remise sur l'étiquette ; le QR code n'identifie que le colis et la commande.
+// Jamais de code secret de remise sur l'étiquette ; le QR code ouvre seulement le suivi de la commande.
 
 import { labelDestination, labelQrPayload } from '../shared/shippingLabel.js';
 import type { ShippingLabelData } from '../shared/shippingLabel.js';
@@ -103,9 +103,9 @@ export function ticketLabelData(t: TicketWithPost): ShippingLabelData {
   };
 }
 
-/** Contenu du QR code de l'étiquette (identifiant du colis et n° de commande, aucune coordonnée). */
-export function ticketQrPayload(t: Pick<TicketDetail, 'parcelCode' | 'orderNumber'>): string {
-  return labelQrPayload(clean(t.parcelCode) ?? clean(t.orderNumber), clean(t.orderNumber));
+/** Contenu du QR code de l'étiquette : lien de suivi de la commande, aucune coordonnée. */
+export function ticketQrPayload(t: Pick<TicketDetail, 'orderNumber'>): string {
+  return labelQrPayload(clean(t.orderNumber));
 }
 
 // ─── Libellés ────────────────────────────────────────────────────────────────

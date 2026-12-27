@@ -187,6 +187,7 @@ interface AppState {
   // (CheckoutPage gates on this, and create_order() refuses anonymous
   // callers server-side), as do "Mon compte" and its order tracking.
   customerUser: CustomerProfile | null;
+  ordersLoaded: boolean;
   authLoading: boolean;
   signUpCustomerAccount: (input: SignUpCustomerInput) => Promise<{ status: 'confirmed' | 'pending_confirmation' } | { error: string; code?: 'email_taken' }>;
   signInCustomerAccount: (email: string, password: string) => Promise<{ error?: string; code?: 'unconfirmed' }>;
@@ -496,6 +497,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [cartOpen, setCartOpen] = useState(false);
   const [categoryDrawerOpen, setCategoryDrawerOpen] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
+  // Vrai une fois les commandes du compte lues : évite d'annoncer « introuvable » pendant le chargement.
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo>(defaultCustomerInfo);
   const [customerUser, setCustomerUser] = useState<CustomerProfile | null>(null);
@@ -539,6 +542,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         setFavorites(favIds);
         setOrders((prev) => mergeOrders(prev, realOrders));
+        setOrdersLoaded(true);
         setAddresses(realAddresses);
       }
     }).catch(() => { if (!cancelled) setAuthLoading(false); });
@@ -675,6 +679,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const [favIds, realOrders, realAddresses] = await Promise.all([fetchFavoriteIds(result.profile.id), fetchCustomerOrders(result.profile.id), fetchCustomerAddresses(result.profile.id)]);
     setFavorites(favIds);
     setOrders((prev) => mergeOrders(prev, realOrders));
+    setOrdersLoaded(true);
     setAddresses(realAddresses);
     return { status: 'confirmed' };
   }, [favorites, cart]);
@@ -689,6 +694,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const [favIds, realOrders, realAddresses] = await Promise.all([fetchFavoriteIds(result.id), fetchCustomerOrders(result.id), fetchCustomerAddresses(result.id)]);
     setFavorites(favIds);
     setOrders((prev) => mergeOrders(prev, realOrders));
+    setOrdersLoaded(true);
     setAddresses(realAddresses);
     return {};
   }, [favorites]);
@@ -697,6 +703,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCustomerUser(null);
     setFavorites(loadStoredFavorites());
     setOrders([]);
+    setOrdersLoaded(false);
     setAddresses([]);
     // Le brouillon de commande (nom, téléphone, e-mail, quartier) ne reste
     // pas sur l'appareil après la déconnexion.
@@ -730,6 +737,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCustomerUser(null);
     setFavorites(loadStoredFavorites());
     setOrders([]);
+    setOrdersLoaded(false);
     setAddresses([]);
     return {};
   }, [customerUser]);
@@ -840,7 +848,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     orders, addOrder, patchOrder,
     addresses, addAddress, updateAddress, deleteAddress, setDefaultAddress,
     customerInfo, updateCustomerInfo,
-    customerUser, authLoading,
+    customerUser, ordersLoaded, authLoading,
     signUpCustomerAccount, signInCustomerAccount, signOutCustomerAccount, resendConfirmationEmail, deleteCustomerAccount,
     updateCustomerAccount, requestPasswordReset, changePassword,
   };

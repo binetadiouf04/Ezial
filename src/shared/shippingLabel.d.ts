@@ -22,6 +22,6 @@ export interface ShippingLabelData {
   /** Papillon officiel en noir (URL ou data: URL), affiché devant « Ezial ». */
   logoHref?: string | null;
 }
-export function labelQrPayload(parcelCode: string | null | undefined, orderNumber: string | null | undefined): string;
+export function labelQrPayload(orderNumber: string | null | undefined): string;
 export function labelDestination(kind: 'standard' | 'gp', place: string | null | undefined, country?: string | null): string;
 export function shippingLabelSvg(data: ShippingLabelData, qrModules: boolean[][] | null, measure: (text: string, sizePt: number, bold: boolean) => number): string;

@@ -5,8 +5,9 @@ import { getShop } from '@/data/shops';
 import { ensureOrderDeliveryCode, fetchOrderDeliveryMissionStatus } from '@/lib/supabaseOrders';
 import { DeliveryTimeline, PickupTimeline } from '@/components/OrderTimeline';
 import { deliveryStatusLabels, pickupStepLabels, computeDeliveryStepStatus } from '@/data/orderStatusLabels';
-import { Package, KeySquare, AlertTriangle, RotateCcw } from 'lucide-react';
+import { KeySquare, AlertTriangle, RotateCcw } from 'lucide-react';
 import ClaimModal from '@/components/ClaimModal';
+import OrderAccessNotice from '@/components/OrderAccessNotice';
 import InvoiceCard from '@/components/InvoiceCard';
 import OnlinePayment from '@/components/OnlinePayment';
 import PaymentStatusBadge from '@/components/PaymentStatusBadge';
@@ -41,7 +42,7 @@ function getOrderStatus(order: Order, effectiveStatus: DeliveryStepStatus): { la
 // Détail d'une commande (depuis « Mes commandes »). Même ordre que la confirmation :
 // où en est-elle, le code, l'adresse, le reçu ; l'aide reste discrète en bas.
 export default function OrderDetailPage({ orderId }: { orderId: string }) {
-  const { orders, navigate, customerUser } = useApp();
+  const { orders, customerUser } = useApp();
   const order = orders.find((o) => o.id === orderId);
   usePurchaseTracking(order); // retour de Wave / Orange Money : c'est ici que le client revient
   const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
@@ -67,15 +68,7 @@ export default function OrderDetailPage({ orderId }: { orderId: string }) {
     return <PaymentReturnStatus orderNumber={orderNumber.slice(0, 40)} kind={paymentReturn.kind} paymentRef={paymentReturn.ref} />;
   }
 
-  if (!order) {
-    return (
-      <div className="container-pro py-20 text-center">
-        <Package size={42} className="mx-auto text-ink/20" />
-        <p className="mt-4 text-sm text-ink/60">Commande introuvable.</p>
-        <button onClick={() => navigate('/profil')} className="btn-outline mt-6">Mes commandes</button>
-      </div>
-    );
-  }
+  if (!order) return <OrderAccessNotice orderId={orderId} />;
 
   // Commande Retrait GP : ni livreur, ni code de livraison Dakar ; le bloc « Retrait GP » les remplace.
   const hasDelivery = !shipment && order.shopFulfillments.some((f) => f.type === 'delivery' && !f.cancelled);
