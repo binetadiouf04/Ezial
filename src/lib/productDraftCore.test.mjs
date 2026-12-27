@@ -2,10 +2,11 @@
 // signature stable, mémoire par boutique, rattachement des médias téléversés.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   hasMeaningfulDraftContent, canAutosaveProduct, draftSignature, shouldAutosave, draftStatusLabel,
   draftMemoryKey, readRememberedDraftId, rememberDraftId, forgetDraftId,
-  applyAttachedMedia, isUploadStillWanted, DRAFT_AUTOSAVE_DELAY_MS,
+  applyAttachedMedia, isUploadStillWanted, blockingProductErrors, DRAFT_AUTOSAVE_DELAY_MS,
 } from './productDraftCore.ts';
 
 const empty = { name: '', description: '', price: '', mediaCount: 0 };
@@ -121,4 +122,21 @@ test('médias : un média supprimé ou remplacé pendant l’envoi n’est pas g
   assert.equal(isUploadStillWanted([{ key: 'k1', file: f1 }], 'k1', f1), true);
   assert.equal(isUploadStillWanted([], 'k1', f1), false);
   assert.equal(isUploadStillWanted([{ key: 'k1', file: { name: 'autre' } }], 'k1', f1), false);
+});
+
+test('brouillon : s’enregistre même incomplet ; « Publier » bloque sur tout ce qui manque', () => {
+  const missing = { category: 'x', name: 'x', description: 'x', price: 'x', images: 'x', supplierCost: 'x', promoPrice: 'x', fabricType: 'x' };
+  assert.deepEqual(blockingProductErrors(missing, 'draft'), {});
+  assert.deepEqual(blockingProductErrors(missing, 'published'), missing);
+  assert.deepEqual(blockingProductErrors({ ...missing, gold: 'or' }, 'draft'), { gold: 'or' }, 'or véritable : refusé aussi en brouillon par la base');
+});
+
+test('formulaire produit : chaque champ bloquant a un nom en français (jamais « supplierCost » à l’écran)', () => {
+  const src = readFileSync(new URL('../pro/pages/seller/SellerProductForm.tsx', import.meta.url), 'utf8');
+  const validate = src.slice(src.indexOf('const validate ='), src.indexOf('const buildVariantRows'));
+  const labels = src.slice(src.indexOf('const VALIDATION_FIELD_LABELS'), src.indexOf('const makeupColorsByType'));
+  const keys = [...new Set([...validate.matchAll(/\be\.(\w+) = /g)].map((m) => m[1]))].filter((k) => k !== 'gold');
+  assert.ok(keys.includes('supplierCost') && keys.includes('price') && keys.length >= 9);
+  for (const k of keys) assert.ok(new RegExp(`\\b${k}: '`).test(labels), `libellé manquant : ${k}`);
+  assert.ok(validate.includes('blockingProductErrors(e, status)'));
 });

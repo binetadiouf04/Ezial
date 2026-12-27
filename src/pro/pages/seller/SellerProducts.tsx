@@ -214,7 +214,7 @@ export default function SellerProducts() {
                 )}
               </div>
               <div className="text-right flex-shrink-0">
-                <p className="text-sm font-semibold text-ink">{formatFCFA(product.price)}</p>
+                <p className="text-sm font-semibold text-ink">{product.status === 'draft' && product.price <= 0 ? <span className="text-xs font-medium text-ink/45">Prix à ajouter</span> : formatFCFA(product.price)}</p>
                 <div className="mt-1 flex items-center gap-1 justify-end">
                   {(product.status === 'active' || product.status === 'disabled') && (
                     <button
