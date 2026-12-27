@@ -18,9 +18,10 @@ function friendly(error: { code?: string; message?: string } | null, fallback: s
 export type StaffRole = 'owner' | 'admin' | 'ops';
 
 /** Rôle du personnel de la session ; accepte au passage une invitation en attente pour ce courriel confirmé. null = aucun. */
-export async function fetchStaffRole(): Promise<StaffRole | null> {
+/** Rôle du personnel lu sur le serveur ; 'error' = lecture impossible, à ne jamais confondre avec « aucun rôle » (null). */
+export async function readStaffRole(): Promise<StaffRole | null | 'error'> {
   const { data, error } = await supabase.rpc('staff_access');
-  if (error) return null;
+  if (error) return 'error';
   const role = (data as { role?: unknown } | null)?.role;
   return role === 'owner' || role === 'admin' || role === 'ops' ? role : null;
 }

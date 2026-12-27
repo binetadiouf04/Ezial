@@ -12,6 +12,7 @@ import { fetchDriverMissions, acceptDeliveryMission, markStopCollected, startMis
 import { supabase } from '@/lib/supabaseClient';
 import { getStaffSpace } from '@/lib/staffSpace';
 import { readProMarker, writeProMarker, clearProMarker, hasStoredSupabaseSession } from './proAuthMarker';
+import { retryWhileUnavailable } from './sellerSessionCore';
 import { checkSellerSession } from './sellerSessionCheck';
 import type { TeamSection } from '@/lib/shopTeamCore';
 
@@ -381,7 +382,9 @@ export function ProProvider({ children }: { children: ReactNode }) {
       // real Supabase session must still exist AND profiles.role must still
       // be 'driver' before the driver area opens.
       (async () => {
-        const driver = await restoreDriverSession();
+        const driver = await retryWhileUnavailable(restoreDriverSession);
+        // Toujours impossible : écran de connexion, mais repère et session gardés pour la prochaine ouverture.
+        if (driver === 'unavailable') { setAuthRestoring(false); return; }
         if (!driver) {
           clearProMarker();
           setAuthRestoring(false);
@@ -407,8 +410,9 @@ export function ProProvider({ children }: { children: ReactNode }) {
       // real Supabase session must still exist AND still be listed in
       // public.admins before the admin area opens.
       (async () => {
-        const admin = await restoreAdminSession();
+        const admin = await retryWhileUnavailable(restoreAdminSession);
         setAuthRestoring(false);
+        if (admin === 'unavailable') return; // repère et session gardés pour la prochaine ouverture
         if (!admin) {
           clearProMarker();
           return;

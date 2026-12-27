@@ -1,5 +1,6 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from './supabaseClient';
+import { hasStoredSupabaseSession } from '@/pro/proAuthMarker';
 
 // Driver identity is username + PIN (4 digits; older 6-digit PINs still work), never an email/password the
 // driver has to see or type. The technical Supabase Auth identity behind
@@ -123,13 +124,15 @@ export async function signInDriverWithPin(username: string, pin: string): Promis
 // Re-validates an existing Supabase session (e.g. on page reload). The
 // app's own sessionStorage flag is never trusted alone for the driver role
 // — a suspended driver is signed out here even mid-session.
-export async function restoreDriverSession(): Promise<DriverAuthInfo | null> {
+// 'unavailable' : vérification impossible pour l'instant, session gardée.
+export async function restoreDriverSession(): Promise<DriverAuthInfo | 'unavailable' | null> {
   const { data, error } = await supabase.auth.getSession();
-  if (error || !data.session) return null;
+  if (error) return hasStoredSupabaseSession() ? 'unavailable' : null;
+  if (!data.session) return null;
 
   const driver = await fetchDriverProfileResult(data.session.user.id);
-  // Erreur passagère : la session est gardée (la vérification sera refaite au prochain chargement).
-  if (driver === 'error') return null;
+  // Erreur passagère : la session est gardée, la vérification est refaite automatiquement.
+  if (driver === 'error') return hasStoredSupabaseSession() ? 'unavailable' : null;
   if (!driver) {
     // Compte qui n'est (plus) livreur ou suspendu : déconnecté sur CET appareil seulement.
     await supabase.auth.signOut({ scope: 'local' });
