@@ -11,11 +11,15 @@ import {
   fetchArchivedSellerProducts,
   type ArchivedSellerProduct,
   setSellerProductStatus,
+  markProductSoldOut,
+  restoreProductStock,
+  type SellerProductVariantSummary,
   deleteSellerProduct,
   type SellerProductSummary,
 } from '@/lib/supabaseSellerProducts';
 import { fetchModerationFlagsForTargets, latestUnresolvedFlag, type ModerationFlagRow } from '@/lib/supabaseModeration';
 import { fetchSellerSubscription, FREE_PRODUCT_LIMIT, type SellerSubscriptionInfo } from '@/lib/supabaseSellerSubscription';
+import { stockActionFor } from '@/lib/soldOutCore';
 import { fetchPlanUnpublishedProducts } from '@/lib/supabaseProductSelection';
 
 export default function SellerProducts() {
@@ -31,6 +35,10 @@ export default function SellerProducts() {
   const [productPendingDelete, setProductPendingDelete] = useState<SellerProductSummary | null>(null);
   // null until known / migration not run: no « Choisir mes produits » entry.
   const [offlineByPlanCount, setOfflineByPlanCount] = useState<number | null>(null);
+
+  // Quantités d'avant « Marquer épuisé », pour les remettre telles quelles tant que la page est ouverte.
+  const [stockBefore, setStockBefore] = useState<Record<string, SellerProductVariantSummary[]>>({});
+  const [stockBusyId, setStockBusyId] = useState<string | null>(null);
 
   // Always the real products for the signed-in seller's real Supabase shop —
   // never the local mock sellerProducts array, which a fresh Supabase
@@ -81,6 +89,32 @@ export default function SellerProducts() {
       return;
     }
     setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, status: nextStatus } : p)));
+  };
+
+  const applyVariants = (id: string, variants: SellerProductVariantSummary[]) =>
+    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, variants, stock: variants.reduce((sum, v) => sum + v.stock, 0) } : p)));
+
+  const handleSoldOut = async (product: SellerProductSummary) => {
+    setActionError('');
+    setStockBusyId(product.id);
+    const result = await markProductSoldOut(product.id);
+    setStockBusyId(null);
+    if (result.error) { setActionError(result.error); return; }
+    setStockBefore((prev) => ({ ...prev, [product.id]: product.variants }));
+    applyVariants(product.id, product.variants.map((v) => ({ ...v, stock: 0 })));
+  };
+
+  // Quantités connues : remises telles quelles. Sinon on n'en invente pas : la fiche s'ouvre pour les saisir.
+  const handleRestock = async (product: SellerProductSummary) => {
+    setActionError('');
+    const before = stockBefore[product.id];
+    if (!before) { rememberBeforeLeaving(); navigate(`/seller/produits/modifier/${product.id}`); return; }
+    setStockBusyId(product.id);
+    const result = await restoreProductStock(before);
+    setStockBusyId(null);
+    if (result.error) { setActionError(result.error); return; }
+    setStockBefore((prev) => { const next = { ...prev }; delete next[product.id]; return next; });
+    applyVariants(product.id, before);
   };
 
   // Never fires on the first click — productPendingDelete only opens the
@@ -193,6 +227,7 @@ export default function SellerProducts() {
         ) : (
           products.map((product) => {
             const activeFlag = latestUnresolvedFlag(flagsByProduct.get(product.id) ?? []);
+            const stockAction = stockActionFor(product.status, product.stock);
             return (
             <div key={product.id} className="flex items-center gap-3 p-4">
               <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-cream">
@@ -209,6 +244,16 @@ export default function SellerProducts() {
                   <StatusChip status={product.status} />
                   {stockLabel(product.stock)}
                 </div>
+                {stockAction && (
+                  <button
+                    type="button"
+                    onClick={() => void (stockAction === 'sold_out' ? handleSoldOut(product) : handleRestock(product))}
+                    disabled={stockBusyId === product.id}
+                    className={`mt-2 inline-flex min-h-[36px] items-center rounded-full border px-3 text-xs font-medium transition-colors disabled:opacity-50 ${stockAction === 'sold_out' ? 'border-line bg-white text-ink/70 hover:border-burgundy/40 hover:text-burgundy' : 'border-burgundy bg-white text-burgundy hover:bg-burgundy/5'}`}
+                  >
+                    {stockBusyId === product.id ? 'Enregistrement…' : stockAction === 'sold_out' ? 'Marquer épuisé' : 'Remettre en stock'}
+                  </button>
+                )}
                 {activeFlag && (
                   <p className="mt-1.5 flex items-start gap-1 text-xs text-orange-700"><Flag size={11} className="mt-0.5 flex-shrink-0" /> « {activeFlag.note} »</p>
                 )}
