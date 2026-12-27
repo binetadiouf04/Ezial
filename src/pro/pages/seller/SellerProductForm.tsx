@@ -42,7 +42,7 @@ import { resolveImageUrl } from '@/lib/supabaseCatalog';
 import {
   DRAFT_AUTOSAVE_DELAY_MS, hasMeaningfulDraftContent, canAutosaveProduct, draftSignature, shouldAutosave,
   draftStatusLabel, readRememberedDraftId, rememberDraftId, forgetDraftId, safeLocalStorage,
-  applyAttachedMedia, isUploadStillWanted, type DraftSaveState,
+  applyAttachedMedia, isUploadStillWanted, blockingProductErrors, type DraftSaveState,
 } from '@/lib/productDraftCore';
 import PatternSwatch, { PatternSwatchPreview } from '@/components/PatternSwatch';
 import { SIZE_SYSTEMS, OTHER_SIZE_SYSTEM_IDS, sizeSystemOf, sortSizes, normalizeCustomSize, CUSTOM_SIZE_MAX_LENGTH } from '@/shared/clothingSizes';
@@ -215,7 +215,7 @@ const NAIL_STYLE_OPTIONS = ['French', 'Uni', 'Nude', 'Marbré', 'Floral', 'Fleur
 const NAIL_COLOR_OPTIONS = ['Noir', 'Blanc', 'Rouge', 'Rose', 'Nude', 'Beige', 'Marron', 'Bordeaux', 'Bleu', 'Vert', 'Violet', 'Doré', 'Argenté', 'Multicolore'];
 
 // Human labels for validate()'s error keys, used to build a clear summary
-// of exactly which field is blocking "Publier"/"Enregistrer en brouillon".
+// of exactly which field is blocking "Publier".
 const VALIDATION_FIELD_LABELS: Record<string, string> = {
   category: 'Catégorie',
   name: 'Nom du produit',
@@ -226,6 +226,9 @@ const VALIDATION_FIELD_LABELS: Record<string, string> = {
   saleMode: 'Mode de vente',
   availabilityStatus: 'Disponibilité',
   supplier: 'Fournisseur',
+  supplierCost: 'Prix fournisseur',
+  promoPrice: 'Prix promo',
+  promoEnd: 'Fin de la promo',
 };
 
 // Maquillage : les teintes dépendent du type de produit (fond de teint, rouge à
@@ -622,9 +625,9 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
       setSubId(data.subcategory);
       setName(data.name);
       setDescription(data.description);
-      setPrice(String(data.basePrice));
+      setPrice(data.basePrice > 0 ? String(data.basePrice) : ''); // brouillon sans prix : champ vide
       setIsPromo(data.isPromo);
-      setPromoPrice(data.promoPrice != null ? String(data.promoPrice) : '');
+      setPromoPrice(data.promoPrice ? String(data.promoPrice) : '');
       setPromoStart(data.promoStart ?? '');
       setPromoEnd(data.promoEnd ?? '');
       setFabricType(data.fabricType ?? '');
@@ -1229,11 +1232,9 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
   // submission — the previous inline-only errors were easy to miss on a
   // long, scrollable form, making a correctly-working "Publier" button
   // look broken when a required field above the fold was simply empty.
-  // A draft is explicitly an unfinished product — it must stay saveable
-  // without a photo (the one thing most often missing at this stage), or
-  // "Enregistrer en brouillon" is indistinguishable from "Publier". Every
-  // other field stays required for both: they're cheap to fill and nothing
-  // reported them as a problem.
+  // Un brouillon s'enregistre toujours, même incomplet (demande de la
+  // personne, 27 déc. 2026) : seul « Publier » exige les champs — voir
+  // blockingProductErrors (src/lib/productDraftCore.ts).
   const validate = (status: 'draft' | 'published'): Record<string, string> => {
     const e: Record<string, string> = {};
     if (!categoryId) e.category = 'Catégorie obligatoire';
@@ -1247,7 +1248,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
       else if (base > 0 && promo >= base) e.promoPrice = 'Doit être inférieur au prix de base.';
       if (promoStart && promoEnd && promoStart > promoEnd) e.promoEnd = 'La fin doit suivre le début.';
     }
-    if (status === 'published' && !images.some((img) => img.kind === 'image')) e.images = 'Ajoutez une photo.';
+    if (!images.some((img) => img.kind === 'image')) e.images = 'Ajoutez une photo.';
     // Pas de bijoux en or véritable (la base le refuse aussi : règle non contournable).
     if (isRealGoldJewelry({ category: categoryId, name, description, descriptiveAttributes: { ...buildDescriptiveAttributes(), Couleur: selections.couleur ?? [] } })) e.gold = GOLD_JEWELRY_MESSAGE;
     if (isTissus) {
@@ -1268,8 +1269,9 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
         }
       }
     }
-    setErrors(e);
-    return e;
+    const blocking = blockingProductErrors(e, status);
+    setErrors(blocking);
+    return blocking;
   };
 
   // Only the true variant dimensions (stockDimensions) become
@@ -1531,7 +1533,11 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
         return;
       }
       const missing = Object.keys(validationErrors).map((key) => VALIDATION_FIELD_LABELS[key] ?? key);
-      setSubmitError(`À vérifier : ${missing.join(', ')}.`);
+      setSubmitError(`À compléter pour publier : ${missing.join(', ')}.`);
+      return;
+    }
+    if (status === 'draft' && !draftIdRef.current && !draftMeaningful) {
+      setSubmitError('Brouillon vide : ajoutez au moins un nom, une photo, une description ou un prix.');
       return;
     }
     if (!sellerSupabaseShopId) {

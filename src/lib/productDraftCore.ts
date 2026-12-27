@@ -28,6 +28,16 @@ export function hasMeaningfulDraftContent(input: DraftContentInput): boolean {
 }
 
 /**
+ * Ce qui bloque l'enregistrement. « Publier » exige tout ; un brouillon se
+ * garde même incomplet. Seule exception : les bijoux en or véritable, que la
+ * base refuse aussi en brouillon.
+ */
+export function blockingProductErrors(errors: Record<string, string>, status: 'draft' | 'published'): Record<string, string> {
+  if (status === 'published') return errors;
+  return errors.gold ? { gold: errors.gold } : {};
+}
+
+/**
  * L'enregistrement automatique ne touche qu'un produit nouveau (pas encore en
  * base) ou un brouillon : jamais un produit publié, désactivé ou signalé, dont
  * les modifications ne doivent partir qu'au clic sur « Enregistrer ».
