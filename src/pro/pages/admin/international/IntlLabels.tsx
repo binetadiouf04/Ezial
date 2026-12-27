@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import { Loader2, Printer, X } from 'lucide-react';
 import type { AdminIntlOrder } from '@/lib/supabaseInternational';
-import { labelQrPayload } from '@/lib/adminInternationalCore';
+import { labelQrPayload } from '@/shared/shippingLabel';
 
 // Étiquettes d'expédition Retrait GP, format 4 × 6 pouces (101,6 × 152,4 mm), une par page.
 // Ni prix, ni coût, ni marge : seulement ce qu'il faut pour remettre le colis au bon destinataire.
@@ -69,7 +69,7 @@ export default function LabelPrintDialog({ orders, title, onClose }: { orders: L
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all(orders.map(async (o) => [o.orderId, await QRCode.toDataURL(labelQrPayload(o), { margin: 1, width: 320, errorCorrectionLevel: 'M' })] as const))
+    Promise.all(orders.map(async (o) => [o.orderId, await QRCode.toDataURL(labelQrPayload(o.orderNumber), { margin: 1, width: 320, errorCorrectionLevel: 'M' })] as const))
       .then((pairs) => { if (!cancelled) setQrs(Object.fromEntries(pairs)); })
       .catch(() => { if (!cancelled) setError('QR codes impossibles à générer. Réessayez.'); });
     return () => { cancelled = true; };

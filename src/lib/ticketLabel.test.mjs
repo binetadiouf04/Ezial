@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ticketLabelData, ticketQrPayload, phaseLabel, paymentStatusLabel, nextGpStep, gpStatusLabel, gpIncidentLabel, itemOptionsText, kindLabel, postForwardingTitle, postForwardingAddress, arrivalPickupTitle, ARRIVAL_PENDING_TEXT } from './ticketLabel.ts';
 import { shippingLabelSvg } from '../shared/shippingLabel.js';
 
@@ -93,12 +94,19 @@ test('accents et espaces conservés, échappés dans le SVG', () => {
   assert.ok(svg.includes('COLIS  1 / 1'));
 });
 
-test('QR : identifiant du colis seulement, déterministe, jamais de coordonnées ni de code de remise', () => {
+test('QR : un vrai lien vers le suivi de la commande, déterministe, jamais de coordonnées ni de code de remise', () => {
   const t = gpTicket();
-  assert.equal(ticketQrPayload(t), 'EZIAL|COLIS:GP-PAR-0007|CMD:EZ-2026-0042');
+  assert.equal(ticketQrPayload(t), 'https://www.ezial.net/suivi/EZ-2026-0042');
   assert.equal(ticketQrPayload(t), ticketQrPayload(gpTicket()));
   assert.ok(!ticketQrPayload(t).includes('+33') && !ticketQrPayload(t).includes('Awa'));
-  assert.equal(ticketQrPayload({ parcelCode: '', orderNumber: 'EZ-1' }), 'EZIAL|COLIS:EZ-1|CMD:EZ-1');
+  assert.equal(new URL(ticketQrPayload({ orderNumber: ' EZI-261226-000086 ' })).pathname, '/suivi/EZI-261226-000086');
+  assert.equal(ticketQrPayload({ orderNumber: '' }), 'https://www.ezial.net/profil', 'sans numéro : jamais un lien cassé');
+  // La page visée existe bien dans l'application, et n'affiche plus un simple « introuvable » à une personne non connectée.
+  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  assert.ok(app.includes("clean.startsWith('/suivi/')"));
+  for (const page of ['OrderTrackingPage', 'OrderDetailPage']) {
+    assert.ok(readFileSync(new URL(`../pages/${page}.tsx`, import.meta.url), 'utf8').includes('<OrderAccessNotice orderId={orderId} />'), page);
+  }
   assert.deepEqual(ticketLabelData(t), ticketLabelData(gpTicket()));
   const keys = Object.keys(ticketLabelData(t)).join(',');
   assert.ok(!/code|secret|otp/i.test(keys.replace('parcelCode', '')));

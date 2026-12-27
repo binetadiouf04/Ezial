@@ -5,7 +5,7 @@ import {
   formatXof, formatSignedXof, formatGrams, formatPercent, marginTone, parseDecimalInput, parseNumberField, parseGramsInput,
   parseWeightList, parseTierRows, parseTierText, parsePackagingRows, buildBatchPaymentPatch, batchPaymentForm, numToField,
   INTL_ORDER_FILTERS, matchesIntlFilter, filterIntlOrders, countIntlOrders, destinationOptions, summarizeSelection,
-  checkBatchSelection, checkStatusChange, nextWeightTargetId, weightGap, shopStatusLabel, nextBatchStatus, labelQrPayload,
+  checkBatchSelection, checkStatusChange, nextWeightTargetId, weightGap, shopStatusLabel, nextBatchStatus,
   cityState, missingFxCurrencies, fxAgeDays, lastDaysRange, dateInputToIso, sortGroupsByRevenue, compareScenarios,
 } from './adminInternationalCore.ts';
 
@@ -169,13 +169,11 @@ test('saisie rapide : passage à la prochaine commande sans poids réel', () => 
   assert.equal(shopStatusLabel('inconnu'), 'inconnu');
 });
 
-test('groupages : étape suivante ; étiquette : QR code du colis et de la commande', () => {
+test('groupages : étape suivante', () => {
   assert.equal(nextBatchStatus('open'), 'handed_over');
   assert.equal(nextBatchStatus('available'), 'closed');
   assert.equal(nextBatchStatus('closed'), null);
   assert.equal(nextBatchStatus('??'), null);
-  assert.equal(labelQrPayload({ parcelCode: 'EZ-AB12CD34', orderNumber: 'EZ-1001' }), 'EZIAL|COLIS:EZ-AB12CD34|CMD:EZ-1001');
-  assert.equal(labelQrPayload({ parcelCode: null, orderNumber: 'EZ-1001' }), 'EZIAL|COLIS:-|CMD:EZ-1001');
 });
 
 test('réglages : ville incomplète, taux manquants, âge du taux', () => {
