@@ -3,6 +3,7 @@ import { GOLD_JEWELRY_MESSAGE } from '@/lib/goldJewelry';
 import { supplierNameError, normalizeSupplierName } from '@/lib/supplierName';
 import { PRODUCT_IMAGES_BUCKET, resolveImageUrl } from './supabaseCatalog';
 import { assignShopPrefixes, formatReference } from '@/utils/reference';
+import { stockGroupsToRestore, type VariantStock } from './soldOutCore';
 import { generateThumbnail, reduceImageForUpload } from '@/utils/imageOptimize';
 import { MAX_VIDEO_UPLOAD_MB } from './videoOptimizeCore';
 
@@ -577,6 +578,25 @@ export async function setSellerProductStatus(productId: string, status: Supabase
 export async function setSellerProductVariantStock(variantId: string, stock: number): Promise<{ error?: string }> {
   const { error } = await supabase.from('product_variants').update({ stock: Math.max(0, stock) }).eq('id', variantId);
   return error ? { error: error.message } : {};
+}
+
+const STOCK_REFUSED = 'Modification refusée. Rechargez la page et réessayez.';
+
+/** « Marquer épuisé » : toutes les tailles et couleurs du produit passent à 0. */
+export async function markProductSoldOut(productId: string): Promise<{ error?: string }> {
+  const { data, error } = await supabase.from('product_variants').update({ stock: 0 }).eq('product_id', productId).gt('stock', 0).select('id');
+  if (error) return { error: `Modification impossible : ${error.message}` };
+  return (data?.length ?? 0) > 0 ? {} : { error: STOCK_REFUSED };
+}
+
+/** Remet les quantités d'avant « épuisé ». Une variante dont le stock a changé entre-temps n'est pas touchée. */
+export async function restoreProductStock(variants: VariantStock[]): Promise<{ error?: string }> {
+  for (const g of stockGroupsToRestore(variants)) {
+    const { data, error } = await supabase.from('product_variants').update({ stock: g.stock }).in('id', g.ids).eq('stock', 0).select('id');
+    if (error) return { error: `Modification impossible : ${error.message}` };
+    if ((data?.length ?? 0) === 0) return { error: STOCK_REFUSED };
+  }
+  return {};
 }
 
 export interface DeleteProductResult {
