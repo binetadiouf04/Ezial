@@ -42,6 +42,9 @@ test('pixel Meta (1004022122356534) : dans le <head>, jamais sur admin / livreur
   assert.ok(px, 'script du pixel introuvable');
   assert.ok(html.indexOf(px[0]) < html.indexOf('</head>'));
   assert.ok(px[1].includes('admin|livreur') && px[1].includes("fbq('init','1004022122356534')"));
+  // Pixel du compte publicitaire « Ezial » : même code, même consentement, sans configuration automatique.
+  assert.ok(px[1].includes("fbq('init','2731843523918680')") && px[1].includes("fbq('set','autoConfig',false,'2731843523918680')"));
+  assert.ok(px[1].indexOf("fbq('consent','revoke')") < px[1].indexOf("fbq('init'"), 'consentement avant tout pixel');
   const hash = createHash('sha256').update(px[1]).digest('base64');
   assert.ok(headers.includes(`'sha256-${hash}'`), 'empreinte du pixel absente de public/_headers');
   assert.ok(html.indexOf('facebook.com/tr?id=1004022122356534') > html.indexOf('<body'));
