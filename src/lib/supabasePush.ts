@@ -1,6 +1,7 @@
 import { checkVapidPublicKey, cleanVapidKey, VAPID_PUBLIC_KEY_LENGTH } from './vapidKey';
 import { supabase } from './supabaseClient';
 import { isRpcMissing } from './supabaseFeatureDetect';
+import { deviceAction, parseAccounts, withAccount, withoutAccount } from './pushDeviceCore';
 
 // Web Push (norme W3C + VAPID) — jamais d'interrogation régulière maison.
 // Chaque appareil abonné est une ligne de public.push_subscriptions liée au
@@ -55,35 +56,41 @@ async function currentSubscription(): Promise<PushSubscription | null> {
   return registration ? registration.pushManager.getSubscription() : null;
 }
 
+/** Inscription enregistrée pour le compte connecté ? null = réponse inconnue (réseau coupé). */
+async function registrationState(subscription: PushSubscription | null): Promise<boolean | null> {
+  if (!subscription) return false;
+  // RLS : on ne voit que ses propres abonnements.
+  const { data, error } = await supabase.from('push_subscriptions').select('id').eq('endpoint', subscription.endpoint).maybeSingle();
+  return error ? null : Boolean(data);
+}
+
 /**
  * Cet appareil reçoit-il les notifications de CE compte ? (autorisation du
  * navigateur accordée ET abonnement enregistré pour l'utilisateur connecté).
  * Sur un appareil partagé, l'autorisation donnée par un autre compte ne suffit pas.
  */
 export async function isDeviceRegisteredForUser(): Promise<boolean> {
-  try {
-    const sub = await currentSubscription();
-    if (!sub) return false;
-    // RLS : on ne voit que ses propres abonnements.
-    const { data } = await supabase.from('push_subscriptions').select('id').eq('endpoint', sub.endpoint).maybeSingle();
-    return Boolean(data);
-  } catch {
-    return false;
-  }
+  try { return (await registrationState(await currentSubscription())) === true; } catch { return false; }
 }
 
-// Compte qui a lui-même cliqué « Activer » sur cet appareil. Après une
-// déconnexion puis reconnexion de CE compte, l'appareil est réabonné sans
+// Comptes qui ont eux-mêmes cliqué « Activer » sur cet appareil. Après une
+// déconnexion puis reconnexion d'un de CES comptes, l'appareil est réabonné sans
 // redemander ; un autre compte sur le même appareil doit cliquer lui-même.
 const DEVICE_OWNER_KEY = 'ezial-push-device-owner';
-function readDeviceOwner(): string | null {
-  try { return localStorage.getItem(DEVICE_OWNER_KEY); } catch { return null; }
+// Comptes qui ont volontairement coupé les notifications ici : jamais relancés.
+const DEVICE_OFF_KEY = 'ezial-push-device-off';
+function readAccounts(key: string): string[] {
+  try { return parseAccounts(localStorage.getItem(key)); } catch { return []; }
 }
-function writeDeviceOwner(userId: string | null): void {
+function writeAccounts(key: string, list: string[]): void {
   try {
-    if (userId) localStorage.setItem(DEVICE_OWNER_KEY, userId);
-    else localStorage.removeItem(DEVICE_OWNER_KEY);
+    if (list.length) localStorage.setItem(key, JSON.stringify(list));
+    else localStorage.removeItem(key);
   } catch { /* facultatif */ }
+}
+function rememberActivated(userId: string): void {
+  writeAccounts(DEVICE_OWNER_KEY, withAccount(readAccounts(DEVICE_OWNER_KEY), userId));
+  writeAccounts(DEVICE_OFF_KEY, withoutAccount(readAccounts(DEVICE_OFF_KEY), userId));
 }
 
 async function saveSubscription(userId: string, subscription: PushSubscription): Promise<{ error?: string }> {
@@ -96,7 +103,7 @@ async function saveSubscription(userId: string, subscription: PushSubscription):
     p_auth: json.keys?.auth,
     p_user_agent: navigator.userAgent.slice(0, 300),
   });
-  if (!rpc.error) { writeDeviceOwner(userId); return {}; }
+  if (!rpc.error) { rememberActivated(userId); return {}; }
   if (!isRpcMissing(rpc.error)) return { error: 'Impossible d’enregistrer cet appareil. Réessayez.' };
   // Fonction pas encore installée : enregistrement direct (comportement actuel).
   const { error } = await supabase.from('push_subscriptions').upsert({
@@ -106,23 +113,54 @@ async function saveSubscription(userId: string, subscription: PushSubscription):
     auth: json.keys?.auth,
   }, { onConflict: 'endpoint' });
   if (error) return { error: 'Impossible d’enregistrer cet appareil. Réessayez.' };
-  writeDeviceOwner(userId);
+  rememberActivated(userId);
   return {};
+}
+
+function createSubscription(registration: ServiceWorkerRegistration): Promise<PushSubscription> {
+  return registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY as string),
+  });
 }
 
 /**
  * Au retour d'un compte qui avait lui-même activé les notifications sur cet
- * appareil (puis s'était déconnecté) : réabonnement silencieux, sans nouvelle
- * demande d'autorisation. Ne fait rien pour un autre compte.
+ * appareil (déconnexion, ou inscription effacée par iOS) : réabonnement
+ * silencieux, sans nouvelle demande d'autorisation. Ne fait rien pour un autre compte.
  */
 export async function restoreDeviceForReturningUser(userId: string): Promise<void> {
   try {
-    if (!userId || readDeviceOwner() !== userId || getPushSupportStatus() !== 'granted') return;
+    if (!userId || getPushSupportStatus() !== 'granted') return;
     const subscription = await currentSubscription();
-    if (!subscription) return;
-    if (await isDeviceRegisteredForUser()) return;
-    await saveSubscription(userId, subscription);
+    const action = deviceAction({
+      permission: 'granted',
+      activatedHere: readAccounts(DEVICE_OWNER_KEY).includes(userId),
+      hasSubscription: Boolean(subscription),
+      registered: await registrationState(subscription),
+    });
+    if (action === 'remember') rememberActivated(userId);
+    else if (action === 'save' && subscription) await saveSubscription(userId, subscription);
+    else if (action === 'resubscribe') {
+      const registration = await withTimeout(readyServiceWorker(), 10_000, 'service');
+      await saveSubscription(userId, await withTimeout(createSubscription(registration), 20_000, 'abonnement'));
+    }
   } catch { /* sans effet sur la page */ }
+}
+
+/**
+ * Autorisation donnée, mais cet appareil ne reçoit pas les alertes de ce compte : à proposer clairement.
+ * Faux si le compte les a coupées lui-même, ou si la vérification n'a pas pu être faite.
+ */
+export async function deviceNeedsActivation(userId: string): Promise<boolean> {
+  try {
+    if (getPushSupportStatus() !== 'granted') return false;
+    await restoreDeviceForReturningUser(userId);
+    if (readAccounts(DEVICE_OFF_KEY).includes(userId)) return false;
+    return (await registrationState(await currentSubscription())) === false;
+  } catch {
+    return false;
+  }
 }
 
 class StepTimeout extends Error {
@@ -171,10 +209,7 @@ export async function subscribeToPush(userId: string): Promise<{ error?: string 
     const registration = await withTimeout(readyServiceWorker(), 10_000, 'service');
     // Étape 3 : l'abonnement auprès du service de notifications du téléphone.
     const existing = await registration.pushManager.getSubscription();
-    const subscription = existing ?? await withTimeout(registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY as string),
-    }), 20_000, 'abonnement');
+    const subscription = existing ?? await withTimeout(createSubscription(registration), 20_000, 'abonnement');
     // Étape 4 : l'enregistrement de cet appareil pour le compte.
     return await withTimeout(saveSubscription(userId, subscription), 15_000, 'enregistrement');
   } catch (e) {
@@ -192,7 +227,9 @@ export async function subscribeToPush(userId: string): Promise<{ error?: string 
 }
 
 export async function unsubscribeFromPush(userId: string): Promise<void> {
-  writeDeviceOwner(null); // désactivation volontaire : pas de réabonnement automatique
+  // Désactivation volontaire : pas de réabonnement automatique.
+  writeAccounts(DEVICE_OWNER_KEY, withoutAccount(readAccounts(DEVICE_OWNER_KEY), userId));
+  writeAccounts(DEVICE_OFF_KEY, withAccount(readAccounts(DEVICE_OFF_KEY), userId));
   const subscription = await currentSubscription();
   if (subscription) {
     await supabase.from('push_subscriptions').delete().eq('endpoint', subscription.endpoint);
