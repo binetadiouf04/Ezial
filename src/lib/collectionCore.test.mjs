@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { collectionSlugFromTitle, moveItem } from './collectionCore.ts';
 
 test('adresse de collection : sans accents, minuscules, tirets', () => {
@@ -20,4 +21,11 @@ test('déplacer un produit : bornes respectées, tableau d’origine intact', ()
   assert.deepEqual(moveItem(a, 2, 1), [1, 2, 3]);
   assert.deepEqual(moveItem(a, 0, -1), [1, 2, 3]);
   assert.deepEqual(a, [1, 2, 3]);
+});
+
+test('collection hors accueil : l’accueil et la page lisent deux fonctions différentes', () => {
+  assert.match(readFileSync('src/pages/HomePage.tsx', 'utf8'), /fetchActiveCollections\(\)/);
+  const page = readFileSync('src/pages/CollectionPage.tsx', 'utf8');
+  assert.match(page, /fetchCollectionBySlug\(slug\)/); assert.doesNotMatch(page, /fetchActiveCollections/);
+  assert.match(readFileSync('docs/sql/collections-hors-accueil.sql', 'utf8'), /c\.active and c\.show_on_home/);
 });

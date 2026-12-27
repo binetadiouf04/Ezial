@@ -273,3 +273,51 @@ export function withoutShown(products: Product[], shown: Set<string>, min = 4): 
   const rest = products.filter((p) => !shown.has(p.id));
   return rest.length >= min ? rest : products;
 }
+
+// ---------------------------------------------------------------------------
+// Accueil équilibré (demande du 26 déc. 2026) : une carte sur deux pour Ezial Boutique, avec ses tenues de fêtes et
+// ses brumes Bath & Body Works en premier, et l'autre moitié pour toutes les autres boutiques à tour de rôle.
+// ---------------------------------------------------------------------------
+
+/** Les tenues de fêtes ne sont plus prioritaires après le 5 janvier 2027 (fin de la page « Tenues de fêtes »). */
+export const FETES_PRIORITY_END = Date.UTC(2027, 0, 6);
+const FESTIVE_NAME = /(^|[^a-zà-ÿ])(robes?|ensembles?|costumes?|blazers?|tailleurs?|smokings?)(?![a-zà-ÿ])/i;
+const EVERYDAY_NAME = /(sport|jogging|confort|surv[êe]tement|maillot|burkini|pyjama)/i;
+const BATH_AND_BODY = /bath\s*(?:and|&|et)\s*body/i;
+
+export type HomePriority = 'fete' | 'brume' | null;
+
+/** Produit d'Ezial Boutique à montrer en premier : tenue de fêtes, brume Bath & Body Works, ou rien. */
+export function homePriorityOf(product: Pick<Product, 'name' | 'category'>, now: number = Date.now()): HomePriority {
+  const name = product.name ?? '';
+  if (product.category === 'parfums') return /brume/i.test(name) && BATH_AND_BODY.test(name) ? 'brume' : null;
+  if (product.category === 'vetements' && now < FETES_PRIORITY_END && FESTIVE_NAME.test(name) && !EVERYDAY_NAME.test(name)) return 'fete';
+  return null;
+}
+
+/** Produits d'Ezial Boutique, sans rien perdre : tenue, brume, tenue, autre… (chaque groupe garde son ordre). */
+export function officialPriorityOrder(products: Product[], now: number = Date.now()): Product[] {
+  const fetes: Product[] = []; const brumes: Product[] = []; const rest: Product[] = [];
+  for (const p of products) {
+    const kind = homePriorityOf(p, now);
+    (kind === 'fete' ? fetes : kind === 'brume' ? brumes : rest).push(p);
+  }
+  const result: Product[] = [];
+  while (fetes.length || brumes.length) {
+    for (const group of [fetes, brumes, fetes, rest]) { const next = group.shift(); if (next) result.push(next); }
+  }
+  return [...result, ...rest];
+}
+
+/** Une carte Ezial Boutique, une carte d'une autre boutique, et ainsi de suite ; `lastIds` (déjà achetés, au panier) à la fin. */
+export function balanceWithOfficial(products: Product[], isOfficial: (shopId: string) => boolean, lastIds: Set<string> = new Set(), now: number = Date.now()): Product[] {
+  const current = products.filter((p) => !lastIds.has(p.id));
+  const official = officialPriorityOrder(current.filter((p) => isOfficial(p.shopId)), now);
+  const others = current.filter((p) => !isOfficial(p.shopId));
+  const result: Product[] = [];
+  for (let i = 0; i < Math.max(official.length, others.length); i++) {
+    if (i < official.length) result.push(official[i]);
+    if (i < others.length) result.push(others[i]);
+  }
+  return [...result, ...products.filter((p) => lastIds.has(p.id))];
+}

@@ -13,7 +13,7 @@ import SwipeRow from '@/components/SwipeRow';
 import ShopCard from '@/components/ShopCard';
 import HeroCarousel, { type HeroSlide } from '@/components/HeroCarousel';
 import DiscoverMarquee from '@/components/DiscoverMarquee';
-import { rankForYou, rankForTrendingByPopularity, diversifyBySubcategory, capPerSubcategory, variedByShop, withoutShown } from '@/lib/productRanking';
+import { rankForYou, rankForTrendingByPopularity, diversifyBySubcategory, capPerSubcategory, variedByShop, withoutShown, balanceWithOfficial } from '@/lib/productRanking';
 import { fetchHeroSlides, fetchDiscoverTiles } from '@/lib/supabaseHomeContent';
 import { useShoppingSignals } from '@/lib/useShoppingSignals';
 import { useProductPopularity } from '@/lib/supabasePopularity';
@@ -32,6 +32,7 @@ const isPlusShop = (shopId: string): boolean => {
   const shop = getShop(shopId);
   return shop?.isPremium === true || shop?.isOfficial === true;
 };
+const isOfficialShop = (shopId: string): boolean => getShop(shopId)?.isOfficial === true;
 
 // Aperçu de chaque section de l'accueil (demande du 10 déc. 2026) : 8 produits
 // sur téléphone (4 lignes de 2), 9 sur tablette (3 lignes de 3), 10 sur
@@ -280,8 +281,8 @@ export default function HomePage() {
   signalsRef.current = signals;
   const purchasedCount = signals.purchasedIds.length;
   // Sections de l'accueil (demande du 10 déc. 2026) : boutiques à tour de rôle, produits variés à chaque visite
-  // (Tendances garde l'ordre de popularité), et jamais deux fois le même produit sur la page. Plus de priorité
-  // à Ezial Boutique.
+  // (Tendances garde l'ordre de popularité), et jamais deux fois le même produit sur la page. Équilibre demandé le
+  // 26 déc. 2026 : une carte sur deux pour Ezial Boutique (tenues de fêtes et brumes d'abord), le reste pour les autres.
   const sections = useMemo(() => {
     const shown = new Set<string>();
     const take = (list: Product[], n: number) => {
@@ -289,13 +290,15 @@ export default function HomePage() {
       picked.forEach((p) => shown.add(p.id));
       return picked;
     };
-    const vousAimerez = take(rankForYou(products, signalsRef.current, isPlusShop), HOME_ROW_LIMIT);
-    const fashionRow = take(variedByShop(products.filter((p) => p.category === 'vetements'), isPlusShop), HOME_ROW_LIMIT);
-    const promos = take(variedByShop(products.filter((p) => p.isPromo), isPlusShop), HOME_ROW_LIMIT);
+    const current = signalsRef.current;
+    const balanced = (list: Product[]) => balanceWithOfficial(variedByShop(list, isPlusShop), isOfficialShop);
+    const vousAimerez = take(balanceWithOfficial(rankForYou(products, current, isPlusShop), isOfficialShop, new Set([...current.purchasedIds, ...current.cartIds])), HOME_ROW_LIMIT);
+    const fashionRow = take(balanced(products.filter((p) => p.category === 'vetements')), HOME_ROW_LIMIT);
+    const promos = take(balanced(products.filter((p) => p.isPromo)), HOME_ROW_LIMIT);
     // Tendances : tirage parmi les 30 produits les plus populaires, pour varier à chaque visite.
     const trending = take(variedByShop(rankForTrendingByPopularity(products, popularity, isPlusShop).slice(0, 30), isPlusShop), HOME_ROW_LIMIT);
-    const jewelryRow = take(variedByShop(products.filter((p) => p.category === 'bijoux'), isPlusShop), HOME_ROW_LIMIT);
-    const beautyProducts = take(variedByShop(products.filter((p) => p.category === 'beaute' || p.category === 'parfums'), isPlusShop), HOME_ROW_LIMIT);
+    const jewelryRow = take(balanced(products.filter((p) => p.category === 'bijoux')), HOME_ROW_LIMIT);
+    const beautyProducts = take(balanced(products.filter((p) => p.category === 'beaute' || p.category === 'parfums')), HOME_ROW_LIMIT);
     return { vousAimerez, fashionRow, promos, trending, jewelryRow, beautyProducts };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above (signals read through the ref)
   }, [products, popularity, purchasedCount]);
