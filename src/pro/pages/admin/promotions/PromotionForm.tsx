@@ -169,8 +169,6 @@ export default function PromotionForm({
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const [autoConfirmed, setAutoConfirmed] = useState(Boolean(promotion && !promotion.code && promotion.status === 'active'));
-  const [autoMissing, setAutoMissing] = useState(false);
   const [saving, setSaving] = useState<null | 'draft' | 'activate' | 'save'>(null);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<ProductOption[]>([]);
@@ -270,9 +268,10 @@ export default function PromotionForm({
     setSubmitted(true);
     if (Object.keys(errs).length > 0) { setSaveError('Corrigez les champs signalés.'); return; }
     if (hasNoTarget(f.targets, f.products.length)) { setSaveError('Cochez au moins une boutique, une catégorie ou un produit.'); return; }
-    // Sans code, la réduction part toute seule (27 déc. 2026 : un essai sans code a profité à une vraie cliente).
+    // Règle de la propriétaire (28 déc. 2026) : une réduction n'existe que si la cliente tape un code. Seuls les prix de
+    // lot (affichés sur la fiche) s'appliquent seuls. La base refuse aussi (trg_promotion_requires_code).
     const live = mode === 'activate' || (mode === 'save' && promotion?.status === 'active');
-    if (live && !f.code && !autoConfirmed) { setAutoMissing(true); setSaveError('Ajoutez un code promo, ou confirmez la réduction automatique.'); return; }
+    if (live && !f.code && f.kind !== 'lot') { setErrors({ code: 'Code obligatoire pour activer.' }); setSaveError('Ajoutez un code promo : la cliente devra le taper.'); return; }
     setSaveError('');
     setSaving(mode);
     const targets: PromotionTarget[] = buildTargets(f.targets, allShopIds, allCategoryIds, f.products.map((p) => p.id));
@@ -330,7 +329,7 @@ export default function PromotionForm({
           <Field label="Nom" htmlFor="promo-name" error={errors.name}>
             <input id="promo-name" className="input-field" value={f.name} maxLength={80} onChange={(e) => set('name', e.target.value)} placeholder="Ex : Tabaski 2026" />
           </Field>
-          <Field label="Code promo (facultatif)" htmlFor="promo-code" error={errors.code} hint={f.code ? 'Saisi par le client au paiement.' : 'Sans code, la réduction s’applique toute seule.'}>
+          <Field label="Code promo" htmlFor="promo-code" error={errors.code} hint={f.code ? 'Saisi par le client au paiement.' : 'Obligatoire : sans ce code, aucune réduction.'}>
             <input
               id="promo-code"
               className="input-field font-mono uppercase"
@@ -344,20 +343,12 @@ export default function PromotionForm({
             />
           </Field>
         </div>
-        {!f.code && (
-          <label className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-sm ${autoMissing && !autoConfirmed ? 'border-burgundy bg-burgundy/5' : 'border-amber-300 bg-amber-50'}`}>
-            <input type="checkbox" checked={autoConfirmed} onChange={(e) => setAutoConfirmed(e.target.checked)} className="mt-0.5 h-4 w-4 flex-shrink-0 accent-burgundy" />
-            <span className="text-ink/80">
-              <span className="block font-medium text-ink">Sans code : {f.audience === 'new_customers' ? 'toutes les nouvelles clientes' : 'toutes les clientes'} auront cette réduction sans rien faire.</span>
-              Pour un essai ou une seule personne, mettez un code. Je confirme que c’est bien pour tout le monde.
-            </span>
-          </label>
-        )}
       </Section>
 
       <Section title="Réduction">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Type de réduction">
-          {(Object.keys(KIND_LABELS) as Exclude<PromotionKind, 'lot'>[]).map((k) => (
+          {/* « Test interne » n'est plus proposé : la base le refusait. Pour un essai : code secret, 1 utilisation. */}
+          {(Object.keys(KIND_LABELS) as Exclude<PromotionKind, 'lot'>[]).filter((k) => k !== 'test_price' || f.kind === k).map((k) => (
             <Toggle key={k} active={f.kind === k} onClick={() => set('kind', k)}>{KIND_LABELS[k]}</Toggle>
           ))}
         </div>
