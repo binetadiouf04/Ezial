@@ -28,8 +28,7 @@ export default function UpdateBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-3 z-[60] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-burgundy px-4 py-3 text-white shadow-lg sm:inset-x-auto sm:right-5"
-      style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
+      className="floating-notice fixed inset-x-3 z-[60] mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-burgundy px-4 py-3 text-white shadow-lg sm:inset-x-auto sm:right-5"
     >
       <RefreshCw size={18} className="flex-shrink-0 opacity-80" aria-hidden="true" />
       <p className="min-w-0 flex-1 text-sm leading-snug">Une nouvelle version d’Ezial est disponible.</p>
