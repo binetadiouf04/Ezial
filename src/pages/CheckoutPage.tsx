@@ -22,6 +22,7 @@ import PhoneField from '@/components/PhoneField';
 import CustomerAuthPanel from '@/components/CustomerAuthPanel';
 import { Check, Truck, Smartphone, Clock, Loader2, AlertCircle, AlertTriangle, MapPin, Navigation, Search, ArrowLeft, Gift, UserCheck, ChevronDown, Wallet, FileText, Lock, Zap, CreditCard } from 'lucide-react';
 import SmartImage from '@/components/SmartImage';
+import OrderToPay from '@/components/OrderToPay';
 import { scrollToTopNow } from '@/lib/scrollTop';
 import { placeTitle, type RecentDeliveryPlace } from '@/lib/recentDeliveryPlaces';
 import { fetchRecentDeliveryPlaces } from '@/lib/supabaseRecentDeliveryPlaces';
@@ -391,7 +392,7 @@ export default function CheckoutPage() {
   }, [cart, catalogProducts, promoCode]);
 
   if (cart.length === 0) {
-    return <div className="container-pro py-20 text-center"><p className="text-sm text-ink/60">Votre panier est vide</p><button onClick={() => navigate('/')} className="btn-primary mt-4">Découvrir les produits</button></div>;
+    return <div className="container-pro py-20 text-center"><OrderToPay /><p className="text-sm text-ink/60">Votre panier est vide</p><button onClick={() => navigate('/')} className="btn-primary mt-4">Découvrir les produits</button></div>;
   }
 
   // Un produit de démonstration Ezial n'existe pas dans Supabase — aucune
@@ -775,7 +776,9 @@ export default function CheckoutPage() {
       if (outcome.result.order.id) void recordOrderCgvConsent(outcome.result.order.id);
       addOrder(order);
       clearCart();
-      navigate(`/commande/${order.id}`);
+      // La commande REMPLACE la page de paiement : en revenant de Wave ou Max It, la cliente retombe sur sa commande à
+      // payer. Avant (28 déc. 2026, commande 103), le navigateur sautait la commande et montrait un panier vide.
+      navigate(`/commande/${order.id}`, { replace: true });
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Une erreur est survenue. Réessayez.');
     } finally {
