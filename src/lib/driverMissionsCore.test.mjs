@@ -113,6 +113,11 @@ test('sans compte : lien à copier, compte tout en bas, retour seulement après 
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
   assert.doesNotMatch(read('../components/guest/SaveTrackingLink.tsx'), /whatsapp/i);
   const detail = read('../pages/OrderDetailPage.tsx');
-  assert.ok(detail.indexOf('<GuestAccountCard') > detail.indexOf('<InvoiceCard'));
+  assert.ok(detail.indexOf('<GuestOrderLinks') > detail.indexOf('<InvoiceCard'));
+  // Même interface avec ou sans compte : aucun formulaire de compte sur la page de commande, tous les onglets dans « Mon compte ».
+  assert.doesNotMatch(read('../components/guest/GuestOrderCard.tsx'), /GuestAccountForm/);
+  const profile = read('../pages/ProfilePage.tsx');
+  assert.doesNotMatch(profile, /Vous commandez sans compte/);
+  assert.match(profile, /\{ id: 'info', label: 'Mes informations'/);
   assert.match(detail, /\{received && \(\s*<button onClick=\{\(\) => setClaimModal\('retour_echange'\)/);
 });

@@ -3,11 +3,15 @@ import { Bell, Check, Loader2, UserPlus } from 'lucide-react';
 import { useApp, type Order } from '@/store/AppContext';
 import { fetchTrackingLink } from '@/lib/guestCheckout';
 import { getPushSupportStatus, isDeviceRegisteredForUser, subscribeToPush } from '@/lib/supabasePush';
-import GuestAccountForm from './GuestAccountForm';
 import SaveTrackingLink from './SaveTrackingLink';
 
-/** Commande payée sans compte : copier le lien de suivi, activer les alertes. */
-export function GuestTrackingCard({ order }: { order: Order }) {
+const row = 'flex min-h-[44px] w-full items-center gap-2 text-left text-sm text-ink/75 hover:text-burgundy';
+
+/**
+ * Commande passée sans compte : la page reste la même que pour tout le monde, avec seulement ces quelques
+ * lignes tout en bas (copier le lien, être prévenue, créer un compte). Demande de la personne, 28 déc. 2026.
+ */
+export function GuestOrderLinks({ order }: { order: Order }) {
   const { customerUser, navigate } = useApp();
   const isGuest = customerUser?.isGuest === true;
   const userId = customerUser?.id;
@@ -36,38 +40,25 @@ export function GuestTrackingCard({ order }: { order: Order }) {
   };
 
   return (
-      <section data-testid="guest-order-card" className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6" aria-labelledby="invitee-suivi">
-        <h2 id="invitee-suivi" className="font-display text-xl font-semibold text-ink">Retrouver ma commande</h2>
-        <p className="mt-1 text-sm text-ink/65">Vous n’avez pas de compte ? Copiez le lien pour revoir votre commande quand vous voulez.</p>
-        <div className="mt-4">
-          {link ? <SaveTrackingLink link={link} />
-            : <button type="button" onClick={() => navigate('/profil')} className="btn-outline w-full">Mes commandes sur cet appareil</button>}
-        </div>
+    <section data-testid="guest-order-card" className="card px-5 py-2" aria-label="Commande sans compte">
+      <div className="divide-y divide-line">
+        {link && <SaveTrackingLink link={link} />}
         {push !== 'hidden' && (
-          <div className="mt-4 border-t border-line pt-4">
+          <div>
             {push === 'on' ? (
-              <p className="flex items-center gap-2 text-sm font-medium text-green-700"><Check size={16} aria-hidden="true" /> Alertes activées sur ce téléphone.</p>
+              <p className={row}><Check size={15} className="text-green-700" aria-hidden="true" /> Alertes activées sur ce téléphone</p>
             ) : (
-              <button type="button" onClick={() => void enablePush()} disabled={push === 'loading'} className="flex min-h-[44px] w-full items-center gap-2 text-left text-sm font-medium text-burgundy">
-                {push === 'loading' ? <Loader2 size={17} className="animate-spin" /> : <Bell size={17} aria-hidden="true" />} Me prévenir quand le livreur est en route
+              <button type="button" onClick={() => void enablePush()} disabled={push === 'loading'} className={row}>
+                {push === 'loading' ? <Loader2 size={15} className="animate-spin" /> : <Bell size={15} className="text-ink/40" aria-hidden="true" />} Me prévenir quand le livreur est en route
               </button>
             )}
-            {pushError && <p className="mt-1 text-xs text-burgundy">{pushError}</p>}
+            {pushError && <p className="pb-2.5 text-xs text-burgundy">{pushError}</p>}
           </div>
         )}
-      </section>
-  );
-}
-
-/** Tout en bas de la page : créer un compte (facultatif), avec la commande, le panier et les favoris de cet appareil. */
-export function GuestAccountCard({ order }: { order: Order }) {
-  const { customerUser, navigate } = useApp();
-  if (!customerUser?.isGuest) return null;
-  return (
-      <section className="rounded-2xl border border-line bg-cream/60 p-5 sm:p-6" aria-labelledby="invitee-compte">
-        <h2 id="invitee-compte" className="flex items-center gap-2 font-display text-xl font-semibold text-ink"><UserPlus size={19} strokeWidth={1.5} className="text-burgundy" aria-hidden="true" /> Créer un compte</h2>
-        <p className="mb-4 mt-1 text-sm text-ink/65">Un e-mail et un mot de passe suffisent. Vos commandes, vos favoris et votre panier y seront, et vous pourrez utiliser les codes promo.</p>
-        <GuestAccountForm email={order.customer.email ?? ''} onLogin={() => navigate('/profil?connexion=1')} />
-      </section>
+        <button type="button" onClick={() => navigate('/profil?creer=1')} className={row}>
+          <UserPlus size={15} className="text-ink/40" aria-hidden="true" /> Créer un compte
+        </button>
+      </div>
+    </section>
   );
 }
