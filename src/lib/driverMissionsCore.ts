@@ -51,6 +51,8 @@ export interface MissionCustomer {
   first_name: string | null;
   last_name: string | null;
   phone: string | null;
+  /** Point de repère et consignes laissés par le client. */
+  delivery_notes?: string | null;
 }
 
 export interface MissionStop {
@@ -136,6 +138,7 @@ export function buildDriverMission({ row, destination, customer, stops, urgent, 
     collections,
     destination: destination?.neighborhood ?? '',
     destinationAddress: destination?.delivery_address ?? undefined,
+    destinationNotes: visibleCustomer?.delivery_notes?.trim() || undefined,
     destinationLatitude: toNumber(destination?.delivery_latitude),
     destinationLongitude: toNumber(destination?.delivery_longitude),
     slot: destination?.preferred_delivery_slot ?? '',

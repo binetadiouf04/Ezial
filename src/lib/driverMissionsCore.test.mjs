@@ -84,3 +84,14 @@ test('mission annulée (boutique qui ne peut pas honorer sa commande) : repéré
   assert.equal(isMissionCancelled({ status: 'cancelled' }), true);
   for (const status of ['available', 'accepted', 'picking_up', 'out_for_delivery', 'delivered']) assert.equal(isMissionCancelled({ status }), false);
 });
+
+test('point de repère du client : visible dès que la mission est attribuée, jamais avant', () => {
+  const avecRepere = { ...customer, delivery_notes: ' Point de repère : près de la mosquée verte ' };
+  const base = { id: 'm4', order_id: 'o4', created_at: '2026-12-28T08:00:00Z' };
+  const attribuee = buildDriverMission({ row: { ...base, driver_id: 'd1', status: 'assigned' }, destination, customer: avecRepere, stops: [stop], urgent: false });
+  assert.equal(attribuee.destinationNotes, 'Point de repère : près de la mosquée verte');
+  const libre = buildDriverMission({ row: { ...base, driver_id: null, status: 'available' }, destination, customer: avecRepere, stops: [stop], urgent: false });
+  assert.equal(libre.destinationNotes, undefined);
+  const vide = buildDriverMission({ row: { ...base, driver_id: 'd1', status: 'assigned' }, destination, customer: { ...customer, delivery_notes: '  ' }, stops: [stop], urgent: false });
+  assert.equal(vide.destinationNotes, undefined);
+});

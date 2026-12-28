@@ -420,6 +420,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
           outForDelivery={mission.step === 'to_customer' || mission.step === 'arrived' || mission.step === 'delivered'}
           destination={mission.destination}
           destinationAddress={mission.destinationAddress}
+          destinationNotes={mission.destinationNotes}
         />
       )}
 
@@ -551,6 +552,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
                 <div className="min-w-0">
                   <p className="text-xs text-ink/45">Adresse</p>
                   <p className="text-sm text-ink">{[mission.destination, mission.destinationAddress].filter(Boolean).join(' · ') || 'Non précisée'}</p>
+                  {mission.destinationNotes && <p className="mt-0.5 break-words text-sm font-medium text-burgundy">{mission.destinationNotes}</p>}
                   {slotText && <p className={`mt-0.5 text-xs ${mission.urgent ? 'font-semibold text-burgundy-ruby' : 'text-ink/50'}`}>{mission.urgent ? 'Urgent · ' : ''}{slotText}</p>}
                 </div>
                 <button
