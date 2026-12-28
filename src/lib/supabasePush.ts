@@ -1,6 +1,7 @@
 import { checkVapidPublicKey, cleanVapidKey, VAPID_PUBLIC_KEY_LENGTH } from './vapidKey';
 import { supabase } from './supabaseClient';
 import { isRpcMissing } from './supabaseFeatureDetect';
+import { otherConnectedAccount } from './accountSlotsBrowser';
 import { deviceAction, parseAccounts, withAccount, withoutAccount } from './pushDeviceCore';
 
 // Web Push (norme W3C + VAPID) — jamais d'interrogation régulière maison.
@@ -102,6 +103,8 @@ async function saveSubscription(userId: string, subscription: PushSubscription):
     p_p256dh: json.keys?.p256dh,
     p_auth: json.keys?.auth,
     p_user_agent: navigator.userAgent.slice(0, 300),
+    // Boutique et cliente ouvertes ici en même temps : chacune garde ses alertes. Un compte déconnecté, lui, est retiré.
+    p_keep_user: otherConnectedAccount(userId),
   });
   if (!rpc.error) { rememberActivated(userId); return {}; }
   if (!isRpcMissing(rpc.error)) return { error: 'Impossible d’enregistrer cet appareil. Réessayez.' };
@@ -111,7 +114,7 @@ async function saveSubscription(userId: string, subscription: PushSubscription):
     endpoint: json.endpoint,
     p256dh: json.keys?.p256dh,
     auth: json.keys?.auth,
-  }, { onConflict: 'endpoint' });
+  }, { onConflict: 'endpoint,user_id' });
   if (error) return { error: 'Impossible d’enregistrer cet appareil. Réessayez.' };
   rememberActivated(userId);
   return {};
@@ -233,7 +236,8 @@ export async function unsubscribeFromPush(userId: string): Promise<void> {
   const subscription = await currentSubscription();
   if (subscription) {
     await supabase.from('push_subscriptions').delete().eq('endpoint', subscription.endpoint);
-    await subscription.unsubscribe();
+    // L'autre compte ouvert sur cet appareil garde ses alertes.
+    if (!otherConnectedAccount(userId)) await subscription.unsubscribe();
   } else {
     await supabase.from('push_subscriptions').delete().eq('user_id', userId);
   }
