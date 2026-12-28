@@ -75,6 +75,15 @@ export function attemptView(i: AttemptInput): AttemptView {
   return 'start';
 }
 
+/**
+ * Retour sur la page après avoir ouvert l'application depuis CET appareil, sans aucune preuve de paiement :
+ * on laisse rouvrir le MÊME paiement. Jamais si le fournisseur a renvoyé la personne (retour de paiement),
+ * si la tentative est confirmée, ou si le lien / le délai est passé.
+ */
+export function canReopenPayment(i: { late: boolean; launchedHere: boolean; status: string | null; hasValidQr: boolean; resumable: boolean }): boolean {
+  return !i.late && i.launchedHere && i.status === 'pending' && i.hasValidQr && i.resumable;
+}
+
 // ── Mémorisation « paiement lancé » (par commande, dans ce navigateur) ─────────────
 // Clé par numéro de commande : la liste « Mes commandes » et la page de la commande
 // lisent la même information. Jamais une preuve de paiement : seulement « ne pas

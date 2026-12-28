@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, ChevronRight, Clock, Loader2, QrCode, Refr
 import { useApp, type Order } from '@/store/AppContext';
 import { formatFCFA } from '@/data/products';
 import { canResumePayment, formatRemaining, isHandheld, paymentPhase } from '@/lib/orderPayment';
-import { attemptView, forgetLaunch, parseReturnParams, readLaunch, rememberLaunch, VERIFY_POLL_MS } from '@/lib/paymentReturn';
+import { attemptView, canReopenPayment, forgetLaunch, parseReturnParams, readLaunch, rememberLaunch, VERIFY_POLL_MS } from '@/lib/paymentReturn';
 import { fetchLatestOrangeAttempt, fetchOrderPaymentState, startOrangeMoneyPayment, type OrangeAttempt, type OrangeQr } from '@/lib/supabaseOrangeMoney';
 
 // Paiement d'une commande Orange Money (« QR CODE – OM »).
@@ -219,6 +219,36 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
   if (view === 'verifying' || view === 'verifying_retry') {
     const late = view === 'verifying_retry';
     const retryLink = qr?.maxitLink ?? qr?.omLink ?? null;
+    // Revenue de l'application sans preuve de paiement (28 déc. 2026, cliente dans le navigateur de Facebook :
+    // Max It ne s'était pas ouvert et l'écran lui interdisait de payer) : on ne suppose plus qu'elle a payé.
+    // Même tentative et même lien : aucun second paiement n'est créé.
+    if (canReopenPayment({ late, launchedHere: launch?.local === true, status: attempt?.status ?? null, hasValidQr: !!qr && Date.parse(qr.validUntil) > now, resumable })) {
+      const app = qr?.maxitLink ? 'Max It' : 'Orange Money';
+      return (
+        <section className="card mb-5 p-5" aria-labelledby="om-attente-title">
+          <h2 id="om-attente-title" className="text-base font-semibold text-ink">En attente de votre paiement</h2>
+          <p className="mt-1 text-2xl font-semibold text-ink">{formatFCFA(order.total)}</p>
+          <p className="mt-2 text-sm text-ink/70">Pas encore payé ? Continuez ici.</p>
+          {handheld && retryLink && qr && (
+            <a href={retryLink} onClick={() => markLaunched(qr.transactionId)} className="btn-primary mt-3 w-full">Rouvrir {app}</a>
+          )}
+          {qr?.qrCode && (
+            <button type="button" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr} className="btn-outline mt-3 w-full gap-2">
+              <QrCode size={16} aria-hidden="true" /> {showQr ? 'Masquer le QR' : 'Afficher le QR'}
+            </button>
+          )}
+          {showQr && qr?.qrCode && (
+            <div className="mt-3 flex flex-col items-center gap-2">
+              <img src={`data:image/png;base64,${qr.qrCode}`} alt={`QR code de paiement Orange Money de ${formatFCFA(order.total)}`} width={220} height={220} className="h-[220px] w-[220px] object-contain [image-rendering:pixelated]" />
+              <p className="text-center text-sm text-ink/60">Scannez depuis un autre téléphone (Max It ou Orange Money).</p>
+            </div>
+          )}
+          <p className="mt-4 flex items-start gap-2 text-sm text-ink/60" role="status">
+            <Loader2 size={14} className="mt-0.5 flex-shrink-0 animate-spin text-burgundy" aria-hidden="true" /> Déjà payé ? Ne payez pas à nouveau : la page se met à jour seule en 1 à 2 minutes.
+          </p>
+        </section>
+      );
+    }
     return (
       <section className="card mb-5 p-5" aria-labelledby="om-verif-title" aria-live="polite">
         <h2 id="om-verif-title" className="flex items-center gap-2 text-base font-semibold text-ink">
@@ -246,11 +276,6 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
             : <button type="button" onClick={() => void start()} disabled={loading} className="btn-primary mt-3 w-full gap-2">
                 {loading ? <><Loader2 size={16} className="animate-spin" /> Un instant…</> : 'Réessayer le paiement'}
               </button>
-        )}
-        {!late && launch?.local && qr && (
-          <button type="button" onClick={backToPayment} className="mx-auto mt-3 block min-h-[44px] text-sm text-ink/55 underline">
-            Max It ne s’ouvre pas ? Revenir au paiement
-          </button>
         )}
         {error && <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-red-50 p-3 text-sm text-red-700"><AlertTriangle size={15} className="mt-0.5 flex-shrink-0" /> {error}</p>}
       </section>
