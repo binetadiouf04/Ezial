@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatDeliveryDay, formatDeliveryWish } from './deliveryDay.ts';
+import { formatDeliveryDay, formatDeliveryWish, isNormalDeliveryDay, normalDayLabel, normalDeliveryDays } from './deliveryDay.ts';
 
 test('jour de livraison : date du calendrier en clair, jamais décalée', () => {
   assert.equal(formatDeliveryDay('2026-11-22'), 'dimanche 22 novembre');
@@ -10,4 +10,18 @@ test('jour de livraison : date du calendrier en clair, jamais décalée', () => 
   assert.equal(formatDeliveryDay(null), '');
   assert.equal(formatDeliveryWish('2026-11-22', '09h–12h'), 'dimanche 22 novembre · 09h–12h');
   assert.equal(formatDeliveryWish(null, '09h–12h'), '09h–12h');
+});
+
+test('livraison normale : à partir de demain à Dakar, jamais aujourd’hui ni un jour passé', () => {
+  // 27 déc. 19h30 à New York = 28 déc. 00h30 à Dakar : demain est le 29.
+  const now = Date.parse('2026-12-28T00:30:00Z');
+  const days = normalDeliveryDays(now);
+  assert.equal(days[0], '2026-12-29');
+  assert.equal(days.length, 30);
+  assert.equal(days[29], '2027-01-27');
+  for (const bad of ['2026-12-28', '2026-12-27', '2027-06-01', '', null, undefined]) assert.equal(isNormalDeliveryDay(bad, now), false, String(bad));
+  assert.equal(isNormalDeliveryDay('2026-12-29', now), true);
+  assert.equal(isNormalDeliveryDay('2026-12-28', Date.parse('2026-12-27T23:59:00Z')), true);
+  assert.equal(normalDayLabel('2026-12-29', now), 'Demain · mardi 29 décembre');
+  assert.equal(normalDayLabel('2026-12-30', now), 'mercredi 30 décembre');
 });

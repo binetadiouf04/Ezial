@@ -20,20 +20,22 @@ import CheckoutSteps from '@/components/CheckoutSteps';
 import GoogleLocationPickerMap from '@/components/GoogleLocationPickerMap';
 import PhoneField from '@/components/PhoneField';
 import CustomerAuthPanel from '@/components/CustomerAuthPanel';
-import { Check, Truck, Store, Smartphone, Clock, Loader2, AlertCircle, AlertTriangle, MapPin, Navigation, Search, ArrowLeft, Gift, UserCheck, ChevronDown, Wallet, FileText, Lock, Zap, CreditCard } from 'lucide-react';
+import { Check, Truck, Smartphone, Clock, Loader2, AlertCircle, AlertTriangle, MapPin, Navigation, Search, ArrowLeft, Gift, UserCheck, ChevronDown, Wallet, FileText, Lock, Zap, CreditCard } from 'lucide-react';
 import SmartImage from '@/components/SmartImage';
 import { scrollToTopNow } from '@/lib/scrollTop';
 import { placeTitle, type RecentDeliveryPlace } from '@/lib/recentDeliveryPlaces';
 import { fetchRecentDeliveryPlaces } from '@/lib/supabaseRecentDeliveryPlaces';
 import { fetchUrgentDeliveryOptions } from '@/lib/supabaseUrgentDelivery';
 import { firstUrgentChoice, isUrgentChoiceOffered, urgentFeeOfRow, type UrgentDeliveryOptions } from '@/lib/urgentDelivery';
-import { formatDeliveryDay } from '@/lib/deliveryDay';
+import { formatDeliveryDay, isNormalDeliveryDay, normalDayLabel, normalDeliveryDays } from '@/lib/deliveryDay';
+import { receptionOptions, shopReception } from '@/lib/receptionCore';
+import ReceptionChoice, { ShopReceptionRow } from '@/components/checkout/ReceptionChoice';
 import { lineStockIssue } from '@/lib/cartStock';
 import { useOrderingStatus, ORDERING_CLOSED_TITLE, ORDERING_CLOSED_TEXT } from '@/lib/orderingStatus';
 import { createInternationalOrder } from '@/lib/supabaseInternational';
 import { intlOrderTotal } from '@/lib/intlCheckoutCore';
 import { useIntlCheckout } from '@/components/international/useIntlCheckout';
-import IntlPickupSelector, { IntlOrderRecap, ReceptionModeChoice } from '@/components/international/IntlPickupSelector';
+import IntlPickupSelector, { IntlOrderRecap } from '@/components/international/IntlPickupSelector';
 
 const InfoSheet = lazy(() => import('@/components/info/InfoSheet'));
 
@@ -45,12 +47,6 @@ const cardOption = { ...cardPaymentMethod, icon: CreditCard };
 
 // Mirrors create_order()'s own fixed amount — for display only. The real
 // charge always comes back from the RPC's response.
-
-function tomorrowISO(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().split('T')[0];
-}
 
 // Reasonable draft of the checkout info form — never the payment method or
 // anything order-specific — so a customer who refreshes or comes back
@@ -415,16 +411,13 @@ export default function CheckoutPage() {
   // Retrait GP : toutes les boutiques sont collectées par Ezial (le serveur fixe lui-même la réception) ;
   // aucun élément de la livraison à Dakar (position, créneau, urgence) ne s'applique ; le cadeau, lui, est accepté.
   const isGp = intl.active;
-  const getShopFulfillment = (shopId: string): 'delivery' | 'pickup' => (isGp ? 'delivery' : shopFulfillments[shopId] ?? 'delivery');
+  const getShopFulfillment = (shopId: string): 'delivery' | 'pickup' => (isGp ? 'delivery' : shopReception(shopsInCart.find((s) => s.id === shopId), shopFulfillments[shopId]));
 
   const hasDeliveryShops = !isGp && shopsInCart.some((s) => getShopFulfillment(s.id) === 'delivery');
 
-  // Whether there's an actual choice to show at all — a shop with no pickup
-  // option is always delivery, so a per-shop card with one single,
-  // permanently-selected "Livraison" button is pure noise when it's true
-  // for every shop in the cart; the one consolidated Ezial delivery card
-  // below already says that plainly.
-  const anyShopOffersPickup = shopsInCart.some((s) => s.pickupEnabled);
+  // « Comment recevoir votre commande ? » : le retrait n'apparaît que si la boutique l'accepte.
+  const reception = receptionOptions(shopsInCart);
+  const allPickup = !isGp && shopsInCart.length > 0 && !hasDeliveryShops;
 
   // Prix de livraison : UNIQUEMENT le devis serveur calculé pour ce panier et cette position.
   // Jamais d'estimation à vol d'oiseau ni de tarif sur 0 km : sans devis, le prix reste « à
@@ -544,6 +537,11 @@ export default function CheckoutPage() {
     }
     if (urgentActive && !isUrgentChoiceOffered(urgentOptions, preference.date, preference.window)) {
       e.urgent = 'Créneau plus disponible : choisissez-en un autre.';
+    }
+    // Page restée ouverte après minuit : le jour choisi n'est plus proposé.
+    if (hasDeliveryShops && preference.type === 'preferred' && !urgentActive && !isNormalDeliveryDay(preference.date)) {
+      e.day = 'Ce jour n’est plus disponible : choisissez-en un autre.';
+      setPreference({ ...preference, date: normalDeliveryDays()[0] });
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -763,7 +761,6 @@ export default function CheckoutPage() {
   ];
 
   // Pickup-only shops (to show pickup cards)
-  const pickupShops = shopsInCart.filter((s) => getShopFulfillment(s.id) === 'pickup');
 
   // --- Présentation seulement : le récapitulatif est construit une fois et
   // réutilisé (colonne latérale sur ordinateur, bloc complet à l'étape Paiement
@@ -939,63 +936,38 @@ export default function CheckoutPage() {
           {/* Step 1: Delivery — fulfillment choice, address/map, gift details */}
           {step === 1 && (
             <div className="space-y-6 fade-in">
-              <h2 className="font-display text-[28px] font-medium leading-tight text-ink">Livraison</h2>
+              <h2 className="font-display text-[28px] font-medium leading-tight text-ink">Comment recevoir votre commande ?</h2>
 
-              {/* Choix Dakar / Retrait GP : seulement si la base propose l'offre internationale. */}
-              {intl.offer && <ReceptionModeChoice mode={intl.mode} onChange={(m) => { setIntlShowErrors(false); intl.setMode(m); }} />}
+              <ReceptionChoice
+                value={isGp ? 'gp' : allPickup ? 'pickup' : 'delivery'}
+                pickup={reception.pickup}
+                pickupDetail={shopsInCart.length > 1 ? `Chez les ${shopsInCart.length} boutiques` : shopsInCart[0]?.address}
+                gp={Boolean(intl.offer)}
+                onChange={(choice) => {
+                  setIntlShowErrors(false);
+                  if (intl.offer) intl.setMode(choice === 'gp' ? 'gp' : 'dakar');
+                  if (choice !== 'gp') setShopFulfillments(Object.fromEntries(shopsInCart.map((s) => [s.id, choice])));
+                }}
+              />
 
               {isGp && (
                 <IntlPickupSelector intl={intl} lines={intlLines} total={intlTotal} shippingOffered={intlShippingOffered} showErrors={intlShowErrors} onGoToCart={() => navigate('/panier')} onRemoveLine={removeFromCart} />
               )}
-              {isGp && giftSection}
 
               {!isGp && (<>
-              {giftSection}
-
-              {anyShopOffersPickup && (
-                <div className="border-t border-ink/10 pt-5">
-                  <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Truck size={17} className="text-burgundy" aria-hidden="true" /> Mode de réception</h3>
+              {/* Plusieurs boutiques : une ligne pour chacune de celles qui acceptent le retrait. */}
+              {reception.perShop.length > 0 && (
+                <div className="divide-y divide-ink/10 rounded-lg border border-ink/15 px-4">
+                  {shopsInCart.filter((s) => reception.perShop.includes(s.id)).map((s) => (
+                    <ShopReceptionRow key={s.id} name={s.name} address={s.address} value={getShopFulfillment(s.id)} onChange={(v) => setShopFulfillments({ ...shopFulfillments, [s.id]: v })} />
+                  ))}
                 </div>
               )}
-
-              {/* Per-shop delivery/pickup choice — skipped entirely when no
-                  shop in the cart offers pickup at all (see
-                  anyShopOffersPickup above). */}
-              {anyShopOffersPickup && shopsInCart.map((shop) => {
-                const current = getShopFulfillment(shop.id);
-                const shopItems = cart.filter((i) => i.shopId === shop.id);
-                return (
-                  <div key={shop.id} className="space-y-3 rounded-lg border border-ink/15 p-4">
-                    <div className="flex items-center gap-2.5">
-                      <SmartImage src={shop.logo} alt="" className="h-8 w-8 rounded-full bg-white object-contain" />
-                      <p className="text-sm font-semibold text-ink">{shop.name}</p>
-                      <span className="ml-auto text-xs text-ink/45">{shopItems.length} article{shopItems.length > 1 ? 's' : ''}</span>
-                    </div>
-                    <div className="space-y-2">
-                      <button onClick={() => setShopFulfillments({ ...shopFulfillments, [shop.id]: 'delivery' })} className={`opt-row ${current === 'delivery' ? 'opt-row-active' : ''}`}>
-                        <Truck size={17} className={`mt-px flex-shrink-0 ${current === 'delivery' ? 'text-burgundy' : 'text-ink/40'}`} />
-                        <p className="text-sm font-medium text-ink">Livraison</p>
-                        <Radio active={current === 'delivery'} />
-                      </button>
-                      {shop.pickupEnabled && (
-                        <button onClick={() => setShopFulfillments({ ...shopFulfillments, [shop.id]: 'pickup' })} className={`opt-row ${current === 'pickup' ? 'opt-row-active' : ''}`}>
-                          <Store size={17} className={`mt-px flex-shrink-0 ${current === 'pickup' ? 'text-burgundy' : 'text-ink/40'}`} />
-                          <div>
-                            <p className="text-sm font-medium text-ink">Retrait en boutique</p>
-                            {shop.address && <p className="text-xs text-ink/55">{shop.address}</p>}
-                          </div>
-                          <Radio active={current === 'pickup'} />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
 
               {/* Position de livraison — requise dès qu'une boutique livre */}
               {hasDeliveryShops && (
                 <div className="space-y-3 rounded-lg border border-ink/15 p-4">
-                  <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={16} className="text-burgundy" /> Position de livraison</h3>
+                  <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={16} className="text-burgundy" /> Où livrer ?</h3>
                   {!location && (
                     <p className="flex items-center gap-1.5 text-sm font-medium text-amber-700"><AlertTriangle size={15} /> Position non définie</p>
                   )}
@@ -1119,16 +1091,6 @@ export default function CheckoutPage() {
                 </div>
               )}
 
-              {/* Pickup shop info — only the pieces that actually have a
-                  real value; pickupEta has no backing data yet (no stored
-                  delay/hours per shop), so it's never rendered as a bare,
-                  empty line. */}
-              {pickupShops.map((shop) => (
-                <div key={`pickup-${shop.id}`} className="rounded-lg bg-cream/60 p-3">
-                  <p className="flex items-center gap-1.5 text-xs text-ink/60"><Store size={12} /> {shop.name}{shop.address ? ` · ${shop.address}` : ''}</p>
-                </div>
-              ))}
-
               {/* Delivery preference (only if at least one delivery) */}
               {hasDeliveryShops && (
                 <div className="space-y-3 border-t border-ink/10 pt-5">
@@ -1139,7 +1101,7 @@ export default function CheckoutPage() {
                       <span className="text-sm font-medium text-ink">Dès que possible</span>
                       <Radio active={preference.type === 'none'} />
                     </button>
-                    <button onClick={() => { setUrgent(false); setPreference({ type: 'preferred', date: tomorrowISO(), window: deliveryWindows[0] }); }} className={`opt-row items-center ${preference.type === 'preferred' && !urgentActive ? 'opt-row-active' : ''}`}>
+                    <button onClick={() => { setUrgent(false); setPreference({ type: 'preferred', date: normalDeliveryDays()[0], window: deliveryWindows[0] }); }} className={`opt-row items-center ${preference.type === 'preferred' && !urgentActive ? 'opt-row-active' : ''}`}>
                       <Clock size={16} className={preference.type === 'preferred' && !urgentActive ? 'text-burgundy' : 'text-ink/40'} />
                       <span className="text-sm font-medium text-ink">Choisir un créneau</span>
                       <Radio active={preference.type === 'preferred' && !urgentActive} />
@@ -1192,7 +1154,13 @@ export default function CheckoutPage() {
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
                           <label className="co-label">Jour</label>
-                          <input type="date" className="co-input" min={tomorrowISO()} value={preference.date} onChange={(e) => setPreference({ ...preference, date: e.target.value })} />
+                          {/* Liste et non calendrier : sur iPhone, le calendrier laissait choisir aujourd'hui ou un jour passé. */}
+                          <div className="relative">
+                            <select className="co-input appearance-none pr-10" value={preference.date} onChange={(e) => { setPreference({ ...preference, date: e.target.value }); setErrors((prev) => { const next = { ...prev }; delete next.day; return next; }); }}>
+                              {normalDeliveryDays().map((d) => <option key={d} value={d}>{normalDayLabel(d)}</option>)}
+                            </select>
+                            <ChevronDown size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink/45" aria-hidden="true" />
+                          </div>
                         </div>
                         <div>
                           <label className="co-label">Créneau</label>
@@ -1204,10 +1172,14 @@ export default function CheckoutPage() {
                           </div>
                         </div>
                       </div>
+                      {errors.day && <p className="text-xs text-burgundy">{errors.day}</p>}
                     </div>
                   )}
                 </div>
               )}
+
+              {/* Cadeau : en dernier, c'est l'exception. */}
+              <div className="border-t border-ink/10 pt-5">{giftSection}</div>
 
               {/* Frais de livraison : une ligne discrète, juste avant de continuer. */}
               {hasDeliveryShops && (
@@ -1224,6 +1196,8 @@ export default function CheckoutPage() {
                 </p>
               )}
               </>)}
+
+              {isGp && giftSection}
 
               {isGp && intlShowErrors && intlBlock && (
                 <p role="alert" className="flex items-start gap-1.5 text-xs text-burgundy"><AlertCircle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {intlBlock}</p>

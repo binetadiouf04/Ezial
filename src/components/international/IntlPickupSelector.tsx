@@ -5,7 +5,7 @@ import PhoneField from '@/components/PhoneField';
 import { formatFCFA } from '@/data/products';
 import { formatDays, formatMoney } from '@/lib/supabaseInternational';
 import { collectBreakdownText, intlPhoneError, UNSERVED_CITY_MESSAGE } from '@/lib/intlCheckoutCore';
-import { POST_FORWARDING_OPTION, type IntlCheckoutState, type ReceptionMode } from './useIntlCheckout';
+import { POST_FORWARDING_OPTION, type IntlCheckoutState } from './useIntlCheckout';
 import PickupPointDetails from './PickupPointDetails';
 
 // Pastille de sélection, identique à celle du checkout.
@@ -14,30 +14,6 @@ function Radio({ active }: { active: boolean }) {
     <span aria-hidden="true" className={`ml-auto flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-full border ${active ? 'border-burgundy' : 'border-ink/30'}`}>
       {active && <span className="h-2.5 w-2.5 rounded-full bg-burgundy" />}
     </span>
-  );
-}
-
-/** Choix « Livraison à Dakar » / « Retrait GP », affiché seulement quand l'offre existe. */
-export function ReceptionModeChoice({ mode, onChange }: { mode: ReceptionMode; onChange: (m: ReceptionMode) => void }) {
-  return (
-    <div className="space-y-2" role="radiogroup" aria-label="Mode de réception">
-      <button type="button" role="radio" aria-checked={mode === 'dakar'} onClick={() => onChange('dakar')} className={`opt-row items-center ${mode === 'dakar' ? 'opt-row-active' : ''}`}>
-        <Truck size={17} className={`flex-shrink-0 ${mode === 'dakar' ? 'text-burgundy' : 'text-ink/40'}`} aria-hidden="true" />
-        <span className="text-left">
-          <span className="block text-sm font-medium text-ink">Livraison à Dakar</span>
-          <span className="block text-xs text-ink/55">Ou retrait en boutique</span>
-        </span>
-        <Radio active={mode === 'dakar'} />
-      </button>
-      <button type="button" role="radio" aria-checked={mode === 'gp'} onClick={() => onChange('gp')} className={`opt-row items-center ${mode === 'gp' ? 'opt-row-active' : ''}`}>
-        <Globe2 size={17} className={`flex-shrink-0 ${mode === 'gp' ? 'text-burgundy' : 'text-ink/40'}`} aria-hidden="true" />
-        <span className="text-left">
-          <span className="block text-sm font-medium text-ink">Retrait GP</span>
-          <span className="block text-xs text-ink/55">Hors du Sénégal</span>
-        </span>
-        <Radio active={mode === 'gp'} />
-      </button>
-    </div>
   );
 }
 
