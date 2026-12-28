@@ -1,5 +1,6 @@
 import { unpackGuestState, type GuestCarryOver } from './guestCarryOverCore';
 import { supabase } from './supabaseClient';
+import { claimGuestOrders, prepareGuestClaim } from './guestCheckout';
 import { forgetThisDeviceOnSignOut } from './supabasePush';
 import { mapAuthErrorMessage, isValidEmail } from './authErrors';
 
@@ -26,6 +27,8 @@ export interface CustomerProfile {
   email: string | null;
   quartier: string | null;
   landmark: string | null;
+  /** Commande sans compte : session propre à cet appareil, sans e-mail ni mot de passe. */
+  isGuest?: boolean;
 }
 
 interface CustomerProfileRow {
@@ -71,6 +74,8 @@ export async function signUpCustomer(input: SignUpCustomerInput): Promise<SignUp
   if (input.password.length < 8) return { error: 'Le mot de passe doit contenir au moins 8 caractères.' };
 
   const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`;
+  // Commandes déjà passées sans compte : elles suivront le compte, même confirmé dans un autre navigateur.
+  const claim = await prepareGuestClaim();
   const { data, error } = await supabase.auth.signUp({
     email,
     password: input.password,
@@ -81,7 +86,7 @@ export async function signUpCustomer(input: SignUpCustomerInput): Promise<SignUp
         first_name: input.firstName.trim(),
         last_name: input.lastName.trim(),
         phone: input.phone?.trim() || null,
-        ...(input.guestState ? { guest_state: input.guestState } : {}),
+        ...(input.guestState || claim ? { guest_state: { ...(input.guestState ?? {}), ...(claim ? { claim } : {}) } } : {}),
       },
     },
   });
@@ -125,13 +130,14 @@ async function fetchOwnProfile(): Promise<CustomerProfile | null> {
     .maybeSingle();
   if (profileError || !profileRow) return null;
 
-  return mapProfile(profileRow as CustomerProfileRow);
+  return { ...mapProfile(profileRow as CustomerProfileRow), isGuest: userData.user.is_anonymous === true };
 }
 
 const GENERIC_LOGIN_ERROR = 'Adresse email ou mot de passe incorrect.';
 const UNCONFIRMED_LOGIN_ERROR = 'Confirmez votre adresse email avant de vous connecter (lien envoyé à l\'inscription).';
 
 export async function signInCustomer(email: string, password: string): Promise<CustomerProfile | { error: string; code?: 'unconfirmed' }> {
+  await prepareGuestClaim(); // commandes passées sans compte sur cet appareil : reprises par le compte
   const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
   if (signInError) {
     if (signInError.message.toLowerCase().includes('confirm')) return { error: UNCONFIRMED_LOGIN_ERROR, code: 'unconfirmed' };
@@ -162,7 +168,10 @@ export async function restoreCustomerSession(): Promise<CustomerProfile | null> 
 export async function takeGuestCarryOver(): Promise<GuestCarryOver | null> {
   try {
     const { data } = await supabase.auth.getSession();
+    if (data.session?.user.is_anonymous) return null;
     const raw = (data.session?.user.user_metadata as Record<string, unknown> | undefined)?.guest_state;
+    const claim = (raw as { claim?: unknown } | null | undefined)?.claim;
+    await claimGuestOrders(typeof claim === 'string' ? claim : null);
     if (raw === undefined || raw === null) return null;
     const state = unpackGuestState(raw);
     await supabase.auth.updateUser({ data: { guest_state: null } });

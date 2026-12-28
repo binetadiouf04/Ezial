@@ -16,6 +16,7 @@ import {
 import { deleteMyAccount } from '@/lib/supabaseAccountDeletion';
 import { packGuestState, mergeCartLines } from '@/lib/guestCarryOverCore';
 import { trackCommerce } from '@/lib/tracking';
+import { openGuestSession } from '@/lib/guestCheckout';
 import { lineToTrackItem, productToTrackItem } from '@/lib/trackingItems';
 import { fetchFavoriteIds, addFavorite, removeFavorite, mergeLocalFavoritesIntoAccount } from '@/lib/supabaseFavorites';
 import { changesAccount } from '@/lib/accountSlotsBrowser';
@@ -115,7 +116,7 @@ export interface Order {
   // (e.g. re-fetching the order) without another shape change.
   supabaseOrderId?: string;
   date: string;
-  customer: { firstName: string; lastName: string; phone: string; quartier: string; landmark?: string; instructions?: string; address?: string };
+  customer: { firstName: string; lastName: string; phone: string; email?: string; quartier: string; landmark?: string; instructions?: string; address?: string };
   items: CartItem[];
   subtotal: number;
   // Amount already deducted from `subtotal` (per-item promo + promo code
@@ -192,6 +193,7 @@ interface AppState {
   authLoading: boolean;
   signUpCustomerAccount: (input: SignUpCustomerInput) => Promise<{ status: 'confirmed' | 'pending_confirmation' } | { error: string; code?: 'email_taken' }>;
   signInCustomerAccount: (email: string, password: string) => Promise<{ error?: string; code?: 'unconfirmed' }>;
+  startGuestCheckout: (input: { firstName: string; lastName: string; phone: string }) => Promise<{ error?: string }>;
   signOutCustomerAccount: () => void;
   updateCustomerAccount: (input: UpdateCustomerProfileInput) => Promise<{ error?: string; emailConfirmationSent?: boolean }>;
   requestPasswordReset: (email: string) => Promise<{ error?: string }>;
@@ -308,9 +310,12 @@ async function applyGuestCarryOver(profileId: string, setCartState: (fn: (prev: 
   if (carry.favorites.length > 0) await mergeLocalFavoritesIntoAccount(profileId, carry.favorites);
 }
 
-function loadStoredCart(): CartItem[] {
+// Articles « gardés pour plus tard » : conservés comme le panier (avant, ils disparaissaient en rechargeant la page).
+const SAVED_STORAGE_KEY = 'ezial-saved-v1';
+
+function loadStoredCart(key = CART_STORAGE_KEY): CartItem[] {
   try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -492,9 +497,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // locale est affichée, le panier n'est jamais nettoyé d'après elle.
   const [catalogFresh, setCatalogFresh] = useState(false);
   const [favorites, setFavorites] = useState<string[]>(loadStoredFavorites);
-  const [cart, setCart] = useState<CartItem[]>(loadStoredCart);
+  const [cart, setCart] = useState<CartItem[]>(() => loadStoredCart());
   trackRefs.current.cart = cart; trackRefs.current.favorites = favorites;
-  const [savedItems, setSavedItems] = useState<SavedItem[]>([]);
+  const [savedItems, setSavedItems] = useState<SavedItem[]>(() => loadStoredCart(SAVED_STORAGE_KEY));
   const [cartOpen, setCartOpen] = useState(false);
   const [categoryDrawerOpen, setCategoryDrawerOpen] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -527,6 +532,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [route]);
 
   useEffect(() => { persistCart(cart); }, [cart]);
+  useEffect(() => { try { localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(savedItems)); } catch { /* sans stockage */ } }, [savedItems]);
 
   // Guest favorites persist locally; once signed in, Supabase is the source
   // of truth instead (see the sign-in/sign-up handlers below), so writing
@@ -709,6 +715,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return {};
   }, [favorites]);
 
+  // Commande sans compte : ouvre une session propre à cet appareil ; panier et favoris restent en place.
+  const startGuestCheckout = useCallback(async (input: { firstName: string; lastName: string; phone: string }): Promise<{ error?: string }> => {
+    const opened = await openGuestSession(input);
+    if (opened.error) return opened;
+    const profile = await restoreCustomerSession();
+    if (!profile) return { error: 'Connexion impossible. Réessayez, ou connectez-vous.' };
+    setCustomerUser(profile);
+    setOrdersLoaded(true);
+    void mergeLocalFavoritesIntoAccount(profile.id, favorites);
+    return {};
+  }, [favorites]);
+
   const signOutCustomerAccount = useCallback(() => {
     setCustomerUser(null);
     setFavorites(loadStoredFavorites());
@@ -717,7 +735,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setAddresses([]);
     // Le brouillon de commande (nom, téléphone, e-mail, quartier) ne reste
     // pas sur l'appareil après la déconnexion.
-    try { localStorage.removeItem('ezial-checkout-draft-v1'); } catch { /* best-effort */ }
+    try { localStorage.removeItem('ezial-checkout-draft-v1'); localStorage.removeItem('ezial-guest-claim-v1'); } catch { /* best-effort */ }
     void signOutCustomer();
   }, []);
 
@@ -859,7 +877,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addresses, addAddress, updateAddress, deleteAddress, setDefaultAddress,
     customerInfo, updateCustomerInfo,
     customerUser, ordersLoaded, authLoading,
-    signUpCustomerAccount, signInCustomerAccount, signOutCustomerAccount, resendConfirmationEmail, deleteCustomerAccount,
+    signUpCustomerAccount, signInCustomerAccount, startGuestCheckout, signOutCustomerAccount, resendConfirmationEmail, deleteCustomerAccount,
     updateCustomerAccount, requestPasswordReset, changePassword,
   };
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

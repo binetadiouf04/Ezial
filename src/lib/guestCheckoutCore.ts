@@ -1,0 +1,87 @@
+// Commande sans compte (demande de la propriétaire, 28 déc. 2026) : fonctions pures, testées par guestCheckoutCore.test.mjs.
+
+const SITE = 'https://www.ezial.net';
+const KEY = /^[0-9a-f]{64}$/;
+
+/** Réglage Supabase « Allow anonymous sign-ins », lu dans /auth/v1/settings (public). */
+export function anonymousSignInsAllowed(settings: unknown): boolean {
+  const ext = (settings as { external?: { anonymous_users?: unknown } } | null)?.external;
+  return ext?.anonymous_users === true;
+}
+
+/** « 77 123 45 67 », « +221771234567 » : au moins 8 chiffres après l'indicatif, comme le contrôle du serveur. */
+export function isUsablePhone(phone: string): boolean {
+  const digits = phone.replace(/\D/g, '');
+  const local = digits.startsWith('00') ? digits.slice(2) : digits;
+  return local.length >= 8 && local.length <= 15 && !(local.startsWith('221') && local.length < 12);
+}
+
+/** Numéro tapé à la main (« ezi 261227 000089 ») remis au format des commandes ; null s'il ne peut pas en être un. */
+export function normalizeOrderNumber(raw: string): string | null {
+  const m = /^(?:EZI)?\D*(\d{6})\D*(\d{4,8})$/.exec(raw.trim().toUpperCase());
+  return m ? `EZI-${m[1]}-${m[2]}` : null;
+}
+
+export function readTrackingKey(route: string): string | null {
+  const key = new URLSearchParams(route.split('?')[1] ?? '').get('cle') ?? '';
+  return KEY.test(key) ? key : null;
+}
+
+export function trackingLink(orderNumber: string, key: string): string {
+  return `${SITE}/suivi/${encodeURIComponent(orderNumber)}?cle=${key}`;
+}
+
+/** Ouvre WhatsApp avec le lien prêt à envoyer (à soi-même ou à un proche) : aucun numéro n'est transmis. */
+export function whatsappSaveLink(orderNumber: string, link: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(`Ma commande Ezial ${orderNumber} : ${link}`)}`;
+}
+
+export interface TrackedOrder {
+  full: boolean;
+  orderNumber: string;
+  createdAt: string;
+  status: string;
+  paymentStatus: string;
+  paymentRequired: boolean;
+  missionStatus: string | null;
+  neighborhood: string | null;
+  deliveryDate: string | null;
+  deliverySlot: string | null;
+  subtotal: number; discount: number; deliveryFee: number; deliveryDiscount: number; urgentFee: number; total: number;
+  deliveryCode: string | null;
+  international: { status: string; city: string | null } | null;
+  shops: { name: string; type: 'delivery' | 'pickup'; status: string; address: string | null; pickupCode: string | null }[];
+  items: { productId: string; name: string; options: Record<string, string>; quantity: number; total: number }[];
+}
+
+export type TrackResult = { order: TrackedOrder } | 'not_found' | 'limited' | 'error';
+
+const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
+const num = (v: unknown): number => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+/** Réponse de track_order() relue prudemment. */
+export function readTrackResult(raw: unknown): TrackResult {
+  if (!raw || typeof raw !== 'object') return 'error';
+  const r = raw as Record<string, unknown>;
+  if (r.found !== true) return r.limited === true ? 'limited' : 'not_found';
+  const intl = r.international as Record<string, unknown> | null;
+  return {
+    order: {
+      full: r.full === true,
+      orderNumber: text(r.orderNumber) ?? '', createdAt: text(r.createdAt) ?? '', status: text(r.status) ?? '',
+      paymentStatus: text(r.paymentStatus) ?? '', paymentRequired: r.paymentRequired === true, missionStatus: text(r.missionStatus),
+      neighborhood: text(r.neighborhood), deliveryDate: text(r.deliveryDate), deliverySlot: text(r.deliverySlot),
+      subtotal: num(r.subtotal), discount: num(r.discount), deliveryFee: num(r.deliveryFee), deliveryDiscount: num(r.deliveryDiscount),
+      urgentFee: num(r.urgentFee), total: num(r.total), deliveryCode: text(r.deliveryCode),
+      international: intl ? { status: text(intl.status) ?? '', city: text(intl.city) } : null,
+      shops: (Array.isArray(r.shops) ? r.shops : []).map((s: Record<string, unknown>) => ({
+        name: text(s.name) ?? 'Boutique', type: s.type === 'pickup' ? 'pickup' as const : 'delivery' as const, status: text(s.status) ?? '',
+        address: text(s.address), pickupCode: text(s.pickupCode),
+      })),
+      items: (Array.isArray(r.items) ? r.items : []).map((i: Record<string, unknown>) => ({
+        productId: text(i.productId) ?? '', name: text(i.name) ?? 'Article', quantity: num(i.quantity) || 1, total: num(i.total),
+        options: i.options && typeof i.options === 'object' ? i.options as Record<string, string> : {},
+      })),
+    },
+  };
+}

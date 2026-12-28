@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, Smartphone } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
-import CustomerAuthPanel from '@/components/CustomerAuthPanel';
 import { rememberLaunch, RETURN_POLL_MS, RETURN_POLL_WINDOW_MS, type ReturnKind, type ReturnState } from '@/lib/paymentReturn';
 import { fetchPaymentReturnStatus } from '@/lib/supabaseOrangeMoney';
 
@@ -19,9 +18,7 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
   const [result, setResult] = useState<Result | null>(null);
   const [polling, setPolling] = useState(!!paymentRef && kind === 'retour');
   const [checking, setChecking] = useState(false);
-  const [showLogin, setShowLogin] = useState(false);
   const pollUntil = useRef(Date.now() + RETURN_POLL_WINDOW_MS);
-  const loginRef = useRef<HTMLDivElement | null>(null);
 
   // Dans ce navigateur, la page de la commande saura qu'un paiement vient d'être fait :
   // elle affichera « vérification en cours » au lieu de proposer de payer à nouveau.
@@ -75,17 +72,8 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
 
   const openOrder = () => {
     if (customerUser) navigate(`/compte/commande/${encodeURIComponent(number)}`);
-    else setShowLogin(true);
+    else navigate(`/suivi/${encodeURIComponent(number)}`); // navigateur sans la session : téléphone de la commande, ou connexion
   };
-  // Le navigateur de retour (Safari) n'a pas la session : le formulaire de connexion s'ouvre sous le bouton, on y amène la vue
-  // (avant, il apparaissait hors de l'écran et le bouton semblait ne rien faire).
-  useEffect(() => {
-    if (showLogin && !customerUser) loginRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [showLogin, customerUser]);
-  // Connexion réussie depuis cette page : on ouvre directement la commande.
-  useEffect(() => {
-    if (showLogin && customerUser) navigate(`/compte/commande/${encodeURIComponent(number)}`);
-  }, [showLogin, customerUser, navigate, number]);
 
   let icon = <Loader2 size={34} className="animate-spin text-burgundy" aria-hidden="true" />;
   let title = 'Vérification en cours…';
@@ -138,18 +126,10 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
         <h2 id="retour-app-titre" className="flex items-center gap-2 text-base font-semibold text-ink">
           <Smartphone size={18} strokeWidth={1.5} className="text-burgundy" aria-hidden="true" /> Suivre votre commande
         </h2>
-        {(!showLogin || customerUser) && (
-          <button type="button" onClick={openOrder} disabled={authLoading} className="btn-primary mt-4 w-full gap-2">
-            {authLoading ? <Loader2 size={16} className="animate-spin" /> : null} Voir ma commande
-          </button>
-        )}
+        <button type="button" onClick={openOrder} disabled={authLoading} className="btn-primary mt-4 w-full gap-2">
+          {authLoading ? <Loader2 size={16} className="animate-spin" /> : null} Voir ma commande
+        </button>
       </section>
-
-      {showLogin && !customerUser && (
-        <div className="mt-4" ref={loginRef}>
-          <CustomerAuthPanel subtitle="Connectez-vous pour voir votre commande." />
-        </div>
-      )}
     </div>
   );
 }

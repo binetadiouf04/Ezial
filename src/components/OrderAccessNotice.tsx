@@ -3,17 +3,21 @@ import { Loader2, Package } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
 import { staffSpaceOrigin } from '@/lib/staffSpace';
 import CustomerAuthPanel from '@/components/CustomerAuthPanel';
+import { TrackOrderForm, TrackedOrderView } from '@/components/guest/TrackOrder';
+import type { TrackedOrder } from '@/lib/guestCheckoutCore';
 
 const MAX_WAIT_MS = 12_000;
 
 /**
  * Page d'une commande ouverte par le QR code de l'étiquette ou par un lien d'e-mail, quand la commande n'est pas
  * (encore) affichable : session en cours de lecture, visiteur non connecté, ou commande d'un autre compte.
- * Ne dit jamais si la commande existe et n'affiche aucune donnée : seulement le numéro déjà présent dans l'adresse.
+ * Ne dit jamais si la commande existe : il faut le téléphone de la commande (track_order) ou le bon compte.
  */
 export default function OrderAccessNotice({ orderId }: { orderId: string }) {
   const { customerUser, authLoading, ordersLoaded, navigate } = useApp();
   const [waited, setWaited] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
+  const [found, setFound] = useState<TrackedOrder | null>(null);
   const loading = authLoading || (!!customerUser && !ordersLoaded);
   useEffect(() => {
     setWaited(false);
@@ -34,14 +38,21 @@ export default function OrderAccessNotice({ orderId }: { orderId: string }) {
     );
   }
 
-  if (!customerUser) {
+  if (found) return <TrackedOrderView order={found} />;
+
+  if (!customerUser || customerUser.isGuest) {
     return (
-      <div className="container-pro max-w-xl py-8">
+      <div className="container-pro max-w-md py-8">
         <div className="mb-5 text-center">
           <h1 className="font-display text-2xl font-semibold text-ink">Suivre ma commande</h1>
           <p className="mt-1 font-mono text-sm text-ink/55">{number}</p>
         </div>
-        <CustomerAuthPanel subtitle="Connectez-vous avec le compte utilisé pour la commande." resumeRouteAfterConfirmation={`/suivi/${encodeURIComponent(number)}`} />
+        {showLogin ? (
+          <CustomerAuthPanel subtitle="Connectez-vous avec le compte utilisé pour la commande." resumeRouteAfterConfirmation={`/suivi/${encodeURIComponent(number)}`} />
+        ) : (
+          <TrackOrderForm orderNumber={number} onFound={setFound} />
+        )}
+        <button type="button" onClick={() => setShowLogin((v) => !v)} className="mt-4 w-full text-center text-sm font-medium text-burgundy hover:underline">{showLogin ? 'Suivre avec mon téléphone' : 'J’ai un compte : me connecter'}</button>
         <p className="mt-6 text-center text-sm text-ink/60">
           Vous livrez ce colis ?{' '}
           <a href={`${staffSpaceOrigin('driver')}/pro?driver_order=${encodeURIComponent(number)}`} className="font-medium text-burgundy hover:underline">Ouvrir Ezial Livreur</a>

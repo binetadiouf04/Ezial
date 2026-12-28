@@ -31,6 +31,7 @@ interface FooterLinkDef {
 // Each column is a plain array: insert an entry where it should appear
 // (e.g. a conditional « Blog » link in ezialLinks).
 const aideLinks: FooterLinkDef[] = [
+  { label: 'Suivre ma commande', route: '/suivi' },
   { label: 'Aide & FAQ', route: '/info/centre-aide' },
   { label: 'Comment ça marche', route: '/info/comment-ca-marche' },
   { label: 'Livraison & retrait', route: '/info/livraison' },

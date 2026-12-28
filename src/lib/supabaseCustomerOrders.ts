@@ -22,6 +22,7 @@ interface OrderRow {
   delivery_fee: number;
   delivery_discount?: number | null;
   payment_method: string;
+  email?: string | null;
   first_name?: string;
   last_name?: string;
   phone?: string;
@@ -62,13 +63,13 @@ interface OrderItemRow {
 // Real order_shops.status spans the full delivery/pickup flow — collapsed
 // here into the simpler customer-facing ShopPrepStatus/PickupStepStatus
 // this app already displays via ProfilePage/OrderTrackingPage.
-function toShopPrepStatus(realStatus: string): ShopPrepStatus {
+export function toShopPrepStatus(realStatus: string): ShopPrepStatus {
   if (['picked_up', 'delivering', 'delivered', 'collected'].includes(realStatus)) return 'collected';
   if (['ready', 'ready_for_pickup'].includes(realStatus)) return 'ready';
   return 'preparing';
 }
 
-function toPickupStepStatus(realStatus: string): PickupStepStatus {
+export function toPickupStepStatus(realStatus: string): PickupStepStatus {
   if (['picked_up', 'delivering', 'delivered', 'collected'].includes(realStatus)) return 'picked_up';
   if (['ready', 'ready_for_pickup'].includes(realStatus)) return 'ready_for_pickup';
   return 'preparing';
@@ -144,6 +145,7 @@ export async function fetchCustomerOrders(customerId: string): Promise<Order[]> 
         firstName: o.first_name ?? '',
         lastName: o.last_name ?? '',
         phone: o.phone ?? '',
+        email: o.email ?? undefined,
         quartier: o.neighborhood ?? '',
         // « Point de repère : X. instructions » (format écrit à la commande) → deux champs.
         landmark: notes.landmark || undefined,

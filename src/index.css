@@ -32,6 +32,10 @@
     bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
   }
   @media (max-width: 767.98px) {
+    html.has-mobile-buy-bar .consent-bar {
+      bottom: var(--mobile-buy-bar-h, 0px);
+      padding-bottom: 0.5rem;
+    }
     html.has-mobile-buy-bar .floating-notice {
       bottom: calc(var(--mobile-buy-bar-h, 0px) + 12px);
     }

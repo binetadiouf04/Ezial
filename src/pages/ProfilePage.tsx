@@ -9,6 +9,7 @@ import PaymentStatusBadge from '@/components/PaymentStatusBadge';
 import { canResumePayment, paymentPhase } from '@/lib/orderPayment';
 import { readLaunch } from '@/lib/paymentReturn';
 import { fetchOrderPaymentState } from '@/lib/supabaseOrangeMoney';
+import GuestAccountForm from '@/components/guest/GuestAccountForm';
 import CustomerAuthPanel from '@/components/CustomerAuthPanel';
 import PasswordField from '@/components/PasswordField';
 import PhoneField from '@/components/PhoneField';
@@ -57,6 +58,7 @@ interface InfoForm { firstName: string; lastName: string; phone: string; email: 
 // via "Compte" in the nav, never required to view the catalog).
 // The seller space has its own entry, « Ma boutique » (menu and header).
 function AccountEntryPage({ onChoose }: { onChoose: (view: 'login' | 'signup') => void }) {
+  const { navigate } = useApp();
   // No logo here — Header already shows it on this same page, repeating
   // it below would just be visual clutter.
   return (
@@ -67,6 +69,7 @@ function AccountEntryPage({ onChoose }: { onChoose: (view: 'login' | 'signup') =
       <div className="mt-8 flex flex-col gap-2.5">
         <button onClick={() => onChoose('signup')} className="btn-primary w-full">Créer mon compte</button>
         <button onClick={() => onChoose('login')} className="btn-outline w-full">Se connecter</button>
+        <button onClick={() => navigate('/suivi')} className="mt-2 text-sm font-medium text-burgundy hover:underline">Suivre une commande sans compte</button>
       </div>
     </div>
   );
@@ -215,7 +218,7 @@ function AddressesTab() {
 }
 
 export default function ProfilePage() {
-  const { orders, patchOrder, favorites, navigate, catalogProducts, customerUser, authLoading, signOutCustomerAccount, updateCustomerAccount, deleteCustomerAccount, changePassword } = useApp();
+  const { route, orders, patchOrder, favorites, navigate, catalogProducts, customerUser, authLoading, signOutCustomerAccount, updateCustomerAccount, deleteCustomerAccount, changePassword } = useApp();
   const [tab, setTab] = useState<Tab>('orders');
   // Paiement Orange Money lancé depuis ce navigateur et pas encore confirmé : la liste affiche
   // « Vérification du paiement » (jamais « Payer maintenant ») et relit l'état toutes les 5 s.
@@ -245,6 +248,8 @@ export default function ProfilePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- relancé quand la liste des commandes en vérification change
   }, [verifyingKey, patchOrder]);
   const [authStep, setAuthStep] = useState<'entry' | 'login' | 'signup'>('entry');
+  // Commande sans compte : « J'ai déjà un compte » ouvre la connexion ; les commandes de cet appareil suivront.
+  const [guestLogin, setGuestLogin] = useState(() => route.includes('connexion=1'));
   // orders.status is never updated after creation (see computeDeliveryStepStatus)
   // — this fetches each order's real delivery_missions.status in one batched
   // RPC call (get_order_delivery_statuses) so the badge in the list reflects
@@ -313,11 +318,13 @@ export default function ProfilePage() {
     navigate('/');
   };
 
+  const isGuest = customerUser?.isGuest === true;
   const navItems: { id: Tab; label: string; icon: typeof ShoppingBag }[] = [
     { id: 'orders', label: 'Mes commandes', icon: ShoppingBag },
     { id: 'favorites', label: 'Mes favoris', icon: Heart },
     { id: 'addresses', label: 'Mes adresses', icon: MapPin },
-    { id: 'info', label: 'Mes informations', icon: User },
+    // Sans compte : ni e-mail ni mot de passe à gérer ; la carte « Garder tout au même endroit » les remplace.
+    ...(isGuest ? [] : [{ id: 'info' as const, label: 'Mes informations', icon: User }]),
   ];
 
   const validate = (): boolean => {
@@ -361,6 +368,14 @@ export default function ProfilePage() {
     );
   }
 
+  if (isGuest && guestLogin) {
+    return (
+      <div className="container-pro">
+        <CustomerAuthPanel initialView="login" subtitle="Les commandes faites sur cet appareil rejoindront votre compte." onBack={() => setGuestLogin(false)} />
+      </div>
+    );
+  }
+
   return (
     <div className="container-pro py-8">
       {/* Profile header */}
@@ -377,6 +392,14 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+
+      {isGuest && (
+        <section className="mb-6 rounded-2xl border border-line bg-cream/60 p-5 sm:p-6" aria-labelledby="profil-invitee">
+          <h2 id="profil-invitee" className="font-display text-xl font-semibold text-ink">Vous commandez sans compte</h2>
+          <p className="mb-4 mt-1 text-sm text-ink/65">Vos commandes sont visibles sur cet appareil seulement. Avec un compte gratuit, elles vous suivent partout, avec vos favoris, votre panier et les codes promo.</p>
+          <div className="max-w-md"><GuestAccountForm onLogin={() => setGuestLogin(true)} /></div>
+        </section>
+      )}
 
       {/* Navigation */}
       <div className="flex gap-5 border-b border-line mb-6 overflow-x-auto">

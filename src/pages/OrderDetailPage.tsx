@@ -8,6 +8,7 @@ import { deliveryStatusLabels, pickupStepLabels, computeDeliveryStepStatus } fro
 import { KeySquare, AlertTriangle, RotateCcw } from 'lucide-react';
 import ClaimModal from '@/components/ClaimModal';
 import OrderAccessNotice from '@/components/OrderAccessNotice';
+import GuestOrderCard from '@/components/guest/GuestOrderCard';
 import InvoiceCard from '@/components/InvoiceCard';
 import OnlinePayment from '@/components/OnlinePayment';
 import PaymentStatusBadge from '@/components/PaymentStatusBadge';
@@ -135,6 +136,8 @@ export default function OrderDetailPage({ orderId }: { orderId: string }) {
               )}
             </section>
           ))}
+
+          {confirmed && <GuestOrderCard order={order} />}
 
           <InvoiceCard order={order} draft={awaitingOnlinePayment || cancelled} showDelivery={confirmed && hasDelivery} />
 

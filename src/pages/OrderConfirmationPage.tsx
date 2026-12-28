@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useApp } from '@/store/AppContext';
 import { ensureOrderDeliveryCode } from '@/lib/supabaseOrders';
 import { CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
+import GuestOrderCard from '@/components/guest/GuestOrderCard';
 import InvoiceCard from '@/components/InvoiceCard';
 import OnlinePayment from '@/components/OnlinePayment';
 import { DeliveryCodeCard } from '@/components/OrderParts';
@@ -65,6 +66,8 @@ export default function OrderConfirmationPage({ orderId }: { orderId: string }) 
         {confirmed && hasDelivery && deliveryCode && <DeliveryCodeCard code={deliveryCode} />}
 
         {shipment && !cancelled && <IntlShipmentTracking shipment={shipment} showSteps={confirmed} />}
+
+        {confirmed && <GuestOrderCard order={order} />}
 
         <InvoiceCard order={order} draft={awaitingOnlinePayment || cancelled} showDelivery={confirmed && hasDelivery} />
 
