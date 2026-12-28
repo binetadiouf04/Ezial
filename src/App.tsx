@@ -1,6 +1,7 @@
 import ConsentBanner from '@/components/ConsentBanner';
 import { trackPageView } from '@/lib/tracking';
 import { useEffect, useState, Suspense, lazy } from 'react';
+import { isOldLoginLink, parseEmailLink } from '@/lib/emailLink';
 import { getStaffSpace } from '@/lib/staffSpace';
 import { SEO } from '@/shared/siteInfo';
 import { categoryDescriptionFor, categoryHeading, categoryTitleFor, oneLineDescription, productFallbackDescription, shopFallbackDescription, SHOPS_INDEX_DESCRIPTION, UTILITY_DESCRIPTIONS } from '@/shared/seoText';
@@ -53,6 +54,7 @@ const ShopsPage = lazy(() => import('@/pages/ShopsPage'));
 const SimilarProductsPage = lazy(() => import('@/pages/SimilarProductsPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'));
 const AuthConfirmPage = lazy(() => import('@/pages/AuthConfirmPage'));
+const EmailLinkPage = lazy(() => import('@/pages/EmailLinkPage'));
 const BlogIndexPage = lazy(() => import('@/pages/blog/BlogIndexPage'));
 const BlogPostPage = lazy(() => import('@/pages/blog/BlogPostPage'));
 const BlogCategoryPage = lazy(() => import('@/pages/blog/BlogCategoryPage'));
@@ -73,6 +75,11 @@ function RouteFallback() {
 // Un lien d'invitation (personne « opérations » invitée par le compte principal, voir
 // supabase/functions/ops-invite) arrive de la même façon avec `type=invite` : même écran,
 // où la personne choisit son mot de passe.
+// Lien d'e-mail direct (jeton après « # ») : lu une fois au chargement, puis retiré de l'adresse et de l'historique.
+const emailLink = parseEmailLink(window.location.hash);
+const oldLoginLink = isOldLoginLink(window.location.hash);
+if (emailLink) window.history.replaceState(null, '', window.location.pathname);
+
 function isInvitationLink(): boolean {
   return /type=invite(?![\w-])/.test(window.location.hash) || /type=invite(?![\w-])/.test(window.location.search);
 }
@@ -392,6 +399,7 @@ export default function App() {
   const [isInvite] = useState(isInvitationLink);
   const [isEmailConfirm] = useState(isEmailConfirmationLink);
 
+  if (emailLink || oldLoginLink) return <Suspense fallback={<RouteFallback />}><EmailLinkPage link={emailLink} /></Suspense>;
   if (isRecovery) return <Suspense fallback={<RouteFallback />}><ResetPasswordPage invite={isInvite} /></Suspense>;
   // Standalone, exactly like ResetPasswordPage above — no AppProvider/
   // ProProvider mounted yet, so nothing (the hash router, the catalog
