@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Bell, Check, Loader2, UserPlus } from 'lucide-react';
+import { Bell, Check, Loader2 } from 'lucide-react';
 import { useApp, type Order } from '@/store/AppContext';
 import { fetchTrackingLink } from '@/lib/guestCheckout';
 import { getPushSupportStatus, isDeviceRegisteredForUser, subscribeToPush } from '@/lib/supabasePush';
+import CreateAccountRow from './CreateAccountRow';
 import SaveTrackingLink from './SaveTrackingLink';
 
 const row = 'flex min-h-[44px] w-full items-center gap-2 text-left text-sm text-ink/75 hover:text-burgundy';
@@ -55,9 +56,7 @@ export function GuestOrderLinks({ order }: { order: Order }) {
             {pushError && <p className="pb-2.5 text-xs text-burgundy">{pushError}</p>}
           </div>
         )}
-        <button type="button" onClick={() => navigate('/profil?creer=1')} className={row}>
-          <UserPlus size={15} className="text-ink/40" aria-hidden="true" /> Créer un compte
-        </button>
+        <CreateAccountRow onClick={() => navigate('/profil?creer=1')} />
       </div>
     </section>
   );
