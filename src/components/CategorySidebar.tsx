@@ -1,10 +1,11 @@
+import { withProducts } from '@/lib/liveCategories';
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { categories, type CategoryId } from '@/data/categories';
 import { useApp } from '@/store/AppContext';
 
 export default function CategorySidebar() {
-  const { navigate, route } = useApp();
+  const { navigate, route, catalogProducts } = useApp();
   const [expanded, setExpanded] = useState<CategoryId | null>(null);
   const activeCat = route.match(/^\/categorie\/([\w-]+)/)?.[1] as CategoryId | undefined;
   const toggle = (id: CategoryId) => setExpanded((prev) => prev === id ? null : id);
@@ -14,7 +15,7 @@ export default function CategorySidebar() {
       <div className="py-6 pr-4">
         <h2 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink/40">Catégories</h2>
         <nav className="space-y-0.5">
-          {categories.map((cat) => {
+          {withProducts(categories, catalogProducts).map((cat) => {
             const isActive = activeCat === cat.id;
             const isOpen = expanded === cat.id || isActive;
             return (

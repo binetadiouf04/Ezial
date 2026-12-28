@@ -7,6 +7,8 @@
 // chaque variante (« for update ») et refuse toute quantité au-delà du stock
 // réel, y compris quand deux clients commandent en même temps.
 
+import { cannotOrderFrom } from './receptionCore.ts';
+
 interface StockVariant { id?: string; conditions: Record<string, string>; stock?: number }
 interface StockProduct { stock?: number | null; variantPrices?: StockVariant[] }
 interface StockLine { quantity: number; variants: Record<string, string>; variantId?: string }
@@ -40,11 +42,12 @@ export function availableStock(product: StockProduct, selected: Record<string, s
   return finiteStock(product.stock);
 }
 
-export type LineStockIssue = { kind: 'out' } | { kind: 'exceeds'; available: number };
+export type LineStockIssue = { kind: 'shop' } | { kind: 'out' } | { kind: 'exceeds'; available: number };
 
 /** Problème de stock d'une ligne de panier, ou null si elle peut être commandée. */
-export function lineStockIssue(product: StockProduct | undefined, line: StockLine): LineStockIssue | null {
+export function lineStockIssue(product: StockProduct | undefined, line: StockLine, shop?: Parameters<typeof cannotOrderFrom>[0]): LineStockIssue | null {
   if (!product) return null;
+  if (cannotOrderFrom(shop)) return { kind: 'shop' };
   const available = availableStock(product, line.variants, line.variantId);
   if (available === null) return null;
   if (available <= 0) return { kind: 'out' };
@@ -54,6 +57,7 @@ export function lineStockIssue(product: StockProduct | undefined, line: StockLin
 
 /** Texte affiché sous une ligne de panier qui ne peut pas être commandée telle quelle. */
 export function lineStockMessage(issue: LineStockIssue): string {
+  if (issue.kind === 'shop') return 'Cette boutique ne livre pas encore : retirez cet article pour commander.';
   if (issue.kind === 'out') return 'Épuisé : retirez cet article pour commander.';
   return issue.available === 1
     ? 'Plus qu’un seul exemplaire disponible : réduisez la quantité.'

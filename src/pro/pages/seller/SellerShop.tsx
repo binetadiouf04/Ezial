@@ -235,32 +235,40 @@ export default function SellerShop() {
     setCropPending({ kind: 'cover', file });
   };
 
+  const [photoError, setPhotoError] = useState('');
   const confirmCrop = async (croppedFile: File) => {
     if (!cropPending || !sellerSupabaseShopId) return;
     const { kind } = cropPending;
     setCropPending(null);
+    setPhotoError('');
     if (kind === 'logo') {
       setUploadingLogo(true);
       const result = await uploadShopAsset(sellerSupabaseShopId, 'logo', croppedFile, form.logoUrl || undefined);
       setUploadingLogo(false);
+      if (result.error) setPhotoError(result.error);
       if (result.url) setForm((f) => ({ ...f, logoUrl: result.url as string }));
     } else {
       setUploadingCover(true);
       const result = await uploadShopAsset(sellerSupabaseShopId, 'cover', croppedFile, form.coverUrl || undefined);
       setUploadingCover(false);
+      if (result.error) setPhotoError(result.error);
       if (result.url) setForm((f) => ({ ...f, coverUrl: result.url as string }));
     }
   };
 
   const handleRemoveLogo = async () => {
-    if (!form.logoUrl) return;
-    await removeShopAsset(form.logoUrl);
+    if (!form.logoUrl || !sellerSupabaseShopId) return;
+    setPhotoError('');
+    const result = await removeShopAsset(sellerSupabaseShopId, 'logo', form.logoUrl);
+    if (result.error) { setPhotoError(result.error); return; }
     setForm((f) => ({ ...f, logoUrl: '' }));
   };
 
   const handleRemoveCover = async () => {
-    if (!form.coverUrl) return;
-    await removeShopAsset(form.coverUrl);
+    if (!form.coverUrl || !sellerSupabaseShopId) return;
+    setPhotoError('');
+    const result = await removeShopAsset(sellerSupabaseShopId, 'cover', form.coverUrl);
+    if (result.error) { setPhotoError(result.error); return; }
     setForm((f) => ({ ...f, coverUrl: '' }));
   };
 
@@ -373,6 +381,7 @@ export default function SellerShop() {
             )}
           </div>
         </div>
+        {photoError && <p role="alert" className="text-sm text-burgundy">{photoError}</p>}
         {/* Logo : cadrage automatique (logo entier, centré) ; couverture : recadrage classique, inchangé. */}
         {cropPending?.kind === 'logo' && (
           <LogoCropModal

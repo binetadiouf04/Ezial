@@ -21,7 +21,7 @@ export default function CartDrawer() {
 
   // Article devenu épuisé (ou quantité au-delà du stock) : signalé sur sa
   // ligne et paiement bloqué tant qu'il n'est pas retiré ou réduit.
-  const hasStockIssue = cart.some((item) => lineStockIssue(catalogProducts.find((p) => p.id === item.productId), item) !== null);
+  const hasStockIssue = cart.some((item) => lineStockIssue(catalogProducts.find((p) => p.id === item.productId), item, getShop(item.shopId)) !== null);
   const groups: Record<string, CartRow[]> = {};
   cart.forEach((item, idx) => { (groups[item.shopId] ??= []).push({ ...item, index: idx }); });
 
@@ -52,7 +52,7 @@ export default function CartDrawer() {
                         const { oldPrice: unitOldPrice } = getVariantPrice(product, item.variants);
                         const lineOldTotal = unitOldPrice ? unitOldPrice * item.quantity : undefined;
                         const rules = product.saleMode ? fabricQuantityRules[product.saleMode] : null;
-                        const stockIssue = lineStockIssue(product, item);
+                        const stockIssue = lineStockIssue(product, item, shop);
                         const lineMax = rules ? null : availableStock(product, item.variants, item.variantId);
                         return (
                         <div key={item.index} className="flex gap-3">

@@ -1,3 +1,4 @@
+import { soldOutLast } from '@/lib/stockBadge';
 import { useMemo, useRef } from 'react';
 import { useApp } from '@/store/AppContext';
 import { rankForYou, isPlusShopOf } from '@/lib/productRanking';
@@ -20,7 +21,7 @@ export default function ForYouPage() {
   signalsRef.current = signals;
   const purchasedCount = signals.purchasedIds.length;
   const forYouProducts = useMemo(
-    () => rankForYou(catalogProducts, signalsRef.current, isPlusShop),
+    () => soldOutLast(rankForYou(catalogProducts, signalsRef.current, isPlusShop)),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above
     [catalogProducts, purchasedCount],
   );

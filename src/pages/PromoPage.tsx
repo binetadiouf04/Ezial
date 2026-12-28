@@ -1,3 +1,4 @@
+import { soldOutLast } from '@/lib/stockBadge';
 import { useMemo } from 'react';
 import { useApp } from '@/store/AppContext';
 import ProductGrid from '@/components/ProductGrid';
@@ -11,7 +12,7 @@ import { ChevronRight } from 'lucide-react';
 export default function PromoPage() {
   const { navigate, catalogProducts } = useApp();
   // Boutiques à tour de rôle (demande du 10 déc. 2026).
-  const promoProducts = useMemo(() => interleaveByShop(catalogProducts.filter((p) => p.isPromo), new Set(), isPlusShop), [catalogProducts]);
+  const promoProducts = useMemo(() => soldOutLast(interleaveByShop(catalogProducts.filter((p) => p.isPromo), new Set(), isPlusShop)), [catalogProducts]);
 
   return (
     <div className="container-pro flex gap-8 py-6">

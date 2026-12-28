@@ -87,7 +87,7 @@ test('clipDescription : coupe au dernier mot entier avec « … »', () => {
 
 test('page Paiement : Orange Money actif, Wave à venir, jamais de code PIN', () => {
   const p = INFO_PAGES.paiement;
-  assert.ok(p.description.includes('Orange Money aujourd’hui') && p.description.includes('Wave') && p.description.includes('code PIN') && p.description.length <= 160);
+  assert.ok(p.description.includes('Orange Money') && p.description.includes('Wave') && !JSON.stringify(p).includes('dès son activation') && p.description.includes('code PIN') && p.description.length <= 160);
   assert.ok(!JSON.stringify(INFO_PAGES).includes('en cours d’activation'));
   assert.equal(p.metaTitle, 'Paiement — Ezial');
 });

@@ -1,3 +1,5 @@
+import { withProducts } from '@/lib/liveCategories';
+import { soldOutLast } from '@/lib/stockBadge';
 import { sortByDate } from '@/lib/productSort';
 import { usePersistedState } from '@/lib/usePersistedState';
 import { useState, useMemo } from 'react';
@@ -137,7 +139,7 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
       case 'recent': return sortByDate(result, 'desc');
       case 'ancien': return sortByDate(result, 'asc');
       // Sans tri choisi : sélection variée, boutiques à tour de rôle, les plus récents d'abord (demande du 10 déc. 2026).
-      default: return interleaveByShop(sortByDate(result, 'desc'), new Set(), isPlusShop);
+      default: return soldOutLast(interleaveByShop(sortByDate(result, 'desc'), new Set(), isPlusShop));
     }
     return result;
   }, [baseProducts, selectedFilters, sort, catalogShops, allFilters]);
@@ -160,7 +162,7 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
         {cat.subcategories.length > 0 && (
           <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:px-0">
             <button onClick={() => navigate(`/categorie/${cat.id}`)} className={`chip flex-shrink-0 whitespace-nowrap ${!sub ? 'chip-active' : ''}`}>Tout</button>
-            {cat.subcategories.map((s) => (
+            {withProducts([cat], catalogProducts, sub?.id)[0].subcategories.map((s) => (
               <button key={s.id} onClick={() => navigate(`/categorie/${cat.id}/${s.id}`)} className={`chip flex-shrink-0 whitespace-nowrap ${sub?.id === s.id ? 'chip-active' : ''}`}>{s.label}</button>
             ))}
           </div>

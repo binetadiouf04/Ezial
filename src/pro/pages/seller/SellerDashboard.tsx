@@ -10,8 +10,9 @@ import { fetchSellerSubscription, fetchSubscriptionPayments, FREE_PRODUCT_LIMIT,
 import { formatFCFA, formatDateTime, formatDate } from '../../data';
 import { StatusChip } from '../../components/StatusChip';
 import GiftAccessNotice from '../../components/GiftAccessNotice';
+import { isDeliverable } from '@/lib/receptionCore';
 import NotificationGateModal from '@/components/NotificationGateModal';
-import { ShoppingBag, Package, Wallet, ChevronRight, Truck, Store, Loader2, Crown, Plus, MailCheck } from 'lucide-react';
+import { ShoppingBag, Package, Wallet, ChevronRight, Truck, Store, Loader2, Crown, Plus, MailCheck, MapPin } from 'lucide-react';
 
 export default function SellerDashboard() {
   const { navigate, sellerSupabaseShopId, sellerShopIsOfficial, logout } = usePro();
@@ -30,6 +31,7 @@ export default function SellerDashboard() {
   const [availableBalance, setAvailableBalance] = useState(0);
   const [authUserId, setAuthUserId] = useState<string | null>(null);
   const [shopDraft, setShopDraft] = useState(false);
+  const [missingLocation, setMissingLocation] = useState(false);
   useEffect(() => { void supabase.auth.getUser().then(({ data }) => setAuthUserId(data.user?.id ?? null)); }, []);
 
   const load = useCallback(async (shopId: string, isOfficial: boolean) => {
@@ -59,6 +61,7 @@ export default function SellerDashboard() {
       let draft = onboarding?.status === 'draft';
       if (draft) draft = !(await activateShopIfReady()).ready;
       setShopDraft(draft);
+      setMissingLocation(onboarding !== null && !isDeliverable(onboarding));
       setProductLimit(subscription.productLimit);
       setGift(subscription.gift);
       setPlanSummary(summarizeCurrentPlan(subscription, subscriptionPayments));
@@ -140,6 +143,18 @@ export default function SellerDashboard() {
             <p className="mt-0.5 text-xs text-ink/55">Ouvrez le lien reçu pour mettre votre boutique en ligne.</p>
           </div>
         </div>
+      )}
+
+      {/* Sans position enregistrée, aucun livreur ne peut collecter : les clientes ne peuvent pas commander. */}
+      {missingLocation && !shopDraft && (
+        <button type="button" onClick={() => navigate('/seller/boutique')} className="flex w-full items-center gap-3 rounded-xl border border-burgundy/20 bg-burgundy/5 px-4 py-3 text-left">
+          <MapPin size={18} className="flex-shrink-0 text-burgundy" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-ink">Ajoutez la position de votre boutique</span>
+            <span className="mt-0.5 block text-xs text-ink/55">Sans elle, vos clientes ne peuvent pas se faire livrer.</span>
+          </span>
+          <ChevronRight size={16} className="flex-shrink-0 text-ink/35" aria-hidden="true" />
+        </button>
       )}
 
       {authUserId && <NotificationGateModal userId={authUserId} label="Alertes de commandes" />}
