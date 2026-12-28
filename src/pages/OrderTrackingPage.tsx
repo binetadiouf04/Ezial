@@ -44,7 +44,8 @@ export default function OrderTrackingPage({ orderId }: { orderId: string }) {
   }, [order?.supabaseOrderId, noCode]);
 
   // Lien privé d'une commande sans compte (ou ouvert sur un autre appareil) : suivi sans connexion.
-  if (!order && trackingKey) return <TrackOrderByKey orderNumber={orderId} trackingKey={trackingKey} fallback={<OrderAccessNotice orderId={orderId} />} />;
+  // Lien de paiement ouvert sur le téléphone de la commande : même écran, avec les boutons pour payer.
+  if (trackingKey && (!order || noCode)) return <TrackOrderByKey orderNumber={orderId} trackingKey={trackingKey} fallback={<OrderAccessNotice orderId={orderId} />} />;
   if (!order) return <OrderAccessNotice orderId={orderId} />;
 
   const hasDelivery = !shipment && order.shopFulfillments.some((f) => f.type === 'delivery' && !f.cancelled);

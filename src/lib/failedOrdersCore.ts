@@ -22,12 +22,21 @@ export function failedOrderLabel(status: string): string {
   return status === 'cancelled' ? 'Paiement non reçu' : 'En attente de paiement';
 }
 
-/** Ton choisi par la personne (28 déc. 2026) : on demande ce qui s'est passé, sans insister. */
-export function reminderMessage(firstName: string, products: readonly string[]): string {
+/** Message voulu par la personne (28 déc. 2026) : on demande ce qui s'est passé et on donne de quoi payer sans rien refaire. */
+export function reminderMessage(firstName: string, products: readonly string[], pay: { link: string; total: string }): string {
   const what = products.length > 0 ? ` (${products.join(', ')})` : '';
   return [
     `Bonjour ${firstName}, je vous contacte de la part d'Ezial 😊`.replace('  ', ' '),
-    `Nous avons vu que le paiement de votre commande${what} n'a pas abouti. Avez-vous eu un problème au moment de payer, ou avez-vous simplement choisi de ne pas continuer ?`,
-    `Si c'est un problème de notre côté, dites-le-nous, nous allons le régler. Et si vous avez besoin d'aide pour commander, nous sommes là. Bonne journée !`,
+    `Nous avons vu que le paiement de votre commande${what} n'a pas abouti. Avez-vous eu un problème au moment de payer ?`,
+    `Vous n'avez rien à refaire : voici votre lien pour payer ${pay.total} avec Wave ou Orange Money. Il est valable 24 heures.\n${pay.link}`,
+    `Si vous préférez, je peux vous envoyer un code QR à scanner. Et si vous avez choisi de ne pas continuer, dites-le-nous simplement. Bonne journée !`,
   ].join('\n\n');
+}
+
+export function paidMessage(firstName: string, link: string): string {
+  return `Bonjour ${firstName}, votre paiement est bien reçu, merci ! Votre commande Ezial est confirmée. Suivez-la ici, avec votre code de livraison :\n${link}`.replace('  ', ' ');
+}
+
+export function trackingMessage(firstName: string, link: string): string {
+  return `Bonjour ${firstName}, voici le suivi de votre commande Ezial, avec votre code de livraison :\n${link}`.replace('  ', ' ');
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { failedOrderLabel, paidAfterwards, reminderMessage } from './failedOrdersCore.ts';
+import { failedOrderLabel, paidAfterwards, paidMessage, reminderMessage } from './failedOrdersCore.ts';
 
 const o = { id: '1', createdAt: '2026-12-25T12:45:00Z', status: 'cancelled', phone: '+221770603859', customerId: 'a' };
 test('vente récupérée : payée ensuite, même téléphone ou même compte', () => {
@@ -13,5 +13,9 @@ test('vente récupérée : payée ensuite, même téléphone ou même compte', (
 test('libellés et message de relance', () => {
   assert.equal(failedOrderLabel('cancelled'), 'Paiement non reçu');
   assert.equal(failedOrderLabel('confirmed'), 'En attente de paiement');
-  assert.match(reminderMessage('Amy', ['Robe longue']), /^Bonjour Amy, [\s\S]*\(Robe longue\) n'a pas abouti[\s\S]*choisi de ne pas continuer/);
+  const link = `https://www.ezial.net/suivi/EZI-261228-000103?cle=${'a'.repeat(64)}`;
+  const m = reminderMessage('Amy', ['Robe longue'], { link, total: '16 525 FCFA' });
+  assert.match(m, /^Bonjour Amy, [\s\S]*\(Robe longue\) n'a pas abouti[\s\S]*16 525 FCFA[\s\S]*code QR/);
+  assert.ok(m.includes(`\n${link}\n`), 'lien seul sur sa ligne : cliquable dans WhatsApp');
+  assert.ok(paidMessage('Amy', link).endsWith(link));
 });

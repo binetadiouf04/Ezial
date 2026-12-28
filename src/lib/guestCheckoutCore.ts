@@ -38,6 +38,8 @@ export interface TrackedOrder {
   status: string;
   paymentStatus: string;
   paymentRequired: boolean;
+  /** Fin du délai de paiement (lien privé seulement). */
+  paymentDeadline: string | null;
   missionStatus: string | null;
   neighborhood: string | null;
   deliveryDate: string | null;
@@ -64,7 +66,7 @@ export function readTrackResult(raw: unknown): TrackResult {
     order: {
       full: r.full === true,
       orderNumber: text(r.orderNumber) ?? '', createdAt: text(r.createdAt) ?? '', status: text(r.status) ?? '',
-      paymentStatus: text(r.paymentStatus) ?? '', paymentRequired: r.paymentRequired === true, missionStatus: text(r.missionStatus),
+      paymentStatus: text(r.paymentStatus) ?? '', paymentRequired: r.paymentRequired === true, paymentDeadline: text(r.paymentDeadline), missionStatus: text(r.missionStatus),
       neighborhood: text(r.neighborhood), deliveryDate: text(r.deliveryDate), deliverySlot: text(r.deliverySlot),
       subtotal: num(r.subtotal), discount: num(r.discount), deliveryFee: num(r.deliveryFee), deliveryDiscount: num(r.deliveryDiscount),
       urgentFee: num(r.urgentFee), total: num(r.total), deliveryCode: text(r.deliveryCode),

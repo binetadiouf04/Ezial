@@ -12,6 +12,7 @@ import { formatDeliveryWish } from '@/lib/deliveryDay';
 import { DeliveryTimeline, PickupTimeline } from '@/components/OrderTimeline';
 import { DeliveryCodeCard } from '@/components/OrderParts';
 import SaveTrackingLink from './SaveTrackingLink';
+import PayByLink from './PayByLink';
 import PhoneField from '@/components/PhoneField';
 import SmartImage from '@/components/SmartImage';
 
@@ -56,7 +57,7 @@ export function TrackOrderForm({ orderNumber, onFound }: { orderNumber?: string;
 }
 
 /** État d'une commande ouverte par son lien privé ou par n° + téléphone. Aucun nom, téléphone ni adresse précise. */
-export function TrackedOrderView({ order, link, thanks = false }: { order: TrackedOrder; /** Lien privé à garder (ouverture par la clé). */ link?: string; /** Juste après le paiement. */ thanks?: boolean }) {
+export function TrackedOrderView({ order, link, thanks = false, payKey }: { order: TrackedOrder; /** Lien privé à garder (ouverture par la clé). */ link?: string; /** Juste après le paiement. */ thanks?: boolean; /** Clé du lien privé : permet de payer sans connexion. */ payKey?: string }) {
   const { catalogProducts } = useApp();
   const cancelled = order.status === 'cancelled';
   const awaiting = !cancelled && order.paymentRequired && order.paymentStatus !== 'paid';
@@ -66,16 +67,18 @@ export function TrackedOrderView({ order, link, thanks = false }: { order: Track
     status: order.status, shopFulfillments: shops.map((s) => ({ type: s.type, status: toShopPrepStatus(s.status) })),
   } as unknown as Order, order.missionStatus);
   const live = !cancelled && !awaiting;
+  const payable = awaiting && !!payKey && order.full && !order.international && !!order.paymentDeadline && Date.parse(order.paymentDeadline) > Date.now() + 60_000;
 
   return (
     <div className="container-pro max-w-xl py-8">
       <header className="mb-6 text-center">
         {thanks && live && <CheckCircle2 size={36} strokeWidth={1.5} className="mx-auto mb-2 text-green-700" aria-hidden="true" />}
-        <h1 className="font-display text-2xl font-semibold text-ink">{thanks && live ? 'Paiement reçu, merci !' : cancelled ? 'Commande annulée' : awaiting ? 'Paiement en attente' : 'Suivi de commande'}</h1>
+        <h1 className="font-display text-2xl font-semibold text-ink">{thanks && live ? 'Paiement reçu, merci !' : cancelled ? 'Commande annulée' : payable ? 'Votre commande vous attend' : awaiting ? 'Paiement en attente' : 'Suivi de commande'}</h1>
         <p className="mt-1 font-mono text-sm text-ink/55">{order.orderNumber}</p>
-        {awaiting && <p className="mt-2 text-sm text-ink/65">Le paiement n’est pas encore confirmé. Terminez-le sur le téléphone utilisé pour commander.</p>}
+        {awaiting && !payable && <p className="mt-2 text-sm text-ink/65">Le paiement n’est pas encore confirmé. Terminez-le sur le téléphone utilisé pour commander.</p>}
       </header>
       <div className="space-y-4">
+        {payable && <PayByLink orderNumber={order.orderNumber} trackingKey={payKey} total={order.total} deadline={order.paymentDeadline} />}
         {live && order.deliveryCode && <DeliveryCodeCard code={order.deliveryCode} />}
         {live && order.international && (
           <section className="card p-5"><h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Truck size={15} className="text-burgundy" aria-hidden="true" /> Retrait GP{order.international.city ? ` à ${order.international.city}` : ''}</h2>
@@ -126,18 +129,25 @@ export function TrackedOrderView({ order, link, thanks = false }: { order: Track
 /** Lien privé reçu par WhatsApp ou par e-mail : /suivi/EZI-…?cle=… ; relu toutes les 30 s tant que la page est visible. */
 export function TrackOrderByKey({ orderNumber, trackingKey, fallback, thanks }: { orderNumber: string; trackingKey: string; fallback: React.ReactNode; thanks?: boolean }) {
   const [result, setResult] = useState<TrackResult | null>(null);
+  // Paiement attendu : relecture toutes les 4 s, et remerciement quand il est confirmé sous ses yeux.
+  const waiting = result !== null && typeof result === 'object' && result.order.paymentRequired && result.order.paymentStatus === 'pending' && result.order.status !== 'cancelled';
+  const [wasWaiting, setWasWaiting] = useState(false);
+  useEffect(() => { if (waiting) setWasWaiting(true); }, [waiting]);
   useEffect(() => {
     let cancelled = false;
     const load = () => void trackOrder(orderNumber, { key: trackingKey }).then((r) => {
       if (!cancelled) setResult((prev) => (r === 'error' && prev && typeof prev === 'object' ? prev : r));
     });
     load();
-    const t = window.setInterval(() => { if (document.visibilityState === 'visible') load(); }, REFRESH_MS);
-    return () => { cancelled = true; window.clearInterval(t); };
-  }, [orderNumber, trackingKey]);
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible') load(); }, waiting ? 4000 : REFRESH_MS);
+    const onBack = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onBack);
+    window.addEventListener('pageshow', onBack);
+    return () => { cancelled = true; window.clearInterval(t); document.removeEventListener('visibilitychange', onBack); window.removeEventListener('pageshow', onBack); };
+  }, [orderNumber, trackingKey, waiting]);
   // Juste après le paiement, dans un navigateur qui n'a pas la commande (Instagram -> Wave -> Safari) : l'achat est compté ici.
   // Même identifiant que sur la page de commande : Google et Meta ne le comptent qu'une fois.
-  const paid = thanks && result !== null && typeof result === 'object' ? result.order : null;
+  const paid = (thanks || wasWaiting) && result !== null && typeof result === 'object' ? result.order : null;
   useEffect(() => {
     if (!paid || !isTrackablePurchase({ paymentStatus: paid.paymentStatus, orderStatus: paid.status, date: paid.createdAt }, Date.now())) return;
     const shipping = Math.max(0, paid.deliveryFee - paid.deliveryDiscount) + paid.urgentFee;
@@ -147,5 +157,5 @@ export function TrackOrderByKey({ orderNumber, trackingKey, fallback, thanks }: 
     });
   }, [paid]);
   if (result === null) return <div className="container-pro flex justify-center py-24" role="status" aria-label="Chargement de la commande"><Loader2 size={28} className="animate-spin text-burgundy" aria-hidden="true" /></div>;
-  return typeof result === 'object' ? <TrackedOrderView order={result.order} link={trackingLink(result.order.orderNumber, trackingKey)} thanks={thanks} /> : <>{fallback}</>;
+  return typeof result === 'object' ? <TrackedOrderView order={result.order} link={trackingLink(result.order.orderNumber, trackingKey)} thanks={thanks || wasWaiting} payKey={trackingKey} /> : <>{fallback}</>;
 }

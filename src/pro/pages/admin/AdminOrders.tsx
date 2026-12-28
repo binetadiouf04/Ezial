@@ -6,13 +6,12 @@ import {
   fetchAdminFailedOrders, fetchAdminOrders, fetchOrderPreviewItems,
   type AdminFailedOrder, type AdminOrderPreviewItem, type AdminOrderSummary,
 } from '@/lib/supabaseAdminData';
-import { failedOrderLabel, reminderMessage } from '@/lib/failedOrdersCore';
-import { whatsappLink } from '@/lib/sellerContactCore';
+import { failedOrderLabel } from '@/lib/failedOrdersCore';
 import { paymentLabels } from '@/data/payments';
-import { telHref } from '@/utils/geo';
+import FailedOrderActions from '../../components/FailedOrderActions';
 import { formatFCFA } from '../../data';
 import { StatusChip } from '../../components/StatusChip';
-import { Search, ChevronRight, Loader2, AlertCircle, Package, Phone, MessageCircle } from 'lucide-react';
+import { Search, ChevronRight, Loader2, AlertCircle, Package } from 'lucide-react';
 
 function formatDate(iso: string): string {
   if (!iso) return '';
@@ -122,7 +121,6 @@ export default function AdminOrders() {
           {failedShown.length === 0 && <p className="card p-8 text-center text-sm text-ink/45">Aucune commande échouée</p>}
           {failedShown.map((o) => {
             const list = items[o.id] ?? [];
-            const whatsapp = whatsappLink(o.phone, reminderMessage(o.firstName, list.map((it) => it.name)));
             return (
               <article key={o.id} className="card p-4">
                 <button onClick={() => { rememberBeforeLeaving(); navigate(`/admin/commandes/${o.id}`); }} className="block w-full text-left">
@@ -152,16 +150,7 @@ export default function AdminOrders() {
                 <p className={`mt-3 text-xs font-medium ${o.recoveredBy ? 'text-green-700' : 'text-orange-700'}`}>
                   {o.recoveredBy ? `Payée ensuite : ${o.recoveredBy}` : failedOrderLabel(o.status)}
                 </p>
-                {o.phone && !o.recoveredBy && (
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <a href={telHref(o.phone)} className="btn-outline min-h-[44px] gap-1.5"><Phone size={15} aria-hidden="true" /> Appeler</a>
-                    {whatsapp && (
-                      <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn-primary min-h-[44px] gap-1.5">
-                        <MessageCircle size={15} aria-hidden="true" /> WhatsApp
-                      </a>
-                    )}
-                  </div>
-                )}
+                {!o.recoveredBy && <FailedOrderActions order={o} products={list.map((it) => it.name)} />}
               </article>
             );
           })}
