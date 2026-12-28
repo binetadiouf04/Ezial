@@ -64,3 +64,12 @@ test('le bandeau cookies ne cache jamais les boutons d’achat sur téléphone',
   assert.match(src('../index.css'), /html\.has-mobile-buy-bar \.consent-bar \{\s*bottom: var\(--mobile-buy-bar-h/);
   assert.match(src('../components/AddedToCartSheet.tsx'), /z-\[65\]/); // panneau du panier au-dessus du bandeau (z-60)
 });
+
+test('retour du paiement dans un autre navigateur : « Voir ma commande » change toujours de page', () => {
+  const page = src('../components/PaymentReturnStatus.tsx');
+  assert.match(page, /navigate\(`\/suivi\//);
+  assert.doesNotMatch(page, /navigate\(`\/compte\/commande\//);
+  const sql = src('../../docs/sql/commande-sans-compte-2-retour-paiement.sql');
+  assert.match(sql, /t\.status = 'confirmed' and o\.payment_status = 'paid'/);
+  assert.match(sql, /is_guest\(o\.customer_id\)/); // jamais pour la commande d'un compte
+});

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Bell, Check, Copy, Loader2, MessageCircle, UserPlus } from 'lucide-react';
+import { Bell, Check, Loader2, UserPlus } from 'lucide-react';
 import { useApp, type Order } from '@/store/AppContext';
 import { fetchTrackingLink } from '@/lib/guestCheckout';
-import { whatsappSaveLink } from '@/lib/guestCheckoutCore';
 import { getPushSupportStatus, isDeviceRegisteredForUser, subscribeToPush } from '@/lib/supabasePush';
 import GuestAccountForm from './GuestAccountForm';
+import SaveTrackingLink from './SaveTrackingLink';
 
 /** Après une commande payée sans compte : garder le lien de suivi, activer les alertes, puis (facultatif) créer un compte. */
 export default function GuestOrderCard({ order }: { order: Order }) {
@@ -12,7 +12,6 @@ export default function GuestOrderCard({ order }: { order: Order }) {
   const isGuest = customerUser?.isGuest === true;
   const userId = customerUser?.id;
   const [link, setLink] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [push, setPush] = useState<'hidden' | 'offer' | 'loading' | 'on'>('hidden');
   const [pushError, setPushError] = useState('');
 
@@ -30,10 +29,6 @@ export default function GuestOrderCard({ order }: { order: Order }) {
 
   if (!isGuest || !userId) return null;
 
-  const copy = async () => {
-    if (!link) return;
-    try { await navigator.clipboard.writeText(link); setCopied(true); window.setTimeout(() => setCopied(false), 2500); } catch { window.prompt('Copiez votre lien de suivi :', link); }
-  };
   const enablePush = async () => {
     setPushError(''); setPush('loading');
     const r = await subscribeToPush(userId);
@@ -45,17 +40,10 @@ export default function GuestOrderCard({ order }: { order: Order }) {
       <section className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6" aria-labelledby="invitee-suivi">
         <h2 id="invitee-suivi" className="font-display text-xl font-semibold text-ink">Retrouver ma commande</h2>
         <p className="mt-1 text-sm text-ink/65">Gardez votre lien de suivi : il s’ouvre sur tous les téléphones, sans compte.</p>
-        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-          {link ? (
-            <>
-              <a href={whatsappSaveLink(order.id, link)} target="_blank" rel="noopener noreferrer" className="btn-primary flex-1 gap-2"><MessageCircle size={17} aria-hidden="true" /> Garder sur WhatsApp</a>
-              <button type="button" onClick={() => void copy()} className="btn-outline flex-1 gap-2">{copied ? <><Check size={16} /> Lien copié</> : <><Copy size={16} aria-hidden="true" /> Copier le lien</>}</button>
-            </>
-          ) : (
-            <button type="button" onClick={() => navigate('/profil')} className="btn-outline flex-1">Mes commandes sur cet appareil</button>
-          )}
+        <div className="mt-4">
+          {link ? <SaveTrackingLink orderNumber={order.id} link={link} />
+            : <button type="button" onClick={() => navigate('/profil')} className="btn-outline w-full">Mes commandes sur cet appareil</button>}
         </div>
-        <p className="mt-3 text-xs text-ink/55">Ce lien montre votre code de livraison : ne l’envoyez qu’à une personne de confiance.</p>
         {push !== 'hidden' && (
           <div className="mt-4 border-t border-line pt-4">
             {push === 'on' ? (
