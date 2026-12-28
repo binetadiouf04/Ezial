@@ -343,7 +343,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
           {slotText && (
             <div className="p-4">
               <p className={`text-xs font-semibold uppercase tracking-wider ${mission.urgent ? 'text-burgundy-ruby' : 'text-ink/40'}`}>
-                {mission.urgent ? 'Urgent : créneau à respecter' : 'Créneau'}
+                {mission.urgent ? 'Urgent : créneau à respecter' : 'Créneau souhaité, sans priorité'}
               </p>
               <p className="mt-1 flex items-center gap-1.5 text-sm text-ink"><Clock size={15} className="text-ink/40" /> {slotText}</p>
             </div>

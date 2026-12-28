@@ -1141,7 +1141,10 @@ export default function CheckoutPage() {
                     </button>
                     <button onClick={() => { setUrgent(false); setPreference({ type: 'preferred', date: normalDeliveryDays()[0], window: deliveryWindows[0] }); }} className={`opt-row items-center ${preference.type === 'preferred' && !urgentActive ? 'opt-row-active' : ''}`}>
                       <Clock size={16} className={preference.type === 'preferred' && !urgentActive ? 'text-burgundy' : 'text-ink/40'} />
-                      <span className="text-sm font-medium text-ink">Choisir un créneau</span>
+                      <span className="text-left">
+                        <span className="block text-sm font-medium text-ink">Créneau souhaité</span>
+                        <span className="block text-xs text-ink/55">Selon nos disponibilités, sans garantie</span>
+                      </span>
                       <Radio active={preference.type === 'preferred' && !urgentActive} />
                     </button>
                     {urgentOptions && (
@@ -1149,7 +1152,7 @@ export default function CheckoutPage() {
                         <Zap size={16} className={urgentActive ? 'text-burgundy' : 'text-ink/40'} />
                         <span className="text-left">
                           <span className="block text-sm font-medium text-ink">Livraison urgente <span className="font-normal text-ink/55">(+{formatFCFA(urgentOptions.fee)})</span></span>
-                          <span className="block text-xs text-ink/55">En priorité, au créneau choisi</span>
+                          <span className="block text-xs text-ink/55">Prioritaire, au créneau choisi</span>
                         </span>
                         <Radio active={urgentActive} />
                       </button>

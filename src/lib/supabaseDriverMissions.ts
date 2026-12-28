@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { fetchUrgentOrderIds } from './supabaseUrgentDelivery';
+import { urgentFirst } from './urgentDelivery';
 import { isRpcMissing } from './supabaseFeatureDetect';
 import {
   MISSION_STATUS,
@@ -161,7 +162,7 @@ export async function fetchDriverMissions(): Promise<Mission[]> {
   } else {
     missions = await fetchMissionsDirect(rows);
   }
-  return missions.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  return missions.sort((a, b) => urgentFirst(a, b) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
 export async function acceptDeliveryMission(missionId: string): Promise<{ error?: string }> {

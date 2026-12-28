@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseUrgentDeliveryOptions, isUrgentChoiceOffered, firstUrgentChoice, urgentFeeOfRow, isUrgentRow } from './urgentDelivery.ts';
+import { parseUrgentDeliveryOptions, isUrgentChoiceOffered, firstUrgentChoice, urgentFeeOfRow, isUrgentRow, urgentFirst } from './urgentDelivery.ts';
 
 const raw = {
   enabled: true, fee: 500, minLeadMinutes: 60,
@@ -44,4 +44,22 @@ test('ligne de commande : supplément seulement si is_urgent est vrai', () => {
   assert.equal(urgentFeeOfRow(null), 0);
   assert.equal(isUrgentRow({ is_urgent: true }), true);
   assert.equal(isUrgentRow({}), false);
+});
+
+test('priorité : seule la livraison urgente passe devant, jamais un créneau souhaité', async () => {
+  const list = [
+    { id: 'creneau', step: 'to_collection', slot: '09h–12h' },
+    { id: 'urgente-livree', step: 'delivered', urgent: true },
+    { id: 'urgente', step: 'to_collection', urgent: true },
+    { id: 'simple', step: 'to_collection', urgent: false },
+  ];
+  assert.deepEqual(list.sort(urgentFirst).map((m) => m.id), ['urgente', 'creneau', 'urgente-livree', 'simple']);
+  const { buildAdminDeliveries } = await import('./adminDeliveriesCore.ts');
+  const m = (id, day, status) => ({ id, order_id: id, driver_id: null, status, created_at: `2026-12-${day}T00:00:00Z`, accepted_at: null, delivered_at: null, proof_photo_path: null });
+  const out = buildAdminDeliveries([m('a', 28, 'available'), m('b', 27, 'available'), m('c', 29, 'delivered')], [], [], [], [], new Set(['b', 'c']));
+  assert.deepEqual(out.map((d) => d.id), ['b', 'c', 'a']);
+  const { readFileSync } = await import('node:fs');
+  const checkout = readFileSync(new URL('../pages/CheckoutPage.tsx', import.meta.url), 'utf8');
+  assert.match(checkout, /Créneau souhaité/);
+  assert.match(checkout, /Selon nos disponibilités, sans garantie/);
 });

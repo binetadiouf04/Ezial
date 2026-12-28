@@ -187,7 +187,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
             <p className="text-sm text-ink">{[order.deliveryAddress, order.deliveryNeighborhood].filter(Boolean).join(', ')}</p>
           )}
           {(order.preferredDeliveryDate || order.preferredDeliverySlot) && (
-            <p className="text-sm text-ink/70 flex flex-wrap items-center gap-1.5"><Clock size={13} className="text-ink/40" /> {order.urgentFee > 0 ? 'Livraison urgente : ' : ''}{formatDeliveryWish(order.preferredDeliveryDate, order.preferredDeliverySlot)}{order.urgentFee > 0 && <UrgentBadge />}</p>
+            <p className="text-sm text-ink/70 flex flex-wrap items-center gap-1.5"><Clock size={13} className="text-ink/40" /> {order.urgentFee > 0 ? 'Livraison urgente : ' : 'Souhait, sans priorité : '}{formatDeliveryWish(order.preferredDeliveryDate, order.preferredDeliverySlot)}{order.urgentFee > 0 && <UrgentBadge />}</p>
           )}
           {order.deliveryNotes && <p className="text-sm text-ink/55 italic">"{order.deliveryNotes}"</p>}
         </div>

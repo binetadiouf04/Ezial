@@ -129,7 +129,7 @@ export default function AdminDeliveryDetail({ missionId }: { missionId: string }
           {delivery.customerPhone && <p className="flex items-center gap-1.5 text-sm text-ink"><Phone size={14} className="text-ink/40" /> {delivery.customerPhone}</p>}
           {(delivery.slot || delivery.slotDate) && (
             <p className={`text-xs ${delivery.urgent ? 'font-medium text-burgundy-ruby' : 'text-ink/45'}`}>
-              {delivery.urgent ? 'Livraison urgente' : 'Créneau'} : {formatDeliveryWish(delivery.slotDate, delivery.slot)}
+              {delivery.urgent ? 'Livraison urgente' : 'Souhait, sans priorité'} : {formatDeliveryWish(delivery.slotDate, delivery.slot)}
             </p>
           )}
         </div>

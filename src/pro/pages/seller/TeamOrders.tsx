@@ -68,7 +68,7 @@ export default function TeamOrders() {
               <StatusChip status={o.status} />
               {o.urgent && <UrgentBadge />}
             </div>
-            {wish && <p className="flex items-center gap-1.5 text-sm text-ink/60"><Clock size={14} className="text-ink/40" /> {wish}</p>}
+            {wish && <p className="flex items-center gap-1.5 text-sm text-ink/60"><Clock size={14} className="text-ink/40" /> {o.urgent ? '' : 'Souhait, sans priorité : '}{wish}</p>}
             {o.items.map((i) => (
               <div key={i.id}>
                 <OrderItemCard item={i} showTotal={false} />

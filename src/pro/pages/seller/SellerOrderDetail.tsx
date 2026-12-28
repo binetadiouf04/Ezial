@@ -163,7 +163,7 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
         {(preferredDate || order.preferredSlot) && (
           <p className="flex items-start gap-1.5 text-sm text-ink/60">
             <Clock size={14} className="mt-0.5 flex-shrink-0 text-ink/40" />
-            Créneau : {[preferredDate, order.preferredSlot].filter(Boolean).join(' · ')}
+            {order.isUrgent ? 'Créneau' : 'Souhait, sans priorité'} : {[preferredDate, order.preferredSlot].filter(Boolean).join(' · ')}
           </p>
         )}
         {order.deliveryNotes && (

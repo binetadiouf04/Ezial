@@ -410,7 +410,7 @@ Oui, lorsque la boutique le propose. Choisissez « Retrait en boutique » au mom
 
 ### Puis-je choisir le jour ou le créneau de livraison ?
 
-Vous pouvez indiquer une date et un créneau souhaités au moment de la commande. Ezial fait son possible pour les respecter, sans garantie.
+Vous pouvez indiquer une date et un créneau souhaités au moment de la commande. Ezial fait son possible pour les respecter, sans garantie. Seule la livraison urgente, avec supplément, est prioritaire.
 
 En savoir plus : [Livraison & retrait](/info/livraison/).
 

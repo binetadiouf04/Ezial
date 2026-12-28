@@ -86,6 +86,8 @@ function joinName(first: string | null | undefined, last: string | null | undefi
   return [first, last].filter((p) => typeof p === 'string' && p.trim()).join(' ').trim();
 }
 
+const rank = (d: AdminDelivery) => (d.urgent && d.phase !== 'delivered' && d.phase !== 'cancelled' ? 0 : 1);
+
 /** Assemble les lignes lues dans Supabase. Aucune valeur n'est inventée : un champ absent reste vide. */
 export function buildAdminDeliveries(
   missions: MissionRow[], stops: StopRow[], orders: OrderRow[], shops: ShopRow[], drivers: DriverRow[],
@@ -135,7 +137,9 @@ export function buildAdminDeliveries(
         urgent: urgentOrderIds.has(m.order_id),
         proofPath: m.proof_photo_path,
       };
-    });
+    })
+    // Urgentes payées et pas encore terminées en premier ; un créneau souhaité ne donne aucune priorité.
+    .sort((a, b) => rank(a) - rank(b));
 }
 
 /** Nombre de livraisons par filtre (pour les pastilles). */
