@@ -379,7 +379,7 @@ export default function ProductPage({ productId }: { productId: string }) {
             <ShareProduct product={product} iconOnly />
           </div>
         </div>
-        <div className="mx-auto w-full space-y-5 sm:max-w-[480px] lg:mx-0 lg:max-w-none">
+        <div className="mx-auto w-full space-y-5 sm:max-w-[480px] md:mx-0 md:max-w-none">
           <div>
             <h1 className="font-display text-[28px] font-medium leading-tight text-ink sm:text-4xl">{product.name}</h1>
             {/* Boutique qui vend (y compris Ezial Boutique pour un produit de
@@ -482,8 +482,8 @@ export default function ProductPage({ productId }: { productId: string }) {
             {product.saleMode && qtyError && <p className="text-sm text-burgundy">{qtyError}</p>}
             {error && <p className="text-sm text-burgundy">{error}</p>}
           </div>
-          {/* Barre d'achat : fixée en bas de l'écran sur mobile (stable,
-              masquée pendant la saisie), intégrée à la page sur ordinateur. */}
+          {/* Barre d'achat : fixée en bas de l'écran sur téléphone (stable,
+              masquée pendant la saisie), intégrée à la page sur iPad et ordinateur. */}
           {pendingDate ? (
             <AvailabilityNotice productId={product.id} availableFrom={pendingDate} productUrl={productPath(product)} />
           ) : outOfStock && isRealCatalogId(product.id) ? (

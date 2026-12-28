@@ -22,9 +22,18 @@
   }
   /* Barre d'achat fixée en bas (MobileBuyBar) : sa hauteur réelle est
      réservée sous le pied de page, qui n'est donc jamais caché derrière. */
-  @media (max-width: 1023.98px) {
+  @media (max-width: 767.98px) {
     html.has-mobile-buy-bar body {
       padding-bottom: var(--mobile-buy-bar-h, 0px);
+    }
+  }
+  /* Bandeau « nouvelle version » : jamais par-dessus les boutons d'achat. */
+  .floating-notice {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  }
+  @media (max-width: 767.98px) {
+    html.has-mobile-buy-bar .floating-notice {
+      bottom: calc(var(--mobile-buy-bar-h, 0px) + 12px);
     }
   }
   h1, h2, h3, h4 {
