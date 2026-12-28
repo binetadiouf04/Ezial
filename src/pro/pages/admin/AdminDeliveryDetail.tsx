@@ -142,7 +142,8 @@ export default function AdminDeliveryDetail({ missionId }: { missionId: string }
             <CheckCircle2 size={18} className="text-green-600" />
             <p className="text-sm font-medium text-ink">Livrée{delivery.deliveredAt ? ` le ${formatDateTime(delivery.deliveredAt)}` : ''}</p>
           </div>
-          <div className="mt-3">
+          {/* Anciennes livraisons seulement : depuis le 28 déc. 2026, le code de la cliente suffit, sans photo. */}
+          <div className={proofState === 'none' ? 'hidden' : 'mt-3'}>
             <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ink/55"><Camera size={13} /> Photo de preuve</p>
             {proofState === 'loading' && <div className="flex h-40 items-center justify-center rounded-lg bg-cream"><Loader2 size={18} className="animate-spin text-ink/30" /></div>}
             {proofState === 'ready' && proofUrl && (
@@ -152,7 +153,6 @@ export default function AdminDeliveryDetail({ missionId }: { missionId: string }
               </a>
             )}
             {proofState === 'error' && <p className="rounded-lg bg-burgundy/5 p-3 text-xs text-burgundy">Photo non chargée : actualisez la page.</p>}
-            {proofState === 'none' && <p className="text-xs text-ink/45">Aucune photo.</p>}
           </div>
         </div>
       )}

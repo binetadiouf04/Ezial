@@ -104,10 +104,9 @@ export interface BuildMissionInput {
   customer?: MissionCustomer;
   stops: MissionStop[];
   urgent: boolean;
-  proofPhoto?: string;
 }
 
-export function buildDriverMission({ row, destination, customer, stops, urgent, proofPhoto }: BuildMissionInput): Mission {
+export function buildDriverMission({ row, destination, customer, stops, urgent }: BuildMissionInput): Mission {
   const sortedStops = [...stops].sort((a, b) => a.stop_order - b.stop_order);
   const collections = sortedStops.map((stop) => ({
     shopId: stop.shop_id ?? stop.stop_id,
@@ -154,7 +153,6 @@ export function buildDriverMission({ row, destination, customer, stops, urgent, 
     customerName: fullName(visibleCustomer?.first_name ?? null, visibleCustomer?.last_name ?? null),
     customerPhone: visibleCustomer?.phone ?? '',
     date: row.created_at,
-    proofPhoto,
     deliveredAt: row.delivered_at ?? undefined,
   };
 }

@@ -79,8 +79,9 @@ export function TrackedOrderView({ order, link, thanks = false }: { order: Track
         {live && order.deliveryCode && <DeliveryCodeCard code={order.deliveryCode} />}
         {link && !cancelled && (
           <section className="card p-5" aria-labelledby="suivi-garder">
-            <h2 id="suivi-garder" className="mb-3 text-sm font-semibold text-ink">Garder ce suivi</h2>
-            <SaveTrackingLink orderNumber={order.orderNumber} link={link} />
+            <h2 id="suivi-garder" className="text-sm font-semibold text-ink">Retrouver ma commande</h2>
+            <p className="mb-3 mt-1 text-sm text-ink/60">Vous n’avez pas de compte ? Copiez le lien pour revoir votre commande quand vous voulez.</p>
+            <SaveTrackingLink link={link} />
           </section>
         )}
         {live && order.international && (

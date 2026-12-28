@@ -95,3 +95,24 @@ test('point de repère du client : visible dès que la mission est attribuée, j
   const vide = buildDriverMission({ row: { ...base, driver_id: 'd1', status: 'assigned' }, destination, customer: { ...customer, delivery_notes: '  ' }, stops: [stop], urgent: false });
   assert.equal(vide.destinationNotes, undefined);
 });
+
+test('livraison validée par le code seul : plus de photo demandée ni relue par l’application livreur', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const page = read('../pro/pages/driver/DriverMissionDetail.tsx');
+  assert.doesNotMatch(page, /type="file"|Photo du colis/);
+  assert.match(page, /disabled=\{deliveryCode\.length !== 4/);
+  // Les liens de photos de preuve figeaient la base et l’ouverture de l’application (28 déc. 2026).
+  assert.doesNotMatch(read('./supabaseDriverMissions.ts'), /resolveSecurePhotoUrl|createSignedUrl|proof_photo_path/);
+  const sql = read('../../docs/sql/photos-securisees-lecture-rapide.sql');
+  assert.match(sql, /using \(bucket_id = 'secure-photos' and public\.rls_can_read_secure_photo\(name\)\)/);
+});
+
+test('sans compte : lien à copier, compte tout en bas, retour seulement après réception', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  assert.doesNotMatch(read('../components/guest/SaveTrackingLink.tsx'), /whatsapp/i);
+  const detail = read('../pages/OrderDetailPage.tsx');
+  assert.ok(detail.indexOf('<GuestAccountCard') > detail.indexOf('<InvoiceCard'));
+  assert.match(detail, /\{received && \(\s*<button onClick=\{\(\) => setClaimModal\('retour_echange'\)/);
+});

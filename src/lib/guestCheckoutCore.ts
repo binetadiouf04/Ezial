@@ -31,11 +31,6 @@ export function trackingLink(orderNumber: string, key: string): string {
   return `${SITE}/suivi/${encodeURIComponent(orderNumber)}?cle=${key}`;
 }
 
-/** Ouvre WhatsApp avec le lien prêt à envoyer (à soi-même ou à un proche) : aucun numéro n'est transmis. */
-export function whatsappSaveLink(orderNumber: string, link: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(`Ma commande Ezial ${orderNumber} : ${link}`)}`;
-}
-
 export interface TrackedOrder {
   full: boolean;
   orderNumber: string;

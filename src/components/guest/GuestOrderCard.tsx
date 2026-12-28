@@ -6,8 +6,8 @@ import { getPushSupportStatus, isDeviceRegisteredForUser, subscribeToPush } from
 import GuestAccountForm from './GuestAccountForm';
 import SaveTrackingLink from './SaveTrackingLink';
 
-/** Après une commande payée sans compte : garder le lien de suivi, activer les alertes, puis (facultatif) créer un compte. */
-export default function GuestOrderCard({ order }: { order: Order }) {
+/** Commande payée sans compte : copier le lien de suivi, activer les alertes. */
+export function GuestTrackingCard({ order }: { order: Order }) {
   const { customerUser, navigate } = useApp();
   const isGuest = customerUser?.isGuest === true;
   const userId = customerUser?.id;
@@ -36,12 +36,11 @@ export default function GuestOrderCard({ order }: { order: Order }) {
   };
 
   return (
-    <div className="space-y-4" data-testid="guest-order-card">
-      <section className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6" aria-labelledby="invitee-suivi">
+      <section data-testid="guest-order-card" className="rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6" aria-labelledby="invitee-suivi">
         <h2 id="invitee-suivi" className="font-display text-xl font-semibold text-ink">Retrouver ma commande</h2>
-        <p className="mt-1 text-sm text-ink/65">Gardez votre lien de suivi : il s’ouvre sur tous les téléphones, sans compte.</p>
+        <p className="mt-1 text-sm text-ink/65">Vous n’avez pas de compte ? Copiez le lien pour revoir votre commande quand vous voulez.</p>
         <div className="mt-4">
-          {link ? <SaveTrackingLink orderNumber={order.id} link={link} />
+          {link ? <SaveTrackingLink link={link} />
             : <button type="button" onClick={() => navigate('/profil')} className="btn-outline w-full">Mes commandes sur cet appareil</button>}
         </div>
         {push !== 'hidden' && (
@@ -57,12 +56,18 @@ export default function GuestOrderCard({ order }: { order: Order }) {
           </div>
         )}
       </section>
+  );
+}
 
+/** Tout en bas de la page : créer un compte (facultatif), avec la commande, le panier et les favoris de cet appareil. */
+export function GuestAccountCard({ order }: { order: Order }) {
+  const { customerUser, navigate } = useApp();
+  if (!customerUser?.isGuest) return null;
+  return (
       <section className="rounded-2xl border border-line bg-cream/60 p-5 sm:p-6" aria-labelledby="invitee-compte">
-        <h2 id="invitee-compte" className="flex items-center gap-2 font-display text-xl font-semibold text-ink"><UserPlus size={19} strokeWidth={1.5} className="text-burgundy" aria-hidden="true" /> Garder tout au même endroit</h2>
-        <p className="mb-4 mt-1 text-sm text-ink/65">Un e-mail et un mot de passe suffisent. Cette commande, vos favoris et votre panier vous suivent sur tous vos appareils, et vous pouvez utiliser les codes promo.</p>
+        <h2 id="invitee-compte" className="flex items-center gap-2 font-display text-xl font-semibold text-ink"><UserPlus size={19} strokeWidth={1.5} className="text-burgundy" aria-hidden="true" /> Créer un compte</h2>
+        <p className="mb-4 mt-1 text-sm text-ink/65">Un e-mail et un mot de passe suffisent. Vos commandes, vos favoris et votre panier y seront, et vous pourrez utiliser les codes promo.</p>
         <GuestAccountForm email={order.customer.email ?? ''} onLogin={() => navigate('/profil?connexion=1')} />
       </section>
-    </div>
   );
 }

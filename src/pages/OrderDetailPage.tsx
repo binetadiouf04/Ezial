@@ -8,7 +8,7 @@ import { deliveryStatusLabels, pickupStepLabels, computeDeliveryStepStatus } fro
 import { KeySquare, AlertTriangle, RotateCcw } from 'lucide-react';
 import ClaimModal from '@/components/ClaimModal';
 import OrderAccessNotice from '@/components/OrderAccessNotice';
-import GuestOrderCard from '@/components/guest/GuestOrderCard';
+import { GuestTrackingCard, GuestAccountCard } from '@/components/guest/GuestOrderCard';
 import InvoiceCard from '@/components/InvoiceCard';
 import OnlinePayment from '@/components/OnlinePayment';
 import PaymentStatusBadge from '@/components/PaymentStatusBadge';
@@ -137,24 +137,28 @@ export default function OrderDetailPage({ orderId }: { orderId: string }) {
             </section>
           ))}
 
-          {confirmed && <GuestOrderCard order={order} />}
+          {confirmed && <GuestTrackingCard order={order} />}
 
           <InvoiceCard order={order} draft={awaitingOnlinePayment || cancelled} showDelivery={confirmed && hasDelivery} />
 
-          {/* Retours / signalement — jamais bloqués par un délai côté interface. */}
+          {/* Signalement à tout moment ; retour ou échange seulement une fois la commande reçue. */}
           {order.supabaseOrderId && customerUser && !awaitingOnlinePayment && (
             <section className="card p-5" aria-labelledby="un-souci">
               <h2 id="un-souci" className="text-sm font-semibold text-ink">Un souci avec cette commande ?</h2>
               <div className="mt-2 divide-y divide-line">
-                <button onClick={() => setClaimModal('retour_echange')} className="flex w-full items-center gap-2 py-2.5 text-left text-sm text-ink/75 hover:text-burgundy">
-                  <RotateCcw size={15} className="text-ink/40" /> Demander un retour ou un échange
-                </button>
+                {received && (
+                  <button onClick={() => setClaimModal('retour_echange')} className="flex w-full items-center gap-2 py-2.5 text-left text-sm text-ink/75 hover:text-burgundy">
+                    <RotateCcw size={15} className="text-ink/40" /> Demander un retour ou un échange
+                  </button>
+                )}
                 <button onClick={() => setClaimModal('probleme')} className="flex w-full items-center gap-2 py-2.5 text-left text-sm text-ink/75 hover:text-burgundy">
                   <AlertTriangle size={15} className="text-ink/40" /> Signaler un problème
                 </button>
               </div>
             </section>
           )}
+
+          {confirmed && <GuestAccountCard order={order} />}
       </div>
 
       {claimModal && customerUser && (
