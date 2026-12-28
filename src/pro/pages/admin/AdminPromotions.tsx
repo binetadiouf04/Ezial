@@ -224,7 +224,9 @@ export default function AdminPromotions() {
       {pending && (
         <ConfirmDialog
           title={confirmTexts[pending.status].title}
-          message={confirmTexts[pending.status].message(pending.promo.name)}
+          message={pending.status === 'active' && !pending.promo.code
+            ? `« ${pending.promo.name} » n’a pas de code : ${pending.promo.audience === 'new_customers' ? 'toutes les nouvelles clientes' : 'toutes les clientes'} auront la réduction automatiquement. Pour un essai ou une seule personne, ajoutez d’abord un code.`
+            : confirmTexts[pending.status].message(pending.promo.name)}
           confirmLabel={confirmTexts[pending.status].label}
           danger={pending.status === 'ended'}
           busy={busy}
