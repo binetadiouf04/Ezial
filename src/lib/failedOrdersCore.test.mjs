@@ -13,5 +13,5 @@ test('vente récupérée : payée ensuite, même téléphone ou même compte', (
 test('libellés et message de relance', () => {
   assert.equal(failedOrderLabel('cancelled'), 'Paiement non reçu');
   assert.equal(failedOrderLabel('confirmed'), 'En attente de paiement');
-  assert.match(reminderMessage('Amy', ['Robe longue']), /Amy.*Robe longue.*www\.ezial\.net/);
+  assert.match(reminderMessage('Amy', ['Robe longue']), /^Bonjour Amy, [\s\S]*\(Robe longue\) n'a pas abouti[\s\S]*choisi de ne pas continuer/);
 });

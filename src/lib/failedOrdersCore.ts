@@ -22,7 +22,12 @@ export function failedOrderLabel(status: string): string {
   return status === 'cancelled' ? 'Paiement non reçu' : 'En attente de paiement';
 }
 
+/** Ton choisi par la personne (28 déc. 2026) : on demande ce qui s'est passé, sans insister. */
 export function reminderMessage(firstName: string, products: readonly string[]): string {
   const what = products.length > 0 ? ` (${products.join(', ')})` : '';
-  return `Bonjour ${firstName}, c'est Ezial. Le paiement de votre commande${what} n'est pas arrivé jusqu'à nous. Vous pouvez recommander sur www.ezial.net. Besoin d'aide ? Répondez à ce message.`;
+  return [
+    `Bonjour ${firstName}, je vous contacte de la part d'Ezial 😊`.replace('  ', ' '),
+    `Nous avons vu que le paiement de votre commande${what} n'a pas abouti. Avez-vous eu un problème au moment de payer, ou avez-vous simplement choisi de ne pas continuer ?`,
+    `Si c'est un problème de notre côté, dites-le-nous, nous allons le régler. Et si vous avez besoin d'aide pour commander, nous sommes là. Bonne journée !`,
+  ].join('\n\n');
 }
