@@ -203,7 +203,9 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
 
   const handleCollect = async (shopId: string) => {
     setBusy('collect');
-    const { error } = await collectParcel(mission.id, shopId);
+    // Le livreur choisit l'ordre (28 déc. 2026) : la boutique peut être faite avant un fournisseur ; la livraison
+    // démarre seule quand tout est collecté (rattrapage ci-dessus).
+    const { error } = await collectParcel(mission.id, shopId, suppliersReady);
     setBusy(null);
     if (!error) setOpenShopId(null);
   };
@@ -506,22 +508,13 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
                   Signaler un problème
                 </button>
               </div>
-              {/* La dernière boutique déclenche le départ en livraison : bloquée tant que des fournisseurs attendent. */}
-              {(() => {
-                const blockedBySuppliers = !suppliersReady && mission.collections.every((x) => x.collected || x.shopId === c.shopId);
-                return (
-                  <>
-                    <button
-                      onClick={() => void handleCollect(c.shopId)}
-                      disabled={busy !== null || blockedBySuppliers}
-                      className="btn-primary mt-2 min-h-[52px] w-full text-base disabled:cursor-not-allowed"
-                    >
-                      <Package size={18} /> {busy === 'collect' ? 'Enregistrement…' : 'Colis récupéré'}
-                    </button>
-                    {blockedBySuppliers && <p className="mt-2 text-center text-xs text-ink/55" role="status">{SUPPLIERS_FIRST_MESSAGE}</p>}
-                  </>
-                );
-              })()}
+              <button
+                onClick={() => void handleCollect(c.shopId)}
+                disabled={busy !== null}
+                className="btn-primary mt-2 min-h-[52px] w-full text-base disabled:cursor-not-allowed"
+              >
+                <Package size={18} /> {busy === 'collect' ? 'Enregistrement…' : 'Colis récupéré'}
+              </button>
             </li>
           );
         })}

@@ -228,7 +228,8 @@ interface ProState extends AuthState {
   activeMissions: Mission[];
   completedMissions: Mission[];
   driverTransactions: DriverTransaction[];
-  collectParcel: (missionId: string, shopId: string) => Promise<{ error?: string }>;
+  /** startWhenDone = false : un fournisseur reste à collecter, la livraison ne démarre pas encore. */
+  collectParcel: (missionId: string, shopId: string, startWhenDone?: boolean) => Promise<{ error?: string }>;
   startDelivery: (missionId: string) => Promise<{ error?: string }>;
   completeDelivery: (missionId: string, code: string) => Promise<{ error?: string }>;
   reportIncident: (missionId: string, incident: Incident) => void;
@@ -775,7 +776,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
   // autorisée par le serveur, qui l'exige avant driver_complete_delivery).
   // Le client n'est donc prévenu « Livreur en route » qu'une fois tous les
   // colis en main, comme avant.
-  const collectParcel = useCallback(async (missionId: string, shopId: string): Promise<{ error?: string }> => {
+  const collectParcel = useCallback(async (missionId: string, shopId: string, startWhenDone = true): Promise<{ error?: string }> => {
     setDriverActionError(null);
     const mission = driverVisibleMissions.find((m) => m.id === missionId);
     const stopId = mission?.collections.find((c) => c.shopId === shopId)?.stopId;
@@ -790,7 +791,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
       return { error };
     }
     const isLastStop = mission.collections.every((c) => c.collected || c.shopId === shopId);
-    if (isLastStop && mission.step !== 'to_customer' && mission.step !== 'delivered') {
+    if (startWhenDone && isLastStop && mission.step !== 'to_customer' && mission.step !== 'delivered') {
       const started = await startMissionDelivery(missionId);
       if (started.error) setDriverActionError(started.error);
     }
