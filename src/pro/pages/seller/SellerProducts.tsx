@@ -164,7 +164,7 @@ export default function SellerProducts() {
 
   const stockLabel = (stock: number) => {
     if (stock === 0) return <span className="text-xs text-red-600 font-medium">En rupture</span>;
-    if (stock < 5) return <span className="text-xs text-amber-600 font-medium">{stock} restants</span>;
+    if (stock < 5) return <span className="text-xs text-amber-600 font-medium">{stock} restant{stock > 1 ? 's' : ''}</span>;
     return <span className="text-xs text-ink/45">{stock} en stock</span>;
   };
 

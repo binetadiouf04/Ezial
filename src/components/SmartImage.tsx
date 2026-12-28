@@ -27,8 +27,12 @@ export default function SmartImage({
   width?: number;
   height?: number;
 }) {
-  const [errored, setErrored] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  // L'échec est retenu POUR CETTE ADRESSE, pas pour toujours : la copie locale du catalogue peut contenir une photo
+  // remplacée depuis ; quand la bonne adresse arrive, elle doit s'afficher (audit du 28 déc. 2026).
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const errored = failedSrc !== null && failedSrc === src;
+  const loaded = loadedSrc === src;
   // Two failure modes `onError` alone misses: an empty/falsy `src` (some
   // browsers never fire `error` for `<img src="">` — it just renders
   // nothing, the exact "big empty rectangle" symptom) and a corrupted or
@@ -55,8 +59,8 @@ export default function SmartImage({
       // so passing it as a JSX prop warns about an unrecognized DOM
       // attribute. The lowercase HTML attribute name sidesteps that.
       {...(fetchPriority ? { fetchpriority: fetchPriority } : {})}
-      onError={() => setErrored(true)}
-      onLoad={(e) => { if (e.currentTarget.naturalWidth === 0) setErrored(true); else setLoaded(true); }}
+      onError={() => setFailedSrc(src)}
+      onLoad={(e) => { if (e.currentTarget.naturalWidth === 0) setFailedSrc(src); else setLoadedSrc(src); }}
       className={`${className ?? ''}${pulseClass}`}
     />
   );

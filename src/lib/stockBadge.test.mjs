@@ -67,3 +67,29 @@ test('menus : seulement les rubriques qui ont des produits', async () => {
   assert.equal(withProducts(cats, []).length, 3); // catalogue pas encore chargé
   assert.deepEqual(withProducts([cats[1]], [{ category: 'vetements' }], 'femme')[0].subcategories.map((s) => s.id), ['femme']);
 });
+
+test('versement fournisseur : détail lisible, jamais « [object Object] »', async () => {
+  const { payoutEventDetail } = await import('./payoutEventCore.ts');
+  assert.equal(payoutEventDetail({ amount: 6000, choice: 'both', provider: 'orange_money' }), '6 000 FCFA');
+  assert.equal(payoutEventDetail({ providerReference: 'CI1' }), 'réf. CI1');
+  assert.equal(payoutEventDetail({ error: 'Refusé.' }), 'Refusé.');
+  assert.equal(payoutEventDetail({}), '');
+  assert.equal(payoutEventDetail(null), '');
+  assert.equal(payoutEventDetail('texte'), 'texte');
+});
+
+test('photo remplacée : l’échec d’une ancienne adresse ne bloque pas la nouvelle', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../components/SmartImage.tsx', import.meta.url), 'utf8');
+  assert.match(src, /failedSrc === src/);
+  assert.doesNotMatch(src, /setErrored/);
+});
+
+test('règles d’accès : listes calculées une fois, jamais de tables protégées imbriquées', async () => {
+  const { readFileSync } = await import('node:fs');
+  const sql = readFileSync(new URL('../../docs/sql/regles-acces-rapides.sql', import.meta.url), 'utf8');
+  const policies = sql.slice(sql.indexOf('alter policy'));
+  assert.doesNotMatch(policies, /\bfrom public\./);
+  assert.match(sql, /revoke all on function public\.%I\(\) from public/);
+  for (const f of sql.match(/create or replace function[\s\S]*?\$\$;/g)) assert.match(f, /security definer set search_path to ''[\s\S]*auth\.uid\(\)/);
+});
