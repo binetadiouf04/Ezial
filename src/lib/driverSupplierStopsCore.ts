@@ -127,3 +127,18 @@ export function canStartDeliveryWithSuppliers(stops: readonly Pick<SupplierStop,
 export function supplierStopsProgress(stops: readonly Pick<SupplierStop, 'status'>[]): { collected: number; total: number } {
   return { collected: stops.filter((s) => s.status === 'picked_up').length, total: stops.length };
 }
+
+/**
+ * Boutiques où le livreur n'a RIEN à aller chercher : tous leurs articles sont chez des fournisseurs
+ * (l'itinéraire de référence ne contient aucune collecte dans la boutique). Sans itinéraire ou sans
+ * arrêt fournisseur, on ne suppose rien : l'écran garde la collecte en boutique.
+ */
+export function shopsServedBySuppliers(
+  shopIds: readonly string[],
+  routeStops: readonly { kind: string; shopIds: readonly string[] }[] | null | undefined,
+  supplierStopCount: number,
+): string[] {
+  if (!routeStops || routeStops.length === 0 || supplierStopCount === 0) return [];
+  const visited = new Set(routeStops.filter((s) => s.kind === 'pickup').flatMap((s) => s.shopIds));
+  return shopIds.filter((id) => !visited.has(id));
+}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DriverSupplierStops from './DriverSupplierStops';
 import { fetchSupplierStops, markSupplierStopEnRoute, markSupplierStopPickedUp } from '@/lib/supabaseDriverSupplierStops';
-import { canStartDeliveryWithSuppliers, SUPPLIERS_FIRST_MESSAGE, type SupplierStop } from '@/lib/driverSupplierStopsCore';
+import { canStartDeliveryWithSuppliers, shopsServedBySuppliers, SUPPLIERS_FIRST_MESSAGE, type SupplierStop } from '@/lib/driverSupplierStopsCore';
 import { fetchMissionRoute, type MissionRoute as MissionRouteData } from '@/lib/supabaseDriverRoute';
 import MissionRoute from '../../components/driver/MissionRoute';
 import UrgentBadge from '@/components/UrgentBadge';
@@ -122,6 +122,19 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
     };
   }, [missionId, isAssigned, isDelivered, routeSignature]);
 
+  // Article chez un fournisseur seulement (28 déc. 2026) : pas de détour par la boutique. Dès que tous les
+  // fournisseurs sont collectés, la part de la boutique est enregistrée seule et la livraison démarre.
+  const viaSupplierIds = mission ? shopsServedBySuppliers(mission.collections.map((c) => c.shopId), route?.stops, supplierStops.length) : [];
+  const autoCollectShopId = isAssigned && !isDelivered && suppliersLoaded && suppliersReady
+    ? mission?.collections.find((c) => !c.collected && viaSupplierIds.includes(c.shopId))?.shopId ?? null
+    : null;
+  const autoCollectedRef = useRef(new Set<string>());
+  useEffect(() => {
+    if (!autoCollectShopId || autoCollectedRef.current.has(autoCollectShopId)) return;
+    autoCollectedRef.current.add(autoCollectShopId);
+    void collectParcel(missionId, autoCollectShopId);
+  }, [autoCollectShopId, collectParcel, missionId]);
+
   // Rattrapage : une mission restée « colis récupérés » (coupure réseau
   // juste après le dernier colis) passe en livraison automatiquement,
   // une seule fois, sans bouton. Jamais tant que des fournisseurs attendent.
@@ -156,7 +169,10 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
   }
 
   const total = mission.collections.length;
-  const collectedCount = mission.collections.filter((c) => c.collected).length;
+  // Points de collecte réels : boutiques à visiter + fournisseurs (jamais la boutique qui n'a rien à remettre).
+  const shopsToVisit = mission.collections.filter((c) => !viaSupplierIds.includes(c.shopId));
+  const pointsTotal = shopsToVisit.length + supplierStops.length;
+  const pointsDone = shopsToVisit.filter((c) => c.collected).length + supplierStops.filter((s) => s.status === 'picked_up').length;
   const nextCollection = mission.collections.find((c) => !c.collected);
   const chosenOpen = openShopId ? mission.collections.find((c) => c.shopId === openShopId && !c.collected) : undefined;
   const openCollection = chosenOpen ?? nextCollection;
@@ -382,11 +398,11 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
       {/* Progression */}
       <div>
         <div className="flex items-center justify-between text-sm">
-          <span className="font-semibold text-ink">{collectedCount}/{total} {total > 1 ? 'boutiques récupérées' : 'boutique récupérée'}</span>
+          <span className="font-semibold text-ink">{pointsDone}/{pointsTotal} {pointsTotal > 1 ? 'collectes faites' : 'collecte faite'}</span>
           {allCollected && <span className="text-xs font-medium text-green-700">Tous les colis en main</span>}
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10">
-          <div className="h-full rounded-full bg-green-600 transition-all" style={{ width: `${total > 0 ? (collectedCount / total) * 100 : 0}%` }} />
+          <div className="h-full rounded-full bg-green-600 transition-all" style={{ width: `${pointsTotal > 0 ? (pointsDone / pointsTotal) * 100 : 0}%` }} />
         </div>
       </div>
 
@@ -432,6 +448,9 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
 
       <ol className="space-y-3">
         {mission.collections.map((c, i) => {
+          // Rien à prendre dans cette boutique : l'arrêt fournisseur ci-dessus suffit. Si l'enregistrement
+          // automatique échoue (réseau), la carte réapparaît avec son bouton.
+          if (viaSupplierIds.includes(c.shopId) && (c.collected || !suppliersReady)) return null;
           if (c.collected) {
             return (
               <li key={c.shopId} className="flex min-h-[52px] items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
