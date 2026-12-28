@@ -28,7 +28,7 @@ import { fetchRecentDeliveryPlaces } from '@/lib/supabaseRecentDeliveryPlaces';
 import { fetchUrgentDeliveryOptions } from '@/lib/supabaseUrgentDelivery';
 import { firstUrgentChoice, isUrgentChoiceOffered, urgentFeeOfRow, type UrgentDeliveryOptions } from '@/lib/urgentDelivery';
 import { formatDeliveryDay, isNormalDeliveryDay, normalDayLabel, normalDeliveryDays } from '@/lib/deliveryDay';
-import { receptionOptions, shopReception } from '@/lib/receptionCore';
+import { isDeliverable, receptionOptions, shopReception } from '@/lib/receptionCore';
 import ReceptionChoice, { ShopReceptionRow } from '@/components/checkout/ReceptionChoice';
 import { lineStockIssue } from '@/lib/cartStock';
 import { useGuestCheckout } from '@/lib/guestCheckout';
@@ -164,7 +164,7 @@ export default function CheckoutPage() {
   const ordering = useOrderingStatus();
   const orderingClosed = ordering?.open === false;
   // Article épuisé ou quantité au-delà du stock : paiement bloqué (create_order le refuse aussi).
-  const hasStockIssue = cart.some((item) => lineStockIssue(catalogProducts.find((p) => p.id === item.productId), item) !== null);
+  const hasStockIssue = cart.some((item) => lineStockIssue(catalogProducts.find((p) => p.id === item.productId), item, getShop(item.shopId)) !== null);
   const [step, setStep] = useState(0);
   // Chaque étape (Coordonnées → Livraison → Paiement) s'ouvre en haut de page : sans cela, on restait
   // en bas (là où se trouve le bouton « Continuer »), sur le pied de page, surtout sur iPhone.
@@ -423,7 +423,7 @@ export default function CheckoutPage() {
   }
 
   const shopIdsInCart = [...new Set(cart.map((i) => i.shopId))];
-  const shopsInCart = shopIdsInCart.map((id) => getShop(id)).filter((s): s is NonNullable<typeof s> => Boolean(s));
+  const shopsInCart = shopIdsInCart.map((id) => getShop(id)).filter((s): s is NonNullable<typeof s> => Boolean(s)).map((s) => ({ ...s, deliverable: isDeliverable(s) }));
 
   // Retrait GP : toutes les boutiques sont collectées par Ezial (le serveur fixe lui-même la réception) ;
   // aucun élément de la livraison à Dakar (position, créneau, urgence) ne s'applique ; le cadeau, lui, est accepté.
@@ -978,6 +978,7 @@ export default function CheckoutPage() {
 
               <ReceptionChoice
                 value={isGp ? 'gp' : allPickup ? 'pickup' : 'delivery'}
+                delivery={reception.delivery}
                 pickup={reception.pickup}
                 pickupDetail={shopsInCart.length > 1 ? `Chez les ${shopsInCart.length} boutiques` : shopsInCart[0]?.address}
                 gp={Boolean(intl.offer)}
@@ -997,7 +998,7 @@ export default function CheckoutPage() {
               {reception.perShop.length > 0 && (
                 <div className="divide-y divide-ink/10 rounded-lg border border-ink/15 px-4">
                   {shopsInCart.filter((s) => reception.perShop.includes(s.id)).map((s) => (
-                    <ShopReceptionRow key={s.id} name={s.name} address={s.address} value={getShopFulfillment(s.id)} onChange={(v) => setShopFulfillments({ ...shopFulfillments, [s.id]: v })} />
+                    <ShopReceptionRow key={s.id} name={s.name} delivery={s.deliverable} address={s.address} value={getShopFulfillment(s.id)} onChange={(v) => setShopFulfillments({ ...shopFulfillments, [s.id]: v })} />
                   ))}
                 </div>
               )}

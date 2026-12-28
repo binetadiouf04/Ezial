@@ -1,3 +1,5 @@
+import { withProducts } from '@/lib/liveCategories';
+import { soldOutLast } from '@/lib/stockBadge';
 import { shopsWithProducts } from '@/lib/shopListing';
 import { trackCommerce } from '@/lib/tracking';
 import { sortByDate } from '@/lib/productSort';
@@ -44,7 +46,7 @@ export default function SearchPage({ query }: { query: string }) {
       case 'recent': return sortByDate(result, 'desc'); // strictement chronologique, jamais mélangé
       case 'ancien': return sortByDate(result, 'asc');
       case 'note': result.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.reviewCount ?? 0) - (a.reviewCount ?? 0)); break;
-      default: return interleaveByShop(result, new Set(), isPlusShop); // 'pertinence' : ordre de pertinence, boutiques à tour de rôle
+      default: return soldOutLast(interleaveByShop(result, new Set(), isPlusShop)); // 'pertinence' : ordre de pertinence, boutiques à tour de rôle
     }
     return result;
   }, [exactRaw, sort, enStock, enPromotion]);
@@ -68,9 +70,9 @@ export default function SearchPage({ query }: { query: string }) {
       <form onSubmit={submit} className="relative mx-auto mb-8 max-w-2xl">
         <SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink/35" size={18} />
         <input autoFocus type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Rechercher un produit, une boutique..." className="w-full rounded-full border border-line bg-cream/60 py-3 pl-11 pr-12 text-sm focus:border-burgundy focus:bg-white focus:outline-none focus:ring-1 focus:ring-burgundy/20" />
-        {input && <button type="button" onClick={() => setInput('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-ink/40 hover:text-ink"><X size={18} /></button>}
+        {input && <button type="button" onClick={() => setInput('')} aria-label="Effacer la recherche" className="absolute right-4 top-1/2 -translate-y-1/2 text-ink/40 hover:text-ink"><X size={18} /></button>}
       </form>
-      <div className="mb-6"><h1 className="font-display text-2xl font-semibold text-ink">{query ? `Résultats pour « ${query} »` : 'Recherche'}</h1><p className="mt-1 text-sm text-ink/55">{totalCount} résultat{totalCount > 1 ? 's' : ''}</p></div>
+      <div className="mb-6"><h1 className="font-display text-2xl font-semibold text-ink">{query ? `Résultats pour « ${query} »` : 'Recherche'}</h1>{query.trim() && <p className="mt-1 text-sm text-ink/55">{totalCount} résultat{totalCount > 1 ? 's' : ''}</p>}</div>
       {catalogLoading ? (
         // Never claim "no results" while the real catalog hasn't answered
         // yet — that's a false negative, not just a stale product.
@@ -96,9 +98,9 @@ export default function SearchPage({ query }: { query: string }) {
           )}
           {exact.length === 0 && shops.length === 0 && exactRaw.length === 0 && (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <SearchIcon size={40} className="text-ink/20" /><p className="mt-4 text-sm text-ink/60">Aucun résultat exact pour « {query} ».</p>
-              {similar.length === 0 && <p className="mt-1 text-xs text-ink/40">Essayez : perruque, parfum, robe, bracelet, skincare...</p>}
-              {similar.length === 0 && <div className="mt-6 flex flex-wrap justify-center gap-2">{categories.slice(0, 5).map((c) => <button key={c.id} onClick={() => navigate(`/categorie/${c.id}`)} className="chip">{c.label}</button>)}</div>}
+              <SearchIcon size={40} className="text-ink/20" /><p className="mt-4 text-sm text-ink/60">{query.trim() ? `Aucun résultat exact pour « ${query} ».` : 'Que cherchez-vous ?'}</p>
+              {similar.length === 0 && <p className="mt-1 text-xs text-ink/40">Essayez : parfum, robe, montre, skincare…</p>}
+              {similar.length === 0 && <div className="mt-6 flex flex-wrap justify-center gap-2">{withProducts(categories, catalogProducts).slice(0, 6).map((c) => <button key={c.id} onClick={() => navigate(`/categorie/${c.id}`)} className="chip">{c.label}</button>)}</div>}
             </div>
           )}
           {/* Kept clearly separate from real matches — never presented as if it

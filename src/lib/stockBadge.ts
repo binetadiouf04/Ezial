@@ -36,3 +36,8 @@ export function stockBadge(product: { stock?: number | null; saleMode?: string |
 export function isSoldOut(product: { stock?: number | null }): boolean {
   return stockBadge(product)?.kind === 'out';
 }
+
+/** Listes sans tri choisi : les produits épuisés restent visibles, mais après tous les autres (ordre conservé dans chaque groupe). */
+export function soldOutLast<T extends { stock?: number | null }>(products: readonly T[]): T[] {
+  return [...products.filter((p) => !isSoldOut(p)), ...products.filter((p) => isSoldOut(p))];
+}

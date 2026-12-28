@@ -1,3 +1,4 @@
+import { isSoldOut, soldOutLast } from '@/lib/stockBadge';
 import { trackCommerce } from '@/lib/tracking';
 import { productToTrackItem } from '@/lib/trackingItems';
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
@@ -26,6 +27,7 @@ import VariantSelector from '@/components/VariantSelector';
 import PriceDisplay from '@/components/PriceDisplay';
 import Rating from '@/components/Rating';
 import FavoriteButton from '@/components/FavoriteButton';
+import ProductGrid from '@/components/ProductGrid';
 import ProductCarousel from '@/components/ProductCarousel';
 import SmartImage from '@/components/SmartImage';
 import MobileBuyBar from '@/components/MobileBuyBar';
@@ -36,6 +38,7 @@ import FreeDeliveryNote from '@/components/FreeDeliveryNote';
 import LotOfferNote from '@/components/LotOfferNote';
 import { textParagraphs } from '@/shared/seoText';
 import { availableStock } from '@/lib/cartStock';
+import { cannotOrderFrom, isDeliverable } from '@/lib/receptionCore';
 import { ChevronRight, Store, Plus, Minus, Check, Star, Camera, X, ShieldCheck, Loader2, Truck, ShoppingBag, OctagonX } from 'lucide-react';
 
 const tabs = ['Description', 'Avis'] as const;
@@ -309,13 +312,22 @@ export default function ProductPage({ productId }: { productId: string }) {
 
   if (loading) return <div className="container-pro py-20 text-center text-ink/50">Chargement du produit…</div>;
   if (loadError) return <div className="container-pro py-20 text-center text-ink/50">Une erreur est survenue lors du chargement du produit.</div>;
-  if (!product) return <div className="container-pro py-20 text-center text-ink/50">Produit introuvable.</div>;
+  if (!product) return (
+    <div className="container-pro py-10">
+      <div className="mb-10 text-center">
+        <h1 className="font-display text-2xl font-semibold text-ink">Ce produit n’est plus en vente</h1>
+        <p className="mt-1 text-sm text-ink/60">Voici d’autres articles qui pourraient vous plaire.</p>
+        <button onClick={() => navigate('/')} className="btn-outline mt-4">Voir tous les produits</button>
+      </div>
+      <ProductGrid products={catalogProducts.filter((p) => !isSoldOut(p)).slice(0, 8)} columns={4} />
+    </div>
+  );
 
   const shop = supabaseShop ?? getShop(product.shopId);
   const cat = categoryMap[product.category];
   const outOfStock = product.stock === 0;
   const lowStock = product.stock > 0 && product.stock <= 3;
-  const sameShopProducts = getProductsFromSameShop(product, catalogProducts);
+  const sameShopProducts = soldOutLast(getProductsFromSameShop(product, catalogProducts));
   const relatedIds = sameShopProducts.map((p) => p.id);
   const similarProducts = getSimilarProducts(product, catalogProducts, relatedIds, SIMILAR_PREVIEW_LIMIT);
   const requiredVariants = product.variants.map((v) => v.name);
@@ -412,7 +424,7 @@ export default function ProductPage({ productId }: { productId: string }) {
               {fabricAvailabilityLabels[product.availabilityStatus]}
             </span>
           )}
-          {outOfStock ? null : (lowStock && !product.saleMode) ? <p className="text-sm font-medium text-burgundy">Plus que {product.stock} disponibles</p> : null}
+          {outOfStock ? null : (lowStock && !product.saleMode) ? <p className="text-sm font-medium text-burgundy">{product.stock === 1 ? 'Dernier exemplaire disponible' : `Plus que ${product.stock} disponibles`}</p> : null}
           {product.variants.length > 0 && <div className="border-t border-ink/10 pt-5"><VariantSelector variants={product.variants} selected={variants} onChange={handleVariant} isValueSoldOut={isValueSoldOut} /></div>}
           {variantSoldOut && <p className="flex items-center gap-1.5 text-sm font-semibold text-burgundy-ruby"><OctagonX size={16} strokeWidth={2.25} aria-hidden="true" /> Cette option est épuisée : choisissez-en une autre.</p>}
           <div className="space-y-4">
@@ -492,6 +504,8 @@ export default function ProductPage({ productId }: { productId: string }) {
             <AvailabilityNotice productId={product.id} availableFrom={pendingDate} productUrl={productPath(product)} />
           ) : outOfStock && isRealCatalogId(product.id) ? (
             <AvailabilityNotice productId={product.id} productUrl={productPath(product)} />
+          ) : cannotOrderFrom(shop) ? (
+            <p className="flex items-start gap-2 rounded-lg border border-ink/10 bg-cream/50 px-3.5 py-3 text-sm text-ink/70"><Truck size={18} className="mt-0.5 flex-shrink-0 text-burgundy" aria-hidden="true" /> <span><span className="font-semibold text-ink">Pas encore disponible à la commande.</span> Cette boutique prépare sa livraison. Gardez l’article dans vos favoris.</span></p>
           ) : (
           <MobileBuyBar>
             {soldOut ? (
@@ -507,12 +521,15 @@ export default function ProductPage({ productId }: { productId: string }) {
           {sheet && <AddedToCartSheet product={product} total={sheet.total} detail={sheet.detail} onClose={closeSheet} />}
           {/* Delivery promise (src/shared/siteInfo.js) — information only,
               the order flow and delivery fee are unchanged. */}
-          <div className="flex items-center gap-3 rounded-lg border border-ink/10 bg-cream/50 px-3.5 py-3">
+          {shop && !isDeliverable(shop) && shop.pickupEnabled && (
+            <p className="flex items-start gap-3 rounded-lg border border-ink/10 bg-cream/50 px-3.5 py-3 text-sm text-ink/70"><Store size={18} className="flex-shrink-0 text-burgundy" aria-hidden="true" /> <span><span className="font-semibold text-ink">Retrait en boutique seulement</span>{shop.address ? `, ${shop.address}` : ''}</span></p>
+          )}
+          {(!shop || isDeliverable(shop)) && <div className="flex items-center gap-3 rounded-lg border border-ink/10 bg-cream/50 px-3.5 py-3">
             <Truck size={18} className="flex-shrink-0 text-burgundy" aria-hidden="true" />
             <p className="text-sm leading-snug text-ink/70">
               <span className="font-semibold text-ink">Livraison dès {DELIVERY.fromFeeLabel}</span>, en {DELIVERY.delay} à {DELIVERY.area}
             </p>
-          </div>
+          </div>}
           <FreeDeliveryNote product={product} />
           <LotOfferNote product={{ id: product.id, shopId: product.shopId, category: product.category, subcategory: product.subcategory, price: product.price }} />
           {product.pickup && (

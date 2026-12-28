@@ -26,7 +26,7 @@ export default function CartPage() {
   const missingWaist = cart.some((item) => lineNeedsWaist(item, catalogProducts.find((p) => p.id === item.productId)));
   // Article devenu épuisé, ou quantité au-delà du stock : signalé sur sa ligne
   // et commande bloquée (create_order() le refuserait de toute façon).
-  const hasStockIssue = cart.some((item) => lineStockIssue(catalogProducts.find((p) => p.id === item.productId), item) !== null);
+  const hasStockIssue = cart.some((item) => lineStockIssue(catalogProducts.find((p) => p.id === item.productId), item, getShop(item.shopId)) !== null);
 
   // Panier consulté : une fois par visite de la page, seulement s'il contient des articles.
   const viewCartSent = useRef(false);
@@ -81,7 +81,7 @@ export default function CartPage() {
                       const { oldPrice: unitOldPrice } = getVariantPrice(product, item.variants);
                       const lineOldTotal = unitOldPrice ? unitOldPrice * item.quantity : undefined;
                       const rules = product.saleMode ? fabricQuantityRules[product.saleMode] : null;
-                      const stockIssue = lineStockIssue(product, item);
+                      const stockIssue = lineStockIssue(product, item, shop);
                       const lineMax = rules ? null : availableStock(product, item.variants, item.variantId);
                       return (
                         <div key={index} className="flex gap-4">

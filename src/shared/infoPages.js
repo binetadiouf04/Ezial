@@ -38,7 +38,6 @@ const PHONE_LINK = `[${CONTACT.phone}](${CONTACT.phoneHref})`;
 const EXAMPLE_SALE = 50000;
 const exampleCommission = (percent) => formatFcfa((EXAMPLE_SALE * percent) / 100);
 
-const PAYMENT_ACTIVATION = 'Aujourd’hui, le paiement en ligne se fait par Orange Money ; Wave sera proposé dès son activation.';
 const DELIVERY_LEGAL = `Ezial vise une livraison en 4 à 48 heures à ${DELIVERY.area}. ${DELIVERY.legalNote}`;
 
 // ---------- reusable blocks ----------
@@ -93,7 +92,7 @@ const aPropos = {
       items: [
         { icon: 'cart', title: 'Plusieurs boutiques, un seul panier', text: 'Réunissez les articles de plusieurs boutiques dans un même panier et passez une seule commande.' },
         { icon: 'truck', title: `Livraison en ${DELIVERY.delay}`, text: `À ${DELIVERY.area}, ou retrait en boutique lorsque la boutique le propose.`, emphasis: true },
-        { icon: 'smartphone', title: 'Paiement mobile', text: `Wave ou Orange Money. ${PAYMENT_ACTIVATION}` },
+        { icon: 'smartphone', title: 'Paiement mobile', text: 'Wave ou Orange Money.' },
         { icon: 'package', title: 'Suivi de commande', text: 'Chaque étape de votre commande est visible depuis votre compte.' },
       ],
     },
@@ -150,7 +149,7 @@ const commentCaMarche = {
         { title: 'Découvrez les boutiques', text: 'Parcourez les catégories, utilisez la recherche ou rendez-vous directement sur la page d’une boutique.' },
         { title: 'Composez votre panier', text: 'Choisissez la taille, la couleur ou la variante de chaque article. Les articles de plusieurs boutiques sont réunis dans une seule commande.' },
         { title: 'Choisissez la livraison ou le retrait', text: `**Livraison en ${DELIVERY.delay}** à ${DELIVERY.area} : les frais sont calculés selon la distance et affichés avant la validation. Lorsque la boutique le propose, retirez votre commande sur place.` },
-        { title: 'Réglez votre commande', text: `Choisissez Wave ou Orange Money. Un récapitulatif complet s’affiche avant la confirmation. ${PAYMENT_ACTIVATION}` },
+        { title: 'Réglez votre commande', text: 'Choisissez Wave ou Orange Money. Un récapitulatif complet s’affiche avant la confirmation.' },
         { title: 'Suivez votre commande', text: 'Suivez chaque étape depuis votre compte. En cas de souci, signalez un problème directement depuis la commande.' },
       ],
     },
@@ -265,13 +264,13 @@ const paiement = {
   layout: 'simple',
   title: 'Paiement',
   metaTitle: 'Paiement — Ezial',
-  description: 'Payer sur Ezial : Orange Money aujourd’hui, Wave dès son activation. Ezial ne vous demandera jamais votre code PIN ou un code secret.',
+  description: 'Payer en ligne sur Ezial, au Sénégal : Wave ou Orange Money. Ezial ne vous demandera jamais votre code PIN ou un code secret.',
   intro: 'Sur Ezial, vous réglez vos achats par paiement mobile, avec Wave ou Orange Money.',
   blocks: {
     activation: {
       type: 'highlight',
       tone: 'notice',
-      title: PAYMENT_ACTIVATION,
+      title: 'Payez en ligne par Wave ou Orange Money',
       text: 'Les moyens de paiement disponibles sont indiqués au moment de la commande.',
     },
     moyens: {
@@ -418,7 +417,7 @@ En savoir plus : [Livraison & retrait](/info/livraison/).
 
 ### Quels moyens de paiement sont acceptés ?
 
-Wave et Orange Money. ${PAYMENT_ACTIVATION}
+Wave et Orange Money.
 
 ### Ezial peut-il me demander mon code PIN ?
 
@@ -531,7 +530,7 @@ Une confirmation de commande est mise à sa disposition. En cas d’indisponibil
 
 ## Paiements
 
-Les moyens de paiement proposés sont Wave et Orange Money ; ceux effectivement disponibles sont indiqués lors de la commande. ${PAYMENT_ACTIVATION}
+Les moyens de paiement proposés sont Wave et Orange Money ; ceux effectivement disponibles sont indiqués lors de la commande.
 
 Ezial ne demande jamais aux clients de transmettre leur code PIN, leur mot de passe bancaire ou un code secret de paiement. Toute anomalie de paiement peut être signalée au service client pour vérification.
 
@@ -590,7 +589,7 @@ ${TRIAL_RULES} L’essai ne se transforme jamais automatiquement en abonnement p
 
 ### Paiement et renouvellement
 
-${PLUS_PLAN_NAME} se règle par Wave ou Orange Money depuis l’espace « Mon abonnement ». L’abonnement est activé pour la durée payée, uniquement après confirmation du paiement par l’opérateur. Le renouvellement se fait à l’initiative du vendeur : aucun prélèvement automatique n’est effectué. ${PAYMENT_ACTIVATION}
+${PLUS_PLAN_NAME} se règle par Wave ou Orange Money depuis l’espace « Mon abonnement ». L’abonnement est activé pour la durée payée, uniquement après confirmation du paiement par l’opérateur. Le renouvellement se fait à l’initiative du vendeur : aucun prélèvement automatique n’est effectué.
 
 ### Fin d’abonnement
 
@@ -921,7 +920,7 @@ Les prix affichés sur la plateforme sont exprimés en francs CFA (FCFA).
 
 Les frais de livraison et les éventuels frais supplémentaires applicables sont communiqués au client avant la validation définitive de sa commande.
 
-Les moyens de paiement proposés sont Wave et Orange Money. ${PAYMENT_ACTIVATION}
+Les moyens de paiement proposés sont Wave et Orange Money.
 
 Les transactions sont soumises aux conditions et aux mesures de sécurité des prestataires de paiement concernés.
 
@@ -1053,7 +1052,7 @@ ${TRIAL_RULES} L’essai ne se transforme jamais automatiquement en abonnement p
 
 ## Activation et renouvellement
 
-${PLUS_PLAN_NAME} se règle par Wave ou Orange Money depuis l’espace « Mon abonnement », au choix tous les 3 mois (${QUARTERLY}) ou une fois par an (${ANNUAL} au lieu de ${ANNUAL_REFERENCE}). L’abonnement est activé pour la durée payée uniquement après confirmation du paiement par l’opérateur. Le renouvellement se fait à l’initiative du vendeur : Ezial ne débite jamais un vendeur automatiquement. ${PAYMENT_ACTIVATION}
+${PLUS_PLAN_NAME} se règle par Wave ou Orange Money depuis l’espace « Mon abonnement », au choix tous les 3 mois (${QUARTERLY}) ou une fois par an (${ANNUAL} au lieu de ${ANNUAL_REFERENCE}). L’abonnement est activé pour la durée payée uniquement après confirmation du paiement par l’opérateur. Le renouvellement se fait à l’initiative du vendeur : Ezial ne débite jamais un vendeur automatiquement.
 
 ## Fin d’abonnement
 
@@ -1097,7 +1096,7 @@ Oui, à tout moment depuis « Mon abonnement ». La résiliation n’est pas rem
 
 ### Comment payer ${PLUS_PLAN_NAME} ?
 
-Par Wave ou Orange Money, depuis votre espace « Mon abonnement ». ${PAYMENT_ACTIVATION}
+Par Wave ou Orange Money, depuis votre espace « Mon abonnement ».
 
 ### Comment suis-je payé pour mes ventes ?
 

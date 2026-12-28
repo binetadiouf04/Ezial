@@ -142,13 +142,20 @@ function storagePathFromPublicUrl(url: string, bucket: string): string | null {
   return i === -1 ? null : decodeURIComponent(url.slice(i + marker.length));
 }
 
-// Used by the "Supprimer" action — clearing a logo/cover doesn't just blank
-// the form field, it also frees the Storage file so a removed photo doesn't
-// linger as an orphan the way a replaced one already didn't (see
-// uploadShopAsset below).
-export async function removeShopAsset(url: string): Promise<void> {
-  const path = storagePathFromPublicUrl(url, SHOP_ASSETS_BUCKET);
-  if (path) await supabase.storage.from(SHOP_ASSETS_BUCKET).remove([path]);
+// Ordre obligatoire : envoyer la nouvelle photo, ENREGISTRER son adresse sur la boutique, puis seulement supprimer
+// l'ancienne. Avant le 28 déc. 2026, l'ancienne était supprimée dès l'envoi : sans appui sur « Enregistrer », la
+// boutique gardait l'adresse d'un fichier disparu et sa bannière était cassée pour toutes les clientes.
+async function persistShopAsset(shopId: string, kind: 'logo' | 'cover', url: string | null, previousUrl?: string): Promise<{ error?: string }> {
+  const { error } = await supabase.from('shops').update(kind === 'logo' ? { logo_url: url } : { cover_url: url }).eq('id', shopId);
+  if (error) return { error: 'La photo n’a pas pu être enregistrée. Réessayez.' };
+  const previousPath = previousUrl ? storagePathFromPublicUrl(previousUrl, SHOP_ASSETS_BUCKET) : null;
+  if (previousPath) void supabase.storage.from(SHOP_ASSETS_BUCKET).remove([previousPath]);
+  return {};
+}
+
+/** « Supprimer » : la boutique d'abord, le fichier ensuite. */
+export async function removeShopAsset(shopId: string, kind: 'logo' | 'cover', url: string): Promise<{ error?: string }> {
+  return persistShopAsset(shopId, kind, null, url);
 }
 
 export async function uploadShopAsset(shopId: string, kind: 'logo' | 'cover', file: File, previousUrl?: string): Promise<{ url?: string; error?: string }> {
@@ -158,15 +165,11 @@ export async function uploadShopAsset(shopId: string, kind: 'logo' | 'cover', fi
   // Immutable — the timestamp in the path guarantees a brand-new file every
   // time, so caching it for a year is always safe (never a stale-content risk).
   const { error } = await supabase.storage.from(SHOP_ASSETS_BUCKET).upload(path, optimized, { cacheControl: '31536000' });
-  if (error) return { error: `Envoi impossible : ${error.message}` };
-  const { data } = supabase.storage.from(SHOP_ASSETS_BUCKET).getPublicUrl(path);
-
-  if (previousUrl) {
-    const previousPath = storagePathFromPublicUrl(previousUrl, SHOP_ASSETS_BUCKET);
-    if (previousPath) void supabase.storage.from(SHOP_ASSETS_BUCKET).remove([previousPath]);
-  }
-
-  return { url: data.publicUrl };
+  if (error) return { error: 'La photo n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.' };
+  const url = supabase.storage.from(SHOP_ASSETS_BUCKET).getPublicUrl(path).data.publicUrl;
+  const saved = await persistShopAsset(shopId, kind, url, previousUrl);
+  if (saved.error) { void supabase.storage.from(SHOP_ASSETS_BUCKET).remove([path]); return saved; }
+  return { url };
 }
 
 export interface ShopLinkData { name: string; slug: string; status: ShopWorkflowStatus }

@@ -1,7 +1,7 @@
 // Badge de stock des cartes produits.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stockBadge, isSoldOut } from './stockBadge.ts';
+import { stockBadge, isSoldOut, soldOutLast } from './stockBadge.ts';
 
 test('1 à 3 unités : « Plus que X ! »', () => {
   assert.deepEqual(stockBadge({ stock: 1 }), { kind: 'low', label: 'Plus que 1 !' });
@@ -47,4 +47,23 @@ test('isSoldOut : seulement un stock nul connu', () => {
   assert.equal(isSoldOut({ stock: 40 }), false);
   assert.equal(isSoldOut({}), false);
   assert.equal(isSoldOut({ stock: null }), false);
+});
+
+test('épuisés toujours après les autres, ordre conservé, aucun produit perdu', () => {
+  const l = [{ id: 1, stock: 0 }, { id: 2, stock: 4 }, { id: 3, stock: null }, { id: 4, stock: 0 }, { id: 5, stock: 1 }];
+  assert.deepEqual(soldOutLast(l).map((p) => p.id), [2, 3, 5, 1, 4]);
+});
+
+test('menus : seulement les rubriques qui ont des produits', async () => {
+  const { withProducts } = await import('./liveCategories.ts');
+  const cats = [
+    { id: 'vetements', label: 'V', subcategories: [{ id: 'femme', label: 'F' }, { id: 'homme', label: 'H' }] },
+    { id: 'chaussures', label: 'C', subcategories: [{ id: 'femme', label: 'F' }] },
+    { id: 'tissus', label: 'T', subcategories: [] },
+  ];
+  const got = withProducts(cats, [{ category: 'vetements', subcategory: 'femme' }]);
+  assert.deepEqual(got.map((c) => c.id), ['vetements', 'tissus']);
+  assert.deepEqual(got[0].subcategories.map((s) => s.id), ['femme']);
+  assert.equal(withProducts(cats, []).length, 3); // catalogue pas encore chargé
+  assert.deepEqual(withProducts([cats[1]], [{ category: 'vetements' }], 'femme')[0].subcategories.map((s) => s.id), ['femme']);
 });
