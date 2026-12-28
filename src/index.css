@@ -40,6 +40,12 @@
       bottom: calc(var(--mobile-buy-bar-h, 0px) + 12px);
     }
   }
+  /* Bandeau cookies (téléphone) : le bas de page n'est jamais caché derrière lui. */
+  @media (max-width: 639.98px) {
+    html.has-consent-bar body {
+      padding-bottom: calc(var(--mobile-buy-bar-h, 0px) + var(--consent-bar-h, 0px));
+    }
+  }
   h1, h2, h3, h4 {
     line-height: 1.2;
   }

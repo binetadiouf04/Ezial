@@ -8,11 +8,9 @@ export function visibleMethodIds(ids: string[], open: OpenPaymentMethods | null)
 }
 
 /**
- * Moyen coché : celui que la cliente a touché s'il est proposé, sinon le premier de la liste
- * (Wave, demande de la personne du 28 déc. 2026). Calculé à chaque affichage : la liste
- * incomplète du chargement (Wave encore inconnu) ne fige jamais Orange Money.
+ * Moyen coché : uniquement celui que la cliente a touché, et seulement s'il est (encore) proposé.
+ * Rien d'avance (demande de la personne, 28 déc. 2026) : null = elle doit choisir.
  */
-export function selectedMethodId(shown: string[], chosen: string | null): string {
-  if (chosen && shown.includes(chosen)) return chosen;
-  return shown[0] ?? 'orange_money';
+export function selectedMethodId(shown: string[], chosen: string | null): string | null {
+  return chosen && shown.includes(chosen) ? chosen : null;
 }

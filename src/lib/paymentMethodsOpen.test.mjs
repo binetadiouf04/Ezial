@@ -13,12 +13,10 @@ test('Wave ouvert : les deux sont proposés', () => {
 test('état inconnu : Wave jamais proposé par défaut', () => {
   assert.deepEqual(visibleMethodIds(ids, null), ['orange_money']);
 });
-test('Wave coché d’avance, même après un chargement où il était encore inconnu', () => {
-  assert.equal(selectedMethodId(visibleMethodIds(ids, null), null), 'orange_money');
-  assert.equal(selectedMethodId(visibleMethodIds(ids, { wave: true, orangeMoney: true }), null), 'wave');
-});
-test('le choix de la cliente est gardé ; un moyen fermé ne reste jamais coché', () => {
+test('rien n’est coché d’avance ; le choix de la cliente est gardé tant qu’il est proposé', () => {
+  assert.equal(selectedMethodId(['wave', 'orange_money'], null), null);
+  assert.equal(selectedMethodId(['orange_money'], null), null);
   assert.equal(selectedMethodId(['wave', 'orange_money'], 'orange_money'), 'orange_money');
-  assert.equal(selectedMethodId(['orange_money'], 'wave'), 'orange_money');
-  assert.equal(selectedMethodId([], null), 'orange_money');
+  assert.equal(selectedMethodId(['wave', 'orange_money'], 'wave'), 'wave');
+  assert.equal(selectedMethodId(['orange_money'], 'wave'), null, 'moyen fermé entre-temps : on redemande');
 });

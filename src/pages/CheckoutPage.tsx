@@ -177,8 +177,10 @@ export default function CheckoutPage() {
   // créneau, ou migration pas encore exécutée).
   const [urgentOptions, setUrgentOptions] = useState<UrgentDeliveryOptions | null>(null);
   const [urgent, setUrgent] = useState(false);
-  // Moyen touché par la cliente ; tant qu'elle n'a rien touché, le premier proposé (Wave) est coché.
+  // Rien n'est coché d'avance (demande de la personne, 28 déc. 2026) : la cliente choisit, « Payer » le lui rappelle.
   const [chosenPayment, setChosenPayment] = useState<string | null>(null);
+  const [paymentMissing, setPaymentMissing] = useState(false);
+  const paymentSectionRef = useRef<HTMLDivElement>(null);
   // Wave / Orange Money : seulement les moyens ouverts (Wave reste masqué tant qu'il n'est pas activé).
   const [openMethods, setOpenMethods] = useState<OpenPaymentMethods | null>(null);
   useEffect(() => {
@@ -657,7 +659,7 @@ export default function CheckoutPage() {
       total: result.order.total_amount,
       shopFulfillments: fulfillments,
       preference: hasDeliveryShops ? preference : undefined,
-      payment,
+      payment: payment ?? String(result.order.payment_method ?? ''),
       status: (result.order.status as DeliveryStepStatus) ?? 'confirmed',
       paymentStatus: result.order.payment_status as Order['paymentStatus'],
       paymentRequired: result.order.payment_required === true,
@@ -684,6 +686,11 @@ export default function CheckoutPage() {
       return;
     }
     setSubmitError('');
+    if (!payment) {
+      setPaymentMissing(true);
+      paymentSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     setProcessing(true);
     trackCommerce({ type: 'add_payment_info', items: linesToTrackItems(cart, catalogProducts), paymentType: payment });
     // finally garantit que "processing" ne reste jamais bloqué, y compris
@@ -1294,16 +1301,19 @@ export default function CheckoutPage() {
 
               {isGp && <IntlOrderRecap intl={intl} total={intlTotal} shippingOffered={intlShippingOffered} detailed />}
 
-              <div className="space-y-3">
-                <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Wallet size={17} className="text-burgundy" aria-hidden="true" /> Payer avec</h3>
+              <div ref={paymentSectionRef} className="space-y-3">
+                <h3 id="payer-avec" className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Wallet size={17} className="text-burgundy" aria-hidden="true" /> Payer avec</h3>
+                {paymentMissing && !payment && (
+                  <p role="alert" className="flex items-center gap-1.5 text-sm font-medium text-red-700"><AlertCircle size={15} className="flex-shrink-0" aria-hidden="true" /> Choisissez votre moyen de paiement.</p>
+                )}
                 {openMethods?.waveUnavailable && (
                   <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status">Wave est momentanément indisponible. Vous pouvez payer avec Orange Money, ou réessayer Wave dans quelques minutes.</p>
                 )}
-                <div className="space-y-2">
+                <div role="radiogroup" aria-labelledby="payer-avec" className="space-y-2">
                   {(cardAvailable ? [...shownMethods, cardOption] : shownMethods).map((p) => {
                     const Icon = p.icon;
                     return (
-                      <button key={p.id} onClick={() => setChosenPayment(p.id)} className={`opt-row items-center !p-4 ${payment === p.id ? 'opt-row-active' : ''}`}>
+                      <button key={p.id} type="button" role="radio" aria-checked={payment === p.id} onClick={() => setChosenPayment(p.id)} className={`opt-row items-center !p-4 ${payment === p.id ? 'opt-row-active' : ''}`}>
                         {p.id === 'card' ? (
                           <span className="flex flex-shrink-0 items-center gap-1" aria-label="Visa, Mastercard">
                             <img src="/paiement/visa.png" alt="Visa" width={31} height={12} className="h-3 w-auto" />
@@ -1345,7 +1355,7 @@ export default function CheckoutPage() {
               )}
 
               {/* Barre de validation : reste visible en bas de l'écran sur mobile. */}
-              <div className="sticky bottom-0 z-20 -mx-4 border-t border-ink/10 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+              <div className="sticky bottom-[var(--consent-bar-h,0px)] z-20 -mx-4 border-t border-ink/10 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:bottom-0 sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
                 <p className="mb-2.5 text-center text-xs leading-relaxed text-ink/55">
                   En payant, vous acceptez les{' '}
                   <button type="button" onClick={() => setInfoSheet('conditions-generales')} className="font-medium text-burgundy underline underline-offset-2">conditions générales de vente</button>.
