@@ -37,6 +37,7 @@ const ShopPage = lazy(() => import('@/pages/ShopPage'));
 const FavoritesPage = lazy(() => import('@/pages/FavoritesPage'));
 const CartPage = lazy(() => import('@/pages/CartPage'));
 const CheckoutPage = lazy(() => import('@/pages/CheckoutPage'));
+const TrackOrderPage = lazy(() => import('@/pages/TrackOrderPage'));
 const OrderConfirmationPage = lazy(() => import('@/pages/OrderConfirmationPage'));
 const OrderTrackingPage = lazy(() => import('@/pages/OrderTrackingPage'));
 const ProfilePage = lazy(() => import('@/pages/ProfilePage'));
@@ -191,6 +192,9 @@ function RouteView() {
     if (orderId) return <OrderConfirmationPage orderId={orderId} />;
   }
 
+  // Retrouver une commande sans compte : /suivi (numéro + téléphone)
+  if (clean === '/suivi') return <TrackOrderPage />;
+
   // Order tracking: /suivi/:id
   if (clean.startsWith('/suivi/')) {
     const orderId = clean.split('/')[2];
@@ -313,7 +317,7 @@ function headTagsFor(route: string, { catalogProducts, catalogShops }: CatalogFo
   if (clean === '/panier') return plainTags(`Panier — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.panier);
   if (clean === '/checkout') return plainTags(`Commande — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.commande);
   if (clean.startsWith('/commande/')) return plainTags(`Confirmation de commande — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.confirmation);
-  if (clean.startsWith('/suivi/')) return plainTags(`Suivi de commande — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.suivi);
+  if (clean === '/suivi' || clean.startsWith('/suivi/')) return plainTags(`Suivi de commande — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.suivi);
   if (clean.startsWith('/compte/commande/')) return plainTags(`Détail de commande — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.detailCommande);
   if (clean === '/abonnement/retour') return plainTags(`Paiement de l’abonnement — ${SITE_TITLE}`, 'Retour après le paiement de l’abonnement Ezial Plus d’une boutique avec Wave ou Orange Money : état du paiement.');
   if (clean === '/favoris') return plainTags(`Favoris — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.favoris);

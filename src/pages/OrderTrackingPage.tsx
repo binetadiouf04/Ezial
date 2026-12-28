@@ -8,6 +8,8 @@ import { DeliveryTimeline, PickupTimeline } from '@/components/OrderTimeline';
 import { pickupStepLabels, computeDeliveryStepStatus } from '@/data/orderStatusLabels';
 import { paymentLabels } from '@/data/payments';
 import { Phone, MapPin, Store, Check, Clock, KeySquare, Truck, Smartphone } from 'lucide-react';
+import { TrackOrderByKey } from '@/components/guest/TrackOrder';
+import { readTrackingKey } from '@/lib/guestCheckoutCore';
 import OrderAccessNotice from '@/components/OrderAccessNotice';
 import SmartImage from '@/components/SmartImage';
 import { DeliveryCodeCard, ShopCancellationCard } from '@/components/OrderParts';
@@ -21,7 +23,8 @@ const shopPrepLabels: Record<string, string> = { preparing: 'En préparation', r
 const shopPrepColors: Record<string, string> = { preparing: 'bg-amber-50 text-amber-700', ready: 'bg-green-50 text-green-700', collected: 'bg-green-50 text-green-700' };
 
 export default function OrderTrackingPage({ orderId }: { orderId: string }) {
-  const { orders, navigate, catalogProducts } = useApp();
+  const { orders, navigate, catalogProducts, route } = useApp();
+  const trackingKey = readTrackingKey(route);
   const order = orders.find((o) => o.id === orderId);
   const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
   const [missionStatus, setMissionStatus] = useState<string | null>(null);
@@ -40,6 +43,8 @@ export default function OrderTrackingPage({ orderId }: { orderId: string }) {
     void fetchOrderDeliveryMissionStatus(order.supabaseOrderId).then(setMissionStatus);
   }, [order?.supabaseOrderId, noCode]);
 
+  // Lien privé d'une commande sans compte (ou ouvert sur un autre appareil) : suivi sans connexion.
+  if (!order && trackingKey) return <TrackOrderByKey orderNumber={orderId} trackingKey={trackingKey} fallback={<OrderAccessNotice orderId={orderId} />} />;
   if (!order) return <OrderAccessNotice orderId={orderId} />;
 
   const hasDelivery = !shipment && order.shopFulfillments.some((f) => f.type === 'delivery' && !f.cancelled);

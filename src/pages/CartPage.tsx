@@ -13,10 +13,12 @@ import { Plus, Minus, Trash2, ShoppingBag, ChevronRight, ArrowLeftRight, Bookmar
 import PriceDisplay from '@/components/PriceDisplay';
 import SmartImage from '@/components/SmartImage';
 import { availableStock, lineStockIssue, lineStockMessage } from '@/lib/cartStock';
+import { useGuestCheckout } from '@/lib/guestCheckout';
 import { useOrderingStatus, ORDERING_CLOSED_TITLE, ORDERING_CLOSED_TEXT } from '@/lib/orderingStatus';
 
 export default function CartPage() {
-  const { cart, removeFromCart, updateQuantity, updateWaist, cartSubtotal, navigate, saveForLater, savedItems, moveToCart, removeFromSaved, catalogProducts } = useApp();
+  const { cart, removeFromCart, updateQuantity, updateWaist, cartSubtotal, navigate, saveForLater, savedItems, moveToCart, removeFromSaved, catalogProducts, customerUser } = useApp();
+  const guest = useGuestCheckout(!customerUser);
   const ordering = useOrderingStatus();
   const orderingClosed = ordering?.open === false;
   const hasMockItem = cart.some((item) => !isRealCatalogId(item.productId));
@@ -165,6 +167,7 @@ export default function CartPage() {
                 </p>
               )}
               <button onClick={() => navigate('/checkout')} disabled={hasMockItem || missingWaist || hasStockIssue || orderingClosed} className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed">Passer la commande <ChevronRight size={16} /></button>
+              {!customerUser && guest === 'open' && <p className="text-center text-xs text-ink/60">Sans créer de compte : nom, téléphone, adresse, c’est tout.</p>}
               <button onClick={() => navigate('/')} className="btn-ghost w-full">Continuer mes achats</button>
             </div>
           </div>

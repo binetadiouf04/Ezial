@@ -31,6 +31,9 @@ import { formatDeliveryDay, isNormalDeliveryDay, normalDayLabel, normalDeliveryD
 import { receptionOptions, shopReception } from '@/lib/receptionCore';
 import ReceptionChoice, { ShopReceptionRow } from '@/components/checkout/ReceptionChoice';
 import { lineStockIssue } from '@/lib/cartStock';
+import { useGuestCheckout } from '@/lib/guestCheckout';
+import { isUsablePhone } from '@/lib/guestCheckoutCore';
+import { isValidEmail } from '@/lib/authErrors';
 import { useOrderingStatus, ORDERING_CLOSED_TITLE, ORDERING_CLOSED_TEXT } from '@/lib/orderingStatus';
 import { createInternationalOrder } from '@/lib/supabaseInternational';
 import { intlOrderTotal } from '@/lib/intlCheckoutCore';
@@ -87,17 +90,24 @@ function Radio({ active }: { active: boolean }) {
 // panel. Signing in re-renders CheckoutPage signed-in, on the spot; a
 // signup awaiting email confirmation comes back here via the confirmation
 // link (resumeRouteAfterConfirmation).
-function CheckoutAccountStep({ onBackToCart }: { onBackToCart: () => void }) {
-  const [authStep, setAuthStep] = useState<'entry' | 'login' | 'signup'>('entry');
+function CheckoutAccountStep({ onBackToCart, onGuest }: { onBackToCart: () => void; /** Commande sans compte possible : le formulaire s'ouvre directement sur la connexion. */ onGuest?: () => void }) {
+  const [authStep, setAuthStep] = useState<'entry' | 'login' | 'signup'>(onGuest ? 'login' : 'entry');
   if (authStep !== 'entry') {
     return (
       <div className="container-pro">
         <CustomerAuthPanel
-          onBack={() => setAuthStep('entry')}
+          key={authStep}
+          onBack={onGuest ?? (() => setAuthStep('entry'))}
           initialView={authStep}
           subtitle={authStep === 'login' ? 'Connectez-vous pour commander.' : 'Créez votre compte pour commander.'}
           resumeRouteAfterConfirmation="/checkout"
         />
+        {onGuest && (
+          <div className="mx-auto -mt-4 max-w-sm space-y-3 pb-10 text-center text-sm">
+            <button type="button" onClick={() => setAuthStep(authStep === 'login' ? 'signup' : 'login')} className="font-medium text-burgundy hover:underline">{authStep === 'login' ? 'Créer un compte' : 'J’ai déjà un compte'}</button>
+            <button type="button" onClick={onGuest} className="btn-outline w-full">Continuer sans compte</button>
+          </div>
+        )}
       </div>
     );
   }
@@ -146,7 +156,11 @@ function PromotionPreviewSync({ previewKey, onResult }: { previewKey: string; on
 }
 
 export default function CheckoutPage() {
-  const { cart, cartSubtotal, clearCart, removeFromCart, navigate, addOrder, catalogProducts, customerUser, authLoading } = useApp();
+  const { cart, cartSubtotal, clearCart, removeFromCart, navigate, addOrder, catalogProducts, customerUser, authLoading, startGuestCheckout } = useApp();
+  const guestMode = useGuestCheckout(!authLoading && !customerUser);
+  const [showLogin, setShowLogin] = useState(false);
+  const [openingGuest, setOpeningGuest] = useState(false);
+  const [guestError, setGuestError] = useState('');
   const ordering = useOrderingStatus();
   const orderingClosed = ordering?.open === false;
   // Article épuisé ou quantité au-delà du stock : paiement bloqué (create_order le refuse aussi).
@@ -402,7 +416,10 @@ export default function CheckoutPage() {
     return <div className="container-pro flex justify-center py-20"><Loader2 size={24} className="animate-spin text-ink/40" /></div>;
   }
   if (!customerUser) {
-    return <CheckoutAccountStep onBackToCart={() => navigate('/panier')} />;
+    if (guestMode === 'checking') return <div className="container-pro flex justify-center py-20"><Loader2 size={24} className="animate-spin text-ink/40" /></div>;
+    if (guestMode === 'closed') return <CheckoutAccountStep onBackToCart={() => navigate('/panier')} />;
+    if (showLogin) return <CheckoutAccountStep onBackToCart={() => navigate('/panier')} onGuest={() => setShowLogin(false)} />;
+    // Sinon : le formulaire ci-dessous s'ouvre tout de suite ; la session invitée est créée au premier « Continuer ».
   }
 
   const shopIdsInCart = [...new Set(cart.map((i) => i.shopId))];
@@ -525,8 +542,22 @@ export default function CheckoutPage() {
     if (!form.firstName.trim()) e.firstName = 'Ce champ est obligatoire.';
     if (!form.lastName.trim()) e.lastName = 'Ce champ est obligatoire.';
     if (!form.phone.trim()) e.phone = 'Ce champ est obligatoire.';
+    else if (!isUsablePhone(form.phone)) e.phone = 'Numéro incomplet : le livreur en a besoin pour vous appeler.';
+    if (form.email.trim() && !isValidEmail(form.email)) e.email = 'Adresse email invalide.';
     setErrors(e);
     return Object.keys(e).length === 0;
+  };
+
+  const continueFromContact = async () => {
+    if (!validateContactInfo() || openingGuest) return;
+    if (!customerUser) {
+      setGuestError('');
+      setOpeningGuest(true);
+      const r = await startGuestCheckout({ firstName: form.firstName, lastName: form.lastName, phone: form.phone });
+      setOpeningGuest(false);
+      if (r.error) { setGuestError(r.error); return; }
+    }
+    setStep(1);
   };
 
   const validateDeliveryInfo = () => {
@@ -898,6 +929,9 @@ export default function CheckoutPage() {
           {step === 0 && (
             <div className="space-y-5 fade-in">
               <h2 className="font-display text-[26px] font-medium leading-tight text-ink">Vos coordonnées</h2>
+              {!customerUser && (
+                <p className="!mt-2 text-sm text-ink/65">Pas besoin de compte. <button type="button" onClick={() => setShowLogin(true)} className="font-medium text-burgundy underline underline-offset-2">J’ai déjà un compte</button></p>
+              )}
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="co-label">Prénom</label>
@@ -918,6 +952,7 @@ export default function CheckoutPage() {
               <div>
                 <label className="co-label">Email <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
                 <input type="email" className="co-input" placeholder="vous@exemple.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                {errors.email ? <p className="mt-1 text-xs text-burgundy">{errors.email}</p> : (!customerUser || customerUser.isGuest) && <p className="mt-1 text-xs text-ink/50">Pour recevoir la facture et le lien de suivi.</p>}
               </div>
               <div>
                 <label className="co-label">Quartier</label>
@@ -929,7 +964,10 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              <button onClick={() => { if (validateContactInfo()) setStep(1); }} className="btn-shop w-full">Continuer</button>
+              {guestError && (
+                <p role="alert" className="flex items-start gap-1.5 text-sm text-burgundy"><AlertCircle size={15} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {guestError}</p>
+              )}
+              <button onClick={() => void continueFromContact()} disabled={openingGuest} className="btn-shop w-full">{openingGuest ? <Loader2 size={17} className="animate-spin" aria-label="Un instant" /> : 'Continuer'}</button>
             </div>
           )}
 

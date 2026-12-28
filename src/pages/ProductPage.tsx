@@ -1,6 +1,7 @@
 import { trackCommerce } from '@/lib/tracking';
 import { productToTrackItem } from '@/lib/trackingItems';
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import AddedToCartSheet from '@/components/AddedToCartSheet';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { shopPath } from '@/lib/shopUrl';
 import { recordProductView } from '@/lib/browsingHistory';
@@ -129,6 +130,9 @@ export default function ProductPage({ productId }: { productId: string }) {
   const [qtyError, setQtyError] = useState('');
   const [tab, setTab] = useState<Tab>('Description');
   const [added, setAdded] = useState(false);
+  // Panneau « Dans votre panier » : montre tout de suite la suite (Commander), sans quitter la fiche.
+  const [sheet, setSheet] = useState<{ total: number; detail: string } | null>(null);
+  const closeSheet = useCallback(() => setSheet(null), []);
   const [error, setError] = useState('');
   // Baya : tour de taille du client (texte saisi + message). Une personnalisation
   // de la ligne, jamais une variante : le prix ne dépend pas de la mesure.
@@ -361,7 +365,7 @@ export default function ProductPage({ productId }: { productId: string }) {
     if (pendingDate) return;
     addToCart({ productId: product.id, shopId: product.shopId, quantity: qty, variants, unitPrice: dynamicPrice.price, variantId: dynamicPrice.variantId, ...(waistCm !== undefined ? { waistCm } : {}) });
     if (customerUser && isRealCatalogId(product.id)) recordProductInteraction(product.id, 'cart');
-    if (buyNow) navigate('/checkout'); else { setAdded(true); setTimeout(() => setAdded(false), 2000); }
+    if (buyNow) navigate('/checkout'); else { setAdded(true); setSheet({ total: dynamicPrice.price * qty, detail: Object.values(variants).filter(Boolean).join(' · ') }); setTimeout(() => setAdded(false), 2000); }
   };
 
   return (
@@ -500,6 +504,7 @@ export default function ProductPage({ productId }: { productId: string }) {
             )}
           </MobileBuyBar>
           )}
+          {sheet && <AddedToCartSheet product={product} total={sheet.total} detail={sheet.detail} onClose={closeSheet} />}
           {/* Delivery promise (src/shared/siteInfo.js) — information only,
               the order flow and delivery fee are unchanged. */}
           <div className="flex items-center gap-3 rounded-lg border border-ink/10 bg-cream/50 px-3.5 py-3">
