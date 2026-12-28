@@ -29,3 +29,24 @@ export function classifySessionCheckError(error: ErrorLike | null | undefined, s
 export function isRefreshTokenRequestUrl(url: string): boolean {
   return /\/auth\/v1\/token\?(?:[^#]*&)?grant_type=refresh_token(?:[&#]|$)/.test(url);
 }
+
+/** Pauses entre deux vérifications (ms) : environ une minute en tout, écran d'ouverture affiché. */
+export const RESTORE_RETRY_DELAYS = [1000, 2000, 4000, 8000, 15_000, 30_000];
+
+/**
+ * Admin et livreur : refait la vérification tant qu'elle est impossible (réseau coupé, reprise après une mise en
+ * veille). Avant, une seule coupure à l'ouverture ramenait à l'écran de connexion.
+ */
+export async function retryWhileUnavailable<T>(
+  read: () => Promise<T | 'unavailable'>,
+  delays: number[] = RESTORE_RETRY_DELAYS,
+  wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): Promise<T | 'unavailable'> {
+  let result = await read();
+  for (const ms of delays) {
+    if (result !== 'unavailable') return result;
+    await wait(ms);
+    result = await read();
+  }
+  return result;
+}

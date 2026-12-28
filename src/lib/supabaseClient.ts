@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { isRefreshTokenRequestUrl } from '@/pro/sellerSessionCore';
+import { accountStorage } from './accountSlotsBrowser';
 
 // Centralized, frontend-only Supabase client.
 //
@@ -28,7 +29,8 @@ if (!isConfigured) {
 // Session (21 nov. 2026) : réglages par défaut de supabase-js, écrits ici pour qu'on ne
 // les change pas par mégarde — session gardée dans localStorage et renouvelée
 // automatiquement. Ne JAMAIS changer la clé de stockage (storageKey) : toutes les
-// personnes connectées seraient déconnectées.
+// personnes connectées seraient déconnectées. « storage » : boutique et compte cliente ouverts en même temps
+// (src/lib/accountSlots.ts), même clé que toujours pour le premier compte.
 //
 // Renouvellement du jeton : supabase-js efface la session (déconnexion) quand le
 // serveur d'authentification répond 500 à un renouvellement, alors qu'il la garde pour
@@ -49,7 +51,7 @@ export const supabase = createClient(
   supabaseUrl || 'https://placeholder.supabase.co',
   supabaseAnonKey || 'placeholder-anon-key',
   {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: accountStorage },
     global: { fetch: resilientFetch },
   },
 );

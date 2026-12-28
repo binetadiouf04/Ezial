@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
+import { hasStoredSupabaseSession } from '@/pro/proAuthMarker';
 import { getMfaState, isMfaRequiredError, verifyTotpChallenge } from './supabaseMfa';
-import { fetchStaffRole } from './supabaseOps';
+import { readStaffRole } from './supabaseOps';
 
 // Mirrors supabaseSellerAuth.ts's pattern exactly, but for the admin role:
 // a real Supabase Auth user (real email this time — the admin login form
@@ -40,6 +41,7 @@ export interface AdminMfaRequired {
 const GENERIC_LOGIN_ERROR = 'Email ou mot de passe incorrect.';
 const NOT_ADMIN_ERROR = "Ce compte n'a pas d'accès administrateur.";
 const MFA_STATE_ERROR = 'Impossible de vérifier la double authentification. Vérifiez votre connexion internet et réessayez.';
+const ACCESS_CHECK_ERROR = 'Impossible de vérifier votre accès. Vérifiez votre connexion internet et réessayez.';
 const MFA_FACTOR_MISSING_ERROR = "Le serveur exige la double authentification, mais aucune application d'authentification vérifiée n'est inscrite sur ce compte. Suivez la procédure de docs/securite/actions-manuelles.md.";
 const MFA_STILL_REFUSED_ERROR = "Le code est correct, mais le serveur refuse encore l'accès administrateur. Reconnectez-vous.";
 
@@ -55,7 +57,9 @@ type AdminLookup =
   | { kind: 'admin'; info: AdminAuthInfo }
   | { kind: 'not_admin' }
   // Lecture refusée par le serveur : administrateur inscrit, session pas aal2.
-  | { kind: 'mfa_required' };
+  | { kind: 'mfa_required' }
+  // Lecture impossible (réseau, serveur) : ne dit RIEN des droits du compte.
+  | { kind: 'error' };
 
 async function lookupAdmin(userId: string): Promise<AdminLookup> {
   const { data, error } = await supabase
@@ -64,7 +68,9 @@ async function lookupAdmin(userId: string): Promise<AdminLookup> {
     .eq('user_id', userId)
     .maybeSingle();
   if (error && isMfaRequiredError(error)) return { kind: 'mfa_required' };
-  if (error || !data) return { kind: 'not_admin' };
+  // Avant : une simple coupure passait pour « pas administrateur » et déconnectait le compte partout.
+  if (error) return { kind: 'error' };
+  if (!data) return { kind: 'not_admin' };
 
   return { kind: 'admin', info: { name: adminNameFrom(data), scope: 'admin' } };
 }
@@ -78,8 +84,11 @@ const OPS_NAME = 'Opérations Ezial';
 // - absent de public.admins : accès 'ops' seulement si le serveur le confirme
 //   (une invitation en attente pour ce courriel confirmé est acceptée au passage).
 async function withStaffScope(lookup: AdminLookup): Promise<AdminLookup> {
-  if (lookup.kind === 'mfa_required') return lookup;
-  const role = await fetchStaffRole();
+  if (lookup.kind === 'mfa_required' || lookup.kind === 'error') return lookup;
+  const staff = await readStaffRole();
+  // Absent de public.admins et rôle illisible : on ne conclut pas « pas d'accès ».
+  if (staff === 'error' && lookup.kind === 'not_admin') return { kind: 'error' };
+  const role = staff === 'error' ? null : staff;
   if (lookup.kind === 'admin') return { kind: 'admin', info: { ...lookup.info, scope: role === 'owner' ? 'owner' : 'admin' } };
   if (role === 'ops') return { kind: 'admin', info: { name: OPS_NAME, scope: 'ops' } };
   return lookup;
@@ -104,6 +113,7 @@ async function resolveAdminAccess(userId: string): Promise<AdminAccess> {
   }
 
   const lookup = await withStaffScope(await lookupAdmin(userId));
+  if (lookup.kind === 'error') return { kind: 'error', error: ACCESS_CHECK_ERROR };
   if (lookup.kind !== 'mfa_required') return lookup;
   // Le serveur exige aal2 alors que l'état lu ne demandait pas de challenge.
   if (verifiedFactors.length > 0) return { kind: 'mfa_required', factorId: verifiedFactors[0].id };
@@ -120,7 +130,7 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
 
   // Authenticated, but not listed in public.admins (or the check could not
   // be completed) — never leave a half-authenticated admin session standing.
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: 'local' });
   return { error: access.kind === 'error' ? access.error : NOT_ADMIN_ERROR };
 }
 
@@ -128,18 +138,20 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
 // app's own sessionStorage flag is never trusted alone for the admin role.
 // Renvoie { mfaRequired } quand la session existe mais n'est pas (ou plus)
 // au niveau aal2 alors qu'un facteur vérifié est inscrit.
-export async function restoreAdminSession(): Promise<AdminAuthInfo | AdminMfaRequired | null> {
+// 'unavailable' : vérification impossible pour l'instant, session gardée.
+export async function restoreAdminSession(): Promise<AdminAuthInfo | AdminMfaRequired | 'unavailable' | null> {
   const { data, error } = await supabase.auth.getSession();
-  if (error || !data.session) return null;
+  if (error) return hasStoredSupabaseSession() ? 'unavailable' : null;
+  if (!data.session) return null;
 
   const access = await resolveAdminAccess(data.session.user.id);
   if (access.kind === 'admin') return access.info;
   if (access.kind === 'mfa_required') return { mfaRequired: true, factorId: access.factorId };
   // État MFA illisible (réseau) : la session est laissée telle quelle,
-  // l'écran de connexion s'affiche et une nouvelle tentative reste possible.
-  if (access.kind === 'error') return null;
+  // la vérification est refaite automatiquement.
+  if (access.kind === 'error') return hasStoredSupabaseSession() ? 'unavailable' : null;
 
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: 'local' });
   return null;
 }
 
@@ -159,7 +171,8 @@ export async function completeAdminMfaChallenge(factorId: string, code: string):
   const lookup = await withStaffScope(await lookupAdmin(userId));
   if (lookup.kind === 'admin') return lookup.info;
   if (lookup.kind === 'mfa_required') return { error: MFA_STILL_REFUSED_ERROR, fatal: true };
+  if (lookup.kind === 'error') return { error: ACCESS_CHECK_ERROR };
 
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: 'local' });
   return { error: NOT_ADMIN_ERROR, fatal: true };
 }

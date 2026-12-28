@@ -60,7 +60,7 @@ export function hasStoredSupabaseSession(): boolean {
   try {
     for (let i = 0; i < window.localStorage.length; i++) {
       const k = window.localStorage.key(i);
-      if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) return true;
+      if (k && k.startsWith('sb-') && (k.endsWith('-auth-token') || k.endsWith('-auth-token-boutique'))) return true;
     }
   } catch { /* stockage indisponible */ }
   return false;

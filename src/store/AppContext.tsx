@@ -18,6 +18,7 @@ import { packGuestState, mergeCartLines } from '@/lib/guestCarryOverCore';
 import { trackCommerce } from '@/lib/tracking';
 import { lineToTrackItem, productToTrackItem } from '@/lib/trackingItems';
 import { fetchFavoriteIds, addFavorite, removeFavorite, mergeLocalFavoritesIntoAccount } from '@/lib/supabaseFavorites';
+import { changesAccount } from '@/lib/accountSlotsBrowser';
 import { fetchCustomerOrders } from '@/lib/supabaseCustomerOrders';
 import { fetchReviewStatsForProducts } from '@/lib/supabaseReviews';
 import {
@@ -504,11 +505,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [customerUser, setCustomerUser] = useState<CustomerProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
+  const routeRef = useRef(route);
+  routeRef.current = route;
+
   // Défilement mémorisé par page : un retour (bouton de l'application ou du navigateur) retrouve la même place.
   useEffect(() => { startHistoryScroll(); }, []);
 
   useEffect(() => {
-    const onPop = () => setRoute((window.location.pathname.replace(/\/+$/, '') || '/') + window.location.search);
+    const onPop = () => {
+      const next = (window.location.pathname.replace(/\/+$/, '') || '/') + window.location.search;
+      if (changesAccount(routeRef.current, next)) { window.location.reload(); return; }
+      setRoute(next);
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -628,6 +636,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [catalogLoading, catalogFresh, catalogProducts]);
 
   const navigate = useCallback((r: string) => {
+    // Boutique et compte cliente ouverts séparément : la page est relue avec le bon compte.
+    if (changesAccount(window.location.pathname, r)) { window.location.assign(r); return; }
     rememberBeforePush();
     pushPage(r);
     syncAfterPush();

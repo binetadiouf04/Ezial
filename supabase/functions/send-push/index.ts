@@ -59,27 +59,38 @@ Deno.serve(async (req) => {
 
   const { data: subs, error } = await supabase
     .from('push_subscriptions')
-    .select('endpoint, p256dh, auth')
+    .select('id, endpoint, p256dh, auth')
     .eq('user_id', userId);
   if (error) return new Response('Internal error', { status: 500 });
 
   const payload = JSON.stringify({ title, body, url });
 
-  await Promise.all((subs ?? []).map(async (sub) => {
+  // Réponse du service de notifications (Apple, Google…) pour chaque appareil : gardée dans la réponse
+  // (net._http_response, lisible par la base seulement) et au journal. Avant, un refus passait inaperçu.
+  // Jamais l'adresse de l'appareil ni ses clés : seulement le début de l'identifiant de la ligne.
+  const devices = await Promise.all((subs ?? []).map(async (sub) => {
+    const device = String(sub.id).slice(0, 8);
     try {
-      await webpush.sendNotification(
+      const res = await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         payload,
+        // Priorité haute : une commande doit arriver tout de suite, même téléphone en veille.
+        { urgency: 'high', timeout: 10_000 },
       );
+      return { device, status: res.statusCode };
     } catch (err) {
+      const e = err as { statusCode?: number; body?: string; message?: string } | null;
+      const status = e?.statusCode ?? 0;
+      const reason = String(e?.body || e?.message || '').slice(0, 120);
       // A 404/410 means the subscription is gone (uninstalled, permission
       // revoked...) — clean it up so future sends don't keep retrying it.
-      const statusCode = (err as { statusCode?: number } | null)?.statusCode;
-      if (statusCode === 404 || statusCode === 410) {
+      if (status === 404 || status === 410) {
         await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
       }
+      console.error(`Notification refusée (appareil ${device}) : ${status} ${reason}`);
+      return { device, status, reason };
     }
   }));
 
-  return new Response('ok', { status: 200 });
+  return new Response(JSON.stringify({ ok: true, devices }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 });
