@@ -1,3 +1,4 @@
+import { dakarMonthStartIso } from '@/lib/dakarTime';
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { formatDateTime, formatFCFA } from '../../data';
 import {
@@ -16,7 +17,7 @@ const KIND_LABELS: Record<FinanceEntryKind, string> = { payment_fee: 'Frais de p
 function periodRange(p: Period): { from: string | null; to: string | null } {
   if (p === 'all') return { from: null, to: null };
   const now = new Date();
-  if (p === 'month') return { from: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(), to: null };
+  if (p === 'month') return { from: dakarMonthStartIso(now), to: null };
   const days = Number(p);
   return { from: new Date(now.getTime() - days * 86_400_000).toISOString(), to: null };
 }

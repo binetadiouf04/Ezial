@@ -268,7 +268,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
           <p className="mt-1 text-sm text-ink/55">La commande {mission.orderId} est livrée. Merci !</p>
           {mission.deliveredAt && (
             <p className="mt-1 text-xs text-ink/45">
-              Le {new Date(mission.deliveredAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
+              Le {new Date(mission.deliveredAt).toLocaleDateString('fr-FR', { timeZone: 'Africa/Dakar', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
             </p>
           )}
         </div>

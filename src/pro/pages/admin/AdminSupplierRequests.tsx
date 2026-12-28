@@ -1,3 +1,4 @@
+import { dakarLocalToIso } from '@/lib/dakarTime';
 import { useCallback, useEffect, useState } from 'react';
 import { StatusChip } from '../../components/StatusChip';
 import { formatDateTime } from '../../data';
@@ -202,8 +203,7 @@ function RequestCard({ r, onChanged }: { r: SupplierRequest; onChanged: () => vo
   const confirm = () => {
     if (!slotText.trim()) { setSlotError('Indiquez le créneau de retrait.'); return; }
     setSlotError('');
-    const start = slotStart ? new Date(slotStart) : null;
-    void run(() => confirmSupplierRequest(r.id, slotText, start && !Number.isNaN(start.getTime()) ? start.toISOString() : null));
+    void run(() => confirmSupplierRequest(r.id, slotText, dakarLocalToIso(slotStart)));
   };
 
   const closed = r.status === 'confirmed' || r.status === 'unavailable' || r.status === 'cancelled';
@@ -270,7 +270,7 @@ function RequestCard({ r, onChanged }: { r: SupplierRequest; onChanged: () => vo
                   {slotError && <p className="mt-1 text-xs text-burgundy">{slotError}</p>}
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-ink/60">Date et heure (facultatif)</label>
+                  <label className="mb-1.5 block text-xs font-medium text-ink/60">Date et heure de Dakar (facultatif)</label>
                   <input type="datetime-local" className="input-field" value={slotStart} onChange={(e) => setSlotStart(e.target.value)} />
                 </div>
                 <button className="btn-primary" onClick={confirm} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Confirmer + créneau</button>

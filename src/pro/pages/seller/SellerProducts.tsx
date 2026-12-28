@@ -300,7 +300,7 @@ export default function SellerProducts() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-1 text-sm font-medium text-ink">{a.name.trim() || 'Produit sans nom'}</p>
-                    <p className="mt-0.5 text-xs text-ink/45">Réf. {a.reference}{a.archivedAt ? ` · archivé le ${new Date(a.archivedAt).toLocaleDateString('fr-FR')}` : ''}</p>
+                    <p className="mt-0.5 text-xs text-ink/45">Réf. {a.reference}{a.archivedAt ? ` · archivé le ${new Date(a.archivedAt).toLocaleDateString('fr-FR', { timeZone: 'Africa/Dakar' })}` : ''}</p>
                   </div>
                 </div>
               ))}

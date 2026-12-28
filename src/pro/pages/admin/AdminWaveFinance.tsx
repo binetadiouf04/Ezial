@@ -149,7 +149,7 @@ export default function AdminWaveFinance() {
                   <span className="text-xs font-semibold">{STATUS_LABELS[o.status] ?? o.status}</span>
                 </div>
                 <p className="break-all text-xs text-ink/50">
-                  {new Date(o.createdAt).toLocaleString('fr-FR')} · {o.reference}{o.waveId ? ` · Wave ${o.waveId}` : ''}{o.fee ? ` · frais ${formatFcfa(o.fee)}` : ''}
+                  {new Date(o.createdAt).toLocaleString('fr-FR', { timeZone: 'Africa/Dakar' })} · {o.reference}{o.waveId ? ` · Wave ${o.waveId}` : ''}{o.fee ? ` · frais ${formatFcfa(o.fee)}` : ''}
                 </p>
                 {(o.error || o.blockReason) && <p className="text-xs text-burgundy">{o.blockReason || o.error}</p>}
                 <div className="flex flex-wrap gap-2 pt-1">

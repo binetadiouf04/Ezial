@@ -22,7 +22,7 @@ const STATUS_STYLES: Record<string, string> = {
 function formatDateTime(iso: string | null): string {
   if (!iso) return '';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('fr-FR', { timeZone: 'Africa/Dakar', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 export default function AdminCardPayments({ reloadKey = 0 }: { reloadKey?: number }) {

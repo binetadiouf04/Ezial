@@ -113,7 +113,7 @@ export default function SettingsSeoPages() {
             </a>
           )}
         </div>
-        {updatedAt && <p className="text-xs text-ink/50">Modifié le {updatedAt.toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</p>}
+        {updatedAt && <p className="text-xs text-ink/50">Modifié le {updatedAt.toLocaleString('fr-FR', { timeZone: 'Africa/Dakar', dateStyle: 'long', timeStyle: 'short' })}</p>}
       </div>
 
       <p className="rounded-lg border border-line p-3 text-xs text-ink/55">
