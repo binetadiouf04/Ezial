@@ -7,7 +7,7 @@ import { formatFCFA, isRealCatalogId, getVariantPrice } from '@/data/products';
 import { fabricSaleModeUnit, formatFabricQuantity } from '@/data/categories';
 import PriceDisplay from '@/components/PriceDisplay';
 import { getShop } from '@/data/shops';
-import { fetchOpenPaymentMethods, visibleMethodIds, type OpenPaymentMethods } from '@/lib/paymentMethodsOpen';
+import { fetchOpenPaymentMethods, selectedMethodId, visibleMethodIds, type OpenPaymentMethods } from '@/lib/paymentMethodsOpen';
 import { paymentMethods as paymentMethodsData, cardPaymentMethod } from '@/data/payments';
 import { fetchCardPaymentAvailable } from '@/lib/supabaseCardPayment';
 import { createOrderInSupabase, recordOrderCgvConsent, type CreateOrderPayload, type CreateOrderShopFulfillmentInput, type CreatedOrderResult } from '@/lib/supabaseOrders';
@@ -177,7 +177,8 @@ export default function CheckoutPage() {
   // créneau, ou migration pas encore exécutée).
   const [urgentOptions, setUrgentOptions] = useState<UrgentDeliveryOptions | null>(null);
   const [urgent, setUrgent] = useState(false);
-  const [payment, setPayment] = useState('orange_money');
+  // Moyen touché par la cliente ; tant qu'elle n'a rien touché, le premier proposé (Wave) est coché.
+  const [chosenPayment, setChosenPayment] = useState<string | null>(null);
   // Wave / Orange Money : seulement les moyens ouverts (Wave reste masqué tant qu'il n'est pas activé).
   const [openMethods, setOpenMethods] = useState<OpenPaymentMethods | null>(null);
   useEffect(() => {
@@ -199,10 +200,7 @@ export default function CheckoutPage() {
     void fetchCardPaymentAvailable().then((ok) => { if (alive) { setCardAvailable(ok); setCardChecked(true); } });
     return () => { alive = false; };
   }, [customerUser]);
-  useEffect(() => {
-    const ids = [...shownMethods.map((p) => p.id), ...(cardAvailable ? ['card'] : [])];
-    if (ids.length > 0 && !ids.includes(payment)) setPayment(ids[0]);
-  }, [cardAvailable, payment, shownMethods]);
+  const payment = selectedMethodId([...shownMethods.map((p) => p.id), ...(cardAvailable ? ['card'] : [])], chosenPayment);
   const [shopFulfillments, setShopFulfillments] = useState<Record<string, 'delivery' | 'pickup'>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [processing, setProcessing] = useState(false);
@@ -1305,7 +1303,7 @@ export default function CheckoutPage() {
                   {(cardAvailable ? [...shownMethods, cardOption] : shownMethods).map((p) => {
                     const Icon = p.icon;
                     return (
-                      <button key={p.id} onClick={() => setPayment(p.id)} className={`opt-row items-center !p-4 ${payment === p.id ? 'opt-row-active' : ''}`}>
+                      <button key={p.id} onClick={() => setChosenPayment(p.id)} className={`opt-row items-center !p-4 ${payment === p.id ? 'opt-row-active' : ''}`}>
                         {p.id === 'card' ? (
                           <span className="flex flex-shrink-0 items-center gap-1" aria-label="Visa, Mastercard">
                             <img src="/paiement/visa.png" alt="Visa" width={31} height={12} className="h-3 w-auto" />

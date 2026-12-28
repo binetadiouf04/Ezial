@@ -24,3 +24,7 @@ test('carte bancaire : identifiant accepté par la base, jamais dans la liste fi
   assert.ok(!paymentMethods.some((m) => m.id === 'card'));
   assert.equal(paymentLabels.card, 'Carte bancaire');
 });
+
+test('Wave est proposé en premier', () => {
+  assert.deepEqual(paymentMethods.map((m) => m.id), ['wave', 'orange_money']);
+});
