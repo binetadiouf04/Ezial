@@ -1,4 +1,3 @@
-import { withProducts } from '@/lib/liveCategories';
 import { useState } from 'react';
 import { X, ChevronRight, ChevronLeft, User, Home, LayoutGrid, Store, Percent, Loader2 } from 'lucide-react';
 import { categories, type CategoryId } from '@/data/categories';
@@ -9,15 +8,14 @@ import { useBackToClose } from '@/lib/useBackToClose';
 type View = 'main' | 'categories';
 
 export default function MobileCategoryDrawer() {
-  const { categoryDrawerOpen, setCategoryDrawerOpen, navigate, catalogProducts } = useApp();
+  const { categoryDrawerOpen, setCategoryDrawerOpen, navigate } = useApp();
   const { openMyShop, busy: shopLoading } = useSellerEntry();
   const [view, setView] = useState<View>('main');
   const [selectedCat, setSelectedCat] = useState<CategoryId | null>(null);
   // Bouton « retour » d'Android : ferme le menu au lieu de quitter la page.
   useBackToClose(categoryDrawerOpen, () => setCategoryDrawerOpen(false));
   if (!categoryDrawerOpen) return null;
-  const shownCategories = withProducts(categories, catalogProducts);
-  const selectedCategory = selectedCat ? shownCategories.find((c) => c.id === selectedCat) : null;
+  const selectedCategory = selectedCat ? categories.find((c) => c.id === selectedCat) : null;
 
   const goToMain = () => { setSelectedCat(null); setView('main'); };
   const goToCategories = () => { setSelectedCat(null); setView('categories'); };
@@ -83,7 +81,7 @@ export default function MobileCategoryDrawer() {
 
           {view === 'categories' && !selectedCategory && (
             <nav className="divide-y divide-line py-1">
-              {shownCategories.map((cat) => (
+              {categories.map((cat) => (
                 <button key={cat.id} onClick={() => (cat.subcategories.length === 0 ? navigate(`/categorie/${cat.id}`) : setSelectedCat(cat.id))} className="flex w-full items-center justify-between px-4 py-4 text-left hover:bg-cream">
                   <span className="text-[15px] font-medium text-ink">{cat.label}</span>
                   <ChevronRight size={18} className="text-ink/30" />

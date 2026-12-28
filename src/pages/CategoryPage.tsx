@@ -1,4 +1,4 @@
-import { withProducts } from '@/lib/liveCategories';
+import { inSubcategory } from '@/shared/subcategories';
 import { soldOutLast } from '@/lib/stockBadge';
 import { sortByDate } from '@/lib/productSort';
 import { usePersistedState } from '@/lib/usePersistedState';
@@ -60,7 +60,7 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
   // which meant a real vendor's products never showed up when browsing by
   // category at all, only when linked to directly or found via search.
   const baseProducts: Product[] = useMemo(
-    () => catalogProducts.filter((p) => p.category === categoryId && (!subId || p.subcategory === subId)),
+    () => catalogProducts.filter((p) => inSubcategory(p, categoryId, subId)),
     [catalogProducts, categoryId, subId],
   );
 
@@ -162,7 +162,7 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
         {cat.subcategories.length > 0 && (
           <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:px-0">
             <button onClick={() => navigate(`/categorie/${cat.id}`)} className={`chip flex-shrink-0 whitespace-nowrap ${!sub ? 'chip-active' : ''}`}>Tout</button>
-            {withProducts([cat], catalogProducts, sub?.id)[0].subcategories.map((s) => (
+            {cat.subcategories.map((s) => (
               <button key={s.id} onClick={() => navigate(`/categorie/${cat.id}/${s.id}`)} className={`chip flex-shrink-0 whitespace-nowrap ${sub?.id === s.id ? 'chip-active' : ''}`}>{s.label}</button>
             ))}
           </div>
@@ -185,7 +185,12 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
              3-column grid together; only phones need the drawer instead. */}
           <div className="hidden lg:block w-[220px] flex-shrink-0"><div className="sticky top-[96px]"><FilterPanel filters={panelFilters} selected={selectedFilters} onChange={setSelectedFilters} onClear={() => setSelectedFilters({})} /></div></div>
           <div className="min-w-0 flex-1">
-            {catalogLoading ? <p className="py-16 text-center text-sm text-ink/45">Chargement des produits…</p> : <ProductGrid products={filtered} columns="withFilters" listId={`categorie-${categoryId}${subId ? '-' + subId : ''}`} listName={subId ? `${cat?.label ?? categoryId} — ${subId}` : (cat?.label ?? categoryId)} />}
+            {catalogLoading ? <p className="py-16 text-center text-sm text-ink/45">Chargement des produits…</p> : baseProducts.length === 0 ? (
+              <div className="flex flex-col items-center py-16 text-center">
+                <p className="text-sm text-ink/60">Pas encore d’article dans cette rubrique.</p>
+                <button onClick={() => navigate(sub ? `/categorie/${cat.id}` : '/')} className="btn-outline mt-4">{sub ? `Voir tout : ${cat.label}` : 'Découvrir les produits'}</button>
+              </div>
+            ) : <ProductGrid products={filtered} columns="withFilters" listId={`categorie-${categoryId}${subId ? '-' + subId : ''}`} listName={subId ? `${cat?.label ?? categoryId} — ${subId}` : (cat?.label ?? categoryId)} />}
           </div>
         </div>
       </div>

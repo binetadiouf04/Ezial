@@ -34,19 +34,19 @@ export function categoryDescription(categoryLabel, subLabel) {
 // utilisent ces textes (site et HTML statique).
 export const CATEGORY_HEADINGS = {
   autres: 'Autres articles',
-  'gift-box': 'Gift Box et coffrets cadeaux',
+  'gift-box': 'Coffrets cadeaux',
 };
 
 const CATEGORY_DESCRIPTIONS = {
   autres: `Autres articles à acheter en ligne à ${DELIVERY.area} sur Ezial : produits hors catégories des boutiques du Sénégal. ${DELIVERY_SENTENCE}`,
-  'gift-box': `Gift Box et coffrets cadeaux à acheter en ligne à ${DELIVERY.area} sur Ezial : idées cadeaux des boutiques du Sénégal. ${DELIVERY_SENTENCE}`,
+  'gift-box': `Coffrets cadeaux (gift box) à acheter en ligne à ${DELIVERY.area} sur Ezial : idées cadeaux des boutiques du Sénégal. ${DELIVERY_SENTENCE}`,
 };
 
 // <title> propre à une catégorie (page sans sous-catégorie), quand le titre
 // générique « Titre au Sénégal | Ezial » ne contient pas les mots recherchés.
 // 60 caractères au plus (vérifié par src/shared/seo.test.mjs).
 const CATEGORY_TITLES = {
-  'gift-box': 'Gift Box au Sénégal : coffrets cadeaux à Dakar',
+  'gift-box': 'Coffrets cadeaux au Sénégal, gift box à Dakar',
 };
 
 /** Titre de page (H1) d'une catégorie : son libellé, sauf exception ci-dessus. */

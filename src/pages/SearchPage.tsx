@@ -1,4 +1,3 @@
-import { withProducts } from '@/lib/liveCategories';
 import { soldOutLast } from '@/lib/stockBadge';
 import { shopsWithProducts } from '@/lib/shopListing';
 import { trackCommerce } from '@/lib/tracking';
@@ -100,7 +99,7 @@ export default function SearchPage({ query }: { query: string }) {
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <SearchIcon size={40} className="text-ink/20" /><p className="mt-4 text-sm text-ink/60">{query.trim() ? `Aucun résultat exact pour « ${query} ».` : 'Que cherchez-vous ?'}</p>
               {similar.length === 0 && <p className="mt-1 text-xs text-ink/40">Essayez : parfum, robe, montre, skincare…</p>}
-              {similar.length === 0 && <div className="mt-6 flex flex-wrap justify-center gap-2">{withProducts(categories, catalogProducts).slice(0, 6).map((c) => <button key={c.id} onClick={() => navigate(`/categorie/${c.id}`)} className="chip">{c.label}</button>)}</div>}
+              {similar.length === 0 && <div className="mt-6 flex flex-wrap justify-center gap-2">{categories.slice(0, 6).map((c) => <button key={c.id} onClick={() => navigate(`/categorie/${c.id}`)} className="chip">{c.label}</button>)}</div>}
             </div>
           )}
           {/* Kept clearly separate from real matches — never presented as if it

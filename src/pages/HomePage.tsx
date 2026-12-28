@@ -1,3 +1,4 @@
+import { inSubcategory } from '@/shared/subcategories';
 import { SEO } from '@/shared/siteInfo';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '@/store/AppContext';
@@ -56,7 +57,7 @@ function productsForTile(tile: HomeCircleTile, products: Product[], shops: Shop[
   if (clean.startsWith('/categorie/')) {
     const [, , categoryId, subId] = clean.split('/');
     if (!categoryId) return null;
-    return products.filter((p) => p.category === categoryId && (!subId || p.subcategory === subId));
+    return products.filter((p) => inSubcategory(p, categoryId, subId));
   }
   if (clean === '/promos') return products.filter((p) => p.isPromo);
   if (clean === '/recherche') {
