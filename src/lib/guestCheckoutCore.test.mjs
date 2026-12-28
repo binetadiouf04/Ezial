@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { anonymousSignInsAllowed, isUsablePhone, normalizeOrderNumber, readTrackingKey, readTrackResult, trackingLink, whatsappSaveLink } from './guestCheckoutCore.ts';
+import { anonymousSignInsAllowed, isUsablePhone, normalizeOrderNumber, readTrackingKey, readTrackResult, trackingLink } from './guestCheckoutCore.ts';
 
 const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const KEY = 'a1'.repeat(32);
@@ -27,7 +27,6 @@ test('lien de suivi : clé exacte, jamais envoyée ailleurs que dans le lien', (
   assert.equal(link, `https://www.ezial.net/suivi/EZI-261227-000089?cle=${KEY}`);
   assert.equal(readTrackingKey(`/suivi/EZI-261227-000089?cle=${KEY}`), KEY);
   for (const r of ['/suivi/X', '/suivi/X?cle=abc', `/suivi/X?cle=${KEY}0`]) assert.equal(readTrackingKey(r), null);
-  assert.ok(decodeURIComponent(whatsappSaveLink('EZI-1', link)).includes(link));
 });
 
 test('réponse de suivi : introuvable, trop d’essais, commande', () => {

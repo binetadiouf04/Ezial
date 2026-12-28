@@ -12,14 +12,14 @@ import { formatWaistCm } from '@/lib/waistMeasure';
 import { formatDateTime } from '../../data';
 import ShippingLabelPrint from '@/components/labels/ShippingLabelPrint';
 import {
-  AlertCircle, AlertTriangle, ArrowLeft, Camera, Clock, Loader2, Mail, MapPin, MessageCircle, Navigation, Package, Phone, Plane,
+  AlertCircle, AlertTriangle, ArrowLeft, Clock, Loader2, Mail, MapPin, MessageCircle, Navigation, Package, Phone, Plane,
   Printer, RefreshCw, Store, Truck, User,
 } from 'lucide-react';
 
 // Détail d'un ticket de livraison (une commande = un colis). Consultation complète pour préparer, collecter et remettre ;
 // les seules actions sont l'impression de l'étiquette (aucun changement de statut) et, pour une expédition GP, les étapes
 // et incidents existants (contrôlés par la base : paiement, boutiques prêtes ; auteur et date enregistrés).
-// La livraison Dakar reste conduite par le livreur (code de remise et photo) : consultation seule ici.
+// La livraison Dakar reste conduite par le livreur (code de remise) : consultation seule ici.
 
 type PendingAction =
   | { type: 'status'; status: GpStatus; label: string }
@@ -309,7 +309,6 @@ export default function AdminTicketDetail({ orderId }: { orderId: string }) {
               <Field label="Téléphone du livreur"><PhoneLinks phone={t.delivery.driverPhone} /></Field>
               <Field label="Statut">{missionStatusLabel(t.delivery.status)}</Field>
               <Field label="Dernier incident">{t.delivery.incident ? <span className="text-red-700">{t.delivery.incident}</span> : 'Aucun'}</Field>
-              <Field label="Preuve photo"><span className="inline-flex items-center gap-1"><Camera size={13} className="text-ink/40" /> {t.delivery.hasProof ? 'Oui' : 'Non'}</span></Field>
               {t.delivery.deliveredAt && <Field label="Livrée le">{formatDateTime(t.delivery.deliveredAt)}</Field>}
             </div>
           ) : <p className="text-sm text-ink/55">Pas encore de mission.</p>}

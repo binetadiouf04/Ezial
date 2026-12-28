@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useApp } from '@/store/AppContext';
 import { ensureOrderDeliveryCode } from '@/lib/supabaseOrders';
 import { CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
-import GuestOrderCard from '@/components/guest/GuestOrderCard';
+import { GuestTrackingCard, GuestAccountCard } from '@/components/guest/GuestOrderCard';
 import InvoiceCard from '@/components/InvoiceCard';
 import OnlinePayment from '@/components/OnlinePayment';
 import { DeliveryCodeCard } from '@/components/OrderParts';
@@ -67,7 +67,7 @@ export default function OrderConfirmationPage({ orderId }: { orderId: string }) 
 
         {shipment && !cancelled && <IntlShipmentTracking shipment={shipment} showSteps={confirmed} />}
 
-        {confirmed && <GuestOrderCard order={order} />}
+        {confirmed && <GuestTrackingCard order={order} />}
 
         <InvoiceCard order={order} draft={awaitingOnlinePayment || cancelled} showDelivery={confirmed && hasDelivery} />
 
@@ -75,6 +75,8 @@ export default function OrderConfirmationPage({ orderId }: { orderId: string }) 
           {confirmed && <button onClick={() => navigate(`/compte/commande/${order.id}`)} className="btn-primary flex-1">Suivre ma commande</button>}
           <button onClick={() => navigate('/')} className="btn-outline flex-1">Continuer mes achats</button>
         </div>
+
+        {confirmed && <GuestAccountCard order={order} />}
       </div>
     </div>
   );

@@ -11,7 +11,7 @@ import NavigationAppPicker from '@/components/NavigationAppPicker';
 import { haversineDistanceKm, formatDistanceKm, telHref, type GeoPoint } from '@/utils/geo';
 import {
   ArrowLeft, MapPin, Navigation, Phone, CheckCircle2, Package,
-  AlertTriangle, X, Camera, Clock, ChevronDown, Lock,
+  AlertTriangle, X, Clock, ChevronDown, Lock,
 } from 'lucide-react';
 
 // Ezial Livreur — une seule page par mission (demande de la propriétaire,
@@ -51,8 +51,6 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
   const [incidentComment, setIncidentComment] = useState('');
   const [deliveryCode, setDeliveryCode] = useState('');
   const [navTarget, setNavTarget] = useState<{ point: GeoPoint; label?: string } | null>(null);
-  const [proofPhoto, setProofPhoto] = useState('');
-  const [proofPhotoFile, setProofPhotoFile] = useState<File | null>(null);
   const [codeError, setCodeError] = useState('');
   const [busy, setBusy] = useState<'accept' | 'collect' | 'deliver' | null>(null);
   // Étape ouverte choisie par le livreur (sinon : la prochaine à faire).
@@ -195,7 +193,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
   };
 
   const handleComplete = async () => {
-    if (!proofPhotoFile || !deliveryCode) return;
+    if (deliveryCode.length !== 4) return;
     setBusy('deliver');
     setCodeError('');
     // Le serveur exige le statut « en livraison » : rattrapage silencieux
@@ -208,7 +206,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
         return;
       }
     }
-    const result = await completeDelivery(mission.id, deliveryCode, proofPhotoFile);
+    const result = await completeDelivery(mission.id, deliveryCode);
     setBusy(null);
     if (result.error) setCodeError(result.error);
   };
@@ -567,7 +565,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
               {/* Confirmation */}
               <div className="space-y-3 rounded-lg bg-cream/60 p-3">
                 <div>
-                  <label htmlFor="delivery-code" className="block text-sm font-medium text-ink">1. Code donné par le client</label>
+                  <label htmlFor="delivery-code" className="block text-sm font-medium text-ink">Code donné par le client</label>
                   <input
                     id="delivery-code"
                     className="input-field mt-1.5 text-center font-mono text-lg tracking-[0.5em]"
@@ -579,44 +577,10 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
                     onChange={(e) => { setDeliveryCode(e.target.value.replace(/\D/g, '')); setCodeError(''); }}
                   />
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-ink">2. Photo du colis remis</p>
-                  {proofPhoto ? (
-                    <div className="relative mt-1.5 h-36 overflow-hidden rounded-lg bg-cream">
-                      <img src={proofPhoto} alt="Preuve de livraison" className="h-full w-full object-cover" />
-                      <button
-                        onClick={() => { setProofPhoto(''); setProofPhotoFile(null); }}
-                        aria-label="Retirer la photo"
-                        className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-full text-ink/70"
-                      >
-                        <span className="rounded-full bg-white/90 p-1"><X size={16} /></span>
-                      </button>
-                    </div>
-                  ) : (
-                    <label className="mt-1.5 flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-line bg-white text-sm text-ink/60 hover:border-burgundy/30">
-                      <Camera size={18} className="text-ink/40" /> Prendre la photo
-                      <input
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            setProofPhotoFile(file);
-                            const reader = new FileReader();
-                            reader.onload = (ev) => setProofPhoto(ev.target?.result as string);
-                            reader.readAsDataURL(file);
-                          }
-                        }}
-                      />
-                    </label>
-                  )}
-                </div>
                 {codeError && <p className="text-sm text-burgundy" role="alert">{codeError}</p>}
                 <button
                   onClick={() => void handleComplete()}
-                  disabled={!deliveryCode || !proofPhotoFile || busy !== null}
+                  disabled={deliveryCode.length !== 4 || busy !== null}
                   className="btn-primary min-h-[52px] w-full text-base disabled:cursor-not-allowed"
                 >
                   <CheckCircle2 size={18} /> {busy === 'deliver' ? 'Confirmation…' : 'Confirmer la livraison'}

@@ -1,7 +1,5 @@
 import { supabase } from './supabaseClient';
 import { fetchUrgentOrderIds } from './supabaseUrgentDelivery';
-import { uploadSecurePhoto, resolveSecurePhotoUrl } from './secureStorage';
-import { optimizeImageFile } from '@/utils/imageOptimize';
 import { isRpcMissing } from './supabaseFeatureDetect';
 import {
   MISSION_STATUS,
@@ -32,7 +30,6 @@ import type { Mission } from '@/pro/data';
 export { MISSION_STATUS };
 
 interface DeliveryMissionRow extends DriverMissionRow {
-  proof_photo_path: string | null;
   accepted_at: string | null;
   picked_up_at: string | null;
 }
@@ -122,13 +119,6 @@ async function fetchMissionsDirect(rows: DeliveryMissionRow[]): Promise<Mission[
     stopsByMission.set(stop.mission_id, list);
   }
 
-  const proofUrlsByMissionId = new Map<string, string>();
-  await Promise.all(rows.map(async (row) => {
-    if (!row.proof_photo_path) return;
-    const url = await resolveSecurePhotoUrl(row.proof_photo_path);
-    if (url) proofUrlsByMissionId.set(row.id, url);
-  }));
-
   return rows.map((row) => {
     const order = ordersById.get(row.order_id);
     return buildDriverMission({
@@ -139,7 +129,6 @@ async function fetchMissionsDirect(rows: DeliveryMissionRow[]): Promise<Mission[
         : undefined,
       stops: stopsByMission.get(row.id) ?? [],
       urgent: urgentOrderIds.has(row.order_id),
-      proofPhoto: proofUrlsByMissionId.get(row.id),
     });
   });
 }
@@ -151,7 +140,7 @@ export async function fetchDriverMissions(): Promise<Mission[]> {
   const [{ data: missionRows, error: missionsError }, available] = await Promise.all([
     supabase
       .from('delivery_missions')
-      .select('id, order_id, driver_id, status, proof_photo_path, accepted_at, picked_up_at, delivered_at, created_at')
+      .select('id, order_id, driver_id, status, accepted_at, picked_up_at, delivered_at, created_at')
       .order('created_at', { ascending: false }),
     fetchAvailableMissionsFromServer(),
   ]);
@@ -204,34 +193,17 @@ export async function startMissionDelivery(missionId: string): Promise<{ error?:
   return {};
 }
 
-// Compresses the proof photo before upload (same treatment as every other
-// image in the app) — never a raw 5-10 Mo phone camera file.
-const PROOF_PHOTO_MAX_DIMENSION = 1280;
-
 // Le code de livraison du client n'est jamais lu par le navigateur du
 // livreur : seul le serveur (driver_complete_delivery) le connaît et le
 // compare, compte les erreurs et bloque après plusieurs codes incorrects.
 export async function completeMissionDelivery(
   missionId: string,
-  driverId: string,
   deliveryCode: string,
-  proofPhotoFile: File,
 ): Promise<{ error?: string }> {
-  const optimized = await optimizeImageFile(proofPhotoFile, PROOF_PHOTO_MAX_DIMENSION);
-  const token = Math.random().toString(36).slice(2, 8);
-  // The secure-photos bucket's storage policies require the path's first
-  // folder segment to equal auth.uid() — driverId here must be the real
-  // auth uid, or the upload is silently rejected by storage RLS.
-  const path = `${driverId}/delivery-proofs/${missionId}-${token}.webp`;
-  const { error: uploadError } = await uploadSecurePhoto(path, optimized);
-  if (uploadError) return { error: `Envoi de la preuve photo impossible : ${uploadError}` };
-
-  // Le serveur vérifie la mission, le code client et la preuve photo, puis
-  // enregistre la livraison : c'est lui qui décide.
+  // Le serveur vérifie la mission et le code de la cliente, puis enregistre la livraison : c'est lui qui décide (plus de photo).
   const { data, error } = await supabase.rpc('driver_complete_delivery', {
     p_mission_id: missionId,
     p_delivery_code: deliveryCode,
-    p_proof_photo_path: path,
   });
   if (error) {
     if (isRpcMissing(error)) return { error: 'La confirmation de livraison est momentanément indisponible. Contactez Ezial.' };

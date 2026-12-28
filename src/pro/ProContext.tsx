@@ -9,7 +9,6 @@ import { deleteMyAccount } from '@/lib/supabaseAccountDeletion';
 import { signInAdmin, restoreAdminSession, completeAdminMfaChallenge, type AdminScope } from '@/lib/supabaseAdminAuth';
 import { checkDriverUsername, createDriverPin, signInDriverWithPin, restoreDriverSession, type DriverLoginStatus } from '@/lib/supabaseDriverAuth';
 import { fetchDriverMissions, acceptDeliveryMission, markStopCollected, startMissionDelivery, completeMissionDelivery } from '@/lib/supabaseDriverMissions';
-import { supabase } from '@/lib/supabaseClient';
 import { getStaffSpace } from '@/lib/staffSpace';
 import { readProMarker, writeProMarker, clearProMarker, hasStoredSupabaseSession } from './proAuthMarker';
 import { retryWhileUnavailable } from './sellerSessionCore';
@@ -231,7 +230,7 @@ interface ProState extends AuthState {
   driverTransactions: DriverTransaction[];
   collectParcel: (missionId: string, shopId: string) => Promise<{ error?: string }>;
   startDelivery: (missionId: string) => Promise<{ error?: string }>;
-  completeDelivery: (missionId: string, code: string, proofPhotoFile: File) => Promise<{ error?: string }>;
+  completeDelivery: (missionId: string, code: string) => Promise<{ error?: string }>;
   reportIncident: (missionId: string, incident: Incident) => void;
   // Admin state
   allOrders: Order[];
@@ -812,11 +811,8 @@ export function ProProvider({ children }: { children: ReactNode }) {
     return {};
   }, [loadDriverMissions]);
 
-  const completeDelivery = useCallback(async (missionId: string, code: string, proofPhotoFile: File): Promise<{ error?: string }> => {
-    const { data: userData } = await supabase.auth.getUser();
-    const driverAuthId = userData.user?.id;
-    if (!driverAuthId) return { error: 'Session expirée, reconnectez-vous.' };
-    const result = await completeMissionDelivery(missionId, driverAuthId, code, proofPhotoFile);
+  const completeDelivery = useCallback(async (missionId: string, code: string): Promise<{ error?: string }> => {
+    const result = await completeMissionDelivery(missionId, code);
     if (!result.error) await loadDriverMissions();
     return result;
   }, [loadDriverMissions]);
