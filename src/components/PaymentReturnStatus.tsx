@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, Smartphone } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
 import { rememberLaunch, RETURN_POLL_MS, RETURN_POLL_WINDOW_MS, type ReturnKind, type ReturnState } from '@/lib/paymentReturn';
+import { fetchKeyFromPayment } from '@/lib/guestCheckout';
+import { TrackOrderByKey } from '@/components/guest/TrackOrder';
 import { fetchPaymentReturnStatus } from '@/lib/supabaseOrangeMoney';
 
 // Page de retour après paiement (adresse de retour Orange Money / Wave / carte Bictorys), lisible SANS connexion.
@@ -14,7 +16,8 @@ import { fetchPaymentReturnStatus } from '@/lib/supabaseOrangeMoney';
 type Result = { state: ReturnState; orderNumber: string } | 'unknown' | 'unavailable' | 'error';
 
 export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: { orderNumber: string; kind: ReturnKind; paymentRef: string | null }) {
-  const { customerUser, authLoading, navigate } = useApp();
+  const { authLoading, navigate } = useApp();
+  const [opening, setOpening] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [polling, setPolling] = useState(!!paymentRef && kind === 'retour');
   const [checking, setChecking] = useState(false);
@@ -70,9 +73,23 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
     ? known.state
     : paymentRef && result === null ? 'loading' : 'neutral';
 
-  const openOrder = () => {
-    if (customerUser) navigate(`/compte/commande/${encodeURIComponent(number)}`);
-    else navigate(`/suivi/${encodeURIComponent(number)}`); // navigateur sans la session : téléphone de la commande, ou connexion
+  // Cette page ne s'affiche que si la commande n'est PAS dans la session de ce navigateur (sinon la commande s'ouvre directement) :
+  // rester sur « /compte/commande/… » ne changeait rien, le bouton semblait mort (28 déc. 2026). Commande sans compte payée :
+  // suivi complet par sa clé ; sinon « /suivi/… » (téléphone de la commande, ou connexion).
+  // Payée sans compte : la commande s'affiche ici toute seule (Wave ramène toujours dans Safari sur iPhone).
+  const paid = state === 'paid';
+  const [guestKey, setGuestKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!paid || !paymentRef) return;
+    let cancelled = false;
+    void fetchKeyFromPayment(paymentRef).then((k) => { if (!cancelled) setGuestKey(k); });
+    return () => { cancelled = true; };
+  }, [paid, paymentRef]);
+
+  const openOrder = async () => {
+    setOpening(true);
+    const key = paymentRef ? await fetchKeyFromPayment(paymentRef) : null;
+    navigate(`/suivi/${encodeURIComponent(number)}${key ? `?cle=${key}` : ''}`);
   };
 
   let icon = <Loader2 size={34} className="animate-spin text-burgundy" aria-hidden="true" />;
@@ -101,7 +118,7 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
   }
   const waiting = state === 'pending' && kind === 'retour';
 
-  return (
+  const status = (
     <div className="container-pro max-w-xl py-8">
       <section className="card p-6 text-center" aria-labelledby="retour-paiement-titre">
         <div className="flex justify-center">{icon}</div>
@@ -126,10 +143,11 @@ export default function PaymentReturnStatus({ orderNumber, kind, paymentRef }: {
         <h2 id="retour-app-titre" className="flex items-center gap-2 text-base font-semibold text-ink">
           <Smartphone size={18} strokeWidth={1.5} className="text-burgundy" aria-hidden="true" /> Suivre votre commande
         </h2>
-        <button type="button" onClick={openOrder} disabled={authLoading} className="btn-primary mt-4 w-full gap-2">
-          {authLoading ? <Loader2 size={16} className="animate-spin" /> : null} Voir ma commande
+        <button type="button" onClick={() => void openOrder()} disabled={authLoading || opening} className="btn-primary mt-4 w-full gap-2">
+          {authLoading || opening ? <Loader2 size={16} className="animate-spin" /> : null} Voir ma commande
         </button>
       </section>
     </div>
   );
+  return guestKey ? <TrackOrderByKey orderNumber={number} trackingKey={guestKey} thanks fallback={status} /> : status;
 }

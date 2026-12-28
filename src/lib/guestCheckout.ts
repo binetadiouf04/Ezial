@@ -85,6 +85,14 @@ export async function fetchTrackingLink(supabaseOrderId: string, orderNumber: st
   return error || typeof data !== 'string' ? null : trackingLink(orderNumber, data);
 }
 
+/** Page de retour du paiement, ouverte dans un autre navigateur : clé de suivi d'une commande sans compte déjà payée. */
+export async function fetchKeyFromPayment(paymentRef: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.rpc('payment_tracking_key', { p_ref: paymentRef });
+    return error || typeof data !== 'string' ? null : data;
+  } catch { return null; }
+}
+
 export async function trackOrder(orderNumber: string, by: { key: string } | { phone: string }): Promise<TrackResult> {
   try {
     const { data, error } = await supabase.rpc('track_order', { p_order_number: orderNumber, p_key: 'key' in by ? by.key : null, p_phone: 'phone' in by ? by.phone : null });

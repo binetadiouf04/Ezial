@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Package } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useApp } from '@/store/AppContext';
 import { staffSpaceOrigin } from '@/lib/staffSpace';
 import CustomerAuthPanel from '@/components/CustomerAuthPanel';
@@ -61,12 +61,16 @@ export default function OrderAccessNotice({ orderId }: { orderId: string }) {
     );
   }
 
+  // Connectée, mais commande d'un autre compte ou passée sans compte : le téléphone de la commande suffit.
   return (
-    <div className="container-pro py-20 text-center">
-      <Package size={42} className="mx-auto text-ink/20" aria-hidden="true" />
-      <h1 className="mt-4 text-base font-semibold text-ink">Commande introuvable dans ce compte</h1>
-      <p className="mt-1 text-sm text-ink/60">Connectez-vous avec le compte utilisé pour la commande {number}.</p>
-      <button type="button" onClick={() => navigate('/profil')} className="btn-outline mt-6">Mes commandes</button>
+    <div className="container-pro max-w-md py-8">
+      <div className="mb-5 text-center">
+        <h1 className="font-display text-2xl font-semibold text-ink">Suivre ma commande</h1>
+        <p className="mt-1 font-mono text-sm text-ink/55">{number}</p>
+        <p className="mt-2 text-sm text-ink/60">Cette commande n’est pas dans votre compte. Entrez le téléphone donné à la commande.</p>
+      </div>
+      <TrackOrderForm orderNumber={number} onFound={setFound} />
+      <button type="button" onClick={() => navigate('/profil')} className="mt-4 w-full text-center text-sm font-medium text-burgundy hover:underline">Voir les commandes de mon compte</button>
     </div>
   );
 }
