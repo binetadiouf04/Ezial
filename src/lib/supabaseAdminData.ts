@@ -175,6 +175,11 @@ export interface AdminOrderDetail {
   giftMessage: string | null;
   giftWrap: boolean;
   giftWrapFee: number;
+  /** Promotions et codes déduits des produits, puis de la livraison (0 : aucune ligne affichée). */
+  discountAmount: number;
+  deliveryDiscount: number;
+  /** « Offre « Première commande » », « Code EZIAL2500 »… ; vide si la réduction vient du prix promo d'un article. */
+  promotionLabel: string;
   /** Livraison urgente : supplément (déjà compris dans totalAmount), 0 sinon. Jour et créneau : preferredDelivery*. */
   urgentFee: number;
 }
@@ -214,6 +219,12 @@ export async function fetchAdminOrderDetail(orderId: string): Promise<AdminOrder
     if (!primaryImageByProduct.has(pid)) primaryImageByProduct.set(pid, resolveImageUrl(img.storage_path as string));
   }
   const saleModeByProduct = new Map<string, string | null>((productRows ?? []).map((p) => [p.id as string, (p.sale_mode as string | null) ?? null]));
+
+  let promotionLabel = order.promo_code ? `Code ${order.promo_code}` : '';
+  if (!promotionLabel && order.promotion_id) {
+    const { data: promo } = await supabase.from('promotions').select('name').eq('id', order.promotion_id).maybeSingle();
+    promotionLabel = promo?.name ? `Offre « ${promo.name} »` : 'Offre Ezial';
+  }
 
   const restorable = new Set((restorableIds ?? []) as string[]);
   const shopsGrouped: AdminOrderShopGroup[] = orderShopRows.map((sr) => ({
@@ -263,6 +274,9 @@ export async function fetchAdminOrderDetail(orderId: string): Promise<AdminOrder
     giftMessage: firstString(order.gift_message),
     giftWrap: Boolean(order.gift_wrap),
     giftWrapFee: (order.gift_wrap_fee as number) ?? 0,
+    discountAmount: Number(order.discount_amount) || 0,
+    deliveryDiscount: Number(order.delivery_discount) || 0,
+    promotionLabel,
     urgentFee: urgentFeeOfRow(order),
   };
 }

@@ -34,6 +34,13 @@ T -f tests/30-reglages.sql
 echo "== Retour arrière"
 T -f tests/90-retour-arriere.sql
 
+echo "== Créneau normal à partir de demain (creneau-a-partir-de-demain.sql), appliqué deux fois"
+S -f $SQL/lancement-livraison-urgente.sql
+S -f $SQL/creneau-a-partir-de-demain.sql
+S -f $SQL/creneau-a-partir-de-demain.sql
+T -f tests/95-demain.sql
+T -f tests/20-apres.sql
+
 echo
 ok=$(grep -c "^OK" "$LOG.res"); ko=$(grep -cE "ÉCHEC|ERROR" "$LOG.res")
 echo "Bilan : $ok OK, $ko échec(s)"

@@ -129,10 +129,22 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
             <span className="text-ink/55">Total produits</span>
             <span className="font-medium text-ink">{formatFCFA(order.productsSubtotal)}</span>
           </div>
+          {order.discountAmount > 0 && (
+            <div className="flex justify-between gap-3 text-sm">
+              <span className="text-ink/55">Réduction{order.promotionLabel && order.deliveryDiscount === 0 ? ` · ${order.promotionLabel}` : ''}</span>
+              <span className="flex-shrink-0 font-medium text-green-700">- {formatFCFA(order.discountAmount)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-sm">
             <span className="text-ink/55">Livraison Ezial</span>
             <span className="font-medium text-ink">{order.deliveryFee > 0 ? formatFCFA(order.deliveryFee) : 'Gratuit'}</span>
           </div>
+          {order.deliveryDiscount > 0 && (
+            <div className="flex justify-between gap-3 text-sm">
+              <span className="text-ink/55">Livraison offerte{order.promotionLabel ? ` · ${order.promotionLabel}` : ''}</span>
+              <span className="flex-shrink-0 font-medium text-green-700">- {formatFCFA(order.deliveryDiscount)}</span>
+            </div>
+          )}
           {order.urgentFee > 0 && (
             <div className="flex justify-between text-sm">
               <span className="text-ink/55">Livraison urgente</span>

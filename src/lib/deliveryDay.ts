@@ -14,3 +14,22 @@ export function formatDeliveryDay(value: string | null | undefined): string {
 export function formatDeliveryWish(date: string | null | undefined, window: string | null | undefined): string {
   return [formatDeliveryDay(date), (window ?? '').trim()].filter(Boolean).join(' · ');
 }
+
+const DAY_MS = 86_400_000;
+const isoDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+
+/** Jours proposés en livraison normale : à partir de DEMAIN à Dakar (UTC toute l'année), quel que soit le fuseau du téléphone. */
+export const NORMAL_DELIVERY_DAYS = 30;
+export function normalDeliveryDays(now: number = Date.now(), count = NORMAL_DELIVERY_DAYS): string[] {
+  return Array.from({ length: count }, (_, i) => isoDay(now + (i + 1) * DAY_MS));
+}
+
+/** Aujourd'hui, un jour passé ou trop lointain : refusé (aujourd'hui = livraison urgente seulement ; la base le vérifie aussi). */
+export function isNormalDeliveryDay(date: string | null | undefined, now: number = Date.now()): boolean {
+  return Boolean(date) && normalDeliveryDays(now).includes(date as string);
+}
+
+/** « Demain · mardi 29 décembre », puis « mercredi 30 décembre ». */
+export function normalDayLabel(date: string, now: number = Date.now()): string {
+  return date === isoDay(now + DAY_MS) ? `Demain · ${formatDeliveryDay(date)}` : formatDeliveryDay(date);
+}
