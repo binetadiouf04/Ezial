@@ -100,3 +100,12 @@ export const URGENT_DELIVERY_FEE_FCFA = 500;
 
 /** Libellé commun (récapitulatif, facture, suivi). */
 export const URGENT_LABEL = 'Livraison urgente';
+
+/**
+ * Seule la livraison urgente payée est prioritaire : en cours et urgente d'abord, puis l'ordre habituel.
+ * Un créneau souhaité ne donne aucune priorité (règle de la personne, 28 déc. 2026). Livrée = plus de priorité.
+ */
+export function urgentFirst(a: { urgent?: boolean; step: string }, b: { urgent?: boolean; step: string }): number {
+  const rank = (m: { urgent?: boolean; step: string }) => (m.urgent === true && m.step !== 'delivered' ? 0 : 1);
+  return rank(a) - rank(b);
+}
