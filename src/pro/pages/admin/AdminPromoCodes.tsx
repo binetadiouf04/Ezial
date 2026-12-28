@@ -154,7 +154,7 @@ export default function AdminPromoCodes() {
                 <p className="text-xs text-ink/50 mt-0.5">
                   {c.discountType === 'percent' ? `-${c.discountValue}%` : `-${formatFCFA(c.discountValue)}`}
                   {c.minOrderAmount ? ` · min. ${formatFCFA(c.minOrderAmount)}` : ''}
-                  {c.endDate ? ` · jusqu'au ${new Date(c.endDate).toLocaleDateString('fr-FR')}` : ''}
+                  {c.endDate ? ` · jusqu'au ${new Date(c.endDate).toLocaleDateString('fr-FR', { timeZone: 'Africa/Dakar' })}` : ''}
                 </p>
               </div>
               <button onClick={() => startEdit(c)} className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-ink/40 hover:bg-cream"><Pencil size={14} /></button>

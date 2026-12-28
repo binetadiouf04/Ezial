@@ -148,7 +148,9 @@ export interface Order {
 }
 
 interface AppState {
-  route: string; navigate: (route: string) => void;
+  route: string;
+  /** replace : la page courante est remplacée dans l'historique (le bouton « Retour » n'y revient pas). */
+  navigate: (route: string, options?: { replace?: boolean }) => void;
   // « Retour » cohérent sur tout le site : revient à la page précédente du
   // site quand il y en a une (le client retrouve exactement où il était),
   // sinon va vers `fallback` (accueil par défaut) — par exemple après être
@@ -641,11 +643,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, [catalogLoading, catalogFresh, catalogProducts]);
 
-  const navigate = useCallback((r: string) => {
+  const navigate = useCallback((r: string, options?: { replace?: boolean }) => {
     // Boutique et compte cliente ouverts séparément : la page est relue avec le bon compte.
     if (changesAccount(window.location.pathname, r)) { window.location.assign(r); return; }
-    rememberBeforePush();
-    pushPage(r);
+    if (options?.replace === true) {
+      window.history.replaceState({ ezialIdx: currentHistoryIndex() }, '', r);
+    } else {
+      rememberBeforePush();
+      pushPage(r);
+    }
     syncAfterPush();
     setRoute(r);
     setCategoryDrawerOpen(false);

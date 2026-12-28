@@ -60,6 +60,8 @@ test('panier, favoris et commandes suivent la création du compte', () => {
 
 test('le bandeau cookies ne cache jamais les boutons d’achat sur téléphone', () => {
   assert.match(src('../components/ConsentBanner.tsx'), /className="consent-bar /);
+  assert.match(src('../pages/CheckoutPage.tsx'), /sticky bottom-\[var\(--consent-bar-h,0px\)\]/, 'le bandeau ne cache pas « Payer »');
+  assert.match(src('../index.css'), /html\.has-consent-bar body/);
   assert.match(src('../index.css'), /html\.has-mobile-buy-bar \.consent-bar \{\s*bottom: var\(--mobile-buy-bar-h/);
   assert.match(src('../components/AddedToCartSheet.tsx'), /z-\[65\]/); // panneau du panier au-dessus du bandeau (z-60)
 });

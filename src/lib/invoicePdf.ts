@@ -94,7 +94,7 @@ export async function createInvoicePdf(invoice: Invoice): Promise<{ blob: Blob; 
   text('EZIAL', MARGIN, 26, { size: 20, bold: true, serif: true, color: BURGUNDY, space: 2.4 });
   text('Facture', RIGHT, 19, { size: 9, color: GREY, align: 'right' });
   text(invoice.number, RIGHT, 24.5, { size: 10, bold: true, align: 'right' });
-  text(new Date(invoice.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }), RIGHT, 29.5, { size: 9, color: GREY, align: 'right' });
+  text(new Date(invoice.date).toLocaleDateString('fr-FR', { timeZone: 'Africa/Dakar', day: 'numeric', month: 'long', year: 'numeric' }), RIGHT, 29.5, { size: 9, color: GREY, align: 'right' });
 
   // ── Facturé à / Paiement ──────────────────────────────────────────────
   y = 48;

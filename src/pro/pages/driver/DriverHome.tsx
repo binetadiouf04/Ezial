@@ -1,3 +1,4 @@
+import { sameDakarDay } from '@/lib/dakarTime';
 import { useState, useEffect } from 'react';
 import UrgentBadge from '@/components/UrgentBadge';
 import { usePro } from '../../ProContext';
@@ -23,7 +24,7 @@ export default function DriverHome() {
 
   const completedToday = completedMissions.filter((m) => {
     if (!m.deliveredAt) return false;
-    return new Date(m.deliveredAt).toDateString() === new Date().toDateString();
+    return sameDakarDay(new Date(m.deliveredAt), new Date());
   }).length;
 
   const toCollectCount = availableMissions.length + activeMissions.filter((m) => m.step === 'to_collection').length;

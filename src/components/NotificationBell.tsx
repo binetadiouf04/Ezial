@@ -8,11 +8,12 @@ import {
   type AppNotification,
 } from '@/lib/supabaseNotifications';
 
-function formatDateTime(iso: string): string {
+// Espaces boutique et livreur : heure de Dakar ; cliente : heure de son appareil.
+function formatDateTime(iso: string, audience: BellAudience): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleString('fr-FR', { timeZone: audience === 'customer' ? undefined : 'Africa/Dakar', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 // Private per-user notification history — same shape/behavior as
@@ -127,7 +128,7 @@ export default function NotificationBell({ onNavigate, audience = 'customer' }: 
                     <p className="text-sm font-medium text-ink">{n.title}</p>
                   </div>
                   {n.body && <p className="text-xs text-ink/55 line-clamp-3">{n.body}</p>}
-                  <p className="text-[11px] text-ink/35">{formatDateTime(n.createdAt)}</p>
+                  <p className="text-[11px] text-ink/35">{formatDateTime(n.createdAt, audience)}</p>
                 </button>
               ))}
             </div>

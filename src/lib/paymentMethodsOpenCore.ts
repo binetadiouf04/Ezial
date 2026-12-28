@@ -6,3 +6,11 @@ export function visibleMethodIds(ids: string[], open: OpenPaymentMethods | null)
   if (!open) return ids.filter((id) => id !== 'wave');
   return ids.filter((id) => (id === 'wave' ? open.wave : id === 'orange_money' ? open.orangeMoney : true));
 }
+
+/**
+ * Moyen coché : uniquement celui que la cliente a touché, et seulement s'il est (encore) proposé.
+ * Rien d'avance (demande de la personne, 28 déc. 2026) : null = elle doit choisir.
+ */
+export function selectedMethodId(shown: string[], chosen: string | null): string | null {
+  return chosen && shown.includes(chosen) ? chosen : null;
+}

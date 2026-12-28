@@ -1,3 +1,4 @@
+import OrderToPay from '@/components/OrderToPay';
 import { useEffect, useRef } from 'react';
 import { trackCommerce } from '@/lib/tracking';
 import { linesToTrackItems } from '@/lib/trackingItems';
@@ -40,6 +41,7 @@ export default function CartPage() {
     return (
       <div className="container-pro py-12">
         <h1 className="section-title mb-8">Mon panier</h1>
+        <OrderToPay />
         <div className="flex flex-col items-center justify-center py-24 text-center">
           <ShoppingBag size={42} className="text-ink/20" />
           <p className="mt-4 text-sm text-ink/60">Votre panier est vide</p>

@@ -6,7 +6,7 @@ import { supabase } from './supabaseClient';
 // par défaut, et la base refuse de toute façon un moyen fermé.
 import type { OpenPaymentMethods } from './paymentMethodsOpenCore';
 export type { OpenPaymentMethods } from './paymentMethodsOpenCore';
-export { visibleMethodIds } from './paymentMethodsOpenCore';
+export { selectedMethodId, visibleMethodIds } from './paymentMethodsOpenCore';
 
 export async function fetchOpenPaymentMethods(): Promise<OpenPaymentMethods | null> {
   const { data, error } = await supabase.rpc('payment_methods_open');

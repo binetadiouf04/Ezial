@@ -36,6 +36,12 @@ export function canResumePayment(o: PaymentFields, now: number): boolean {
   return Date.parse(o.paymentDeadline as string) - now >= 60_000;
 }
 
+/** Commande la plus récente encore payable (il reste au moins une minute), sinon null. */
+export function orderAwaitingPayment<T extends PaymentFields & { date?: string }>(orders: readonly T[], now: number): T | null {
+  return [...orders].filter((o) => canResumePayment(o, now))
+    .sort((a, b) => Date.parse(b.date ?? '') - Date.parse(a.date ?? ''))[0] ?? null;
+}
+
 export type BadgeTone = 'success' | 'warning' | 'info' | 'danger' | 'neutral';
 
 export function paymentBadge(o: PaymentFields, now: number): { label: string; tone: BadgeTone } {

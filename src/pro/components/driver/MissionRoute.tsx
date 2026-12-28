@@ -51,12 +51,15 @@ function StopIcon({ kind, className }: { kind: MissionRouteStop['kind']; classNa
 export default function MissionRoute(props: Props) {
   const { route, outForDelivery } = props;
   // Itinéraire : le livreur choisit Google Maps, Plans (Apple) ou Waze ; aucune application n'est imposée.
-  const [navOpen, setNavOpen] = useState(false);
+  // Chaque arrêt restant a son itinéraire : le livreur choisit l'ordre des collectes (28 déc. 2026).
+  const [navStop, setNavStop] = useState<MissionRouteStop | null>(null);
   const done = new Set(route.stops.filter((s) => s.done).map((s) => s.seq));
   const ready = new Set(route.stops.filter((s) => s.ready).map((s) => s.seq));
   const next = nextRouteStop(route.stops, { done, ready, outForDelivery });
   const nextStop = route.stops.find((s) => s.seq === next.seq);
   const nextDetail = nextStop ? stopDetail(nextStop, props) : '';
+
+  const pendingPickups = route.stops.filter((s) => s.kind === 'pickup' && !s.done).length;
 
   const doneLabel = (s: MissionRouteStop) => (s.kind === 'client' ? 'Livré' : s.kind === 'hub' ? 'Étape passée' : 'Récupéré');
 
@@ -71,7 +74,7 @@ export default function MissionRoute(props: Props) {
 
       {nextStop && !(nextStop.kind === 'client' && nextStop.done) && (
         <div className="rounded-xl bg-burgundy p-4 text-cream shadow-sm" role="status">
-          <p className="text-xs font-semibold uppercase tracking-wider text-cream/70">Prochain arrêt · n° {nextStop.seq}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-cream/70">{pendingPickups > 1 && nextStop.kind === 'pickup' ? 'Arrêt conseillé' : 'Prochain arrêt'} · n° {nextStop.seq}</p>
           <p className="mt-1 flex items-start gap-1.5 text-base font-semibold">
             <StopIcon kind={nextStop.kind} className="mt-1 flex-shrink-0 text-cream/80" /> {stopTitle(nextStop)}
           </p>
@@ -84,14 +87,15 @@ export default function MissionRoute(props: Props) {
           )}
           <button
             type="button"
-            onClick={() => setNavOpen(true)}
+            onClick={() => setNavStop(nextStop)}
             className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-cream text-base font-semibold text-burgundy"
           >
             <Navigation size={18} strokeWidth={1.75} /> Itinéraire
           </button>
-          {navOpen && <NavigationAppPicker target={{ latitude: nextStop.lat, longitude: nextStop.lng }} label={stopTitle(nextStop)} onClose={() => setNavOpen(false)} />}
         </div>
       )}
+
+      {pendingPickups > 1 && <p className="text-sm text-ink/70">Récupérez les colis dans l'ordre de votre choix.</p>}
 
       <ol className="space-y-2">
         {route.stops.map((s) => {
@@ -100,7 +104,7 @@ export default function MissionRoute(props: Props) {
           const detail = stopDetail(s, props);
           let status: { text: string; cls: string };
           if (s.done) status = { text: doneLabel(s), cls: 'text-green-700' };
-          else if (isNext) status = { text: next.waiting ? 'Prochain arrêt · en attente de la boutique' : 'Prochain arrêt', cls: 'text-burgundy-ruby' };
+          else if (isNext) status = { text: `${pendingPickups > 1 && s.kind === 'pickup' ? 'Arrêt conseillé' : 'Prochain arrêt'}${next.waiting ? ' · en attente de la boutique' : ''}`, cls: 'text-burgundy-ruby' };
           else if (waiting) status = { text: 'En attente de la boutique', cls: 'text-orange-700' };
           else status = { text: 'À venir', cls: 'text-ink/50' };
           return (
@@ -137,6 +141,16 @@ export default function MissionRoute(props: Props) {
                   </span>
                 </p>
               </div>
+              {!s.done && !isNext && (
+                <button
+                  type="button"
+                  onClick={() => setNavStop(s)}
+                  aria-label={`Itinéraire vers ${stopTitle(s)}`}
+                  className="flex min-h-[44px] flex-shrink-0 items-center gap-1.5 px-1 text-sm font-medium text-burgundy"
+                >
+                  <Navigation size={16} strokeWidth={1.75} /> Itinéraire
+                </button>
+              )}
             </li>
           );
         })}
@@ -147,6 +161,7 @@ export default function MissionRoute(props: Props) {
         Trajet de référence facturé au client : {route.usesHub ? 'collectes → siège → client' : 'collectes → client'}.{' '}
         Votre trajet jusqu'au premier retrait n'est pas compté.
       </p>
+      {navStop && <NavigationAppPicker target={{ latitude: navStop.lat, longitude: navStop.lng }} label={stopTitle(navStop)} onClose={() => setNavStop(null)} />}
     </section>
   );
 }

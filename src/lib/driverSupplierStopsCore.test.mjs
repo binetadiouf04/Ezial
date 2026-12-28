@@ -50,3 +50,13 @@ test('départ en livraison : débloqué sans arrêt, bloqué tant qu\'un arrêt 
   assert.deepEqual(supplierStopsProgress([{ status: 'picked_up' }, { status: 'pending' }]), { collected: 1, total: 2 });
   assert.equal(SUPPLIERS_FIRST_MESSAGE, 'Collectez d\'abord tous les fournisseurs.');
 });
+
+test("article seulement chez le fournisseur : pas de passage en boutique (commande 87, 28 déc. 2026)", async () => {
+  const { shopsServedBySuppliers } = await import('./driverSupplierStopsCore.ts');
+  const four = { kind: 'pickup', shopIds: [] };
+  const client = { kind: 'client', shopIds: [] };
+  assert.deepEqual(shopsServedBySuppliers(['a'], [four, client], 1), ['a']);
+  assert.deepEqual(shopsServedBySuppliers(['a', 'b'], [four, { kind: 'pickup', shopIds: ['b'] }, client], 1), ['a'], 'la boutique en stock reste à visiter');
+  assert.deepEqual(shopsServedBySuppliers(['a'], [four, client], 0), [], 'sans arrêt fournisseur : écran habituel');
+  assert.deepEqual(shopsServedBySuppliers(['a'], null, 1), [], 'sans itinéraire : écran habituel');
+});

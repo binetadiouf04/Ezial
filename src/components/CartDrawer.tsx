@@ -1,3 +1,4 @@
+import OrderToPay from './OrderToPay';
 import { X, ShoppingBag, Plus, Minus, Trash2 } from 'lucide-react';
 import WaistEditor from './WaistEditor';
 import { isBayaProduct, lineNeedsWaist } from '@/lib/waistMeasure';
@@ -35,6 +36,7 @@ export default function CartDrawer() {
         </div>
         {cart.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+            <OrderToPay onOpen={() => setCartOpen(false)} />
             <ShoppingBag size={36} className="text-ink/20" /><p className="text-sm text-ink/60">Votre panier est vide.</p>
             <button onClick={() => { setCartOpen(false); navigate('/'); }} className="btn-outline mt-2">Découvrir les produits</button>
           </div>

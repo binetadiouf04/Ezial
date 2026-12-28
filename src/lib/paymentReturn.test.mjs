@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { attemptView, isReturnState, parseReturnParams, RETRY_AFTER_MS } from './paymentReturn.ts';
+import { readFileSync } from 'node:fs';
+import { attemptView, canReopenPayment, isReturnState, parseReturnParams, RETRY_AFTER_MS } from './paymentReturn.ts';
 
 const REF = '0206ea40-54a8-40b8-b180-ea41f19e2868';
 const NOW = Date.parse('2026-11-25T15:13:00Z');
@@ -45,4 +46,22 @@ test('pas encore lancé : QR / Max It ; aucune tentative : lancement', () => {
   assert.equal(attemptView({ ...base, status: null, hasValidQr: false }), 'start');
   assert.equal(attemptView({ ...base, status: 'initiated', hasValidQr: false }), 'start');
   assert.equal(attemptView({ ...base, hasValidQr: false }), 'start');
+});
+
+test("revenue sans avoir payé : on peut rouvrir le même paiement, jamais s'il est confirmé ou périmé", () => {
+  const ok = { late: false, launchedHere: true, status: 'pending', hasValidQr: true, resumable: true };
+  assert.equal(canReopenPayment(ok), true);
+  assert.equal(canReopenPayment({ ...ok, launchedHere: false }), false, 'retour envoyé par le fournisseur : on vérifie');
+  for (const status of ['confirmed', 'duplicate', 'superseded', 'expired', null]) assert.equal(canReopenPayment({ ...ok, status }), false, String(status));
+  assert.equal(canReopenPayment({ ...ok, hasValidQr: false }), false);
+  assert.equal(canReopenPayment({ ...ok, resumable: false }), false);
+  assert.equal(canReopenPayment({ ...ok, late: true }), false);
+});
+
+test("rouvrir Max It ne crée jamais de second paiement", () => {
+  const src = readFileSync(new URL('../components/OrangeMoneyPayment.tsx', import.meta.url), 'utf8');
+  const bloc = src.slice(src.indexOf('if (canReopenPayment('), src.indexOf('id="om-verif-title"'));
+  assert.match(bloc, /href=\{retryLink\}/);
+  assert.match(bloc, /Ne payez pas à nouveau/);
+  assert.doesNotMatch(bloc, /start\(\)/);
 });

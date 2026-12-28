@@ -69,3 +69,18 @@ test('isWaveLink : seulement du https chez wave.com', () => {
   assert.equal(isWaveLink(null), false);
   assert.equal(isWaveLink(42), false);
 });
+
+test('commande à payer retrouvée depuis un panier vide : la plus récente encore payable, jamais une payée ou annulée', async () => {
+  const { orderAwaitingPayment } = await import('./orderPayment.ts');
+  const now = Date.parse('2026-12-28T16:07:00Z');
+  const o = (id, x = {}) => ({ id, date: '2026-12-28T16:06:00Z', paymentStatus: 'pending', paymentRequired: true, orderStatus: 'confirmed', paymentDeadline: '2026-12-28T16:36:00Z', ...x });
+  assert.equal(orderAwaitingPayment([], now), null);
+  assert.equal(orderAwaitingPayment([o('vieille', { date: '2026-12-28T16:00:00Z' }), o('103')], now).id, '103');
+  assert.equal(orderAwaitingPayment([o('payee', { paymentStatus: 'paid' }), o('annulee', { orderStatus: 'cancelled' }), o('expiree', { paymentDeadline: '2026-12-28T16:07:30Z' })], now), null);
+});
+
+test('la commande remplace la page de paiement dans l’historique (retour de Wave)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../pages/CheckoutPage.tsx', import.meta.url), 'utf8');
+  assert.match(src, /navigate\(`\/commande\/\$\{order\.id\}`, \{ replace: true \}\)/);
+});

@@ -19,7 +19,7 @@ export default function InvoiceCard({ order, className = '', draft = false, show
   const deliveryWhen = order.preference?.type === 'preferred' && order.preference.date
     ? formatDeliveryWish(order.preference.date, order.preference.window)
     : 'dès que possible';
-  const date = new Date(invoice.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = new Date(invoice.date).toLocaleDateString('fr-FR', { timeZone: 'Africa/Dakar', day: 'numeric', month: 'long', year: 'numeric' });
   const hasSeveralShops = invoice.groups.length > 1;
 
   return (

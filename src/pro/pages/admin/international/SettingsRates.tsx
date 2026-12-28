@@ -11,7 +11,7 @@ import { useIntlSave } from './useIntlSave';
 type Reload = () => Promise<void>;
 
 const fmtRate = (n: number | null) => (n === null ? '—' : `${n.toLocaleString('fr-FR', { maximumFractionDigits: 4 })} FCFA`);
-const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR', { timeZone: 'Africa/Dakar', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
 function RateRow({ rate, reload }: { rate: AdminFxRate; reload: Reload }) {
   const s = useIntlSave(reload);
