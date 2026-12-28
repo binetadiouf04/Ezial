@@ -134,7 +134,8 @@ export const categories: Category[] = [
     { id: 'mains-et-pieds', label: 'Manucure & Pédicure' },
   ]},
   { id: 'parfums', label: 'Parfums & Senteurs', subcategories: [
-    { id: 'parfums-femme', label: 'Parfums Femme' }, { id: 'parfums-homme', label: 'Parfums Homme' },
+    // « Parfums » : tous les parfums, dont les mixtes (src/shared/subcategories.js).
+    { id: 'parfums', label: 'Parfums' }, { id: 'parfums-femme', label: 'Parfums Femme' }, { id: 'parfums-homme', label: 'Parfums Homme' },
     { id: 'huiles-brumes', label: 'Huiles & Brumes' }, { id: 'encens-parfums-maison', label: 'Encens & Parfums de maison' },
   ]},
   { id: 'bijoux', label: 'Bijoux & Accessoires', subcategories: [
@@ -163,7 +164,7 @@ export const categories: Category[] = [
   // personne, 15 déc. 2026). Pas de sous-catégorie ; l'occasion et le
   // destinataire sont des caractéristiques (filters.ts). Titre et
   // description de page : CATEGORY_HEADINGS / CATEGORY_TITLES (seoText.js).
-  { id: 'gift-box', label: 'Gift Box', subcategories: [] },
+  { id: 'gift-box', label: 'Coffrets cadeaux', subcategories: [] },
   // « Autres » : tout produit qui n'entre dans aucune catégorie ci-dessus.
   // Pas de sous-catégorie ; le vendeur nomme et décrit librement le produit.
   // Titre et description de page : CATEGORY_HEADINGS (src/shared/seoText.js).
@@ -250,6 +251,7 @@ export const homeCircleTiles: HomeCircleTile[] = [
   { id: 'voile', label: 'Voile', image: discover15, route: '/recherche?q=voile' },
   { id: 'abaya', label: 'Abaya', image: discover16, route: '/recherche?q=abaya' },
   { id: 'soins-capillaires', label: 'Soins capillaires', image: discover17, route: '/categorie/beaute/soins-capillaires' },
+  { id: 'parfums', label: 'Parfums', image: '', route: '/categorie/parfums/parfums' },
   { id: 'parfums-femme', label: 'Parfums Femme', image: discover18, route: '/categorie/parfums/parfums-femme' },
   { id: 'parfums-homme', label: 'Parfums Homme', image: discover19, route: '/categorie/parfums/parfums-homme' },
   { id: 'encens', label: 'Encens', image: discover20, route: '/categorie/parfums/encens-parfums-maison' },

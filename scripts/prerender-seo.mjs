@@ -23,6 +23,7 @@
 // on either side.
 //
 // Usage: node scripts/prerender-seo.mjs   (after `vite build`)
+import { inSubcategory } from '../src/shared/subcategories.js';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
@@ -124,13 +125,13 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const CATEGORY_LABELS = {
   vetements: 'Vêtements', chaussures: 'Chaussures', sacs: 'Sacs & Maroquinerie',
   beaute: 'Beauté', parfums: 'Parfums & Senteurs', bijoux: 'Bijoux & Accessoires', lingerie: 'Pyjamas & Lingerie',
-  enfants: 'Enfants', tissus: 'Tissus', 'gift-box': 'Gift Box', autres: 'Autres',
+  enfants: 'Enfants', tissus: 'Tissus', 'gift-box': 'Coffrets cadeaux', autres: 'Autres',
 };
 const SUBCATEGORY_LABELS = {
   femme: 'Femme', homme: 'Homme',
   'sacs-a-main': 'Sacs à main', 'sacs-bandouliere': 'Sacs bandoulière', pochette: 'Pochette', portefeuilles: 'Portefeuilles', 'sacs-a-dos': 'Sacs à dos',
   maquillage: 'Maquillage', skincare: 'Skincare', 'soins-capillaires': 'Soins capillaires', hygiene: 'Hygiène & soins corporels', 'appareils-beaute': 'Appareils de beauté', 'mains-et-pieds': 'Manucure & Pédicure',
-  'parfums-femme': 'Parfums Femme', 'parfums-homme': 'Parfums Homme', 'huiles-brumes': 'Huiles & Brumes', 'encens-parfums-maison': 'Encens & Parfums de maison',
+  parfums: 'Parfums', 'parfums-femme': 'Parfums Femme', 'parfums-homme': 'Parfums Homme', 'huiles-brumes': 'Huiles & Brumes', 'encens-parfums-maison': 'Encens & Parfums de maison',
   colliers: 'Colliers', bracelets: 'Bracelets', bagues: 'Bagues', 'boucles-oreilles': "Boucles d'oreilles", montres: 'Montres', lunettes: 'Lunettes', baya: 'Baya', 'ensemble-parure': 'Ensemble / Parure',
   'accessoires-mode': 'Accessoires de mode',
   cosmetiques: 'Cosmétiques', 'habits-filles': 'Habits filles', 'habits-garcons': 'Habits garçons', bebes: 'Bébés',
@@ -464,10 +465,13 @@ for (const [categoryId, menuLabel] of Object.entries(CATEGORY_LABELS)) {
     return false;
   });
 
+  // « Parfums » réunit tous les parfums, même quand aucun produit ne porte exactement cette rubrique.
+  if (categoryId === 'parfums' && !subIds.includes('parfums') && categoryProducts.some((p) => inSubcategory(p, 'parfums', 'parfums'))) subIds.push('parfums');
+
   const buildCategoryPage = (subId) => {
     const sub = subId ? (SUBCATEGORY_LABELS[subId] ?? subId) : null;
     const canonical = sub ? `${SITE_URL}/categorie/${categoryId}/${subId}/` : `${SITE_URL}/categorie/${categoryId}/`;
-    const scoped = subId ? categoryProducts.filter((p) => p.subcategory === subId) : categoryProducts;
+    const scoped = categoryProducts.filter((p) => inSubcategory(p, categoryId, subId));
     const title = categoryTitleFor(categoryId, categoryLabel, sub);
     const description = categoryDescriptionFor(categoryId, menuLabel, sub);
     const breadcrumbItems = [

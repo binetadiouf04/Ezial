@@ -54,18 +54,21 @@ test('épuisés toujours après les autres, ordre conservé, aucun produit perdu
   assert.deepEqual(soldOutLast(l).map((p) => p.id), [2, 3, 5, 1, 4]);
 });
 
-test('menus : seulement les rubriques qui ont des produits', async () => {
-  const { withProducts } = await import('./liveCategories.ts');
-  const cats = [
-    { id: 'vetements', label: 'V', subcategories: [{ id: 'femme', label: 'F' }, { id: 'homme', label: 'H' }] },
-    { id: 'chaussures', label: 'C', subcategories: [{ id: 'femme', label: 'F' }] },
-    { id: 'tissus', label: 'T', subcategories: [] },
-  ];
-  const got = withProducts(cats, [{ category: 'vetements', subcategory: 'femme' }]);
-  assert.deepEqual(got.map((c) => c.id), ['vetements', 'tissus']);
-  assert.deepEqual(got[0].subcategories.map((s) => s.id), ['femme']);
-  assert.equal(withProducts(cats, []).length, 3); // catalogue pas encore chargé
-  assert.deepEqual(withProducts([cats[1]], [{ category: 'vetements' }], 'femme')[0].subcategories.map((s) => s.id), ['femme']);
+test('menus : toutes les rubriques restent visibles, même vides (demande de la personne, 28 déc. 2026)', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const f of ['../components/Header.tsx', '../components/MobileCategoryDrawer.tsx', '../components/CategorySidebar.tsx', '../pages/CategoryPage.tsx']) {
+    assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /withProducts|liveCategories/);
+  }
+});
+
+test('« Parfums » : tous les parfums, y compris mixtes ou sans rubrique, jamais les brumes ni les bougies', async () => {
+  const { inSubcategory } = await import('../shared/subcategories.js');
+  const p = (subcategory, category = 'parfums') => ({ category, subcategory });
+  for (const s of ['', undefined, 'parfums', 'parfums-femme', 'parfums-homme']) assert.equal(inSubcategory(p(s), 'parfums', 'parfums'), true);
+  for (const s of ['huiles-brumes', 'encens-parfums-maison']) assert.equal(inSubcategory(p(s), 'parfums', 'parfums'), false);
+  assert.equal(inSubcategory(p(''), 'parfums', 'parfums-femme'), false);
+  assert.equal(inSubcategory(p(''), 'parfums', undefined), true);
+  assert.equal(inSubcategory(p('', 'vetements'), 'parfums', 'parfums'), false);
 });
 
 test('versement fournisseur : détail lisible, jamais « [object Object] »', async () => {
