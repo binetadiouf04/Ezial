@@ -184,6 +184,7 @@ export interface Mission {
   collections: { shopId: string; stopId?: string; shopName: string; area: string; address: string; latitude?: number; longitude?: number; status: OrderStatus; collected: boolean; collectedAt?: string; parcelCount: number }[];
   destination: string;
   destinationAddress?: string;
+  destinationNotes?: string; // point de repère et consignes du client (mission attribuée seulement)
   // Mirrors orders.latitude/longitude — the exact point the customer
   // dropped a pin on at checkout (see CheckoutPage's geolocation capture),
   // never a re-geocoded approximation of the text address.

@@ -61,7 +61,7 @@ type OrderRow = MissionDestination & Partial<MissionCustomer> & { id: string };
 // non attribuée (repli tant que la fonction serveur n'est pas installée).
 const DESTINATION_COLUMNS = 'id, order_number, neighborhood, delivery_address, delivery_latitude, delivery_longitude, preferred_delivery_slot, preferred_delivery_date';
 // Mission attribuée au livreur : il doit pouvoir joindre le client.
-const ASSIGNED_ORDER_COLUMNS = `${DESTINATION_COLUMNS}, first_name, last_name, phone`;
+const ASSIGNED_ORDER_COLUMNS = `${DESTINATION_COLUMNS}, first_name, last_name, phone, delivery_notes`;
 
 async function fetchAvailableMissionsFromServer(): Promise<{ missions: Mission[] } | { unavailable: true }> {
   const { data, error } = await supabase.rpc('driver_available_missions');
@@ -135,7 +135,7 @@ async function fetchMissionsDirect(rows: DeliveryMissionRow[]): Promise<Mission[
       row,
       destination: order,
       customer: isMissionAssigned(row) && order
-        ? { first_name: order.first_name ?? null, last_name: order.last_name ?? null, phone: order.phone ?? null }
+        ? { first_name: order.first_name ?? null, last_name: order.last_name ?? null, phone: order.phone ?? null, delivery_notes: order.delivery_notes ?? null }
         : undefined,
       stops: stopsByMission.get(row.id) ?? [],
       urgent: urgentOrderIds.has(row.order_id),

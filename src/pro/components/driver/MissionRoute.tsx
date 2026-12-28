@@ -17,6 +17,7 @@ interface Props {
   /** Quartier et adresse du client, déjà connus de la mission. */
   destination?: string;
   destinationAddress?: string;
+  destinationNotes?: string;
 }
 
 const kmFormat = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -37,7 +38,7 @@ function stopDetail(s: MissionRouteStop, props: Props): string {
     if (s.names.length > 0) parts.push(`récupérer aussi : ${s.names.join(', ')}`);
     return parts.filter(Boolean).join(' · ');
   }
-  if (s.kind === 'client') return [props.destination, props.destinationAddress].filter(Boolean).join(' · ');
+  if (s.kind === 'client') return [props.destination, props.destinationAddress, props.destinationNotes].filter(Boolean).join(' · ');
   return '';
 }
 
