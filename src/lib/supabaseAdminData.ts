@@ -3,6 +3,7 @@ import { isUrgentRow, urgentFeeOfRow } from './urgentDelivery';
 import { normalizeStoredWaist } from '@/lib/waistMeasure';
 import { isDeletedShop, DELETED_SHOP_NAME } from './deletedShop';
 import { resolveImageUrl } from './supabaseCatalog';
+import { paidAfterwards, type PaidOrderRef } from './failedOrdersCore';
 
 // Real Supabase-backed admin data — orders/order_shops/order_items/shops/
 // products read directly, scoped to a verified admin (see the RLS
@@ -115,6 +116,61 @@ export async function fetchAdminOrders(): Promise<AdminOrderSummary[]> {
   ]);
   if (error || !data) return [];
   return (data as OrderRow[]).map((row) => mapOrderSummary(row, activeDeliveryIds));
+}
+
+/** Articles d'une liste de commandes (photo figée au moment de la commande). Vide si la lecture échoue : la liste reste utilisable. */
+export interface AdminOrderPreviewItem { name: string; imageUrl: string; options: string; quantity: number }
+
+export async function fetchOrderPreviewItems(orderIds: string[]): Promise<Record<string, AdminOrderPreviewItem[]>> {
+  const out: Record<string, AdminOrderPreviewItem[]> = {};
+  const chunks: string[][] = [];
+  for (let i = 0; i < orderIds.length; i += 80) chunks.push(orderIds.slice(i, i + 80));
+  const parts = await Promise.all(chunks.map((ids) => supabase.from('order_items')
+    .select('order_id, product_name, image_url, selected_options, quantity').in('order_id', ids).order('created_at', { ascending: true })));
+  for (const { data } of parts) {
+    for (const r of data ?? []) {
+      (out[r.order_id as string] ??= []).push({
+        name: (r.product_name as string) ?? '',
+        imageUrl: r.image_url ? resolveImageUrl(r.image_url as string) : '',
+        options: Object.values((r.selected_options as Record<string, unknown> | null) ?? {}).filter((v) => typeof v === 'string' && v).join(' · '),
+        quantity: Number(r.quantity ?? 1),
+      });
+    }
+  }
+  return out;
+}
+
+export interface AdminFailedOrder extends AdminOrderSummary {
+  phone: string | null;
+  firstName: string;
+  paymentMethod: string;
+  neighborhood: string;
+  /** Numéro de la commande payée ensuite par la même cliente, sinon null. */
+  recoveredBy: string | null;
+}
+
+/** Commandes jamais payées (exclues des autres listes) : les 100 plus récentes. */
+export async function fetchAdminFailedOrders(): Promise<AdminFailedOrder[]> {
+  const [failed, paid] = await Promise.all([
+    supabase.from('orders').select('*').eq('payment_required', true).is('paid_processed_at', null).order('created_at', { ascending: false }).limit(100),
+    supabase.from('orders').select('order_number, created_at, phone, customer_id').not('paid_processed_at', 'is', null).order('created_at', { ascending: false }).limit(500),
+  ]);
+  if (failed.error) throw new Error(failed.error.message);
+  const refs: PaidOrderRef[] = (paid.data ?? []).map((r) => ({
+    orderNumber: r.order_number as string, createdAt: r.created_at as string, phone: r.phone as string | null, customerId: r.customer_id as string | null,
+  }));
+  return ((failed.data ?? []) as OrderRow[]).map((row) => {
+    const summary = mapOrderSummary(row, new Set());
+    const phone = firstString(row.phone);
+    return {
+      ...summary,
+      phone,
+      firstName: firstString(row.first_name) ?? '',
+      paymentMethod: firstString(row.payment_method) ?? '',
+      neighborhood: firstString(row.neighborhood) ?? '',
+      recoveredBy: paidAfterwards({ id: row.id, createdAt: row.created_at, status: summary.status, phone, customerId: firstString(row.customer_id) }, refs)?.orderNumber ?? null,
+    };
+  });
 }
 
 export interface AdminOrderItem {
