@@ -77,13 +77,6 @@ export function TrackedOrderView({ order, link, thanks = false }: { order: Track
       </header>
       <div className="space-y-4">
         {live && order.deliveryCode && <DeliveryCodeCard code={order.deliveryCode} />}
-        {link && !cancelled && (
-          <section className="card p-5" aria-labelledby="suivi-garder">
-            <h2 id="suivi-garder" className="text-sm font-semibold text-ink">Retrouver ma commande</h2>
-            <p className="mb-3 mt-1 text-sm text-ink/60">Vous n’avez pas de compte ? Copiez le lien pour revoir votre commande quand vous voulez.</p>
-            <SaveTrackingLink link={link} />
-          </section>
-        )}
         {live && order.international && (
           <section className="card p-5"><h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Truck size={15} className="text-burgundy" aria-hidden="true" /> Retrait GP{order.international.city ? ` à ${order.international.city}` : ''}</h2>
             <p className="mt-2 text-sm text-ink/65">Si vous avez donné un e-mail, vous êtes prévenue à l’expédition puis à l’arrivée du colis. Une question ? contact@ezial.net</p></section>
@@ -124,6 +117,7 @@ export function TrackedOrderView({ order, link, thanks = false }: { order: Track
           </ul>
           <p className="mt-4 flex justify-between border-t border-line pt-3 text-sm font-semibold text-ink"><span>Total, livraison comprise</span><span>{formatFCFA(order.total)}</span></p>
         </section>
+        {link && !cancelled && <section className="card px-5 py-2" aria-label="Lien de suivi"><SaveTrackingLink link={link} /></section>}
       </div>
     </div>
   );

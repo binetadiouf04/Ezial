@@ -219,7 +219,7 @@ function AddressesTab() {
 
 export default function ProfilePage() {
   const { route, orders, patchOrder, favorites, navigate, catalogProducts, customerUser, authLoading, signOutCustomerAccount, updateCustomerAccount, deleteCustomerAccount, changePassword } = useApp();
-  const [tab, setTab] = useState<Tab>('orders');
+  const [tab, setTab] = useState<Tab>(() => (route.includes('creer=1') ? 'info' : 'orders'));
   // Paiement Orange Money lancé depuis ce navigateur et pas encore confirmé : la liste affiche
   // « Vérification du paiement » (jamais « Payer maintenant ») et relit l'état toutes les 5 s.
   const verifyingIds = orders
@@ -323,8 +323,7 @@ export default function ProfilePage() {
     { id: 'orders', label: 'Mes commandes', icon: ShoppingBag },
     { id: 'favorites', label: 'Mes favoris', icon: Heart },
     { id: 'addresses', label: 'Mes adresses', icon: MapPin },
-    // Sans compte : ni e-mail ni mot de passe à gérer ; la carte « Garder tout au même endroit » les remplace.
-    ...(isGuest ? [] : [{ id: 'info' as const, label: 'Mes informations', icon: User }]),
+    { id: 'info', label: 'Mes informations', icon: User },
   ];
 
   const validate = (): boolean => {
@@ -385,6 +384,7 @@ export default function ProfilePage() {
           <div className="flex-1 min-w-0">
             <h1 className="font-display text-xl font-semibold text-ink">{customerUser.firstName} {customerUser.lastName}</h1>
             <p className="text-sm text-ink/55 truncate">{customerUser.email || customerUser.phone}</p>
+            {isGuest && tab !== 'info' && <button onClick={() => setTab('info')} className="-mb-1 py-1 text-sm font-medium text-burgundy hover:underline">Créer un compte</button>}
           </div>
           <div className="text-right flex-shrink-0">
             <p className="text-2xl font-semibold text-ink">{orders.length}</p>
@@ -392,14 +392,6 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
-
-      {isGuest && (
-        <section className="mb-6 rounded-2xl border border-line bg-cream/60 p-5 sm:p-6" aria-labelledby="profil-invitee">
-          <h2 id="profil-invitee" className="font-display text-xl font-semibold text-ink">Vous commandez sans compte</h2>
-          <p className="mb-4 mt-1 text-sm text-ink/65">Vos commandes sont visibles sur cet appareil seulement. Avec un compte gratuit, elles vous suivent partout, avec vos favoris, votre panier et les codes promo.</p>
-          <div className="max-w-md"><GuestAccountForm onLogin={() => setGuestLogin(true)} /></div>
-        </section>
-      )}
 
       {/* Navigation */}
       <div className="flex gap-5 border-b border-line mb-6 overflow-x-auto">
@@ -489,7 +481,15 @@ export default function ProfilePage() {
       {tab === 'addresses' && <AddressesTab />}
 
       {/* === MES INFORMATIONS === */}
-      {tab === 'info' && (
+      {/* Commande sans compte : même page que tout le monde ; cet onglet sert à créer le compte. */}
+      {tab === 'info' && isGuest && (
+        <section className="max-w-lg" aria-labelledby="creer-compte">
+          <h2 id="creer-compte" className="mb-4 font-display text-xl font-semibold text-ink">Créer un compte</h2>
+          <GuestAccountForm email={orders.find((o) => o.customer.email)?.customer.email ?? ''} onLogin={() => setGuestLogin(true)} />
+        </section>
+      )}
+
+      {tab === 'info' && !isGuest && (
         <div className="space-y-6">
           {/* Informations personnelles */}
           <div className="card p-5 space-y-4">

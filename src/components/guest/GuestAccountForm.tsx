@@ -54,7 +54,7 @@ export default function GuestAccountForm({ email: initialEmail = '', onLogin }: 
           <span>{error}{taken && onLogin && <> <button type="button" onClick={onLogin} className="font-medium underline">Se connecter</button></>}</span>
         </p>
       )}
-      <button type="submit" disabled={submitting} className="btn-primary w-full">{submitting ? <><Loader2 size={16} className="animate-spin" /> Création…</> : 'Créer mon compte gratuit'}</button>
+      <button type="submit" disabled={submitting} className="btn-primary w-full">{submitting ? <><Loader2 size={16} className="animate-spin" /> Création…</> : 'Créer mon compte'}</button>
       {onLogin && !taken && <button type="button" onClick={onLogin} className="w-full text-center text-xs font-medium text-burgundy hover:underline">J’ai déjà un compte</button>}
     </form>
   );
