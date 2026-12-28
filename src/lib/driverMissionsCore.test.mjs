@@ -118,6 +118,8 @@ test('sans compte : lien à copier, compte tout en bas, retour seulement après 
   assert.doesNotMatch(read('../components/guest/GuestOrderCard.tsx'), /GuestAccountForm/);
   const profile = read('../pages/ProfilePage.tsx');
   assert.doesNotMatch(profile, /Vous commandez sans compte/);
+  for (const p of ['../components/guest/GuestOrderCard.tsx', '../pages/ProfilePage.tsx']) assert.match(read(p), /<CreateAccountRow /);
+  assert.match(read('../components/guest/CreateAccountRow.tsx'), /GUEST_ACCOUNT_BENEFIT/);
   assert.match(profile, /\{ id: 'info', label: 'Mes informations'/);
   assert.match(detail, /\{received && \(\s*<button onClick=\{\(\) => setClaimModal\('retour_echange'\)/);
 });

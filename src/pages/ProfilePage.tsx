@@ -10,6 +10,8 @@ import { canResumePayment, paymentPhase } from '@/lib/orderPayment';
 import { readLaunch } from '@/lib/paymentReturn';
 import { fetchOrderPaymentState } from '@/lib/supabaseOrangeMoney';
 import GuestAccountForm from '@/components/guest/GuestAccountForm';
+import CreateAccountRow from '@/components/guest/CreateAccountRow';
+import { GUEST_ACCOUNT_BENEFIT } from '@/lib/guestCheckoutCore';
 import CustomerAuthPanel from '@/components/CustomerAuthPanel';
 import PasswordField from '@/components/PasswordField';
 import PhoneField from '@/components/PhoneField';
@@ -384,13 +386,13 @@ export default function ProfilePage() {
           <div className="flex-1 min-w-0">
             <h1 className="font-display text-xl font-semibold text-ink">{customerUser.firstName} {customerUser.lastName}</h1>
             <p className="text-sm text-ink/55 truncate">{customerUser.email || customerUser.phone}</p>
-            {isGuest && tab !== 'info' && <button onClick={() => setTab('info')} className="-mb-1 py-1 text-sm font-medium text-burgundy hover:underline">Créer un compte</button>}
           </div>
           <div className="text-right flex-shrink-0">
             <p className="text-2xl font-semibold text-ink">{orders.length}</p>
             <p className="text-xs text-ink/50">Commande{orders.length > 1 ? 's' : ''}</p>
           </div>
         </div>
+        {isGuest && tab !== 'info' && <div className="-mb-3 mt-4 border-t border-line pt-1"><CreateAccountRow onClick={() => setTab('info')} /></div>}
       </div>
 
       {/* Navigation */}
@@ -484,7 +486,8 @@ export default function ProfilePage() {
       {/* Commande sans compte : même page que tout le monde ; cet onglet sert à créer le compte. */}
       {tab === 'info' && isGuest && (
         <section className="max-w-lg" aria-labelledby="creer-compte">
-          <h2 id="creer-compte" className="mb-4 font-display text-xl font-semibold text-ink">Créer un compte</h2>
+          <h2 id="creer-compte" className="font-display text-xl font-semibold text-ink">Créer un compte</h2>
+          <p className="mb-4 mt-1 text-sm text-ink/60">{GUEST_ACCOUNT_BENEFIT}</p>
           <GuestAccountForm email={orders.find((o) => o.customer.email)?.customer.email ?? ''} onLogin={() => setGuestLogin(true)} />
         </section>
       )}

@@ -80,3 +80,6 @@ export function readTrackResult(raw: unknown): TrackResult {
     },
   };
 }
+
+/** Pourquoi créer un compte, en une phrase (commande, « Mon compte », formulaire). Les codes promo sont réservés aux comptes. */
+export const GUEST_ACCOUNT_BENEFIT = 'Codes promo, et vos commandes et favoris sur tous vos appareils.';
