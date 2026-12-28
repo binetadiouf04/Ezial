@@ -10,7 +10,10 @@ import { canSellerCancel } from '@/lib/sellerCancelCore';
 import { restoreOrderShop } from '@/lib/supabaseSellerOrders';
 import UrgentBadge from '@/components/UrgentBadge';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
-import { ArrowLeft, Store, CreditCard, Phone, Loader2, Truck, Clock, Gift, Printer, Ban, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Store, CreditCard, Phone, Loader2, Truck, Clock, Gift, Printer, Ban, RotateCcw, MessageCircle } from 'lucide-react';
+import { fetchAdminTrackingLink } from '@/lib/supabaseAdminFailedOrders';
+import { trackingMessage } from '@/lib/failedOrdersCore';
+import { whatsappLink } from '@/lib/sellerContactCore';
 import { fetchTicket, type TicketDetail } from '@/lib/supabaseOps';
 import ShippingLabelPrint from '@/components/labels/ShippingLabelPrint';
 
@@ -50,6 +53,10 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
     if ('error' in result) setLabelError(result.error);
     else setLabelTicket(result);
   };
+  // Cliente sans compte : son lien de suivi (avec le code de livraison), à lui renvoyer sur WhatsApp.
+  const [tracking, setTracking] = useState('');
+  useEffect(() => { setTracking(''); if (order) void fetchAdminTrackingLink(orderId, order.orderNumber).then((l) => setTracking(l ?? '')); }, [order, orderId]);
+  const trackingUrl = tracking && order ? whatsappLink(order.customerPhone, trackingMessage(order.customerName.split(' ')[0], tracking)) : null;
   const closeLabel = useCallback(() => setLabelTicket(null), []);
 
   const load = useCallback(async () => {
@@ -108,6 +115,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
             <p className="text-xs text-ink/45">Client</p>
             <p className="text-sm font-medium text-ink">{order.customerName}</p>
             {order.customerPhone && <p className="text-xs text-ink/45 flex items-center gap-1 mt-0.5"><Phone size={11} /> {order.customerPhone}</p>}
+            {trackingUrl && <a href={trackingUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-burgundy"><MessageCircle size={15} aria-hidden="true" /> Envoyer le suivi</a>}
           </div>
           <div>
             <p className="text-xs text-ink/45">Date</p>
