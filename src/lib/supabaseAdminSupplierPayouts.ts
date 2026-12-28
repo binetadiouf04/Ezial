@@ -11,7 +11,7 @@ export type ManualPayoutMethod = 'orange_money' | 'wave' | 'especes' | 'virement
 export type SupplierIncidentKind = 'unavailable_after_payment' | 'wrong_item' | 'defective' | 'late' | 'other';
 export type SupplierRefundStatus = 'none' | 'to_refund' | 'refunded';
 
-export interface SupplierPayoutEvent { event: string; at: string; detail: string | null }
+export interface SupplierPayoutEvent { event: string; at: string; detail: unknown }
 
 export interface SupplierPayout {
   id: string;

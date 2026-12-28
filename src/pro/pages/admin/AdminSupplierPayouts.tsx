@@ -1,3 +1,4 @@
+import { payoutEventDetail } from '@/lib/payoutEventCore';
 import { useCallback, useEffect, useState } from 'react';
 import { StatusChip } from '../../components/StatusChip';
 import { formatDateTime, formatFCFA } from '../../data';
@@ -193,7 +194,7 @@ function PayoutCard({ p, onChanged }: { p: SupplierPayout; onChanged: () => void
     <div className="card p-4">
       <button className="flex w-full items-center gap-3 text-left" onClick={() => setOpen((o) => !o)}>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-ink">{p.supplier_name || 'Fournisseur inconnu'} · {formatFCFA(p.amount)}</p>
+          <p className="break-words text-sm font-semibold text-ink">{p.supplier_name || 'Fournisseur inconnu'} · {formatFCFA(p.amount)}</p>
           <p className="mt-0.5 text-xs text-ink/45">
             {p.request_reference ? `Demande ${p.request_reference} · ` : ''}{PROVIDER_LABELS[p.provider] ?? p.provider} · {p.mode === 'automatic' ? 'Automatique' : 'Manuel'} · Créé le {formatDateTime(p.created_at)}
           </p>
@@ -228,7 +229,7 @@ function PayoutCard({ p, onChanged }: { p: SupplierPayout; onChanged: () => void
             {p.events.length === 0 ? <p className="text-xs text-ink/45">Aucun événement.</p> : (
               <ul className="space-y-1 text-xs text-ink/70">
                 {p.events.map((e, i) => (
-                  <li key={i}><span className="text-ink/45">{formatDateTime(e.at)}</span> · {EVENT_LABELS[e.event] ?? e.event}{e.detail ? ` — ${e.detail}` : ''}</li>
+                  <li key={i}><span className="text-ink/45">{formatDateTime(e.at)}</span> · {EVENT_LABELS[e.event] ?? e.event}{payoutEventDetail(e.detail) && ` : ${payoutEventDetail(e.detail)}`}</li>
                 ))}
               </ul>
             )}

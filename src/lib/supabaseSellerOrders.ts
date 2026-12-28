@@ -293,18 +293,12 @@ export async function advanceOrderShopStatus(orderShopId: string, nextStatus: Se
 export { canSellerCancel, cancelReasonLabels, type CancelReason };
 const isMissingFunction = isMissingCancelFunction;
 
-let cancelAvailable: boolean | null = null;
+// La fonction d'annulation est en production depuis longtemps : plus d'appel de contrôle volontairement refusé à chaque
+// ouverture (il remplissait les journaux d'erreurs « Choisissez un motif d'annulation. »).
+let cancelAvailable = true;
 
-/**
- * La fonction d'annulation existe-t-elle en base ? Appel de contrôle sans motif : la fonction répond par une erreur
- * métier (« Choisissez un motif… ») si elle est installée, PGRST202 sinon. Résultat gardé pour la session.
- */
-export async function isSellerCancelAvailable(): Promise<boolean> {
-  if (cancelAvailable !== null) return cancelAvailable;
-  const { error } = await supabase.rpc('seller_cancel_order_shop', { p_order_shop_id: '00000000-0000-0000-0000-000000000000', p_reason: null, p_note: null });
-  if (isMissingFunction(error)) { cancelAvailable = false; return false; }
-  cancelAvailable = true;
-  return true;
+export function isSellerCancelAvailable(): Promise<boolean> {
+  return Promise.resolve(cancelAvailable);
 }
 
 export interface CancelOrderShopResult {
