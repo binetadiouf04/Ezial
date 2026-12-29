@@ -4,6 +4,8 @@ import { trackCommerce } from '@/lib/tracking';
 import { linesToTrackItems } from '@/lib/trackingItems';
 import { useApp } from '@/store/AppContext';
 import WaistEditor from '@/components/WaistEditor';
+import AttentionNotice from '@/components/AttentionNotice';
+import { goToProblem, useAttentionNotice } from '@/lib/useAttentionNotice';
 import { isBayaProduct, lineNeedsWaist, optionsLine } from '@/lib/waistMeasure';
 import { shopPath } from '@/lib/shopUrl';
 import { productPath } from '@/lib/productUrl';
@@ -28,6 +30,17 @@ export default function CartPage() {
   // Article devenu épuisé, ou quantité au-delà du stock : signalé sur sa ligne
   // et commande bloquée (create_order() le refuserait de toute façon).
   const hasStockIssue = cart.some((item) => lineStockIssue(catalogProducts.find((p) => p.id === item.productId), item, getShop(item.shopId)) !== null);
+
+  // Bouton toujours actif : s'il y a un problème, on le dit et on montre l'article concerné.
+  const { notice, show: showNotice, hide: hideNotice } = useAttentionNotice();
+  const goToCheckout = () => {
+    const problem = hasMockItem ? 'Retirez les produits de démonstration pour commander.'
+      : missingWaist ? 'Indiquez le tour de taille de la baya pour continuer.'
+      : hasStockIssue ? 'Un article est épuisé ou en stock insuffisant : retirez-le ou réduisez la quantité.' : null;
+    if (!problem) { navigate('/checkout'); return; }
+    showNotice(problem);
+    goToProblem('[data-cart-problem]');
+  };
 
   // Panier consulté : une fois par visite de la page, seulement s'il contient des articles.
   const viewCartSent = useRef(false);
@@ -57,6 +70,7 @@ export default function CartPage() {
   return (
     <div className="container-pro py-8">
       <h1 className="section-title mb-8">Mon panier</h1>
+      <AttentionNotice notice={notice} onClose={hideNotice} />
 
       {cart.length === 0 ? (
         <div className="card p-8 text-center mb-6">
@@ -86,7 +100,11 @@ export default function CartPage() {
                       const stockIssue = lineStockIssue(product, item, shop);
                       const lineMax = rules ? null : availableStock(product, item.variants, item.variantId);
                       return (
-                        <div key={index} className="flex gap-4">
+                        <div
+                          key={index}
+                          data-cart-problem={isMock || stockIssue || lineNeedsWaist(item, product) ? '' : undefined}
+                          className={`flex gap-4 ${notice && (isMock || stockIssue || lineNeedsWaist(item, product)) ? 'to-fix' : ''}`}
+                        >
                           <SmartImage src={product.thumbnailUrl || product.images[0]} alt="" className="h-24 w-20 flex-shrink-0 rounded-lg object-cover" />
                           <div className="flex-1 min-w-0">
                             <button onClick={() => navigate(productPath(product))} className="text-sm font-medium text-ink leading-snug line-clamp-2 hover:text-burgundy">{product.name}</button>
@@ -168,7 +186,7 @@ export default function CartPage() {
                   <span className="font-semibold">{ORDERING_CLOSED_TITLE}.</span> {ORDERING_CLOSED_TEXT}
                 </p>
               )}
-              <button onClick={() => navigate('/checkout')} disabled={hasMockItem || missingWaist || hasStockIssue || orderingClosed} className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed">Passer la commande <ChevronRight size={16} /></button>
+              <button onClick={goToCheckout} disabled={orderingClosed} className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed">Passer la commande <ChevronRight size={16} /></button>
               {!customerUser && guest === 'open' && <p className="text-center text-xs text-ink/60">Sans créer de compte : nom, téléphone, adresse, c’est tout.</p>}
               <button onClick={() => navigate('/')} className="btn-ghost w-full">Continuer mes achats</button>
             </div>

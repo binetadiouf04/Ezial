@@ -193,6 +193,30 @@
   .slide-in-right {
     animation: slideInRight 0.3s cubic-bezier(0.16,1,0.3,1) both;
   }
+  /* Message « il manque… » : apparaît puis tremble une fois, pour être vu. */
+  .attention-pop {
+    animation: attentionPop 0.5s ease both;
+  }
+  /* Champ ou choix à corriger dans le parcours d'achat. */
+  .to-fix {
+    @apply rounded-lg bg-red-50 p-3 ring-2 ring-red-600;
+  }
+  .to-fix-input,
+  .to-fix-input input {
+    border-color: rgb(220 38 38);
+    background-color: rgb(254 242 242);
+  }
+  .to-fix-text {
+    @apply flex items-start gap-1.5 text-sm font-semibold text-red-700;
+  }
+  @keyframes attentionPop {
+    0% { opacity: 0; transform: translateY(-16px); }
+    40% { opacity: 1; transform: translateY(0); }
+    55% { transform: translateX(-6px); }
+    70% { transform: translateX(6px); }
+    85% { transform: translateX(-3px); }
+    100% { opacity: 1; transform: none; }
+  }
   @keyframes fadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -208,6 +232,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .attention-pop {
+    animation: none;
+  }
   .marquee-track {
     animation: none !important;
   }
