@@ -84,9 +84,8 @@ export function TrackedOrderView({ order, link, thanks = false, payKey }: { orde
         {awaiting && !payable && <p className="mt-2 text-sm text-ink/65">Le paiement n’est pas encore confirmé. Terminez-le sur le téléphone utilisé pour commander.</p>}
       </header>
       <div className="space-y-4">
-        {payable && (inApp && link
-          ? <OpenInBrowser link={payMethod ? `${link}&payer=${payMethod}` : link} browser={inApp}><PayByLink orderNumber={order.orderNumber} trackingKey={payKey} total={order.total} deadline={order.paymentDeadline} /></OpenInBrowser>
-          : <PayByLink orderNumber={order.orderNumber} trackingKey={payKey} total={order.total} deadline={order.paymentDeadline} startWith={payMethod} />)}
+        {payable && <PayByLink orderNumber={order.orderNumber} trackingKey={payKey} total={order.total} deadline={order.paymentDeadline} startWith={payMethod} />}
+        {payable && inApp && link && <OpenInBrowser link={link} browser={inApp} />}
         {live && order.deliveryCode && <DeliveryCodeCard code={order.deliveryCode} />}
         {live && order.international && (
           <section className="card p-5"><h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Truck size={15} className="text-burgundy" aria-hidden="true" /> Retrait GP{order.international.city ? ` à ${order.international.city}` : ''}</h2>

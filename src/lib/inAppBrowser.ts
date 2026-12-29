@@ -1,6 +1,6 @@
-// Navigateurs intégrés à une application (Instagram, Facebook, TikTok, Snapchat). Constat du 29 déc. 2026 : les 4 clientes
-// qui ont commandé depuis Instagram ou Facebook n'ont pas pu payer, car ces navigateurs n'ouvrent pas Wave ni Max It.
-// On leur propose donc d'ouvrir la page de paiement dans Safari ou Chrome. Fonctions pures, testées.
+// Navigateurs intégrés à une application (Instagram, Facebook, TikTok, Snapchat). Le paiement y marche souvent (Wave payé depuis
+// Instagram le 29 déc. 2026), mais bien moins qu'ailleurs : on y ajoute un secours pour continuer la même commande dans Safari
+// ou Chrome si l'application de paiement ne s'ouvre pas. Fonctions pures, testées.
 
 export interface InAppBrowser { app: 'Instagram' | 'Facebook' | 'TikTok' | 'Snapchat'; os: 'ios' | 'android' | 'autre' }
 

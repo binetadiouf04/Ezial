@@ -29,14 +29,18 @@ test('ouverture dans le vrai navigateur : seulement une adresse d’Ezial, clé 
   assert.equal(externalBrowserUrl('https://autre-site.com/', 'ios'), null);
 });
 
-test('parcours : aucun paiement lancé dans un navigateur intégré, et une commande en attente est reprise', () => {
+test('Snapchat reconnu (appareil réel du 29 déc.)', () => {
+  assert.equal(detectInAppBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.4 Mobile/15E148 Snapchat/14.37.1.0 (like Safari/8624.1.16.10.6)')?.app, 'Snapchat');
+});
+
+test('parcours : le paiement se lance directement partout, Safari n’est qu’un secours, et une commande en attente est reprise', () => {
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
-  assert.match(read('../components/OnlinePayment.tsx'), /<InAppPayRedirect/);
-  assert.match(read('../components/guest/TrackOrder.tsx'), /<OpenInBrowser/);
-  // Ouverture automatique de Safari : une seule fois, et jamais sur Android.
+  const pay = read('../components/OnlinePayment.tsx');
+  assert.match(pay, /<WavePayment \{\.\.\.props\}/); // jamais remplacé ni détourné dans Instagram
+  assert.match(pay, /<InAppPayHelp/);
   const open = read('../components/guest/OpenInBrowser.tsx');
-  assert.match(open, /browser\.os !== 'ios'/);
-  assert.match(open, /sessionStorage\.getItem\(key\)\) return/);
+  assert.doesNotMatch(open, /location\.(assign|href)|useEffect/); // jamais ouvert tout seul
+  assert.match(read('../components/guest/TrackOrder.tsx'), /payable && <PayByLink/);
   assert.match(read('../components/WavePayment.tsx'), /<ChangePaymentMethod/);
   assert.match(read('../pages/CheckoutPage.tsx'), /commandes à payer/);
 });
