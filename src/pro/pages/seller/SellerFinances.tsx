@@ -4,6 +4,8 @@ import { formatFCFA, formatDate } from '../../data';
 import { fetchSellerFinances, type SellerTransactionRow } from '@/lib/supabaseSellerFinances';
 import { fetchSellerSubscription } from '@/lib/supabaseSellerSubscription';
 import { FREE_COMMISSION_PERCENT, PREMIUM_COMMISSION_PERCENT } from '@/data/subscriptionPlans';
+import { fetchOfficialSupplierShares } from '@/lib/supabaseMoneySplit';
+import { supplierTotals, type SupplierShare } from '@/lib/moneySplitCore';
 import FinanceSummary from '../../components/FinanceSummary';
 import { StatusChip } from '../../components/StatusChip';
 import { Wallet, TrendingUp, Calendar, RefreshCw } from 'lucide-react';
@@ -47,6 +49,8 @@ export default function SellerFinances() {
   const [alreadyPaid, setAlreadyPaid] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [commissionRate, setCommissionRate] = useState<number | null>(null);
+  // Ezial Boutique : part des fournisseurs, à ne jamais compter comme l'argent d'Ezial. Vide pour les autres boutiques.
+  const [shares, setShares] = useState<SupplierShare[]>([]);
   const [payments, setPayments] = useState<PaymentsState>({ kind: 'missing' });
 
   // Real financial history for the signed-in seller's real Supabase shop —
@@ -63,8 +67,10 @@ export default function SellerFinances() {
       fetchSellerFinances(sellerSupabaseShopId),
       fetchSellerSubscription(sellerSupabaseShopId),
       loadPaymentsState(sellerSupabaseShopId),
-    ]).then(([summary, sub, paymentsState]) => {
+      sellerShopIsOfficial ? fetchOfficialSupplierShares() : Promise.resolve([]),
+    ]).then(([summary, sub, paymentsState, supplierShares]) => {
       if (cancelled) return;
+      setShares(supplierShares);
       setPayments(paymentsState);
       setTransactions(summary.transactions);
       setGrossTotal(summary.grossTotal);
@@ -85,6 +91,13 @@ export default function SellerFinances() {
   };
 
   const commissionHint = commissionRate === 0 ? 'Aucune commission' : `${commissionRate ?? FREE_COMMISSION_PERCENT} %, déduite automatiquement`;
+
+  // Seulement les ventes affichées ici : une commande annulée ou retirée du registre ne compte pas.
+  const listedOrders = new Set(transactions.filter((t) => t.payout !== 'cancelled').map((t) => t.orderId));
+  const countedShares = shares.filter((s) => listedOrders.has(s.orderId));
+  const suppliers = supplierTotals(countedShares);
+  const suppliersTotal = suppliers.reduce((sum, s) => sum + s.amount, 0);
+  const salesTotal = transactions.filter((t) => t.payout !== 'cancelled').reduce((sum, t) => sum + t.net, 0);
 
   const now = Date.now();
   const weeklyNet = transactions
@@ -127,6 +140,19 @@ export default function SellerFinances() {
         />
       )}
       {payments.kind === 'ready' && payments.error && <p className="text-sm text-burgundy">{payments.error}</p>}
+
+      {suppliers.length > 0 && (
+        <section className="space-y-3" aria-labelledby="part-fournisseurs">
+          <h2 id="part-fournisseurs" className="text-sm font-semibold text-ink">À qui est l’argent des ventes</h2>
+          <FinanceSummary
+            rows={[
+              { label: 'Total des ventes', value: salesTotal },
+              ...suppliers.map((s) => ({ label: s.name, value: -s.amount, hint: s.costMissing ? 'Prix d’achat manquant' : s.unpaid > 0 ? `Reste à payer : ${formatFCFA(s.unpaid)}` : 'Fournisseur payé' })),
+              { label: 'Reste à Ezial', value: salesTotal - suppliersTotal, accent: true },
+            ]}
+          />
+        </section>
+      )}
 
       {/* Solde (sans module paiements : déjà affiché par « Mes paiements » sinon) */}
       {payments.kind !== 'ready' && (
@@ -189,8 +215,11 @@ export default function SellerFinances() {
                 </div>
                 <div className="space-y-1 text-sm">
                   <div className="flex justify-between"><span className="text-ink/55">Vente</span><span className="font-medium text-ink">{formatFCFA(t.gross)}</span></div>
-                  <div className="flex justify-between"><span className="text-ink/55">Commission Ezial</span><span className="font-medium text-ink/50">-{formatFCFA(t.commission)}</span></div>
-                  <div className="flex justify-between border-t border-line pt-1"><span className="font-medium text-ink">Montant net</span><span className="font-semibold text-ink">{formatFCFA(t.net)}</span></div>
+                  {!sellerShopIsOfficial && <div className="flex justify-between"><span className="text-ink/55">Commission Ezial</span><span className="font-medium text-ink/50">-{formatFCFA(t.commission)}</span></div>}
+                  {supplierTotals(shares.filter((s) => s.orderId === t.orderId)).map((s) => (
+                    <div key={s.name} className="flex justify-between gap-3"><span className="text-ink/55">{s.name} <span className="text-ink/40">({s.unpaid > 0 ? 'à payer' : 'payé'})</span></span><span className="flex-shrink-0 font-medium text-ink/50">-{formatFCFA(s.amount)}</span></div>
+                  ))}
+                  <div className="flex justify-between border-t border-line pt-1"><span className="font-medium text-ink">{sellerShopIsOfficial ? 'Reste à Ezial' : 'Montant net'}</span><span className="font-semibold text-ink">{formatFCFA(t.net - shares.filter((s) => s.orderId === t.orderId).reduce((sum, s) => sum + s.amount, 0))}</span></div>
                 </div>
               </div>
             ))

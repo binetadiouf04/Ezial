@@ -5,6 +5,7 @@ import { formatFCFA } from '../../data';
 import { paymentLabels } from '@/data/payments';
 import { StatusChip } from '../../components/StatusChip';
 import OrderItemCard from '../../components/OrderItemCard';
+import OrderMoneySplit from '../../components/OrderMoneySplit';
 import SellerCancelDialog from '../../components/SellerCancelDialog';
 import { canSellerCancel } from '@/lib/sellerCancelCore';
 import { restoreOrderShop } from '@/lib/supabaseSellerOrders';
@@ -250,6 +251,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
           ))}
         </div>
       </div>
+      <OrderMoneySplit orderId={orderId} version={order} />
       {cancelShop && (
         <SellerCancelDialog
           byAdmin
