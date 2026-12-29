@@ -1,3 +1,5 @@
+import { useSupplierPrices } from '@/lib/useSupplierPrices';
+import SupplierPriceLines from '../../components/SupplierPriceLines';
 import { useState, useEffect, useCallback } from 'react';
 import { useScrollMemory } from '@/lib/useScrollMemory';
 import UrgentBadge from '@/components/UrgentBadge';
@@ -25,7 +27,7 @@ function formatDateTime(iso: string): string {
 }
 
 export default function SellerOrders() {
-  const { navigate, sellerSupabaseShopId } = usePro();
+  const { navigate, sellerSupabaseShopId, sellerShopIsOfficial } = usePro();
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
   const [orders, setOrders] = useState<SellerOrderSummary[]>([]);
@@ -49,6 +51,7 @@ export default function SellerOrders() {
 
   useEffect(() => { void load(); }, [load]);
 
+  const prices = useSupplierPrices(orders.map((o) => o.orderShopId), sellerShopIsOfficial);
   const filtered = orders.filter((o) => {
     if (filter === 'confirmed' && o.status !== 'confirmed') return false;
     if (filter === 'preparing' && o.status !== 'preparing') return false;
@@ -122,6 +125,7 @@ export default function SellerOrders() {
                         {order.fulfillmentType === 'pickup' ? <><Store size={12} /> Retrait</> : <><Truck size={12} /> Livraison Ezial</>}
                       </span>
                     </div>
+                    <SupplierPriceLines prices={prices.byOrder.get(order.orderShopId)} className="mb-3" />
                     <div className="flex items-center justify-between border-t border-line pt-3">
                       <span className="text-xs text-ink/50">{order.itemCount} article{order.itemCount > 1 ? 's' : ''}</span>
                       <span className="text-sm font-semibold text-ink">{formatFCFA(order.shopSubtotal)}</span>

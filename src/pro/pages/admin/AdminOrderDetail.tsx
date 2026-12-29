@@ -4,6 +4,7 @@ import { fetchAdminOrderDetail, type AdminOrderDetail as AdminOrderDetailData } 
 import { formatFCFA } from '../../data';
 import { paymentLabels } from '@/data/payments';
 import { StatusChip } from '../../components/StatusChip';
+import { useSupplierPrices } from '@/lib/useSupplierPrices';
 import OrderItemCard from '../../components/OrderItemCard';
 import { netProductsTotal } from '@/lib/moneySplitCore';
 import OrderMoneySplit from '../../components/OrderMoneySplit';
@@ -56,6 +57,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
     else setLabelTicket(result);
   };
   // Cliente sans compte : son lien de suivi (avec le code de livraison), à lui renvoyer sur WhatsApp.
+  const prices = useSupplierPrices([orderId], true, order);
   const [tracking, setTracking] = useState('');
   useEffect(() => { setTracking(''); if (order) void fetchAdminTrackingLink(orderId, order.orderNumber).then((l) => setTracking(l ?? '')); }, [order, orderId]);
   const trackingUrl = tracking && order ? whatsappLink(order.customerPhone, trackingMessage(order.customerName.split(' ')[0], tracking)) : null;
@@ -219,7 +221,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
                 </div>
               </div>
               <div className="space-y-3">
-                {shop.items.map((item) => <OrderItemCard key={item.id} item={item} showTotal={shop.items.length > 1} />)}
+                {shop.items.map((item) => <OrderItemCard key={item.id} item={item} showTotal={shop.items.length > 1} supplier={prices.byItem.get(item.id)} />)}
               </div>
               <div className="border-t border-line mt-3 pt-2 flex justify-between text-sm">
                 <span className="text-ink/55">Sous-total boutique</span>

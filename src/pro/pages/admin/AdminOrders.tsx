@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSupplierPrices } from '@/lib/useSupplierPrices';
+import SupplierPriceLines from '../../components/SupplierPriceLines';
 import { useScrollMemory } from '@/lib/useScrollMemory';
 import UrgentBadge from '@/components/UrgentBadge';
 import { usePro } from '../../ProContext';
@@ -73,6 +75,7 @@ export default function AdminOrders() {
     const q = search.toLowerCase();
     return o.orderNumber.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q);
   };
+  const prices = useSupplierPrices(orders.map((o) => o.id));
   const filtered = orders.filter((o) => (filter === 'delivering' ? o.hasActiveDelivery : true)).filter(matches);
   const failedShown = failed.filter(matches);
 
@@ -175,6 +178,7 @@ export default function AdminOrders() {
                     {order.isUrgent && <UrgentBadge />}
                   </div>
                   <p className="text-xs text-ink/45 mt-0.5">{order.customerName} · {formatDate(order.createdAt)}</p>
+                  <SupplierPriceLines prices={prices.byOrder.get(order.id)} className="mt-1" />
                 </div>
                 <div className="text-right flex-shrink-0">
                   <p className="text-sm font-semibold text-ink">{formatFCFA(order.totalAmount)}</p>

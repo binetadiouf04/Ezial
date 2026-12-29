@@ -10,6 +10,7 @@ import { formatFCFA } from '@/data/products';
 import { StatusChip } from '../../components/StatusChip';
 import UrgentBadge from '@/components/UrgentBadge';
 import { ArrowLeft, Truck, Store, Check, Package, Loader2, AlertCircle, Clock, MessageSquare, Gift, Ban, MapPin } from 'lucide-react';
+import { useSupplierPrices } from '@/lib/useSupplierPrices';
 import OrderItemCard from '../../components/OrderItemCard';
 
 function formatDateTime(iso: string): string {
@@ -27,7 +28,9 @@ function formatPreferredDate(iso: string | null): string | null {
 }
 
 export default function SellerOrderDetail({ orderId }: { orderId: string }) {
-  const { navigate, sellerSupabaseShopId } = usePro();
+  const { navigate, sellerSupabaseShopId, sellerShopIsOfficial } = usePro();
+  // Ezial Boutique : prix fournisseur de chaque article (vide pour toute autre personne).
+  const prices = useSupplierPrices([orderId], sellerShopIsOfficial);
   const [order, setOrder] = useState<SellerOrderDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -125,7 +128,7 @@ export default function SellerOrderDetail({ orderId }: { orderId: string }) {
       <div className="card p-5">
         <h2 className="text-sm font-semibold text-ink mb-4">Articles</h2>
         <div className="space-y-3">
-          {order.items.map((item) => <OrderItemCard key={item.id} item={item} showTotal={order.items.length > 1} />)}
+          {order.items.map((item) => <OrderItemCard key={item.id} item={item} showTotal={order.items.length > 1} supplier={prices.byItem.get(item.id)} />)}
         </div>
         <div className="border-t border-line mt-4 pt-3 flex justify-between text-sm">
           <span className="font-medium text-ink">{order.items.length > 1 ? 'Sous-total boutique' : 'Prix'}</span>

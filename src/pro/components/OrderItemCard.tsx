@@ -2,6 +2,8 @@ import SmartImage from '@/components/SmartImage';
 import { formatWaistCm } from '@/lib/waistMeasure';
 import { fabricSaleModeUnit, formatFabricQuantity } from '@/data/categories';
 import { formatFCFA } from '../data';
+import type { SupplierPrice } from '@/lib/supplierPricesCore';
+import SupplierPriceLines from './SupplierPriceLines';
 
 // Article d'une commande, côté boutique et Admin : le produit doit être très
 // visible pour ne jamais se tromper. Grande photo, nom en gras, choix du client
@@ -24,7 +26,7 @@ function formatItemQuantity(item: Pick<OrderItemCardData, 'quantity' | 'saleMode
     : String(item.quantity);
 }
 
-export default function OrderItemCard({ item, showTotal = true }: { item: OrderItemCardData; showTotal?: boolean }) {
+export default function OrderItemCard({ item, showTotal = true, supplier }: { item: OrderItemCardData; showTotal?: boolean; /** Prix fournisseur : propriétaire d'Ezial Boutique et admin seulement. */ supplier?: SupplierPrice }) {
   const options = Object.entries(item.selectedOptions ?? {}).filter(([, v]) => String(v ?? '').trim() !== '');
   const qty = formatItemQuantity(item);
   return (
@@ -51,6 +53,7 @@ export default function OrderItemCard({ item, showTotal = true }: { item: OrderI
           <p className="mt-1.5 inline-flex rounded-md bg-burgundy/10 px-2 py-0.5 text-sm font-semibold text-burgundy">Tour de taille : {formatWaistCm(item.waistCm)}</p>
         )}
         {showTotal && <p className="mt-1.5 text-sm text-ink/60">{formatFCFA(item.lineTotal)}</p>}
+        {supplier && <SupplierPriceLines prices={[supplier]} className="mt-1.5" />}
       </div>
     </div>
   );
