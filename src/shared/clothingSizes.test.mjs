@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KIDS_SIZES, SIZE_SYSTEMS, OTHER_SIZE_SYSTEM_IDS, ALL_CLOTHING_SIZES, sizeSystemOf, sortSizes, normalizeCustomSize } from './clothingSizes.js';
+import { readFileSync } from 'node:fs';
+import { KIDS_SHOE_SIZES, KIDS_SIZES, SIZE_SYSTEMS, OTHER_SIZE_SYSTEM_IDS, ALL_CLOTHING_SIZES, sizeSystemOf, sortSizes, normalizeCustomSize } from './clothingSizes.js';
 
 const sys = (id) => SIZE_SYSTEMS.find((s) => s.id === id).sizes;
 
@@ -55,4 +56,20 @@ test('tailles enfants : classées par âge, jamais mélangées aux tailles adult
   assert.deepEqual(sortSizes(['4 ans', '3-6 mois', '10 ans', '12-18 mois', '2 ans', '0-3 mois']), ['0-3 mois', '3-6 mois', '12-18 mois', '2 ans', '4 ans', '10 ans']);
   assert.equal(KIDS_SIZES.includes('14 ans'), true);
   assert.equal(KIDS_SIZES.some((s) => ALL_CLOTHING_SIZES.includes(s)), false);
+});
+
+test('chaussures et accessoires enfants : pointures 16 à 39, présents dans le menu, les filtres et le HTML statique', () => {
+  assert.equal(KIDS_SHOE_SIZES[0], '16');
+  assert.equal(KIDS_SHOE_SIZES.at(-1), '39');
+  assert.equal(KIDS_SHOE_SIZES.length, 24);
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const kids = read('../data/categories.ts').match(/\{ id: 'enfants'[\s\S]*?\n {2}\]\}/)[0];
+  assert.match(kids, /\{ id: 'chaussures', label: 'Chaussures' \}/);
+  assert.match(kids, /\{ id: 'accessoires', label: 'Accessoires' \}/);
+  const filters = read('../data/filters.ts');
+  assert.match(filters, /'enfants\/chaussures': \[[\s\S]*?label: 'Pointure', options: kidsShoeSizes/);
+  assert.match(filters, /'enfants\/accessoires': \[/);
+  assert.match(read('../../scripts/prerender-seo.mjs'), /bebes: 'Bébés', chaussures: 'Chaussures', accessoires: 'Accessoires'/);
+  // Le filtre client reconnaît la variante « Pointure » par son libellé.
+  assert.match(read('../pages/CategoryPage.tsx'), /norm\(v\.name\) === labelNorm/);
 });

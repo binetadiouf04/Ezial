@@ -38,6 +38,8 @@ export function normalizeBraSize(input) {
 // Enfants et bébés (demande de la personne, 23 déc. 2026) : tailles par âge, enregistrées telles quelles
 // (« 3-6 mois », « 4 ans »), jamais converties en tailles d'adulte.
 export const KIDS_SIZES = ['0-3 mois', '3-6 mois', '6-9 mois', '9-12 mois', '12-18 mois', '18-24 mois', ...range(2, 14).map((n) => `${n} ans`)];
+// Chaussures enfants (demande de la personne, 29 déc. 2026) : pointures EU, du premier chausson (16) à l'adolescence (39).
+export const KIDS_SHOE_SIZES = range(16, 39);
 
 export const CUSTOM_SIZE_MAX_LENGTH = 20;
 
