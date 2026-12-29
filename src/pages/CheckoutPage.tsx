@@ -1079,7 +1079,7 @@ export default function CheckoutPage() {
                     </button>
                   </div>
 
-                  {locationMode === 'gps' && (locationStatus === 'granted' || locationStatus === 'denied' || locationStatus === 'unsupported') && (
+                  {locationMode === 'gps' && (location || !errors.location) && (locationStatus === 'granted' || locationStatus === 'denied' || locationStatus === 'unsupported') && (
                     <div className="space-y-2 rounded-lg border border-ink/15 p-3.5">
                       {locationStatus === 'granted' && (
                         <button type="button" onClick={requestLocation} className="flex items-center gap-1.5 text-xs font-medium text-burgundy hover:underline">

@@ -201,7 +201,7 @@
   .to-fix {
     @apply rounded-lg bg-red-50 p-3 ring-2 ring-red-600;
   }
-  .to-fix-input,
+  input.to-fix-input,
   .to-fix-input input {
     border-color: rgb(220 38 38);
     background-color: rgb(254 242 242);

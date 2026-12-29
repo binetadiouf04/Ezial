@@ -19,7 +19,7 @@ const OPTION_WORDS: Record<string, string> = {
 
 /** « Taille » → « la taille » ; une option inconnue garde son nom entre guillemets. */
 export function optionWord(name: string): string {
-  return OPTION_WORDS[plain(name)] ?? `l’option « ${name.trim()} »`;
+  return OPTION_WORDS[plain(name)] ?? `l’option «\u00a0${name.trim()}\u00a0»`;
 }
 
 /** « a », « a et b », « a, b et c ». */
@@ -45,9 +45,9 @@ export type LocationProblem = 'idle' | 'requesting' | 'granted' | 'denied' | 'un
 export function missingLocationMessage(status: LocationProblem): string {
   if (status === 'requesting') return 'Un instant, nous cherchons votre position.';
   if (status === 'denied' || status === 'unsupported') {
-    return 'Votre téléphone n’a pas donné votre position. Touchez « Chercher une adresse » et écrivez votre quartier.';
+    return 'Votre téléphone n’a pas donné votre position. Touchez «\u00a0Chercher une adresse\u00a0» et écrivez votre quartier.';
   }
-  return 'Indiquez où livrer : touchez « Ma position » ou « Chercher une adresse ».';
+  return 'Indiquez où livrer : touchez «\u00a0Ma position\u00a0» ou «\u00a0Chercher une adresse\u00a0».';
 }
 
 const FIELD_WORDS: Record<string, string> = {
