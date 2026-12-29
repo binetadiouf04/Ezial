@@ -8,7 +8,7 @@ export default function OrderMoneySplit({ orderId, version }: { orderId: string;
   const [rows, setRows] = useState<MoneyRow[]>([]);
   useEffect(() => {
     let alive = true;
-    void fetchOrderMoney(orderId).then((m) => { if (alive) setRows(m ? splitOrderMoney(m.shops, m.suppliers) : []); });
+    void fetchOrderMoney(orderId).then((m) => { if (alive) setRows(m ? splitOrderMoney(m.shops, m.suppliers, m.promoCost) : []); });
     return () => { alive = false; };
   }, [orderId, version]);
   if (rows.length === 0) return null;
@@ -23,7 +23,7 @@ export default function OrderMoneySplit({ orderId, version }: { orderId: string;
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-ink/50">Articles seulement : la livraison et les codes promo sont à part.</p>
+      <p className="mt-2 text-xs text-ink/50">Articles au prix payé, prix promo compris. La livraison est à part.</p>
     </section>
   );
 }

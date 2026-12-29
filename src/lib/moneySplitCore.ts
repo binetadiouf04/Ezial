@@ -20,8 +20,11 @@ export function supplierTotals(shares: readonly SupplierShare[]): SupplierTotal[
 export interface OrderShopMoney { shopName: string; official: boolean; subtotal: number; commission: number }
 export interface MoneyRow { key: string; name: string; kind: 'ezial' | 'supplier' | 'shop'; amount: number; note: string }
 
-/** « Qui reçoit quoi » d'une commande : chaque fournisseur, chaque boutique partenaire (commission déduite), et ce qui reste à Ezial. */
-export function splitOrderMoney(shops: readonly OrderShopMoney[], suppliers: readonly SupplierShare[]): MoneyRow[] {
+/**
+ * « Qui reçoit quoi » d'une commande : chaque fournisseur, chaque boutique partenaire (commission déduite), et ce qui reste à Ezial.
+ * Toujours en net : `subtotal` est au prix promo, et `promoCost` (code ou offre payé par Ezial) est retiré de la part d'Ezial.
+ */
+export function splitOrderMoney(shops: readonly OrderShopMoney[], suppliers: readonly SupplierShare[], promoCost = 0): MoneyRow[] {
   const totals = supplierTotals(suppliers);
   const rows: MoneyRow[] = totals.map((t) => ({
     key: `f-${t.name}`, name: t.name, kind: 'supplier', amount: t.amount,
@@ -34,6 +37,12 @@ export function splitOrderMoney(shops: readonly OrderShopMoney[], suppliers: rea
   const commissions = shops.filter((s) => !s.official).reduce((sum, s) => sum + s.commission, 0);
   const own = official - totals.reduce((sum, t) => sum + t.amount, 0);
   if (own !== 0 || official > 0) rows.push({ key: 'ezial', name: 'Ezial Boutique', kind: 'ezial', amount: own, note: totals.length > 0 ? 'Reste après les fournisseurs' : 'Ses articles' });
+  if (promoCost > 0) rows.push({ key: 'promo', name: 'Code ou offre', kind: 'ezial', amount: -promoCost, note: 'Réduction payée par Ezial' });
   if (commissions > 0) rows.push({ key: 'commission', name: 'Ezial', kind: 'ezial', amount: commissions, note: 'Commissions' });
   return rows;
+}
+
+/** « Total produits » d'une commande en net : prix promo des articles, jamais le prix de base (demande du 29 déc. 2026). */
+export function netProductsTotal(productsSubtotal: number, discountAmount: number, promoDiscount: number): number {
+  return Math.max(0, productsSubtotal - Math.max(0, discountAmount - promoDiscount));
 }

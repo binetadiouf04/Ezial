@@ -17,3 +17,16 @@ language sql stable security definer set search_path to '' as $f$
 $f$;
 revoke all on function public.official_shop_supplier_shares() from public, anon;
 grant execute on function public.official_shop_supplier_shares() to authenticated;
+
+-- Total net (même demande) : codes et offres payés par Ezial. Retour : drop function public.official_shop_promo_costs();
+create or replace function public.official_shop_promo_costs()
+returns table(order_id uuid, amount integer)
+language sql stable security definer set search_path to '' as $f$
+  -- Ezial Boutique, propriétaire seulement : codes et offres retirés du prix des articles et payés par Ezial (commandes payées, hors livraison).
+  select o.id, greatest(0, o.promo_discount - coalesce((select sum(r.seller_funded) from public.promotion_redemptions r where r.order_id = o.id and r.status = 'counted'), 0))::integer
+    from public.orders o
+   where o.payment_status = 'paid' and o.status <> 'cancelled' and coalesce(o.promo_discount, 0) > 0
+     and exists (select 1 from public.order_shops os join public.shops s on s.id = os.shop_id where os.order_id = o.id and s.is_official and s.owner_id = (select auth.uid()));
+$f$;
+revoke all on function public.official_shop_promo_costs() from public, anon;
+grant execute on function public.official_shop_promo_costs() to authenticated;

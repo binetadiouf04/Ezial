@@ -5,6 +5,7 @@ import { formatFCFA } from '../../data';
 import { paymentLabels } from '@/data/payments';
 import { StatusChip } from '../../components/StatusChip';
 import OrderItemCard from '../../components/OrderItemCard';
+import { netProductsTotal } from '@/lib/moneySplitCore';
 import OrderMoneySplit from '../../components/OrderMoneySplit';
 import SellerCancelDialog from '../../components/SellerCancelDialog';
 import { canSellerCancel } from '@/lib/sellerCancelCore';
@@ -136,12 +137,12 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
         <div className="border-t border-line pt-3 space-y-1.5">
           <div className="flex justify-between text-sm">
             <span className="text-ink/55">Total produits</span>
-            <span className="font-medium text-ink">{formatFCFA(order.productsSubtotal)}</span>
+            <span className="font-medium text-ink">{formatFCFA(netProductsTotal(order.productsSubtotal, order.discountAmount, order.promoDiscount))}</span>
           </div>
-          {order.discountAmount > 0 && (
+          {order.promoDiscount > 0 && (
             <div className="flex justify-between gap-3 text-sm">
               <span className="text-ink/55">Réduction{order.promotionLabel && order.deliveryDiscount === 0 ? ` · ${order.promotionLabel}` : ''}</span>
-              <span className="flex-shrink-0 font-medium text-green-700">- {formatFCFA(order.discountAmount)}</span>
+              <span className="flex-shrink-0 font-medium text-green-700">- {formatFCFA(order.promoDiscount)}</span>
             </div>
           )}
           <div className="flex justify-between text-sm">

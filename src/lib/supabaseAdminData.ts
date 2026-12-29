@@ -233,6 +233,8 @@ export interface AdminOrderDetail {
   giftWrapFee: number;
   /** Promotions et codes déduits des produits, puis de la livraison (0 : aucune ligne affichée). */
   discountAmount: number;
+  /** Part de discountAmount qui vient d'un code ou d'une offre ; le reste est le prix promo des articles. */
+  promoDiscount: number;
   deliveryDiscount: number;
   /** « Offre « Première commande » », « Code EZIAL2500 »… ; vide si la réduction vient du prix promo d'un article. */
   promotionLabel: string;
@@ -331,6 +333,7 @@ export async function fetchAdminOrderDetail(orderId: string): Promise<AdminOrder
     giftWrap: Boolean(order.gift_wrap),
     giftWrapFee: (order.gift_wrap_fee as number) ?? 0,
     discountAmount: Number(order.discount_amount) || 0,
+    promoDiscount: Number(order.promo_discount) || 0,
     deliveryDiscount: Number(order.delivery_discount) || 0,
     promotionLabel,
     urgentFee: urgentFeeOfRow(order),
