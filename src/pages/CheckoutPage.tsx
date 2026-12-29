@@ -783,6 +783,8 @@ export default function CheckoutPage() {
         // Message de la base affiché tel quel ; devis refusé (absent, expiré, adresse ou panier
         // changés) : nouveau calcul automatique.
         failSubmit(outcome.error);
+        // Trop de commandes en attente : on l'amène à la commande à payer (affichée en haut de la page) au lieu de la bloquer.
+        if (/commandes à payer/.test(outcome.error)) goToProblem('[data-order-to-pay]');
         if (!isGp && hasDeliveryShops && DELIVERY_QUOTE_ERROR.test(outcome.error)) retryDeliveryQuote();
         return;
       }
@@ -941,6 +943,7 @@ export default function CheckoutPage() {
       >
         <ArrowLeft size={16} aria-hidden="true" /> {step === 0 ? 'Retour au panier' : 'Retour'}
       </button>
+      <OrderToPay />
       <h1 className="mb-6 font-display text-[30px] font-medium leading-tight text-ink lg:text-4xl">Finaliser ma commande</h1>
       {orderingClosed && (
         <div role="status" className="mb-6 flex items-start gap-2.5 rounded-lg border border-burgundy/20 bg-burgundy/[0.04] p-4 text-sm text-ink/80">

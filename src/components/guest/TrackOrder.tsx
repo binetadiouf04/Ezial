@@ -13,6 +13,8 @@ import { DeliveryTimeline, PickupTimeline } from '@/components/OrderTimeline';
 import { DeliveryCodeCard } from '@/components/OrderParts';
 import SaveTrackingLink from './SaveTrackingLink';
 import PayByLink from './PayByLink';
+import OpenInBrowser from './OpenInBrowser';
+import { detectInAppBrowser } from '@/lib/inAppBrowser';
 import PhoneField from '@/components/PhoneField';
 import SmartImage from '@/components/SmartImage';
 
@@ -67,6 +69,7 @@ export function TrackedOrderView({ order, link, thanks = false, payKey }: { orde
     status: order.status, shopFulfillments: shops.map((s) => ({ type: s.type, status: toShopPrepStatus(s.status) })),
   } as unknown as Order, order.missionStatus);
   const live = !cancelled && !awaiting;
+  const inApp = detectInAppBrowser(navigator.userAgent);
   const payable = awaiting && !!payKey && order.full && !order.international && !!order.paymentDeadline && Date.parse(order.paymentDeadline) > Date.now() + 60_000;
 
   return (
@@ -78,7 +81,9 @@ export function TrackedOrderView({ order, link, thanks = false, payKey }: { orde
         {awaiting && !payable && <p className="mt-2 text-sm text-ink/65">Le paiement n’est pas encore confirmé. Terminez-le sur le téléphone utilisé pour commander.</p>}
       </header>
       <div className="space-y-4">
-        {payable && <PayByLink orderNumber={order.orderNumber} trackingKey={payKey} total={order.total} deadline={order.paymentDeadline} />}
+        {payable && (inApp && link
+          ? <OpenInBrowser link={link} browser={inApp}><PayByLink orderNumber={order.orderNumber} trackingKey={payKey} total={order.total} deadline={order.paymentDeadline} /></OpenInBrowser>
+          : <PayByLink orderNumber={order.orderNumber} trackingKey={payKey} total={order.total} deadline={order.paymentDeadline} />)}
         {live && order.deliveryCode && <DeliveryCodeCard code={order.deliveryCode} />}
         {live && order.international && (
           <section className="card p-5"><h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Truck size={15} className="text-burgundy" aria-hidden="true" /> Retrait GP{order.international.city ? ` à ${order.international.city}` : ''}</h2>

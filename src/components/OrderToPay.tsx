@@ -9,7 +9,7 @@ export default function OrderToPay({ onOpen }: { onOpen?: () => void }) {
   const order = orderAwaitingPayment(orders, Date.now());
   if (!order) return null;
   return (
-    <section aria-label="Commande à payer" className="card mx-auto mb-8 w-full max-w-md p-5 text-left">
+    <section data-order-to-pay="" aria-label="Commande à payer" className="card mx-auto mb-8 w-full max-w-md p-5 text-left">
       <p className="text-base font-semibold text-ink">Votre commande attend votre paiement</p>
       <p className="mt-1 text-sm text-ink/60">{order.id} · {formatFCFA(order.total)}</p>
       <button type="button" onClick={() => { onOpen?.(); navigate(`/commande/${order.id}`); }} className="btn-primary mt-4 w-full">Payer ma commande</button>

@@ -4,6 +4,7 @@ import { useApp, type Order } from '@/store/AppContext';
 import { formatFCFA } from '@/data/products';
 import { canResumePayment, formatRemaining, isHandheld, paymentPhase } from '@/lib/orderPayment';
 import { attemptView, canReopenPayment, forgetLaunch, parseReturnParams, readLaunch, rememberLaunch, VERIFY_POLL_MS } from '@/lib/paymentReturn';
+import ChangePaymentMethod from './ChangePaymentMethod';
 import { fetchLatestOrangeAttempt, fetchOrderPaymentState, startOrangeMoneyPayment, type OrangeAttempt, type OrangeQr } from '@/lib/supabaseOrangeMoney';
 
 // Paiement d'une commande Orange Money (« QR CODE – OM »).
@@ -349,6 +350,7 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
           <p className="flex items-center justify-center gap-2 text-center text-sm text-ink/60" aria-live="polite">
             <Loader2 size={14} className="animate-spin text-burgundy" /> En attente de votre paiement…
           </p>
+          {resumable && <ChangePaymentMethod order={order} />}
         </div>
       )}
     </section>

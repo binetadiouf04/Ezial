@@ -4,6 +4,7 @@ import { useApp, type Order } from '@/store/AppContext';
 import { formatFCFA } from '@/data/products';
 import { canResumePayment, formatRemaining, paymentPhase } from '@/lib/orderPayment';
 import { fetchOrderPaymentState } from '@/lib/supabaseOrangeMoney';
+import ChangePaymentMethod from './ChangePaymentMethod';
 import { fetchOpenWaveSession, startWavePayment, type WaveSession } from '@/lib/supabaseWave';
 
 // Paiement d'une commande par Wave (Checkout).
@@ -179,6 +180,7 @@ export default function WavePayment({ order, autoStart = false, autoOpen = false
           </p>
         </div>
       )}
+      {resumable && !error && <ChangePaymentMethod order={order} />}
     </section>
   );
 }
