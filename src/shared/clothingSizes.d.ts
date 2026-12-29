@@ -11,4 +11,5 @@ export const BRA_BANDS: string[];
 export const BRA_CUPS: string[];
 export const BRA_SIZES: string[];
 export const KIDS_SIZES: string[];
+export const KIDS_SHOE_SIZES: string[];
 export function normalizeBraSize(input: string): string | null;

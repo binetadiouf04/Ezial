@@ -2,7 +2,7 @@ import { fabricTypes, fabricSaleModeLabels, type CategoryId } from './categories
 import { COMMON_COLOR_NAMES, JEWELRY_COLOR_NAMES } from './colors';
 import { OTHER_OPTION, ALL_SKIN_TYPES } from '@/lib/otherOption';
 
-import { ALL_CLOTHING_SIZES, BRA_SIZES, KIDS_SIZES } from '@/shared/clothingSizes';
+import { ALL_CLOTHING_SIZES, BRA_SIZES, KIDS_SHOE_SIZES, KIDS_SIZES } from '@/shared/clothingSizes';
 
 export interface FilterGroup { id: string; label: string; options: string[]; collapsible?: boolean }
 
@@ -31,6 +31,8 @@ export const clothingSizes: string[] = ALL_CLOTHING_SIZES;
 export const braSizes: string[] = BRA_SIZES;
 /** Enfants et bébés : tailles par âge (« 3-6 mois », « 4 ans »), jamais mélangées aux tailles d'adulte. */
 export const kidsSizes: string[] = KIDS_SIZES;
+/** Chaussures enfants : pointures 16 à 39. */
+export const kidsShoeSizes: string[] = KIDS_SHOE_SIZES;
 
 const parfumsFemmeNotes = ['Floral', 'Fruité', 'Vanillé', 'Gourmand', 'Musqué', 'Ambré', 'Poudré', 'Frais', 'Agrumes', 'Oriental'];
 const parfumsHommeNotes = ['Boisé', 'Aromatique', 'Épicé', 'Ambré', 'Musqué', 'Cuir', 'Frais', 'Agrumes', 'Aquatique', 'Fougère', 'Oriental'];
@@ -69,6 +71,8 @@ const clothingTypesHomme = [
 const kidsGirlTypes = ['Robes', 'Ensembles', 'Hauts & T-shirts', 'Pantalons & leggings', 'Jupes', 'Shorts', 'Pyjamas', 'Tenues de fête', 'Vestes & manteaux', 'Tenues traditionnelles', OTHER_OPTION];
 const kidsBoyTypes = ['Ensembles', 'T-shirts & polos', 'Chemises', 'Pantalons', 'Shorts', 'Pyjamas', 'Tenues de fête', 'Vestes & manteaux', 'Tenues traditionnelles', OTHER_OPTION];
 const babyTypes = ['Bodies', 'Ensembles', 'Pyjamas & grenouillères', 'Robes', 'Gilets & vestes', 'Bonnets & chaussons', 'Couvertures & gigoteuses', OTHER_OPTION];
+const kidsShoeTypes = ['Baskets', 'Sandales', 'Ballerines', 'Chaussures habillées', "Chaussures d'école", 'Bottes & bottines', 'Claquettes', 'Chaussons bébé', OTHER_OPTION];
+const kidsAccessoryTypes = ['Sacs & cartables', 'Casquettes & chapeaux', 'Bonnets', 'Barrettes & nœuds', 'Bandeaux', 'Chaussettes & collants', 'Lunettes de soleil', 'Bijoux fantaisie', 'Ceintures', 'Bavoirs', 'Parapluies', OTHER_OPTION];
 const kidsCosmeticTypes = ['Soin du corps', 'Soin du visage', 'Soin des cheveux', 'Bain & toilette', 'Crème & lait', 'Huile', OTHER_OPTION];
 
 // Pyjamas & Lingerie : deux sous-catégories seulement, sans doublon entre elles.
@@ -268,6 +272,21 @@ export const subcategoryFilters: Record<string, FilterGroup[]> = {
   ],
   'enfants/bebes': [
     { id: 'type', label: 'Type', options: babyTypes },
+    { id: 'taille', label: 'Taille', options: kidsSizes },
+    { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
+    { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },
+    globalPriceFilter,
+  ],
+  'enfants/chaussures': [
+    { id: 'type', label: 'Type de chaussure', options: kidsShoeTypes },
+    { id: 'taille', label: 'Pointure', options: kidsShoeSizes },
+    { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
+    { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },
+    globalPriceFilter,
+  ],
+  // Taille facultative : utile pour un bonnet ou des chaussettes, pas pour un cartable.
+  'enfants/accessoires': [
+    { id: FASHION_ACCESSORY_GROUP_ID, label: 'Type d\'accessoire', options: kidsAccessoryTypes },
     { id: 'taille', label: 'Taille', options: kidsSizes },
     { id: 'couleur', label: 'Couleur', options: commonColors, collapsible: true },
     { id: 'motif', label: 'Motif / Imprimé', options: commonPrints, collapsible: true },

@@ -134,7 +134,7 @@ const SUBCATEGORY_LABELS = {
   parfums: 'Parfums', 'parfums-femme': 'Parfums Femme', 'parfums-homme': 'Parfums Homme', 'huiles-brumes': 'Huiles & Brumes', 'encens-parfums-maison': 'Encens & Parfums de maison',
   colliers: 'Colliers', bracelets: 'Bracelets', bagues: 'Bagues', 'boucles-oreilles': "Boucles d'oreilles", montres: 'Montres', lunettes: 'Lunettes', baya: 'Baya', 'ensemble-parure': 'Ensemble / Parure',
   'accessoires-mode': 'Accessoires de mode',
-  cosmetiques: 'Cosmétiques', 'habits-filles': 'Habits filles', 'habits-garcons': 'Habits garçons', bebes: 'Bébés',
+  cosmetiques: 'Cosmétiques', 'habits-filles': 'Habits filles', 'habits-garcons': 'Habits garçons', bebes: 'Bébés', chaussures: 'Chaussures', accessoires: 'Accessoires',
   pyjamas: 'Pyjamas & nuisettes', 'soutiens-gorge': 'Soutiens-gorge', 'slips-culottes': 'Slips et culottes', lingerie: 'Lingerie & sous-vêtements',
   // Anciennes sous-catégories (regroupées le 21 nov. 2026) : même libellé que leur remplaçante.
   'bijoux-de-taille': 'Baya', 'sous-vetements': 'Lingerie & sous-vêtements', 'vetements-de-nuit': 'Pyjamas & nuisettes',

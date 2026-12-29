@@ -6,7 +6,7 @@ import { useState, useMemo } from 'react';
 import { useApp } from '@/store/AppContext';
 import { categoryMap, type CategoryId } from '@/data/categories';
 import { variantNameMatchesFilterGroup, type Product } from '@/data/products';
-import { getFilters, clothingSizes, kidsSizes, type FilterGroup } from '@/data/filters';
+import { getFilters, clothingSizes, kidsShoeSizes, kidsSizes, type FilterGroup } from '@/data/filters';
 import { sortSizes } from '@/shared/clothingSizes';
 import { canonicalColorName } from '@/data/colors';
 import { fabricSaleModeLabels } from '@/data/categories';
@@ -73,18 +73,24 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
     return catalogShops.filter((s) => shopIds.has(s.id)).map((s) => s.name).sort();
   }, [baseProducts, catalogShops]);
 
-  // Taille des vêtements : seulement les tailles réellement proposées dans la
+  // Taille des vêtements et pointure des enfants : seulement les tailles réellement proposées dans la
   // catégorie (des dizaines de tailles existent : lettres, EU, jeans…).
-  const sizesPresent = useMemo(() => sortSizes([...new Set(baseProducts.flatMap((p) => p.variants.filter((v) => /^taille$/i.test(v.name)).flatMap((v) => v.values)))]), [baseProducts]);
+  const presentSizes = useMemo(() => {
+    const present = (name: RegExp) => sortSizes([...new Set(baseProducts.flatMap((p) => p.variants.filter((v) => name.test(v.name)).flatMap((v) => v.values)))]);
+    return { sizes: present(/^taille$/i), kidsShoes: present(/^pointure$/i) };
+  }, [baseProducts]);
 
   const allFilters: FilterGroup[] = useMemo(() => [
     ...categoryFilters
-      .map((f) => (f.options === clothingSizes || f.options === kidsSizes ? { ...f, options: sizesPresent } : f))
-      .filter((f) => f.options !== sizesPresent || sizesPresent.length > 0),
+      .map((f) => {
+        if (f.options === clothingSizes || f.options === kidsSizes) return { ...f, options: presentSizes.sizes };
+        return f.options === kidsShoeSizes ? { ...f, options: presentSizes.kidsShoes } : f;
+      })
+      .filter((f) => f.options.length > 0),
     { id: 'disponibilite', label: 'Disponibilité', options: ['En stock'] },
     { id: 'promotions', label: 'Promotions', options: ['En promotion'] },
     ...(shopNamesPresent.length > 1 ? [{ id: 'boutique', label: 'Boutique', options: shopNamesPresent, collapsible: true }] : []),
-  ], [categoryFilters, shopNamesPresent, sizesPresent]);
+  ], [categoryFilters, shopNamesPresent, presentSizes]);
 
   // Le filtre « Type » est déjà affiché en puces sous le titre : on ne le répète pas dans le panneau de filtres.
   const panelFilters = useMemo(
@@ -112,8 +118,9 @@ export default function CategoryPage({ categoryId, subId }: { categoryId: string
         const labelNorm = norm(allFilters.find((f) => f.id === group)?.label ?? '');
         result = result.filter((p) => {
           // variantNameMatchesFilterGroup also matches "Couleur / Imprimé"
-          // (colours and prints as one dimension) and "Motif / Imprimé".
-          const variantMatch = p.variants.some((v) => (norm(v.name) === gnorm || variantNameMatchesFilterGroup(v.name, group)) && v.values.some((val) => values.some((f) => canonicalColorName(f) === canonicalColorName(val))));
+          // (colours and prints as one dimension) and "Motif / Imprimé". Le libellé compte
+          // aussi : la pointure est enregistrée « Pointure », pas « Taille ».
+          const variantMatch = p.variants.some((v) => (norm(v.name) === gnorm || norm(v.name) === labelNorm || variantNameMatchesFilterGroup(v.name, group)) && v.values.some((val) => values.some((f) => canonicalColorName(f) === canonicalColorName(val))));
           const detailMatch = p.details.some((d) => {
             const dnorm = norm(d.label);
             if (!(dnorm === gnorm || dnorm === labelNorm || dnorm === gnorm.replace(/produit$/, '') || dnorm === gnorm.replace(/decheveu$/, ''))) return false;

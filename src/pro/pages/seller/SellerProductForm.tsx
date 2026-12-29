@@ -261,6 +261,8 @@ const examplesBySubcategory: Record<string, { name: string; description: string 
   'enfants/habits-filles': { name: 'Ex. Robe fille 4-6 ans en coton', description: 'Ex. Robe légère en coton, tailles par âge, idéale pour les fêtes.' },
   'enfants/habits-garcons': { name: 'Ex. Polo garçon manches longues 2-8 ans', description: 'Ex. Polo en coton doux, tailles par âge, coupe confortable.' },
   'enfants/bebes': { name: 'Ex. Body bébé coton 3-6 mois', description: 'Ex. Body doux en coton, ouverture à pressions, de la naissance à 24 mois.' },
+  'enfants/chaussures': { name: 'Ex. Ballerines fille à nœud', description: 'Ex. Ballerines souples et confortables, pointures 24 à 32, pour les fêtes ou tous les jours.' },
+  'enfants/accessoires': { name: 'Ex. Cartable enfant imprimé', description: 'Ex. Cartable léger, bretelles réglables, compartiment principal zippé, à partir de quel âge.' },
   'lingerie/slips-culottes': { name: 'Ex. Culotte en coton sans couture', description: 'Ex. Culotte confortable en coton doux, coupe invisible sous les vêtements.' },
   'lingerie/lingerie': { name: 'Ex. Culotte coton sans couture', description: 'Ex. Culotte confortable en coton doux, coupe invisible sous les vêtements.' },
 };

@@ -152,10 +152,12 @@ export const categories: Category[] = [
     { id: 'soutiens-gorge', label: 'Soutiens-gorge' }, { id: 'slips-culottes', label: 'Slips et culottes' },
     { id: 'lingerie', label: 'Lingerie & sous-vêtements' },
   ]},
-  // Enfants (demande de la personne, 23 déc. 2026) : cosmétiques, habits filles, habits garçons, bébés.
+  // Enfants (demande de la personne, 23 déc. 2026) : cosmétiques, habits filles, habits garçons, bébés ;
+  // chaussures et accessoires ajoutés le 29 déc. 2026.
   { id: 'enfants', label: 'Enfants', subcategories: [
     { id: 'cosmetiques', label: 'Cosmétiques' }, { id: 'habits-filles', label: 'Habits filles' },
     { id: 'habits-garcons', label: 'Habits garçons' }, { id: 'bebes', label: 'Bébés' },
+    { id: 'chaussures', label: 'Chaussures' }, { id: 'accessoires', label: 'Accessoires' },
   ]},
   // No subcategories — a Tissus product is differentiated by fabric_type
   // (see fabricTypes above), a dedicated filter, not a subcategory.
