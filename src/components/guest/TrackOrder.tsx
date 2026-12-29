@@ -70,20 +70,23 @@ export function TrackedOrderView({ order, link, thanks = false, payKey }: { orde
   } as unknown as Order, order.missionStatus);
   const live = !cancelled && !awaiting;
   const inApp = detectInAppBrowser(navigator.userAgent);
+  // Moyen déjà choisi à la commande (…&payer=wave) : ouvert directement dans Safari ou Chrome.
+  const asked = new URLSearchParams(window.location.search).get('payer');
+  const payMethod = asked === 'wave' || asked === 'orange_money' ? asked : null;
   const payable = awaiting && !!payKey && order.full && !order.international && !!order.paymentDeadline && Date.parse(order.paymentDeadline) > Date.now() + 60_000;
 
   return (
     <div className="container-pro max-w-xl py-8">
       <header className="mb-6 text-center">
         {thanks && live && <CheckCircle2 size={36} strokeWidth={1.5} className="mx-auto mb-2 text-green-700" aria-hidden="true" />}
-        <h1 className="font-display text-2xl font-semibold text-ink">{thanks && live ? 'Paiement reçu, merci !' : cancelled ? 'Commande annulée' : payable ? 'Votre commande vous attend' : awaiting ? 'Paiement en attente' : 'Suivi de commande'}</h1>
+        <h1 className="font-display text-2xl font-semibold text-ink">{thanks && live ? 'Paiement reçu, merci !' : cancelled ? 'Commande annulée' : payable ? 'Votre commande est prête !' : awaiting ? 'Paiement en attente' : 'Suivi de commande'}</h1>
         <p className="mt-1 font-mono text-sm text-ink/55">{order.orderNumber}</p>
         {awaiting && !payable && <p className="mt-2 text-sm text-ink/65">Le paiement n’est pas encore confirmé. Terminez-le sur le téléphone utilisé pour commander.</p>}
       </header>
       <div className="space-y-4">
         {payable && (inApp && link
-          ? <OpenInBrowser link={link} browser={inApp}><PayByLink orderNumber={order.orderNumber} trackingKey={payKey} total={order.total} deadline={order.paymentDeadline} /></OpenInBrowser>
-          : <PayByLink orderNumber={order.orderNumber} trackingKey={payKey} total={order.total} deadline={order.paymentDeadline} />)}
+          ? <OpenInBrowser link={payMethod ? `${link}&payer=${payMethod}` : link} browser={inApp}><PayByLink orderNumber={order.orderNumber} trackingKey={payKey} total={order.total} deadline={order.paymentDeadline} /></OpenInBrowser>
+          : <PayByLink orderNumber={order.orderNumber} trackingKey={payKey} total={order.total} deadline={order.paymentDeadline} startWith={payMethod} />)}
         {live && order.deliveryCode && <DeliveryCodeCard code={order.deliveryCode} />}
         {live && order.international && (
           <section className="card p-5"><h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Truck size={15} className="text-burgundy" aria-hidden="true" /> Retrait GP{order.international.city ? ` à ${order.international.city}` : ''}</h2>

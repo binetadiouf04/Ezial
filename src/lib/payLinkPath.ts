@@ -6,7 +6,7 @@ import { readTrackingKey } from './guestCheckoutCore';
  * navigateur, sans connexion, et ferme Wave avant d'ouvrir Orange Money. null si la commande ne peut pas y être payée
  * (retrait GP, commande déjà payée ou annulée) : l'écran de paiement habituel reste utilisé.
  */
-export async function fetchPayLinkPath(supabaseOrderId: string, orderNumber: string): Promise<string | null> {
+export async function fetchPayLinkPath(supabaseOrderId: string, orderNumber: string, method?: string): Promise<string | null> {
   try {
     const link = await fetchTrackingLink(supabaseOrderId, orderNumber);
     if (!link) return null;
@@ -15,6 +15,7 @@ export async function fetchPayLinkPath(supabaseOrderId: string, orderNumber: str
     if (!key) return null;
     const r = await trackOrder(orderNumber, { key });
     if (typeof r !== 'object' || !r.order.full || r.order.international || !r.order.paymentRequired || r.order.paymentStatus === 'paid' || r.order.status === 'cancelled') return null;
-    return path;
+    // Moyen déjà choisi à la commande : la page l'ouvre directement, sans le redemander.
+    return method === 'wave' || method === 'orange_money' ? `${path}&payer=${method}` : path;
   } catch { return null; }
 }

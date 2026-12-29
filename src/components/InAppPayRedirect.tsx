@@ -11,12 +11,12 @@ export default function InAppPayRedirect({ order, children }: { order: Order; ch
   const orderId = order.supabaseOrderId;
   useEffect(() => {
     let alive = true;
-    void (orderId ? fetchPayLinkPath(orderId, order.id) : Promise.resolve(null)).then((path) => {
+    void (orderId ? fetchPayLinkPath(orderId, order.id, order.payment) : Promise.resolve(null)).then((path) => {
       if (!alive) return;
       if (path) navigate(path, { replace: true }); else setUnavailable(true);
     });
     return () => { alive = false; };
-  }, [orderId, order.id, navigate]);
+  }, [orderId, order.id, order.payment, navigate]);
   if (unavailable) return <>{children}</>;
   return <div className="card mb-5 flex items-center justify-center gap-2 p-5 text-sm text-ink/60" role="status"><Loader2 size={16} className="animate-spin text-burgundy" aria-hidden="true" /> Un instant…</div>;
 }

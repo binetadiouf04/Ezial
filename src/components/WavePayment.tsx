@@ -176,7 +176,7 @@ export default function WavePayment({ order, autoStart = false, autoOpen = false
           {/* Lien ordinaire (jamais une vue intégrée) : le navigateur ouvre Wave, ou ses instructions. */}
           <a href={session.url} className="btn-primary w-full" rel="noopener">Payer dans Wave</a>
           <p className="flex items-center justify-center gap-2 text-center text-sm text-ink/60" aria-live="polite">
-            <Loader2 size={14} className="animate-spin text-burgundy" /> En attente de votre paiement…
+            <Loader2 size={14} className="animate-spin text-burgundy" /> Paiement en cours. Veuillez patienter.
           </p>
         </div>
       )}

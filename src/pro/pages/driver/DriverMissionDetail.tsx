@@ -258,7 +258,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
           Commande {mission.orderId}{mission.urgent && <UrgentBadge />}
         </h1>
         <p className="mt-0.5 text-xs text-ink/50">
-          {total} boutique{total > 1 ? 's' : ''} · livraison {mission.destination ? `à ${mission.destination}` : 'au client'}
+          {total} collecte{total > 1 ? 's' : ''} · livraison {mission.destination ? `à ${mission.destination}` : 'au client'}
         </p>
       </div>
       {mission.incident && (
@@ -356,7 +356,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
             <p className="text-xs font-semibold uppercase tracking-wider text-ink/40">Livrer à</p>
             <p className="mt-1 flex items-center gap-1.5 text-base font-semibold text-ink"><MapPin size={16} className="text-burgundy" /> {mission.destination || 'Quartier non précisé'}</p>
             {mission.destinationAddress && <p className="mt-0.5 pl-[22px] text-sm text-ink/60">{mission.destinationAddress}</p>}
-            {distanceKm != null && <p className="mt-1 pl-[22px] text-xs text-ink/50">Environ {formatDistanceKm(distanceKm)} à vol d'oiseau depuis la 1re boutique</p>}
+            {distanceKm != null && <p className="mt-1 pl-[22px] text-xs text-ink/50">Environ {formatDistanceKm(distanceKm)} à vol d'oiseau depuis la 1re collecte</p>}
           </div>
           {slotText && (
             <div className="p-4">
@@ -367,7 +367,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
             </div>
           )}
           <div className="p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-ink/40">Boutiques à visiter ({total})</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-ink/40">À récupérer chez ({total})</p>
             <ol className="mt-2 space-y-2">
               {mission.collections.map((c, i) => (
                 <li key={c.shopId} className="flex items-start gap-2.5">

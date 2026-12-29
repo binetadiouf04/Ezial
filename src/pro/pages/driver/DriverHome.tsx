@@ -1,3 +1,4 @@
+import { missionPickupPoints } from '@/lib/driverMissionsCore';
 import { sameDakarDay } from '@/lib/dakarTime';
 import { useState, useEffect } from 'react';
 import UrgentBadge from '@/components/UrgentBadge';
@@ -82,9 +83,10 @@ export default function DriverHome() {
               </p>
               <div className="space-y-3">
                 {activeMissions.map((mission) => {
-                  const collected = mission.collections.filter((c) => c.collected).length;
-                  const total = mission.collections.length;
-                  const nextCollection = mission.collections.find((c) => !c.collected);
+                  const points = missionPickupPoints(mission);
+                  const collected = points.filter((c) => c.done).length;
+                  const total = points.length;
+                  const nextCollection = points.find((c) => !c.done);
                   return (
                     <button
                       key={mission.id}
@@ -97,7 +99,7 @@ export default function DriverHome() {
                       </div>
                       <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
                         {nextCollection
-                          ? <><Store size={14} className="text-ink/40" /> Prochaine étape : {nextCollection.shopName}</>
+                          ? <><Store size={14} className="text-ink/40" /> Prochaine étape : {nextCollection.name}</>
                           : <><MapPin size={14} className="text-ink/40" /> Prochaine étape : livrer à {mission.destination || 'au client'}</>}
                       </p>
                       <span className="btn-primary mt-3 min-h-[48px] w-full">
@@ -125,11 +127,11 @@ export default function DriverHome() {
                   <div key={mission.id} className="card p-4">
                     <div className="flex items-center justify-between mb-2">
                       <span className="flex items-center gap-2 font-mono text-sm font-semibold text-ink">{mission.orderId}{mission.urgent && <UrgentBadge />}</span>
-                      <span className="text-xs text-ink/45">{mission.collections.length} points de collecte</span>
+                      <span className="text-xs text-ink/45">{missionPickupPoints(mission).length} point{missionPickupPoints(mission).length > 1 ? 's' : ''} de collecte</span>
                     </div>
                     <div className="space-y-1 mb-3">
                       <p className="flex items-center gap-1.5 text-sm text-ink/65">
-                        <Store size={13} className="text-ink/35" /> {mission.collections.map((c) => c.shopName).join(' · ')}
+                        <Store size={13} className="text-ink/35" /> {missionPickupPoints(mission).map((c) => c.name).join(' · ')}
                       </p>
                       <p className="flex items-center gap-1.5 text-sm text-ink/65">
                         <MapPin size={13} className="text-ink/35" /> → {mission.destination}

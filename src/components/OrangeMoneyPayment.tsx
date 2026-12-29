@@ -303,7 +303,7 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
 
       {view === 'failed' && (
         <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="status">
-          <span className="font-semibold">Paiement non abouti.</span> Réessayez.
+          <span className="font-semibold">Le paiement n’est pas passé.</span> Réessayez ici.
         </p>
       )}
 
@@ -348,7 +348,7 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
             </div>
           )}
           <p className="flex items-center justify-center gap-2 text-center text-sm text-ink/60" aria-live="polite">
-            <Loader2 size={14} className="animate-spin text-burgundy" /> En attente de votre paiement…
+            <Loader2 size={14} className="animate-spin text-burgundy" /> Paiement en cours. Veuillez patienter.
           </p>
           {resumable && <ChangePaymentMethod order={order} />}
         </div>

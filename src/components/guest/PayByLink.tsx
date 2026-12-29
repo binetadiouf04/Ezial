@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { formatFCFA } from '@/data/products';
 import { paymentMethods } from '@/data/payments';
@@ -11,7 +11,7 @@ const LOGOS: Record<string, string> = { wave: '/paiement/wave.png', orange_money
 
 // Lien de paiement envoyé par Ezial (28 déc. 2026) : la cliente touche Wave ou Orange Money, rien d'autre à remplir.
 // La page est relue toutes les 4 s par TrackOrderByKey : « payé » n'apparaît que lorsque la base l'a confirmé.
-export default function PayByLink({ orderNumber, trackingKey, total, deadline }: { orderNumber: string; trackingKey: string; total: number; deadline: string | null }) {
+export default function PayByLink({ orderNumber, trackingKey, total, deadline, startWith = null }: { orderNumber: string; trackingKey: string; total: number; deadline: string | null; /** Moyen déjà choisi : ouvert une seule fois, sans le redemander. */ startWith?: 'wave' | 'orange_money' | null }) {
   const [open, setOpen] = useState<OpenPaymentMethods | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -38,13 +38,25 @@ export default function PayByLink({ orderNumber, trackingKey, total, deadline }:
     setQr(r.qr);
   };
 
+  const payRef = useRef(pay);
+  payRef.current = pay;
+  useEffect(() => {
+    if (!startWith) return;
+    const key = `ezial-paiement-direct-${orderNumber}`;
+    try {
+      if (window.sessionStorage.getItem(key)) return; // retour de Wave sans payer : la cliente choisit elle-même
+      window.sessionStorage.setItem(key, '1');
+    } catch { return; }
+    void payRef.current(startWith);
+  }, [startWith, orderNumber]);
+
   const ids = visibleMethodIds(paymentMethods.map((m) => m.id), open);
   const appLink = qr?.maxitLink ?? qr?.omLink ?? null;
   return (
     <section className="card p-5" aria-labelledby="payer-lien">
       <h2 id="payer-lien" className="text-base font-semibold text-ink">Payer ma commande</h2>
       <p className="mt-1 text-2xl font-semibold text-ink">{formatFCFA(total)}</p>
-      <p className="mt-1 text-sm text-ink/60">Livraison comprise. Choisissez votre moyen de paiement.</p>
+      <p className="mt-1 text-sm text-ink/60">Livraison comprise.</p>
       {error && <p role="alert" className="mt-3 flex items-start gap-1.5 rounded-lg bg-red-50 p-3 text-sm text-red-700"><AlertCircle size={15} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {error}</p>}
       <div className="mt-4 space-y-2">
         {paymentMethods.filter((m) => ids.includes(m.id)).map((m) => (
@@ -67,7 +79,7 @@ export default function PayByLink({ orderNumber, trackingKey, total, deadline }:
         </div>
       )}
       <p className="mt-4 flex items-start gap-2 text-sm text-ink/60" role="status">
-        <Loader2 size={14} className="mt-0.5 flex-shrink-0 animate-spin text-burgundy" aria-hidden="true" /> Déjà payé ? Ne payez pas à nouveau : la page se met à jour seule.
+        <Loader2 size={14} className="mt-0.5 flex-shrink-0 animate-spin text-burgundy" aria-hidden="true" /> Déjà payé ? Veuillez patienter, ne payez pas deux fois.
       </p>
       {deadline && <p className="mt-2 text-xs text-ink/50">Lien valable jusqu’au {new Date(deadline).toLocaleString('fr-FR', { timeZone: 'Africa/Dakar', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} (heure de Dakar).</p>}
     </section>
