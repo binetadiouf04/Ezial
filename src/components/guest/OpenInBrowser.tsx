@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { browserName, externalBrowserUrl, type InAppBrowser } from '@/lib/inAppBrowser';
 
@@ -9,6 +9,18 @@ export default function OpenInBrowser({ link, browser, children }: { link: strin
   const [stay, setStay] = useState(false);
   const name = browserName(browser.os);
   const url = externalBrowserUrl(link, browser.os);
+  // iPhone : Safari est ouvert tout de suite, une seule fois par commande (demande de la personne, 29 déc. 2026). Si
+  // l'application le refuse, rien ne se passe et le bouton reste là. Android : seulement au toucher, sinon certaines
+  // applications affichent une page d'erreur à la place de la commande.
+  useEffect(() => {
+    if (browser.os !== 'ios' || !url) return;
+    const key = `ezial-safari-ouvert-${link.split('?')[0]}`;
+    try {
+      if (window.sessionStorage.getItem(key)) return;
+      window.sessionStorage.setItem(key, '1');
+    } catch { return; } // sans mémoire, on risquerait de le rouvrir en boucle
+    window.location.assign(url);
+  }, [browser.os, url, link]);
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); setCopied(true); } catch { window.prompt('Copiez ce lien :', link); }
   };

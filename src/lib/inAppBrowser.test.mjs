@@ -33,6 +33,10 @@ test('parcours : aucun paiement lancé dans un navigateur intégré, et une comm
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
   assert.match(read('../components/OnlinePayment.tsx'), /<InAppPayRedirect/);
   assert.match(read('../components/guest/TrackOrder.tsx'), /<OpenInBrowser/);
+  // Ouverture automatique de Safari : une seule fois, et jamais sur Android.
+  const open = read('../components/guest/OpenInBrowser.tsx');
+  assert.match(open, /browser\.os !== 'ios'/);
+  assert.match(open, /sessionStorage\.getItem\(key\)\) return/);
   assert.match(read('../components/WavePayment.tsx'), /<ChangePaymentMethod/);
   assert.match(read('../pages/CheckoutPage.tsx'), /commandes à payer/);
 });
