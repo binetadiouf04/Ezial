@@ -1,8 +1,7 @@
 // Tests des arrêts fournisseur de la mission livreur (code pur).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  normalizeSupplierStops, supplierStopStatusLabel, supplierStopActionLabel, supplierStopPlace,
+import { normalizeMissionItems, itemsCountLabel,normalizeSupplierStops, supplierStopStatusLabel, supplierStopActionLabel, supplierStopPlace,
   canStartDeliveryWithSuppliers, supplierStopsProgress, SUPPLIERS_FIRST_MESSAGE,
 } from './driverSupplierStopsCore.ts';
 
@@ -59,4 +58,18 @@ test("article seulement chez le fournisseur : pas de passage en boutique (comman
   assert.deepEqual(shopsServedBySuppliers(['a', 'b'], [four, { kind: 'pickup', shopIds: ['b'] }, client], 1), ['a'], 'la boutique en stock reste à visiter');
   assert.deepEqual(shopsServedBySuppliers(['a'], [four, client], 0), [], 'sans arrêt fournisseur : écran habituel');
   assert.deepEqual(shopsServedBySuppliers(['a'], null, 1), [], 'sans itinéraire : écran habituel');
+});
+
+test('articles par point de collecte : tailles et couleurs visibles, aucun prix', () => {
+  const m = normalizeMissionItems([
+    { pointId: 'momo', items: [{ name: 'Débardeur', quantity: 2, options: { Taille: 'M', Couleur: 'Noir' }, imagePath: 'a.jpg', unit_cost: 2500 }] },
+    { pointId: 'ezial', items: [{ name: 'Baya', quantity: 1, options: {}, waistCm: 82.5, imagePath: null }] },
+    null, { items: [] },
+  ]);
+  assert.deepEqual([...m.keys()], ['momo', 'ezial']);
+  assert.deepEqual(m.get('momo'), [{ name: 'Débardeur', quantity: 2, options: 'M · Noir', imagePath: 'a.jpg' }]);
+  assert.equal(m.get('ezial')[0].options, 'Tour de taille 82,5 cm');
+  assert.equal(itemsCountLabel([...m.values()].flat()), '3 articles');
+  assert.equal(itemsCountLabel([{ quantity: 1 }]), '1 article');
+  assert.equal(normalizeMissionItems(null).size, 0);
 });

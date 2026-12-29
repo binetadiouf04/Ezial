@@ -24,3 +24,33 @@ begin
   where dm.status = 'available' and dm.driver_id is null and (dm.only_driver_id is null or dm.only_driver_id = auth.uid() /* only_driver */) and public.driver_zone_allows(auth.uid(), o.delivery_latitude, o.delivery_longitude)
   order by dm.created_at desc;
 end; $f$;
+
+-- Articles à prendre à chaque point (même jour). Retour : drop function public.driver_mission_items(uuid);
+create or replace function public.driver_mission_items(p_mission_id uuid)
+returns jsonb language plpgsql stable security definer set search_path to '' as $f$
+-- Livreur : les articles à prendre à chaque point de collecte (nom, quantité, taille/couleur, photo), pour préparer ses sacs.
+-- Avant l'acceptation comme après. Jamais de prix, de coût fournisseur ni de coordonnées de la cliente.
+declare m public.delivery_missions; o public.orders; v_uid uuid := (select auth.uid());
+begin
+  select * into m from public.delivery_missions where id = p_mission_id;
+  select * into o from public.orders where id = m.order_id;
+  if v_uid is null or m.id is null or not (
+    coalesce(m.driver_id = v_uid, false) or ezial_private.is_ops_admin(v_uid)
+    or (m.status = 'available' and m.driver_id is null and (m.only_driver_id is null or m.only_driver_id = v_uid)
+        and exists (select 1 from public.profiles p where p.id = v_uid and p.role = 'driver'::public.user_role and not coalesce(p.is_suspended, false))
+        and public.driver_zone_allows(v_uid, o.delivery_latitude, o.delivery_longitude))) then
+    raise exception 'Accès refusé.' using errcode = 'P0001';
+  end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('pointId', x.point_id, 'items', x.items)) from (
+    select coalesce(l.supplier_id, i.shop_id) as point_id,
+           jsonb_agg(jsonb_build_object('name', i.product_name, 'quantity', i.quantity, 'options', i.selected_options, 'waistCm', i.waist_cm,
+             'imagePath', coalesce(i.image_url, (select pi.storage_path from public.product_images pi where pi.product_id = i.product_id and coalesce(pi.media_type, 'image') = 'image'
+                                                  order by (pi.is_primary is true) desc, pi.sort_order limit 1))) order by i.created_at, i.id) as items
+      from public.order_items i
+      join public.order_shops os on os.id = i.order_shop_id
+      left join public.order_supplier_lines l on l.order_item_id = i.id
+     where i.order_id = m.order_id and os.fulfillment_type = 'delivery' and os.status <> 'cancelled'
+     group by 1) x), '[]'::jsonb);
+end $f$;
+revoke all on function public.driver_mission_items(uuid) from public, anon;
+grant execute on function public.driver_mission_items(uuid) to authenticated;

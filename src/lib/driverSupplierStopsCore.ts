@@ -60,6 +60,36 @@ function asOptions(v: unknown): string {
   return '';
 }
 
+function asItems(raw: unknown): SupplierStopItem[] {
+  if (!Array.isArray(raw)) return [];
+  return (raw as unknown[])
+    .filter((i): i is Record<string, unknown> => Boolean(i) && typeof i === 'object')
+    .map((i) => ({
+      name: asText(i.name),
+      quantity: Number.isFinite(Number(i.quantity)) && Number(i.quantity) > 0 ? Number(i.quantity) : 1,
+      options: [asOptions(i.options), Number(i.waistCm) > 0 ? `Tour de taille ${String(i.waistCm).replace('.', ',')} cm` : ''].filter(Boolean).join(' · '),
+      imagePath: asText(i.imagePath) || null,
+    }));
+}
+
+/** Articles par point de collecte (driver_mission_items) : clé = fournisseur ou boutique. Aucun champ financier. */
+export function normalizeMissionItems(raw: unknown): Map<string, SupplierStopItem[]> {
+  const out = new Map<string, SupplierStopItem[]>();
+  if (!Array.isArray(raw)) return out;
+  for (const r of raw as unknown[]) {
+    if (!r || typeof r !== 'object') continue;
+    const id = asText((r as Record<string, unknown>).pointId);
+    if (id) out.set(id, asItems((r as Record<string, unknown>).items));
+  }
+  return out;
+}
+
+/** « 1 article », « 3 articles » : combien de pièces à mettre dans les sacs. */
+export function itemsCountLabel(items: readonly Pick<SupplierStopItem, 'quantity'>[]): string {
+  const n = items.reduce((sum, i) => sum + i.quantity, 0);
+  return `${String(n).replace('.', ',')} article${n > 1 ? 's' : ''}`;
+}
+
 /** Transforme la réponse brute de la RPC en arrêts triés par ordre, sans aucun champ financier. */
 export function normalizeSupplierStops(raw: unknown): SupplierStop[] {
   if (!Array.isArray(raw)) return [];
@@ -69,16 +99,7 @@ export function normalizeSupplierStops(raw: unknown): SupplierStop[] {
     const row = r as Record<string, unknown>;
     const stopId = asText(row.stopId);
     if (!stopId) continue;
-    const items = Array.isArray(row.items)
-      ? (row.items as unknown[])
-        .filter((i): i is Record<string, unknown> => Boolean(i) && typeof i === 'object')
-        .map((i) => ({
-          name: asText(i.name),
-          quantity: Number.isFinite(Number(i.quantity)) && Number(i.quantity) > 0 ? Number(i.quantity) : 1,
-          options: asOptions(i.options),
-          imagePath: asText(i.imagePath) || null,
-        }))
-      : [];
+    const items = asItems(row.items);
     stops.push({
       stopId,
       order: Number.isFinite(Number(row.order)) ? Number(row.order) : 0,

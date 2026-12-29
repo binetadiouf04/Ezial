@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import DriverItemList from './DriverItemList';
 import DriverSupplierStops from './DriverSupplierStops';
-import { fetchSupplierStops, markSupplierStopEnRoute, markSupplierStopPickedUp } from '@/lib/supabaseDriverSupplierStops';
-import { canStartDeliveryWithSuppliers, shopsServedBySuppliers, SUPPLIERS_FIRST_MESSAGE, type SupplierStop } from '@/lib/driverSupplierStopsCore';
+import { fetchMissionItems, fetchSupplierStops, markSupplierStopEnRoute, markSupplierStopPickedUp } from '@/lib/supabaseDriverSupplierStops';
+import { canStartDeliveryWithSuppliers, shopsServedBySuppliers, SUPPLIERS_FIRST_MESSAGE, itemsCountLabel, type SupplierStop, type SupplierStopItem } from '@/lib/driverSupplierStopsCore';
 import { fetchMissionRoute, type MissionRoute as MissionRouteData } from '@/lib/supabaseDriverRoute';
 import MissionRoute from '../../components/driver/MissionRoute';
 import UrgentBadge from '@/components/UrgentBadge';
@@ -69,6 +70,17 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
   const [supplierError, setSupplierError] = useState('');
   const suppliersReady = canStartDeliveryWithSuppliers(supplierStops);
   const allCollected = shopsCollected && suppliersReady;
+
+  // Articles à prendre à chaque arrêt, dès la mission disponible : le livreur prépare ses sacs avant de partir.
+  const [itemsByPoint, setItemsByPoint] = useState<Map<string, SupplierStopItem[]>>(new Map());
+  const missionKnown = Boolean(mission);
+  useEffect(() => {
+    if (!missionKnown || isDelivered) return;
+    let cancelled = false;
+    void fetchMissionItems(missionId).then((m) => { if (!cancelled) setItemsByPoint(m); });
+    return () => { cancelled = true; };
+  }, [missionId, missionKnown, isDelivered, isAssigned]);
+  const allItems = [...itemsByPoint.values()].flat();
 
   const reloadSupplierStops = useCallback(async (id: string) => {
     const result = await fetchSupplierStops(id);
@@ -367,14 +379,15 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
             </div>
           )}
           <div className="p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-ink/40">À récupérer chez ({total})</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-ink/40">À récupérer{allItems.length > 0 ? ` : ${itemsCountLabel(allItems)}` : ''}</p>
             <ol className="mt-2 space-y-2">
               {mission.collections.map((c, i) => (
                 <li key={c.shopId} className="flex items-start gap-2.5">
                   <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-burgundy/10 text-xs font-semibold text-burgundy">{i + 1}</span>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-ink">{c.shopName}</p>
                     {(c.area || c.address) && <p className="text-xs text-ink/50">{[c.area, c.address].filter(Boolean).join(' · ')}</p>}
+                    <DriverItemList items={itemsByPoint.get(c.shopId) ?? []} />
                   </div>
                 </li>
               ))}
@@ -493,6 +506,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
                   <p className="mt-1 text-xs text-ink/45">Commande {mission.orderId}</p>
                 </div>
               </div>
+              <DriverItemList items={itemsByPoint.get(c.shopId) ?? []} />
               <div className="mt-3 flex items-center justify-between gap-2">
                 <button
                   onClick={() => openNav(c.latitude, c.longitude, c.shopName)}
