@@ -1,3 +1,4 @@
+import { parseAdminDriverWallets, type AdminDriverWallet } from './adminDriverWalletCore';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from './supabaseClient';
 
@@ -114,4 +115,20 @@ export async function resetDriverPin(driverId: string): Promise<{ error?: string
 export async function setAdminDriverZone(driverId: string, zone: DriverZone): Promise<{ error?: string }> {
   const { error } = await supabase.rpc('admin_set_driver_zone', { p_driver_id: driverId, p_zone: zone });
   return error ? { error: 'Zone non enregistrée. Réessayez.' } : {};
+}
+
+/** Solde des livreurs (un seul avec le détail si `driverId`) ; null si la lecture échoue. */
+export async function fetchAdminDriverWallets(driverId?: string): Promise<AdminDriverWallet[] | null> {
+  const { data, error } = await supabase.rpc('admin_driver_wallets', { p_driver_id: driverId ?? null });
+  return error ? null : parseAdminDriverWallets(data);
+}
+
+export async function giveDriverBonus(driverId: string, amount: number, note: string, requestId: string): Promise<{ error?: string }> {
+  const { error } = await supabase.rpc('admin_give_driver_bonus', { p_driver_id: driverId, p_amount: amount, p_note: note, p_request_id: requestId });
+  return error ? { error: error.code === 'P0001' ? error.message : 'Prime non enregistrée. Réessayez.' } : {};
+}
+
+export async function cancelDriverBonus(id: string): Promise<{ error?: string }> {
+  const { error } = await supabase.rpc('admin_cancel_driver_bonus', { p_id: id });
+  return error ? { error: error.code === 'P0001' ? error.message : 'Annulation impossible. Réessayez.' } : {};
 }

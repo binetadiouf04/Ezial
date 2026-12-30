@@ -453,7 +453,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
             return (
               <CollectCard
                 key={p.id} number={i + 1} name={s.supplierName} place={supplierStopPlace(s)} phone={s.phone} slotText={s.slotText} instructions={s.instructions}
-                items={s.items} done={s.status === 'picked_up'} busy={supplierBusyId === s.stopId} disabled={busy !== null || supplierBusyId !== null}
+                items={s.items} done={s.status === 'picked_up'} showItemsWhenDone={!allCollected} busy={supplierBusyId === s.stopId} disabled={busy !== null || supplierBusyId !== null}
                 onNavigate={collectNav(s.latitude, s.longitude, s.address, s.supplierName)}
                 onCollect={() => void handleSupplierAction(s)}
                 onIncident={() => openIncident({ phase: 'collection', shopId: viaSupplierIds[0] ?? mission.collections[0].shopId, name: s.supplierName })}
@@ -464,7 +464,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
           return (
             <CollectCard
               key={p.id} number={i + 1} name={c.shopName} place={[c.area, c.address].filter(Boolean).join(' · ')} phone={shopPhones[c.shopId]}
-              items={itemsByPoint.get(c.shopId) ?? []} done={c.collected} notReady={routeStop(c.shopId)?.ready === false}
+              items={itemsByPoint.get(c.shopId) ?? []} done={c.collected} showItemsWhenDone={!allCollected} notReady={routeStop(c.shopId)?.ready === false}
               busy={collectingId === c.shopId} disabled={busy !== null || supplierBusyId !== null}
               onNavigate={collectNav(c.latitude, c.longitude, c.address ?? '', c.shopName)}
               onCollect={() => void handleCollect(c.shopId)}
@@ -516,6 +516,14 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
                   </a>
                 )}
               </div>
+
+              {/* Ce que contient le sac, visible jusqu'à la remise : les sacs n'ont pas toujours d'étiquette. */}
+              {allItems.length > 0 && (
+                <div>
+                  <p className="text-xs text-ink/45">Dans le sac : {itemsCountLabel(allItems)}</p>
+                  <DriverItemList items={allItems} />
+                </div>
+              )}
 
               {/* Adresse */}
               <div className="flex items-start justify-between gap-3">

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { usePro } from '../../ProContext';
+import AdminDriverWalletCard from '../../components/AdminDriverWalletCard';
 import { fetchAdminDrivers, setAdminDriverSuspended, resetDriverPin, setAdminDriverZone, DRIVER_ZONE_LABELS, type AdminDriverSummary, type DriverZone } from '@/lib/supabaseAdminDrivers';
 import { ArrowLeft, Phone, IdCard, Calendar, AlertTriangle, X, Loader2, KeyRound, ShieldOff, ShieldCheck, MapPin } from 'lucide-react';
 
@@ -103,6 +104,8 @@ export default function AdminDriverDetail({ driverId }: { driverId: string }) {
           <ShieldCheck size={15} className="mt-0.5 flex-shrink-0" /> NIP réinitialisé : nouveau NIP à la prochaine connexion.
         </p>
       )}
+
+      <AdminDriverWalletCard driverId={driver.id} firstName={driver.firstName || 'ce livreur'} />
 
       {/* Info */}
       <div className="card divide-y divide-line">

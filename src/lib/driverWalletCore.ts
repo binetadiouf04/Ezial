@@ -12,6 +12,9 @@ export interface DriverWithdrawal {
   completedAt: string | null;
 }
 
+/** Prime donnée par Ezial : déjà comprise dans le solde. */
+export interface DriverBonus { id: string; amount: number; note: string; at: string }
+
 export interface DriverWallet {
   available: number;
   pendingGains: number;
@@ -26,6 +29,7 @@ export interface DriverWallet {
   /** Moyen du numéro de réception validé : Wave ou Orange Money. */
   provider: 'wave' | 'orange_money';
   pendingPhone: string | null;
+  bonuses: DriverBonus[];
   history: DriverWithdrawal[];
 }
 
@@ -37,6 +41,17 @@ const int = (v: unknown): number => {
 };
 const intOrNull = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : int(v));
 const strOrNull = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
+
+export function parseBonuses(raw: unknown): DriverBonus[] {
+  return (Array.isArray(raw) ? raw : [])
+    .filter((b): b is Record<string, unknown> => Boolean(b) && typeof b === 'object' && typeof (b as Record<string, unknown>).id === 'string')
+    .map((b) => ({ id: b.id as string, amount: int(b.amount), note: strOrNull(b.note) ?? '', at: strOrNull(b.at) ?? '' }));
+}
+
+/** Montant saisi pour une prime : null si acceptable, sinon le message (la base revérifie). */
+export function bonusInputError(amount: number | null): string | null {
+  return amount === null || !Number.isInteger(amount) || amount < 100 || amount > 50_000 ? 'Prime entre 100 et 50 000 FCFA.' : null;
+}
 
 export function parseDriverWallet(raw: unknown): DriverWallet {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -56,6 +71,7 @@ export function parseDriverWallet(raw: unknown): DriverWallet {
     phone: method ? strOrNull(method.phone) : null,
     provider: method && method.provider === 'orange_money' ? 'orange_money' : 'wave',
     pendingPhone: pending ? strOrNull(pending.phone) : null,
+    bonuses: parseBonuses(r.bonuses),
     history: history
       .map((h) => (h && typeof h === 'object' ? h as Record<string, unknown> : null))
       .filter((h): h is Record<string, unknown> => h !== null && typeof h.id === 'string')

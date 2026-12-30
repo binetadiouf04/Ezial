@@ -2,6 +2,7 @@ import { missionPickupPoints } from '@/lib/driverMissionsCore';
 import { sameDakarDay } from '@/lib/dakarTime';
 import { useState, useEffect } from 'react';
 import UrgentBadge from '@/components/UrgentBadge';
+import MissionBag from './MissionBag';
 import { usePro } from '../../ProContext';
 import { supabase } from '@/lib/supabaseClient';
 import NotificationOptIn from '@/components/NotificationOptIn';
@@ -97,6 +98,7 @@ export default function DriverHome() {
                         <span className="flex items-center gap-2 font-mono text-sm font-semibold text-burgundy">{mission.orderId}{mission.urgent && <UrgentBadge />}</span>
                         <span className="text-xs font-medium text-ink/60">{collected}/{total} récupérée{collected > 1 ? 's' : ''}</span>
                       </div>
+                      <MissionBag missionId={mission.id} customerName={mission.customerName} />
                       <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
                         {nextCollection
                           ? <><Store size={14} className="text-ink/40" /> Prochaine étape : {nextCollection.name}</>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, Wallet, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Loader2, Wallet, AlertCircle, CheckCircle2, Gift } from 'lucide-react';
 import { fetchDriverWallet, requestDriverWithdrawal, submitDriverPayoutPhone } from '@/lib/supabaseWaveFinance';
 import { formatFcfa, maskPhone, withdrawalInputError, WITHDRAWAL_LABELS, type DriverWallet } from '@/lib/driverWalletCore';
 
@@ -77,7 +77,7 @@ export default function DriverEarnings() {
       <div className="rounded-2xl bg-burgundy p-5 text-cream">
         <p className="text-xs uppercase tracking-wider text-cream/70">Solde disponible</p>
         <p className="mt-1 font-display text-3xl font-semibold">{formatFcfa(wallet.available)}</p>
-        <p className="mt-1 text-xs text-cream/70">Livraisons terminées et validées, moins les retraits.</p>
+        <p className="mt-1 text-xs text-cream/70">Livraisons terminées et primes, moins les retraits.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -91,6 +91,21 @@ export default function DriverEarnings() {
 
       {message && <p className="flex items-start gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-700"><CheckCircle2 size={16} className="mt-0.5 shrink-0" />{message}</p>}
       {error && <p className="flex items-start gap-2 rounded-xl bg-burgundy/5 p-3 text-sm text-burgundy"><AlertCircle size={16} className="mt-0.5 shrink-0" />{error}</p>}
+
+      {wallet.bonuses.length > 0 && (
+        <section className="rounded-xl border border-green-200 bg-green-50 p-4">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-green-800"><Gift size={16} aria-hidden="true" /> Primes reçues</h2>
+          <p className="mt-0.5 text-xs text-green-800/80">Déjà comptées dans votre solde.</p>
+          <ul className="mt-2 divide-y divide-green-200">
+            {wallet.bonuses.map((b) => (
+              <li key={b.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="min-w-0 text-ink/70"><span className="block break-words font-medium text-ink">{b.note || 'Prime'}</span>{formatDate(b.at)}</span>
+                <span className="flex-shrink-0 font-semibold text-green-800">+ {formatFcfa(b.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card space-y-3 p-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><Wallet size={16} /> Où recevoir mon argent</h2>
