@@ -82,5 +82,9 @@ test('écran livreur sans répétition : une carte par arrêt, un seul bouton', 
   const card = read('../pro/pages/driver/CollectCard.tsx');
   assert.equal(card.match(/btn-primary/g).length, 1);
   assert.match(card, /Colis récupéré/);
+  // Boutique et fournisseur : Itinéraire et Appeler toujours présents (30 déc. 2026).
+  assert.match(page, /phone=\{shopPhones\[c\.shopId\]\}/);
+  assert.match(page, /phone=\{s\.phone\}/);
+  assert.equal(page.match(/onNavigate=\{collectNav\(/g).length, 2);
   assert.doesNotMatch(card, /FCFA|prix fournisseur/i);
 });

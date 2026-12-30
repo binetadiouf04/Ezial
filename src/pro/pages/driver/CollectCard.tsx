@@ -47,12 +47,14 @@ export default function CollectCard({ number, name, place, phone, slotText, inst
         <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-cream/70 p-3 text-sm text-ink/75"><Info size={15} className="mt-0.5 flex-shrink-0 text-ink/40" /> {instructions}</p>
       )}
       <DriverItemList items={items} />
-      {(onNavigate || phone) && (
-        <div className="mt-3 flex gap-2">
-          {onNavigate && <button type="button" onClick={onNavigate} className="btn-outline min-h-[44px] flex-1 px-3"><Navigation size={16} /> Itinéraire</button>}
-          {phone && <a href={telHref(phone)} className="btn-outline min-h-[44px] flex-1 px-3"><Phone size={16} /> Appeler</a>}
-        </div>
-      )}
+      {/* Toujours les deux mêmes boutons, boutique ou fournisseur ; grisé si l'information n'est pas enregistrée. */}
+      <div className="mt-3 flex gap-2">
+        <button type="button" onClick={onNavigate} disabled={!onNavigate} className="btn-outline min-h-[44px] flex-1 px-3 disabled:cursor-not-allowed disabled:opacity-40"><Navigation size={16} /> Itinéraire</button>
+        {phone
+          ? <a href={telHref(phone)} className="btn-outline min-h-[44px] flex-1 px-3"><Phone size={16} /> Appeler</a>
+          : <button type="button" disabled className="btn-outline min-h-[44px] flex-1 cursor-not-allowed px-3 opacity-40"><Phone size={16} /> Appeler</button>}
+      </div>
+      {!onNavigate && <p className="mt-2 text-sm text-ink/60">{phone ? 'Position non enregistrée : appelez pour l’adresse.' : 'Position non enregistrée : contactez Ezial.'}</p>}
       <button type="button" onClick={onCollect} disabled={disabled} className="btn-primary mt-2 min-h-[52px] w-full text-base disabled:cursor-not-allowed">
         <Package size={18} /> {busy ? 'Enregistrement…' : 'Colis récupéré'}
       </button>
