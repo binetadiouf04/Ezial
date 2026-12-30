@@ -18,7 +18,7 @@ export interface SupplierPayoutSummary { sent: number; rejected: number; uncerta
 export async function runSupplierPayouts(
   db: SupplierPayoutDb,
   adapters: Record<'orange_money' | 'wave', DisbursementAdapter>,
-  opts: { limit?: number } = {},
+  opts: { limit?: number; reason?: string } = {},
 ): Promise<SupplierPayoutSummary> {
   const summary: SupplierPayoutSummary = { sent: 0, rejected: 0, uncertain: 0, retried: 0, reconciled: 0, providersReady: [] };
   for (const p of ['orange_money', 'wave'] as const) if (adapters[p].status().ready) summary.providersReady.push(p);
@@ -49,7 +49,7 @@ export async function runSupplierPayouts(
     }
     let result: PayoutResult;
     try {
-      result = await adapters[row.provider].sendPayout({ payoutId: row.id, idempotencyKey: row.idempotency_key, amount: row.amount, currency: 'XOF', recipientPhone: row.recipient_phone, reason: 'Paiement fournisseur Ezial' });
+      result = await adapters[row.provider].sendPayout({ payoutId: row.id, idempotencyKey: row.idempotency_key, amount: row.amount, currency: 'XOF', recipientPhone: row.recipient_phone, reason: opts.reason ?? 'Paiement fournisseur Ezial' });
     } catch {
       // L'argent a pu partir : on ne sait pas. Jamais de renvoi automatique.
       result = { outcome: 'uncertain', error: 'Exception pendant l\'envoi.' };

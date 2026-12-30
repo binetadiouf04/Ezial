@@ -18,10 +18,14 @@ test('versements fournisseurs : « Envoyer » seulement si le site sait envoyer 
   assert.match(read('docs/sql/suivi-apres-livraison.sql'), /set wave_payouts_enabled = false/);
 });
 
-test('remboursements : aucun bouton d’envoi tant que l’envoi n’existe pas', () => {
+test('remboursements automatiques : bouton seulement si l’envoi est allumé, et jamais de double remboursement', () => {
   const ui = read('src/pro/pages/admin/AdminRefunds.tsx');
-  assert.match(ui, /REFUND_SENDING_LIVE: boolean = false/);
-  assert.match(ui, /canAuthorize = REFUND_SENDING_LIVE &&/);
+  assert.match(ui, /canAuthorize = sendingOn && pending && r\.provider !== 'manual'/);
+  assert.match(ui, /canManual = pending \|\| r\.status === 'uncertain' \|\| r\.status === 'failed'/); // jamais « à la main » pendant l'envoi
+  assert.match(ui, /Ne le faites pas à la main/);
+  const sql = read('docs/sql/remboursements-automatiques.sql');
+  assert.match(sql, /if p_source = ''shop_cancellation'' and v_provider/); // une réclamation attend toujours un clic
+  assert.match(sql, /interval ''5 minutes''/);
 });
 
 test('avis des vendeurs et livraisons en cours : vraies données', () => {

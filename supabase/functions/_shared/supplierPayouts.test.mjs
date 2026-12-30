@@ -65,3 +65,15 @@ test('rapprochement : seul succès ou échec confirmé change l\'état', async (
   await runSupplierPayouts(db, { orange_money: adapter(true, null, async () => ({ error: 'indisponible' })), wave: adapter(false) });
   assert.equal(calls.resolve.length, 0);
 });
+
+test('remboursement client : même moteur, motif « Remboursement Ezial », clé et numéro du client', async () => {
+  const seen = [];
+  const send = async (r) => { seen.push(r); return { outcome: 'accepted', providerReference: 'pt-1' }; };
+  for (const opts of [{ reason: 'Remboursement Ezial' }, {}]) {
+    const { db } = fakeDb([{ ...row, idempotency_key: 'refund:shop_cancellation:x:1' }]);
+    await runSupplierPayouts(db, { orange_money: adapter(true, send), wave: adapter(false) }, opts);
+  }
+  assert.deepEqual(seen.map((r) => r.reason), ['Remboursement Ezial', 'Paiement fournisseur Ezial']);
+  assert.equal(seen[0].idempotencyKey, 'refund:shop_cancellation:x:1');
+  assert.equal(seen[0].recipientPhone, row.recipient_phone);
+});

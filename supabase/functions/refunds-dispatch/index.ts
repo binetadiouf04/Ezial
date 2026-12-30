@@ -1,9 +1,11 @@
-// Remboursements clients automatiques (Orange Money Cash-In ; Wave non disponible) et rapprochement.
-// Appelée uniquement par pg_cron / pg_net. ÉTAT ACTUEL : AUCUN ENVOI — interrupteurs éteints dans l'Admin (revérifiés par la base à chaque
-// réservation) et adaptateur Orange éteint tant que ORANGE_MONEY_PAYOUT_ENABLED n'est pas « true ». Même moteur que les versements fournisseurs.
-// Secrets : REFUNDS_DISPATCH_SECRET (en-tête x-webhook-secret), PAYMENTS_ENVIRONMENT, secrets Orange Cash-In (docs/orange-money/cash-in.md).
+// Remboursements clients automatiques (Wave Payout et Orange Money Cash-In) et rapprochement. Appelée uniquement par pg_cron / pg_net.
+// La base décide de tout : interrupteurs (refund_settings), plafond, seules les ANNULATIONS partent seules, 5 minutes après l'annulation
+// (docs/sql/remboursements-automatiques.sql). Même moteur que les versements fournisseurs : clé d'idempotence, jamais de renvoi si incertain.
+// Secret : REFUNDS_DISPATCH_SECRET s'il est saisi, sinon payments_reconcile_secret du coffre (en-tête x-webhook-secret).
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { createAdapters } from '../_shared/payments/core.ts';
+import { OrangeMoneyDisbursement } from '../_shared/payments/orange-money-payout.ts';
+import { reconcileSecret } from '../_shared/payments/vault.ts';
+import { WaveDisbursement } from '../_shared/payments/wave-payout.ts';
 import { runSupplierPayouts } from '../_shared/supplierPayouts.ts';
 import type { SupplierPayoutDb, SupplierPayoutRow } from '../_shared/supplierPayouts.ts';
 
@@ -41,13 +43,16 @@ const db: SupplierPayoutDb = {
 };
 
 Deno.serve(async (req) => {
-  if (!SECRET) return json({ error: 'Service non configuré.' }, 503);
-  if (!safeEqual(req.headers.get('x-webhook-secret') ?? '', SECRET)) return json({ error: 'Unauthorized' }, 401);
+  const expected = SECRET || await reconcileSecret(supabase, Deno.env.get('PAYMENTS_RECONCILE_SECRET'));
+  if (expected.length < 24) return json({ error: 'Service non configuré.' }, 503);
+  if (!safeEqual(req.headers.get('x-webhook-secret') ?? '', expected)) return json({ error: 'Unauthorized' }, 401);
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée.' }, 405);
   try {
-    const adapters = createAdapters(Deno.env.toObject());
-    const summary = await runSupplierPayouts(db, adapters.disbursement);
-    return json({ ok: true, environment: adapters.environment, ...summary });
+    const env = Deno.env.toObject();
+    const environment = env.PAYMENTS_ENVIRONMENT === 'production' ? 'production' : 'sandbox';
+    const adapters = { wave: new WaveDisbursement(environment, env), orange_money: new OrangeMoneyDisbursement(environment, env) };
+    const summary = await runSupplierPayouts(db, adapters, { reason: 'Remboursement Ezial' });
+    return json({ ok: true, environment, ...summary });
   } catch (err) {
     console.error('[remboursements] passage interrompu :', err instanceof Error ? err.message : String(err));
     return json({ ok: false, error: 'Passage interrompu.' }, 500);
