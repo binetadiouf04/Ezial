@@ -89,7 +89,7 @@ export default function SellerCancelDialog({ orderShopId, orderNumber, onClose, 
           <>
             <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink/70">
               <li>Commande {orderNumber} annulée, sans retour possible.</li>
-              <li>{byAdmin ? 'Client prévenu, remboursement à effectuer par vous s’il a payé.' : 'Client prévenu, remboursé par Ezial s’il a payé.'}</li>
+              <li>{byAdmin ? 'Client prévenu. S’il a payé, le remboursement part seul 5 à 10 minutes après : ne le faites pas à la main.' : 'Client prévenu, remboursé par Ezial s’il a payé.'}</li>
               <li>{byAdmin ? 'Stock remis, boutique prévenue, aucun versement pour elle.' : 'Stock remis, aucun versement pour vous.'}</li>
             </ul>
             <div className="flex flex-wrap gap-2">

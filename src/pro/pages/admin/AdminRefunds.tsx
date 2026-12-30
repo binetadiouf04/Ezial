@@ -16,7 +16,7 @@ type Tab = 'todo' | 'done';
 
 const STATUS_LABELS: Record<CustomerRefundStatus, string> = {
   pending_authorization: 'En attente',
-  authorized: 'Autorisé',
+  authorized: 'Part bientôt',
   processing: 'En cours d’envoi',
   uncertain: 'Incertain',
   paid: 'Remboursé',
@@ -35,9 +35,8 @@ const errorBox = (msg: string) => (
 
 // ───────────────────────── Envoi automatique ─────────────────────────
 
-// Aucun envoi de remboursement n'est branché : « Autoriser l'envoi » et ses réglages ne faisaient rien partir. Masqués tant que
-// la propriétaire n'a pas validé le remboursement automatique (argent réel). Passer à true le jour où l'envoi existe.
-const REFUND_SENDING_LIVE: boolean = false;
+// Envoi réel depuis le 30 déc. 2026 (demande de la personne) : une commande payée puis annulée est remboursée seule, 5 à 10 minutes
+// après, jusqu'au plafond. Au-dessus, ou pour une réclamation : bouton « Rembourser ». Réglages et envoi vérifiés par la base.
 
 function SettingsBlock({ settings, loading, error, onChanged }: {
   settings: RefundSettings | null; loading: boolean; error: string; onChanged: () => Promise<void>;
@@ -62,11 +61,15 @@ function SettingsBlock({ settings, loading, error, onChanged }: {
 
   const toggleAuto = (next: boolean) => {
     if (next && !confirmOn()) return;
-    void apply(next, next ? settings.orangeEnabled : false, false, settings.maxAutoFcfa);
+    void apply(next, next, next, settings.maxAutoFcfa);
   };
   const toggleOrange = (next: boolean) => {
     if (next && !confirmOn()) return;
-    void apply(settings.autoEnabled, next, false, settings.maxAutoFcfa);
+    void apply(settings.autoEnabled, next, settings.waveEnabled, settings.maxAutoFcfa);
+  };
+  const toggleWave = (next: boolean) => {
+    if (next && !confirmOn()) return;
+    void apply(settings.autoEnabled, settings.orangeEnabled, next, settings.maxAutoFcfa);
   };
   const saveMax = () => {
     const n = Number(max.replace(/\s/g, ''));
@@ -78,7 +81,7 @@ function SettingsBlock({ settings, loading, error, onChanged }: {
   return (
     <section className={`space-y-3 rounded-lg p-4 text-sm ${on ? 'bg-burgundy/5 text-burgundy' : 'bg-amber-50 text-amber-800'}`}>
       <p><strong>Envoi automatique : {on ? 'activé' : 'désactivé'}</strong></p>
-      <p>{on ? 'Les remboursements autorisés partent réellement.' : 'Remboursez à la main, puis saisissez la référence.'}</p>
+      <p>{on ? `Une commande annulée est remboursée seule en 5 à 10 minutes, jusqu’à ${formatFCFA(settings.maxAutoFcfa)}. Au-dessus, touchez « Rembourser ».` : 'Remboursez à la main, puis saisissez la référence.'}</p>
       {actionError && errorBox(actionError)}
       <div className="space-y-3 text-ink">
         <label className="flex items-start gap-3">
@@ -89,9 +92,9 @@ function SettingsBlock({ settings, loading, error, onChanged }: {
           <input type="checkbox" className="mt-1" checked={settings.orangeEnabled} disabled={saving || !settings.autoEnabled} onChange={(e) => toggleOrange(e.target.checked)} />
           <span>Orange Money</span>
         </label>
-        <label className="flex items-start gap-3 opacity-50">
-          <input type="checkbox" className="mt-1" checked={false} disabled />
-          <span>Wave<span className="block text-xs">Pas d’API de remboursement.</span></span>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" className="mt-1" checked={settings.waveEnabled} disabled={saving || !settings.autoEnabled} onChange={(e) => toggleWave(e.target.checked)} />
+          <span>Wave</span>
         </label>
         <div>
           <label htmlFor="refund-max" className="mb-1 block text-xs font-medium text-ink/60">Plafond automatique (FCFA)</label>
@@ -107,7 +110,7 @@ function SettingsBlock({ settings, loading, error, onChanged }: {
 
 // ───────────────────────── Ligne de remboursement ─────────────────────────
 
-function RefundCard({ r, onChanged, cardRefundApi }: { r: CustomerRefund; onChanged: () => void; cardRefundApi: boolean }) {
+function RefundCard({ r, onChanged, cardRefundApi, sendingOn }: { r: CustomerRefund; onChanged: () => void; cardRefundApi: boolean; sendingOn: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [panel, setPanel] = useState<'none' | 'phone' | 'manual' | 'cancel'>('none');
@@ -126,7 +129,7 @@ function RefundCard({ r, onChanged, cardRefundApi }: { r: CustomerRefund; onChan
   const toggle = (p: 'phone' | 'manual' | 'cancel') => { setPanel((cur) => (cur === p ? 'none' : p)); setFormError(''); };
 
   const pending = r.status === 'pending_authorization';
-  const canAuthorize = REFUND_SENDING_LIVE && pending && r.provider !== 'manual';
+  const canAuthorize = sendingOn && pending && r.provider !== 'manual';
   const canManual = pending || r.status === 'uncertain' || r.status === 'failed';
   const canCancel = pending || r.status === 'authorized' || r.status === 'failed';
   const who = r.customer_name || 'le client';
@@ -182,6 +185,9 @@ function RefundCard({ r, onChanged, cardRefundApi }: { r: CustomerRefund; onChan
         </div>
       </div>
 
+      {(r.status === 'authorized' || r.status === 'processing') && (
+        <p className="rounded-lg bg-cream p-3 text-sm text-ink/70">Remboursement automatique en cours. Ne le faites pas à la main.</p>
+      )}
       {r.status === 'uncertain' && (
         <p className="flex items-start gap-1.5 rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">
           <AlertCircle size={15} className="mt-0.5 flex-shrink-0" /> Ne pas renvoyer : vérifiez d’abord dans l’application de paiement.
@@ -209,7 +215,7 @@ function RefundCard({ r, onChanged, cardRefundApi }: { r: CustomerRefund; onChan
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
             {pending && <button className="btn-outline" onClick={() => toggle('phone')} disabled={busy}>Corriger le numéro</button>}
-            {canAuthorize && <button className="btn-primary" onClick={authorize} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Autoriser l’envoi</button>}
+            {canAuthorize && <button className="btn-primary" onClick={authorize} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Rembourser</button>}
             {isCard && cardRefundApi && (pending || r.status === 'failed') && <button className="btn-primary" onClick={refundByCardApi} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Rembourser via Bictorys</button>}
             {canManual && <button className="btn-outline" onClick={() => toggle('manual')} disabled={busy}>Marquer comme remboursé</button>}
             {canCancel && <button className="btn-outline" onClick={() => toggle('cancel')} disabled={busy}>Annuler</button>}
@@ -306,9 +312,7 @@ export default function AdminRefunds() {
         <p className="mt-1 text-sm text-ink/55">Par le moyen de paiement initial.</p>
       </div>
 
-      {REFUND_SENDING_LIVE
-        ? <SettingsBlock settings={settings} loading={settingsLoading} error={settingsError} onChanged={loadSettings} />
-        : <p className="rounded-lg bg-cream p-3 text-sm text-ink/70">Remboursez le client depuis votre téléphone, puis appuyez sur « Marquer comme remboursé ».</p>}
+      <SettingsBlock settings={settings} loading={settingsLoading} error={settingsError} onChanged={loadSettings} />
 
       <div className="flex gap-2">
         {([['todo', 'À rembourser'], ['done', 'Remboursés']] as [Tab, string][]).map(([id, label]) => (
@@ -327,7 +331,7 @@ export default function AdminRefunds() {
         <div className="card p-10 text-center"><p className="text-sm text-ink/45">{tab === 'todo' ? 'Aucun remboursement à effectuer.' : 'Aucun remboursement effectué.'}</p></div>
       ) : (
         <div className="space-y-3">
-          {shown.map((r) => <RefundCard key={`${r.id}-${r.status}-${r.recipient_phone}`} r={r} cardRefundApi={cardRefundApi} onChanged={() => void load()} />)}
+          {shown.map((r) => <RefundCard key={`${r.id}-${r.status}-${r.recipient_phone}`} r={r} cardRefundApi={cardRefundApi} sendingOn={!!settings?.autoEnabled && (r.provider === 'wave' ? settings.waveEnabled : settings.orangeEnabled)} onChanged={() => void load()} />)}
         </div>
       ))}
     </div>

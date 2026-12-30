@@ -26,7 +26,7 @@ test('texte client : boutique, motif, et remboursement selon le cas', () => {
   const base = { shopName: 'Boutique Un', reason: 'out_of_stock', note: null, partAmount: 11500 };
   const aRembourser = customerCancellationLines({ ...base, refundStatus: 'to_refund' });
   assert.match(aRembourser[0], /Boutique Un ne peut pas honorer.*rupture de stock/);
-  assert.match(aRembourser.at(-1), /Vous serez remboursé de 11.500 FCFA : Ezial vous contactera\./);
+  assert.match(aRembourser.at(-1), /Vous serez remboursé de 11.500 FCFA, au numéro de la commande\./);
   assert.match(customerCancellationLines({ ...base, refundStatus: 'refunded' }).at(-1), /Vous avez été remboursé de/);
   assert.equal(customerCancellationLines({ ...base, refundStatus: 'none' }).at(-1), 'Vous n’avez rien à payer pour cette partie.');
   const avecNote = customerCancellationLines({ ...base, note: 'plus de taille M', refundStatus: 'none' });

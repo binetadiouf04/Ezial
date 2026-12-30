@@ -31,7 +31,7 @@ export function customerCancellationLines(c: { shopName: string; reason: CancelR
   if (c.note) lines.push(`« ${c.note} »`);
   lines.push(
     c.refundStatus === 'refunded' ? `Vous avez été remboursé de ${fcfa(c.partAmount)}.`
-      : c.refundStatus === 'to_refund' ? `Vous serez remboursé de ${fcfa(c.partAmount)} : Ezial vous contactera.`
+      : c.refundStatus === 'to_refund' ? `Vous serez remboursé de ${fcfa(c.partAmount)}, au numéro de la commande.`
         : 'Vous n’avez rien à payer pour cette partie.',
   );
   return lines;
