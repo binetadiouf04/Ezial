@@ -2,7 +2,7 @@
 // n'apparaît jamais tant que la mission n'est pas attribuée.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDriverMission, buildAvailableMissionFromRpc, isMissionCancelled, ANONYMOUS_CUSTOMER_NAME } from './driverMissionsCore.ts';
+import { buildDriverMission, buildAvailableMissionFromRpc, isMissionCancelled, missionPickupPoints, pickupPointsFromRoute, ANONYMOUS_CUSTOMER_NAME } from './driverMissionsCore.ts';
 
 const destination = {
   order_number: 'EZ-1',
@@ -122,4 +122,15 @@ test('sans compte : lien à copier, compte tout en bas, retour seulement après 
   assert.match(read('../components/guest/CreateAccountRow.tsx'), /GUEST_ACCOUNT_BENEFIT/);
   assert.match(profile, /\{ id: 'info', label: 'Mes informations'/);
   assert.match(detail, /\{received && \(\s*<button onClick=\{\(\) => setClaimModal\('retour_echange'\)/);
+});
+
+test('points de collecte : le fournisseur est affiché, pas « Ezial Boutique »', () => {
+  const collections = [{ shopName: 'Ezial Boutique', collected: false }];
+  const pickupPoints = pickupPointsFromRoute([
+    { kind: 'pickup', names: ['Dame Golden'], done: true }, { kind: 'pickup', names: ['Momo'], done: false }, { kind: 'client', names: [], done: false },
+  ]);
+  assert.deepEqual(missionPickupPoints({ collections, pickupPoints }), [{ name: 'Dame Golden', done: true }, { name: 'Momo', done: false }]);
+  // Sans itinéraire (ancienne commande) : la boutique, comme avant.
+  assert.equal(pickupPointsFromRoute(null), undefined);
+  assert.deepEqual(missionPickupPoints({ collections }), [{ name: 'Ezial Boutique', done: false }]);
 });

@@ -157,6 +157,19 @@ export function buildDriverMission({ row, destination, customer, stops, urgent }
   };
 }
 
+/** Points de collecte réels affichés au livreur : fournisseurs compris, d'après l'itinéraire de la mission. Sinon les boutiques. */
+export function missionPickupPoints(mission: Pick<Mission, 'collections' | 'pickupPoints'>): { name: string; done: boolean }[] {
+  return mission.pickupPoints && mission.pickupPoints.length > 0
+    ? mission.pickupPoints
+    : mission.collections.map((c) => ({ name: c.shopName, done: c.collected }));
+}
+
+/** Collectes d'un itinéraire (driver_mission_route) ; undefined s'il n'y en a pas : l'écran garde les boutiques. */
+export function pickupPointsFromRoute(stops: readonly { kind: string; names: readonly string[]; done: boolean }[] | null | undefined): { name: string; done: boolean }[] | undefined {
+  const points = (stops ?? []).filter((s) => s.kind === 'pickup' && s.names.length > 0).map((s) => ({ name: s.names.join(' · '), done: s.done }));
+  return points.length > 0 ? points : undefined;
+}
+
 /** Mission disponible construite depuis driver_available_missions() : jamais de coordonnées du client. */
 export function buildAvailableMissionFromRpc(r: AvailableMissionRpcRow): Mission {
   return buildDriverMission({

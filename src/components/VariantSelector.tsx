@@ -2,6 +2,8 @@ import { COLOR_PRINT_VARIANT_KEY, type VariantOption } from '@/data/products';
 import { getColor } from '@/data/colors';
 import { commonPrints } from '@/data/filters';
 import PatternSwatch from './PatternSwatch';
+import { AlertCircle } from 'lucide-react';
+import { optionWord } from '@/lib/missingInfoCore';
 import { isPatternOptionName, patternPreview } from '@/lib/patternPreview';
 
 // Option épuisée : barrée (texte) ou traversée d'un trait (pastille), sans
@@ -77,13 +79,15 @@ function PatternHeading({ name, value }: { name: string; value?: string }) {
   );
 }
 
-export default function VariantSelector({ variants, selected, onChange, isValueSoldOut, patternImages }: {
+export default function VariantSelector({ variants, selected, onChange, isValueSoldOut, patternImages, missing = [] }: {
   variants: VariantOption[];
   selected: Record<string, string>;
   onChange: (name: string, value: string) => void;
   isValueSoldOut?: (name: string, value: string) => boolean;
   /** Image d'aperçu de chaque motif (nom du motif → adresse), quand le vendeur en a fourni une. */
   patternImages?: Record<string, string>;
+  /** Options oubliées au moment d'ajouter au panier : entourées en rouge, avec la consigne. */
+  missing?: string[];
 }) {
   const soldOut = (name: string, value: string) => isValueSoldOut?.(name, value) ?? false;
   const patternSwatch = (optionName: string, val: string) => (
@@ -96,6 +100,10 @@ export default function VariantSelector({ variants, selected, onChange, isValueS
       onClick={() => onChange(optionName, val)}
     />
   );
+  const groupProps = (name: string) => ({ 'data-option': name, className: missing.includes(name) ? 'to-fix' : undefined });
+  const fixText = (name: string) => (missing.includes(name)
+    ? <p className="to-fix-text mb-2"><AlertCircle size={16} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> Choisissez {optionWord(name)}</p>
+    : null);
   return (
     <div className="space-y-4">
       {variants.map((v) => {
@@ -114,7 +122,8 @@ export default function VariantSelector({ variants, selected, onChange, isValueS
           const patternValues = v.values.filter(isPattern);
           const printValues = v.values.filter((val) => asText(val) && !isPattern(val));
           return (
-            <div key={v.name}>
+            <div key={v.name} {...groupProps(v.name)}>
+              {fixText(v.name)}
               {patternValues.length > 0 ? (
                 <PatternHeading name={v.name} value={selected[v.name]} />
               ) : (
@@ -151,7 +160,8 @@ export default function VariantSelector({ variants, selected, onChange, isValueS
 
         if (isPatternOptionName(v.name)) {
           return (
-            <div key={v.name}>
+            <div key={v.name} {...groupProps(v.name)}>
+              {fixText(v.name)}
               <PatternHeading name={v.name} value={selected[v.name]} />
               <div className="flex flex-wrap items-center gap-2.5">
                 {v.values.map((val) => patternSwatch(v.name, val))}
@@ -161,7 +171,8 @@ export default function VariantSelector({ variants, selected, onChange, isValueS
         }
 
         return (
-          <div key={v.name}>
+          <div key={v.name} {...groupProps(v.name)}>
+            {fixText(v.name)}
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-semibold text-ink/70">{v.name}</span>
               {selected[v.name] && <span className="text-xs font-medium text-ink">{selected[v.name]}</span>}

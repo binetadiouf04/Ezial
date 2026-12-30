@@ -2,6 +2,7 @@ import { supabase } from './supabaseClient';
 import { fetchUrgentOrderIds } from './supabaseUrgentDelivery';
 import { urgentFirst } from './urgentDelivery';
 import { isRpcMissing } from './supabaseFeatureDetect';
+import { fetchMissionRoute } from './supabaseDriverRoute';
 import {
   MISSION_STATUS,
   STOP_STATUS,
@@ -9,6 +10,7 @@ import {
   buildAvailableMissionFromRpc,
   isMissionAssigned,
   isMissionCancelled,
+  pickupPointsFromRoute,
   type AvailableMissionRpcRow,
   type DriverMissionRow,
   type MissionCustomer,
@@ -151,12 +153,19 @@ export async function fetchDriverMissions(): Promise<Mission[]> {
   const rows = ((missionRows ?? []) as DeliveryMissionRow[]).filter((r) => !isMissionCancelled(r));
   const assignedRows = rows.filter(isMissionAssigned);
 
+  // Livraisons en cours : vrais points de collecte (fournisseurs), pas « Ezial Boutique » (demande du 29 déc. 2026).
+  const withPickups = (list: Mission[]) => Promise.all(list.map(async (m) => {
+    if (!m.driverId || m.step === 'delivered') return m;
+    const { route } = await fetchMissionRoute(m.id);
+    return { ...m, pickupPoints: pickupPointsFromRoute(route?.stops) };
+  }));
+
   let missions: Mission[];
   if ('missions' in available) {
     // Une mission acceptée entre les deux lectures n'apparaît qu'une fois, comme attribuée.
     const assignedIds = new Set(assignedRows.map((r) => r.id));
     missions = [
-      ...await fetchMissionsDirect(assignedRows),
+      ...await withPickups(await fetchMissionsDirect(assignedRows)),
       ...available.missions.filter((m) => !assignedIds.has(m.id)),
     ];
   } else {

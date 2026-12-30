@@ -1,3 +1,4 @@
+import { missionPickupPoints } from '@/lib/driverMissionsCore';
 import { useState } from 'react';
 import { useScrollMemory } from '@/lib/useScrollMemory';
 import UrgentBadge from '@/components/UrgentBadge';
@@ -37,10 +38,10 @@ export default function DriverMissions() {
       </div>
 
       <div className="space-y-1 mb-2">
-        {mission.collections.map((c) => (
-          <div key={c.shopId} className="flex items-center gap-1.5 text-sm text-ink/65">
-            <Store size={13} className="text-ink/35" /> {c.shopName}
-            {isActive && c.collected && <CheckCircle2 size={13} className="text-green-600 ml-1" />}
+        {missionPickupPoints(mission).map((c, i) => (
+          <div key={`${c.name}-${i}`} className="flex items-center gap-1.5 text-sm text-ink/65">
+            <Store size={13} className="text-ink/35" /> {c.name}
+            {isActive && c.done && <CheckCircle2 size={13} className="text-green-600 ml-1" />}
           </div>
         ))}
       </div>

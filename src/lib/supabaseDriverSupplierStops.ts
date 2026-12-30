@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient';
 import { isRpcMissing } from './supabaseFeatureDetect';
-import { normalizeSupplierStops, type SupplierStop } from './driverSupplierStopsCore';
+import { normalizeMissionItems, normalizeSupplierStops, type SupplierStop, type SupplierStopItem } from './driverSupplierStopsCore';
 
 export type { SupplierStop } from './driverSupplierStopsCore';
 
@@ -14,6 +14,12 @@ export async function fetchSupplierStops(missionId: string): Promise<{ stops: Su
     return { stops: [], error: error.code === 'P0001' ? error.message : 'Impossible de charger les fournisseurs. Réessayez dans un instant.' };
   }
   return { stops: normalizeSupplierStops(data) };
+}
+
+/** Articles à prendre à chaque point de collecte, avant et après l'acceptation. Vide si la lecture échoue : l'écran reste utilisable. */
+export async function fetchMissionItems(missionId: string): Promise<Map<string, SupplierStopItem[]>> {
+  const { data, error } = await supabase.rpc('driver_mission_items', { p_mission_id: missionId });
+  return error ? new Map() : normalizeMissionItems(data);
 }
 
 async function stopAction(fn: string, stopId: string, fallback: string): Promise<{ error?: string }> {

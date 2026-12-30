@@ -3,6 +3,9 @@ import { trackCommerce } from '@/lib/tracking';
 import { productToTrackItem } from '@/lib/trackingItems';
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import AddedToCartSheet from '@/components/AddedToCartSheet';
+import AttentionNotice from '@/components/AttentionNotice';
+import { goToProblem, useAttentionNotice } from '@/lib/useAttentionNotice';
+import { missingOptionsMessage } from '@/lib/missingInfoCore';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { shopPath } from '@/lib/shopUrl';
 import { recordProductView } from '@/lib/browsingHistory';
@@ -137,12 +140,15 @@ export default function ProductPage({ productId }: { productId: string }) {
   const [sheet, setSheet] = useState<{ total: number; detail: string } | null>(null);
   const closeSheet = useCallback(() => setSheet(null), []);
   const [error, setError] = useState('');
+  // Options oubliées (taille, couleur…) : entourées en rouge et annoncées en haut de l'écran.
+  const [missingOptions, setMissingOptions] = useState<string[]>([]);
+  const { notice, show: showNotice, hide: hideNotice } = useAttentionNotice();
   // Baya : tour de taille du client (texte saisi + message). Une personnalisation
   // de la ligne, jamais une variante : le prix ne dépend pas de la mesure.
   const [waistText, setWaistText] = useState('');
   const [waistMsg, setWaistMsg] = useState('');
   const waistRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { setWaistText(''); setWaistMsg(''); }, [productId]);
+  useEffect(() => { setWaistText(''); setWaistMsg(''); setMissingOptions([]); hideNotice(); }, [productId, hideNotice]);
 
   // Real reviews (Supabase) — only ever fetched for a real catalog product
   // (mock demo products keep their static mock reviews, rendered further
@@ -333,7 +339,7 @@ export default function ProductPage({ productId }: { productId: string }) {
   const requiredVariants = product.variants.map((v) => v.name);
   const allSelected = requiredVariants.every((name) => variants[name]);
 
-  const handleVariant = (name: string, value: string) => { setVariants((prev) => ({ ...prev, [name]: value })); setError(''); };
+  const handleVariant = (name: string, value: string) => { setVariants((prev) => ({ ...prev, [name]: value })); setMissingOptions((prev) => prev.filter((n) => n !== name)); setError(''); hideNotice(); };
 
   // Stock de la variante choisie (ou du produit sans variante) : une variante
   // épuisée ne peut pas être ajoutée au panier, même si d'autres restent en
@@ -359,21 +365,32 @@ export default function ProductPage({ productId }: { productId: string }) {
   const isBaya = isBayaProduct(product);
 
   const handleAdd = (buyNow = false) => {
-    let waistCm: number | undefined;
-    if (isBaya) {
-      const parsed = parseWaistCm(waistText);
-      if (parsed === null) {
-        setWaistMsg(waistError(waistText) ?? '');
-        waistRef.current?.focus();
-        waistRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        return;
-      }
-      waistCm = parsed;
+    const refuse = (text: string) => { setError(text); showNotice(text); };
+    const waistCm = isBaya ? parseWaistCm(waistText) ?? undefined : undefined;
+    const waistMissing = isBaya && waistCm === undefined;
+    if (waistMissing) setWaistMsg(waistError(waistText) ?? '');
+    const missing = requiredVariants.filter((v) => !variants[v]);
+    if (missing.length > 0) {
+      setMissingOptions(missing);
+      showNotice(missingOptionsMessage(missing, waistMissing) ?? '');
+      goToProblem(`[data-option="${CSS.escape(missing[0])}"]`);
+      return;
     }
-    if (!allSelected) { setError('Veuillez sélectionner: ' + requiredVariants.filter((v) => !variants[v]).join(', ')); return; }
-    if (fabricQtyInvalid) return;
-    if (soldOut) { setError('Ce produit est épuisé dans cette option.'); return; }
-    if (maxQty !== null && qty > maxQty) { setQty(maxQty); setError(maxQty === 1 ? 'Un seul exemplaire disponible.' : `Plus que ${maxQty} exemplaires disponibles.`); return; }
+    if (waistMissing) {
+      showNotice(waistText.trim() ? waistError(waistText) ?? '' : missingOptionsMessage([], true) ?? '');
+      waistRef.current?.focus({ preventScroll: true });
+      waistRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    if (fabricQtyInvalid) {
+      const text = qtyError || 'Indiquez la quantité pour continuer.';
+      if (!qtyError) setQtyError(text);
+      showNotice(text);
+      goToProblem('[data-fabric-qty]', true);
+      return;
+    }
+    if (soldOut) { refuse('Ce produit est épuisé dans cette option.'); return; }
+    if (maxQty !== null && qty > maxQty) { setQty(maxQty); refuse(maxQty === 1 ? 'Un seul exemplaire disponible.' : `Plus que ${maxQty} exemplaires disponibles.`); return; }
     if (pendingDate) return;
     addToCart({ productId: product.id, shopId: product.shopId, quantity: qty, variants, unitPrice: dynamicPrice.price, variantId: dynamicPrice.variantId, ...(waistCm !== undefined ? { waistCm } : {}) });
     if (customerUser && isRealCatalogId(product.id)) recordProductInteraction(product.id, 'cart');
@@ -425,7 +442,7 @@ export default function ProductPage({ productId }: { productId: string }) {
             </span>
           )}
           {outOfStock ? null : (lowStock && !product.saleMode) ? <p className="text-sm font-medium text-burgundy">{product.stock === 1 ? 'Dernier exemplaire disponible' : `Plus que ${product.stock} disponibles`}</p> : null}
-          {product.variants.length > 0 && <div className="border-t border-ink/10 pt-5"><VariantSelector variants={product.variants} selected={variants} onChange={handleVariant} isValueSoldOut={isValueSoldOut} /></div>}
+          {product.variants.length > 0 && <div className="border-t border-ink/10 pt-5"><VariantSelector variants={product.variants} selected={variants} onChange={handleVariant} isValueSoldOut={isValueSoldOut} missing={missingOptions} /></div>}
           {variantSoldOut && <p className="flex items-center gap-1.5 text-sm font-semibold text-burgundy-ruby"><OctagonX size={16} strokeWidth={2.25} aria-hidden="true" /> Cette option est épuisée : choisissez-en une autre.</p>}
           <div className="space-y-4">
             {isBaya && (
@@ -445,16 +462,16 @@ export default function ProductPage({ productId }: { productId: string }) {
                   value={waistText}
                   onChange={(e) => { setWaistText(e.target.value); setWaistMsg(''); }}
                   onBlur={() => { if (waistText.trim()) setWaistMsg(waistError(waistText) ?? ''); }}
-                  className={`w-40 rounded-lg border bg-white px-3 py-2.5 text-base text-ink focus:outline-none focus:ring-2 focus:ring-burgundy/20 ${waistMsg ? 'border-burgundy' : 'border-ink/20 focus:border-burgundy'}`}
+                  className={`w-40 rounded-lg border bg-white px-3 py-2.5 text-base text-ink focus:outline-none focus:ring-2 focus:ring-burgundy/20 ${waistMsg ? 'border-red-600 !bg-red-50' : 'border-ink/20 focus:border-burgundy'}`}
                 />
                 <p id="waist-cm-hint" className="mt-1.5 text-xs leading-relaxed text-ink/55">{WAIST_HINT}</p>
-                {waistMsg && <p role="alert" className="mt-1 text-sm text-burgundy">{waistMsg}</p>}
+                {waistMsg && <p role="alert" className="to-fix-text mt-1">{waistMsg}</p>}
               </div>
             )}
             <div>
               <span className="mb-1.5 block text-xs font-semibold text-ink/70">Quantité</span>
               {product.saleMode ? (
-                <div className="inline-flex items-center rounded-lg border border-ink/20">
+                <div data-fabric-qty="" className={`inline-flex items-center rounded-lg border ${qtyError ? 'border-red-600 bg-red-50' : 'border-ink/20'}`}>
                   <button
                     onClick={() => applyFabricQty(product.saleMode!, +(qty - fabricQuantityRules[product.saleMode!].step).toFixed(2))}
                     disabled={qty <= fabricQuantityRules[product.saleMode].min}
@@ -495,8 +512,8 @@ export default function ProductPage({ productId }: { productId: string }) {
             {product.saleMode && !fabricQtyInvalid && (
               <p className="text-sm font-medium text-ink/70">Total : <span className="text-base font-bold text-burgundy">{formatFCFA(dynamicPrice.price * qty)}</span></p>
             )}
-            {product.saleMode && qtyError && <p className="text-sm text-burgundy">{qtyError}</p>}
-            {error && <p className="text-sm text-burgundy">{error}</p>}
+            {product.saleMode && qtyError && <p className="to-fix-text">{qtyError}</p>}
+            {error && <p className="to-fix-text">{error}</p>}
           </div>
           {/* Barre d'achat : fixée en bas de l'écran sur téléphone (stable,
               masquée pendant la saisie), intégrée à la page sur iPad et ordinateur. */}
@@ -512,12 +529,13 @@ export default function ProductPage({ productId }: { productId: string }) {
               <button type="button" disabled className="btn-shop min-w-0 flex-1 cursor-not-allowed whitespace-nowrap !border-burgundy-ruby !bg-burgundy-ruby !px-3 !text-sm !font-extrabold uppercase !opacity-100 sm:!text-[15px]"><OctagonX size={18} strokeWidth={2.25} aria-hidden="true" /> Épuisé · Sold out</button>
             ) : (
               <>
-                <button onClick={() => handleAdd(false)} disabled={fabricQtyInvalid} className="btn-shop min-w-0 flex-1 whitespace-nowrap !px-3 !text-sm sm:!text-[15px]">{added ? <><Check size={17} /> Ajouté</> : <><ShoppingBag size={17} aria-hidden="true" /> Ajouter au panier</>}</button>
-                <button onClick={() => handleAdd(true)} disabled={fabricQtyInvalid} className="btn-shop-line flex-none whitespace-nowrap !px-4 !text-sm sm:!text-[15px]">Acheter maintenant</button>
+                <button onClick={() => handleAdd(false)} className="btn-shop min-w-0 flex-1 whitespace-nowrap !px-3 !text-sm sm:!text-[15px]">{added ? <><Check size={17} /> Ajouté</> : <><ShoppingBag size={17} aria-hidden="true" /> Ajouter au panier</>}</button>
+                <button onClick={() => handleAdd(true)} className="btn-shop-line flex-none whitespace-nowrap !px-4 !text-sm sm:!text-[15px]">Acheter maintenant</button>
               </>
             )}
           </MobileBuyBar>
           )}
+          <AttentionNotice notice={notice} onClose={hideNotice} />
           {sheet && <AddedToCartSheet product={product} total={sheet.total} detail={sheet.detail} onClose={closeSheet} />}
           {/* Delivery promise (src/shared/siteInfo.js) — information only,
               the order flow and delivery fee are unchanged. */}

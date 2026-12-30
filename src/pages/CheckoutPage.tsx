@@ -17,6 +17,9 @@ import { reverseGeocode, type GeocodeResult } from '@/lib/geocoding';
 import { useAddressSearch } from '@/lib/useAddressSearch';
 import { fetchDeliveryFeeQuote, type DeliveryFeeQuote } from '@/lib/supabaseDeliveryFee';
 import CheckoutSteps from '@/components/CheckoutSteps';
+import AttentionNotice from '@/components/AttentionNotice';
+import { goToProblem, useAttentionNotice } from '@/lib/useAttentionNotice';
+import { REQUIRED_FIELD, fieldErrorsMessage, missingLocationMessage } from '@/lib/missingInfoCore';
 import GoogleLocationPickerMap from '@/components/GoogleLocationPickerMap';
 import PhoneField from '@/components/PhoneField';
 import CustomerAuthPanel from '@/components/CustomerAuthPanel';
@@ -208,6 +211,16 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [processing, setProcessing] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  // Ce qui manque ou bloque : annoncé en haut de l'écran, en plus du champ entouré en rouge.
+  const { notice, show: showNotice, hide: hideNotice } = useAttentionNotice();
+  const clearError = (key: string) => setErrors((prev) => { if (!prev[key]) return prev; const next = { ...prev }; delete next[key]; return next; });
+  const showErrors = (e: Record<string, string>) => {
+    const text = fieldErrorsMessage(e);
+    if (!text) { hideNotice(); return; }
+    showNotice(text);
+    const first = Object.keys(e)[0];
+    goToProblem(`[data-field="${first}"]`, first !== 'location');
+  };
   // Distinct from any marketing-opt-in checkbox elsewhere — this one only
   // ever means "j'ai lu et j'accepte les CGV", unchecked by default, and
   // the version + timestamp are recorded server-side via record_order_cgv_consent()
@@ -217,6 +230,8 @@ export default function CheckoutPage() {
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationStatus, setLocationStatus] = useState<LocationStatus>('idle');
   const [locationMode, setLocationMode] = useState<LocationMode>('gps');
+  // Adresse trouvée (position, recherche, carte ou adresse déjà utilisée) : le message d'erreur n'a plus lieu d'être.
+  useEffect(() => { if (location) hideNotice(); }, [location, hideNotice]);
   // Devis de livraison locale (calculate-delivery-fee, distances routières Google) : SEULE source
   // du prix de livraison affiché, et son quoteId est exigé par create_order(), qui facture
   // exactement ce devis. Rattaché à la clé (panier livré + position) pour laquelle il a été
@@ -540,12 +555,13 @@ export default function CheckoutPage() {
 
   const validateContactInfo = () => {
     const e: Record<string, string> = {};
-    if (!form.firstName.trim()) e.firstName = 'Ce champ est obligatoire.';
-    if (!form.lastName.trim()) e.lastName = 'Ce champ est obligatoire.';
-    if (!form.phone.trim()) e.phone = 'Ce champ est obligatoire.';
+    if (!form.firstName.trim()) e.firstName = REQUIRED_FIELD;
+    if (!form.lastName.trim()) e.lastName = REQUIRED_FIELD;
+    if (!form.phone.trim()) e.phone = REQUIRED_FIELD;
     else if (!isUsablePhone(form.phone)) e.phone = 'Numéro incomplet : le livreur en a besoin pour vous appeler.';
     if (form.email.trim() && !isValidEmail(form.email)) e.email = 'Adresse email invalide.';
     setErrors(e);
+    showErrors(e);
     return Object.keys(e).length === 0;
   };
 
@@ -556,16 +572,17 @@ export default function CheckoutPage() {
       setOpeningGuest(true);
       const r = await startGuestCheckout({ firstName: form.firstName, lastName: form.lastName, phone: form.phone });
       setOpeningGuest(false);
-      if (r.error) { setGuestError(r.error); return; }
+      if (r.error) { setGuestError(r.error); showNotice(r.error); return; }
     }
     setStep(1);
   };
 
   const validateDeliveryInfo = () => {
     const e: Record<string, string> = {};
+    if (hasDeliveryShops && !location) e.location = missingLocationMessage(locationStatus);
     if (isGift) {
-      if (!giftRecipientName.trim()) e.giftRecipientName = 'Ce champ est obligatoire.';
-      if (!giftRecipientPhone.trim()) e.giftRecipientPhone = 'Ce champ est obligatoire.';
+      if (!giftRecipientName.trim()) e.giftRecipientName = REQUIRED_FIELD;
+      if (!giftRecipientPhone.trim()) e.giftRecipientPhone = REQUIRED_FIELD;
     }
     if (urgentActive && !isUrgentChoiceOffered(urgentOptions, preference.date, preference.window)) {
       e.urgent = 'Créneau plus disponible : choisissez-en un autre.';
@@ -576,6 +593,7 @@ export default function CheckoutPage() {
       setPreference({ ...preference, date: normalDeliveryDays()[0] });
     }
     setErrors(e);
+    showErrors(e);
     return Object.keys(e).length === 0;
   };
 
@@ -585,11 +603,11 @@ export default function CheckoutPage() {
   // l'étape "Réception". Aucune coordonnée n'est jamais inventée si
   // l'accès est refusé ou indisponible.
   const requestLocation = () => {
-    if (!('geolocation' in navigator)) { setLocationStatus('unsupported'); return; }
+    if (!('geolocation' in navigator)) { setLocationStatus('unsupported'); showNotice(missingLocationMessage('unsupported')); return; }
     setLocationStatus('requesting');
     navigator.geolocation.getCurrentPosition(
       (pos) => { setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setLocationStatus('granted'); },
-      () => { setLocationStatus('denied'); },
+      () => { setLocationStatus('denied'); showNotice(missingLocationMessage('denied')); },
       { enableHighAccuracy: true, timeout: 10000 },
     );
   };
@@ -670,25 +688,28 @@ export default function CheckoutPage() {
     };
   };
 
+  const failSubmit = (text: string) => { setSubmitError(text); showNotice(text); };
+
   const placeOrder = async () => {
-    if (orderingClosed) { setSubmitError(ORDERING_CLOSED_TEXT); return; }
+    if (orderingClosed) { failSubmit(ORDERING_CLOSED_TEXT); return; }
     // Baya : la mesure est obligatoire (le serveur la revérifie dans create_order).
     if (cart.some((item) => lineNeedsWaist(item, catalogProducts.find((cp) => cp.id === item.productId)))) {
-      setSubmitError('Tour de taille de la baya manquant : corrigez-le dans le panier.');
+      failSubmit('Tour de taille de la baya manquant : corrigez-le dans le panier.');
       return;
     }
-    if (isGp && intlBlock) { setSubmitError(intlBlock); return; }
+    if (isGp && intlBlock) { failSubmit(intlBlock); return; }
     if (hasDeliveryShops && !location) {
-      setSubmitError('Position manquante : activez la localisation ou choisissez le retrait.');
+      failSubmit('Position manquante : activez la localisation ou choisissez le retrait.');
       return;
     }
     if (hasDeliveryShops && !deliveryQuote) {
-      setSubmitError('Livraison à confirmer : vérifiez votre adresse.');
+      failSubmit('Livraison à confirmer : vérifiez votre adresse.');
       return;
     }
     setSubmitError('');
     if (!payment) {
       setPaymentMissing(true);
+      showNotice('Choisissez votre moyen de paiement pour continuer.');
       paymentSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -761,7 +782,9 @@ export default function CheckoutPage() {
       if ('error' in outcome) {
         // Message de la base affiché tel quel ; devis refusé (absent, expiré, adresse ou panier
         // changés) : nouveau calcul automatique.
-        setSubmitError(outcome.error);
+        failSubmit(outcome.error);
+        // Trop de commandes en attente : on l'amène à la commande à payer (affichée en haut de la page) au lieu de la bloquer.
+        if (/commandes à payer/.test(outcome.error)) goToProblem('[data-order-to-pay]');
         if (!isGp && hasDeliveryShops && DELIVERY_QUOTE_ERROR.test(outcome.error)) retryDeliveryQuote();
         return;
       }
@@ -836,15 +859,15 @@ export default function CheckoutPage() {
 
             {isGift && (
               <div className="fade-in space-y-4 rounded-lg border border-ink/15 bg-cream/50 p-4">
-                <div>
+                <div data-field="giftRecipientName">
                   <label className="co-label">Nom du destinataire</label>
-                  <input className="co-input" value={giftRecipientName} onChange={(e) => { setGiftRecipientName(e.target.value); setErrors((prev) => { const next = { ...prev }; delete next.giftRecipientName; return next; }); }} />
-                  {errors.giftRecipientName && <p className="mt-1 text-xs text-burgundy">{errors.giftRecipientName}</p>}
+                  <input className={`co-input ${errors.giftRecipientName ? 'to-fix-input' : ''}`} value={giftRecipientName} onChange={(e) => { setGiftRecipientName(e.target.value); setErrors((prev) => { const next = { ...prev }; delete next.giftRecipientName; return next; }); }} />
+                  {errors.giftRecipientName && <p className="to-fix-text mt-1">{errors.giftRecipientName}</p>}
                 </div>
-                <div>
+                <div data-field="giftRecipientPhone">
                   <label className="co-label">Téléphone du destinataire</label>
-                  <div className="co-phone"><PhoneField className="co-input" value={giftRecipientPhone} onChange={(v) => { setGiftRecipientPhone(v); setErrors((prev) => { const next = { ...prev }; delete next.giftRecipientPhone; return next; }); }} /></div>
-                  {errors.giftRecipientPhone && <p className="mt-1 text-xs text-burgundy">{errors.giftRecipientPhone}</p>}
+                  <div className={`co-phone ${errors.giftRecipientPhone ? 'to-fix-input' : ''}`}><PhoneField className="co-input" value={giftRecipientPhone} onChange={(v) => { setGiftRecipientPhone(v); setErrors((prev) => { const next = { ...prev }; delete next.giftRecipientPhone; return next; }); }} /></div>
+                  {errors.giftRecipientPhone && <p className="to-fix-text mt-1">{errors.giftRecipientPhone}</p>}
                 </div>
                 {!isGp && (
                   <div>
@@ -910,6 +933,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="container-pro max-w-5xl py-5 sm:py-8">
+      <AttentionNotice notice={notice} onClose={hideNotice} />
       <PromotionPreviewSync previewKey={previewKey} onResult={handlePreviewResult} />
       <button
         type="button"
@@ -919,6 +943,7 @@ export default function CheckoutPage() {
       >
         <ArrowLeft size={16} aria-hidden="true" /> {step === 0 ? 'Retour au panier' : 'Retour'}
       </button>
+      <OrderToPay />
       <h1 className="mb-6 font-display text-[30px] font-medium leading-tight text-ink lg:text-4xl">Finaliser ma commande</h1>
       {orderingClosed && (
         <div role="status" className="mb-6 flex items-start gap-2.5 rounded-lg border border-burgundy/20 bg-burgundy/[0.04] p-4 text-sm text-ink/80">
@@ -941,26 +966,26 @@ export default function CheckoutPage() {
                 <p className="!mt-2 text-sm text-ink/65">Pas besoin de compte. <button type="button" onClick={() => setShowLogin(true)} className="font-medium text-burgundy underline underline-offset-2">J’ai déjà un compte</button></p>
               )}
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                <div>
+                <div data-field="firstName">
                   <label className="co-label">Prénom</label>
-                  <input className="co-input" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
-                  {errors.firstName && <p className="mt-1 text-xs text-burgundy">{errors.firstName}</p>}
+                  <input className={`co-input ${errors.firstName ? 'to-fix-input' : ''}`} aria-invalid={Boolean(errors.firstName)} value={form.firstName} onChange={(e) => { setForm({ ...form, firstName: e.target.value }); clearError('firstName'); }} />
+                  {errors.firstName && <p className="to-fix-text mt-1">{errors.firstName}</p>}
                 </div>
-                <div>
+                <div data-field="lastName">
                   <label className="co-label">Nom</label>
-                  <input className="co-input" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
-                  {errors.lastName && <p className="mt-1 text-xs text-burgundy">{errors.lastName}</p>}
+                  <input className={`co-input ${errors.lastName ? 'to-fix-input' : ''}`} aria-invalid={Boolean(errors.lastName)} value={form.lastName} onChange={(e) => { setForm({ ...form, lastName: e.target.value }); clearError('lastName'); }} />
+                  {errors.lastName && <p className="to-fix-text mt-1">{errors.lastName}</p>}
                 </div>
               </div>
-              <div>
+              <div data-field="phone">
                 <label className="co-label">Téléphone</label>
-                <div className="co-phone"><PhoneField className="co-input" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} /></div>
-                {errors.phone && <p className="mt-1 text-xs text-burgundy">{errors.phone}</p>}
+                <div className={`co-phone ${errors.phone ? 'to-fix-input' : ''}`}><PhoneField className="co-input" value={form.phone} onChange={(v) => { setForm({ ...form, phone: v }); clearError('phone'); }} /></div>
+                {errors.phone && <p className="to-fix-text mt-1">{errors.phone}</p>}
               </div>
-              <div>
+              <div data-field="email">
                 <label className="co-label">Email <span className="normal-case tracking-normal text-ink/40">(optionnel)</span></label>
-                <input type="email" className="co-input" placeholder="vous@exemple.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-                {errors.email ? <p className="mt-1 text-xs text-burgundy">{errors.email}</p> : (!customerUser || customerUser.isGuest) && <p className="mt-1 text-xs text-ink/50">Pour recevoir la facture et le lien de suivi.</p>}
+                <input type="email" className={`co-input ${errors.email ? 'to-fix-input' : ''}`} placeholder="vous@exemple.com" value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); clearError('email'); }} />
+                {errors.email ? <p className="to-fix-text mt-1">{errors.email}</p> : (!customerUser || customerUser.isGuest) && <p className="mt-1 text-xs text-ink/50">Pour recevoir la facture et le lien de suivi.</p>}
               </div>
               <div>
                 <label className="co-label">Quartier</label>
@@ -1013,9 +1038,12 @@ export default function CheckoutPage() {
 
               {/* Position de livraison — requise dès qu'une boutique livre */}
               {hasDeliveryShops && (
-                <div className="space-y-3 rounded-lg border border-ink/15 p-4">
+                <div data-field="location" className={`space-y-3 rounded-lg p-4 ${errors.location && !location ? 'bg-red-50 ring-2 ring-red-600' : 'border border-ink/15'}`}>
                   <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><MapPin size={16} className="text-burgundy" /> Où livrer ?</h3>
-                  {!location && (
+                  {errors.location && !location && (
+                    <p role="alert" className="to-fix-text"><AlertCircle size={16} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {missingLocationMessage(locationStatus)}</p>
+                  )}
+                  {!location && !errors.location && (
                     <p className="flex items-center gap-1.5 text-sm font-medium text-amber-700"><AlertTriangle size={15} /> Position non définie</p>
                   )}
 
@@ -1054,7 +1082,7 @@ export default function CheckoutPage() {
                     </button>
                   </div>
 
-                  {locationMode === 'gps' && (locationStatus === 'granted' || locationStatus === 'denied' || locationStatus === 'unsupported') && (
+                  {locationMode === 'gps' && (location || !errors.location) && (locationStatus === 'granted' || locationStatus === 'denied' || locationStatus === 'unsupported') && (
                     <div className="space-y-2 rounded-lg border border-ink/15 p-3.5">
                       {locationStatus === 'granted' && (
                         <button type="button" onClick={requestLocation} className="flex items-center gap-1.5 text-xs font-medium text-burgundy hover:underline">
@@ -1168,7 +1196,7 @@ export default function CheckoutPage() {
                     )}
                   </div>
                   {urgentActive && urgentOptions && (
-                    <div className="fade-in space-y-3">
+                    <div data-field="urgent" className="fade-in space-y-3">
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
                           <label className="co-label">Jour</label>
@@ -1196,11 +1224,11 @@ export default function CheckoutPage() {
                           </div>
                         </div>
                       </div>
-                      {errors.urgent && <p className="text-xs text-burgundy">{errors.urgent}</p>}
+                      {errors.urgent && <p className="to-fix-text">{errors.urgent}</p>}
                     </div>
                   )}
                   {preference.type === 'preferred' && !urgentActive && (
-                    <div className="fade-in space-y-3">
+                    <div data-field="day" className="fade-in space-y-3">
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
                           <label className="co-label">Jour</label>
@@ -1222,7 +1250,7 @@ export default function CheckoutPage() {
                           </div>
                         </div>
                       </div>
-                      {errors.day && <p className="text-xs text-burgundy">{errors.day}</p>}
+                      {errors.day && <p className="to-fix-text">{errors.day}</p>}
                     </div>
                   )}
                 </div>
@@ -1256,9 +1284,9 @@ export default function CheckoutPage() {
               <div className="grid grid-cols-[auto_1fr] gap-3 pt-1">
                 <button onClick={() => setStep(0)} className="btn-shop-line">Retour</button>
                 {isGp ? (
-                  <button onClick={() => { setIntlShowErrors(true); if (!intlBlock) { trackShippingStep(); setStep(2); } }} disabled={intl.quoteLoading || intl.ineligibleIds.length > 0} className="btn-shop">Continuer</button>
+                  <button onClick={() => { setIntlShowErrors(true); if (intlBlock) { showNotice(intlBlock); return; } trackShippingStep(); setStep(2); }} disabled={intl.quoteLoading || intl.ineligibleIds.length > 0} className="btn-shop">Continuer</button>
                 ) : (
-                  <button onClick={() => { if (validateDeliveryInfo()) { trackShippingStep(); setStep(2); } }} disabled={hasDeliveryShops && !location} className="btn-shop">Continuer</button>
+                  <button onClick={() => { if (validateDeliveryInfo()) { trackShippingStep(); setStep(2); } }} className="btn-shop">Continuer</button>
                 )}
               </div>
             </div>
@@ -1304,7 +1332,7 @@ export default function CheckoutPage() {
 
               {isGp && <IntlOrderRecap intl={intl} total={intlTotal} shippingOffered={intlShippingOffered} detailed />}
 
-              <div ref={paymentSectionRef} className="space-y-3">
+              <div ref={paymentSectionRef} className={`space-y-3 ${paymentMissing && !payment ? 'to-fix' : ''}`}>
                 <h3 id="payer-avec" className="flex items-center gap-2 text-[15px] font-semibold text-ink"><Wallet size={17} className="text-burgundy" aria-hidden="true" /> Payer avec</h3>
                 {paymentMissing && !payment && (
                   <p role="alert" className="flex items-center gap-1.5 text-sm font-medium text-red-700"><AlertCircle size={15} className="flex-shrink-0" aria-hidden="true" /> Choisissez votre moyen de paiement.</p>
@@ -1316,7 +1344,7 @@ export default function CheckoutPage() {
                   {(cardAvailable ? [...shownMethods, cardOption] : shownMethods).map((p) => {
                     const Icon = p.icon;
                     return (
-                      <button key={p.id} type="button" role="radio" aria-checked={payment === p.id} onClick={() => setChosenPayment(p.id)} className={`opt-row items-center !p-4 ${payment === p.id ? 'opt-row-active' : ''}`}>
+                      <button key={p.id} type="button" role="radio" aria-checked={payment === p.id} onClick={() => { setChosenPayment(p.id); hideNotice(); }} className={`opt-row items-center !p-4 ${payment === p.id ? 'opt-row-active' : ''}`}>
                         {p.id === 'card' ? (
                           <span className="flex flex-shrink-0 items-center gap-1" aria-label="Visa, Mastercard">
                             <img src="/paiement/visa.png" alt="Visa" width={31} height={12} className="h-3 w-auto" />

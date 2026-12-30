@@ -1,8 +1,8 @@
 import { CheckCircle2, MapPin, Navigation, Phone, Truck, Clock, Info } from 'lucide-react';
 import { telHref } from '@/utils/geo';
-import { resolveImageUrl } from '@/lib/supabaseCatalog';
+import DriverItemList from './DriverItemList';
 import {
-  supplierStopStatusLabel, supplierStopActionLabel, supplierStopPlace, supplierStopsProgress,
+  supplierStopStatusLabel, supplierStopActionLabel, supplierStopPlace, supplierStopsProgress, itemsCountLabel,
   type SupplierStop,
 } from '@/lib/driverSupplierStopsCore';
 
@@ -42,7 +42,7 @@ export default function DriverSupplierStops({ stops, busyStopId, error, onAction
                 <div className="min-w-0 flex-1">
                   <p className={`text-base font-semibold ${done ? 'text-green-800' : 'text-ink'}`}>{s.supplierName}</p>
                   <p className={`mt-0.5 text-xs font-medium ${done ? 'text-green-700' : s.status === 'en_route' ? 'text-burgundy-ruby' : 'text-ink/55'}`}>
-                    {supplierStopStatusLabel(s.status)}
+                    {supplierStopStatusLabel(s.status)}{s.items.length > 0 && ` · ${itemsCountLabel(s.items)}`}
                   </p>
                   {place && (
                     <p className="mt-1 flex items-start gap-1 text-sm text-ink/60"><MapPin size={14} className="mt-0.5 flex-shrink-0 text-ink/40" /> {place}</p>
@@ -62,22 +62,7 @@ export default function DriverSupplierStops({ stops, busyStopId, error, onAction
                     </p>
                   )}
 
-                  {s.items.length > 0 && (
-                    <ul className="mt-3 space-y-2">
-                      {s.items.map((item, j) => (
-                        <li key={j} className="flex items-center gap-3">
-                          <span className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-cream">
-                            {item.imagePath && <img src={resolveImageUrl(item.imagePath)} alt={item.name} loading="lazy" className="h-full w-full object-cover" />}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-medium text-ink">{item.name}</span>
-                            {item.options && <span className="block truncate text-xs text-ink/55">{item.options}</span>}
-                          </span>
-                          <span className="flex-shrink-0 text-sm font-semibold text-ink">× {item.quantity}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  <DriverItemList items={s.items} />
 
                   <div className="mt-3 flex items-center justify-between gap-2">
                     <button

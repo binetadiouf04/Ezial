@@ -182,6 +182,8 @@ export interface Mission {
   // real mutation (markStopCollected) must target; shopId alone is not
   // unique enough to update the right row when Supabase-backed.
   collections: { shopId: string; stopId?: string; shopName: string; area: string; address: string; latitude?: number; longitude?: number; status: OrderStatus; collected: boolean; collectedAt?: string; parcelCount: number }[];
+  /** Points de collecte réels, fournisseurs compris (itinéraire de la mission) ; absent : les boutiques de `collections`. */
+  pickupPoints?: { name: string; done: boolean }[];
   destination: string;
   destinationAddress?: string;
   destinationNotes?: string; // point de repère et consignes du client (mission attribuée seulement)
