@@ -30,6 +30,7 @@ test('créneaux : première heure à 13h, en livraison normale comme urgente (30
   const { readFileSync } = await import('node:fs');
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
   assert.match(read('../store/AppContext.tsx'), /deliveryWindows = \['13h–15h', '15h–18h', '18h–20h'\]/);
+  assert.match(read('../pages/CheckoutPage.tsx'), /C’est un souhait, pas une heure garantie\./);
   const sql = read('../../docs/sql/creneaux-a-partir-de-13h.sql');
   assert.deepEqual([...sql.matchAll(/"label":"([^"]+)"/g)].map((m) => m[1]), ['13h–15h', '15h–18h', '18h–20h']);
 });
