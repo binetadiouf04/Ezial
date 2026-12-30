@@ -34,3 +34,16 @@ test('créneaux : première heure à 13h, en livraison normale comme urgente (30
   const sql = read('../../docs/sql/creneaux-a-partir-de-13h.sql');
   assert.deepEqual([...sql.matchAll(/"label":"([^"]+)"/g)].map((m) => m[1]), ['13h–15h', '15h–18h', '18h–20h']);
 });
+
+test('délai avant le créneau : 4 h en urgente, au moins 8 h en normale (30 déc. 2026)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const sql = readFileSync(new URL('../../docs/sql/creneaux-a-partir-de-13h.sql', import.meta.url), 'utf8');
+  assert.match(sql, /min_lead_minutes = 240/);
+  const slots = [...sql.matchAll(/"start":"(\d+):00","end":"\d+:00","cutoff":"(\d+):00"/g)];
+  assert.equal(slots.length, 3);
+  for (const [, start, cutoff] of slots) assert.equal(Number(start) - Number(cutoff), 4);
+  // Pire cas en normale : commande à 23h59, premier créneau du lendemain à 13h.
+  const late = Date.UTC(2026, 11, 30, 23, 59);
+  const first = Date.parse(`${normalDeliveryDays(late)[0]}T13:00:00Z`);
+  assert.ok(first - late >= 8 * 3_600_000);
+});
