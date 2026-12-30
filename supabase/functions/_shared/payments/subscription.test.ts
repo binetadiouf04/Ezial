@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { UserFacingError, handleCollectionWebhook, reconcileCollections } from './core.ts';
 import type { CheckoutData, CheckoutRequest, CheckoutResult, CollectionAdapter, PaymentStatusResult, Provider, WebhookDb, ReconcileDb } from './core.ts';
-import { initiateSubscriptionPayment, isBillingPeriod, subscriptionLabel } from './subscription.ts';
+import { initiateSubscriptionPayment, isBillingPeriod, subscriptionLabel, subscriptionProviderOpen } from './subscription.ts';
 import type { SubscriptionAttemptRow, SubscriptionInitiateDb } from './subscription.ts';
 
 const SHOP = '11111111-1111-4111-8111-111111111111';
@@ -135,4 +135,18 @@ test('webhook et rapprochement : une tentative d\'abonnement est vérifiée par 
   const fa = new Fake(); (fa as unknown as { getPaymentStatuses: unknown }).getPaymentStatuses = (refs: string[]) => Promise.resolve(new Map(refs.map((x) => [x, { status: 'confirmed', amount: 6000 } as PaymentStatusResult])));
   await reconcileCollections(rdb, fa, quiet);
   assert.deepEqual(seen.slice(1), ['r:subscription', 'r:undefined']);
+});
+
+test('abonnement par Wave : ouvert avec le même interrupteur que les commandes (panne du 30 déc. 2026)', async () => {
+  // Réglages réels de production : aucune colonne « wave_enabled ».
+  const prod = { collections_enabled: true, orange_money_enabled: true };
+  assert.equal(subscriptionProviderOpen(prod, 'wave'), true);
+  assert.equal(subscriptionProviderOpen(prod, 'orange_money'), true);
+  assert.equal(subscriptionProviderOpen({ ...prod, collections_enabled: false }, 'wave'), false);
+  assert.equal(subscriptionProviderOpen(null, 'wave'), false);
+  const { readFileSync } = await import('node:fs');
+  const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  assert.match(read('../../subscription-payment-initiate/index.ts'), /subscriptionProviderOpen\(/);
+  // Notification de Wave perdue : l'abonnement est vérifié chaque minute, comme les commandes.
+  assert.match(read('../../wave-reconcile/index.ts'), /subscription_payments_reconcile_candidates', \{ p_limit: 10, p_provider: 'wave' \}/);
 });
