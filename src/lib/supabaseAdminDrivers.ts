@@ -117,6 +117,17 @@ export async function setAdminDriverZone(driverId: string, zone: DriverZone): Pr
   return error ? { error: 'Zone non enregistrée. Réessayez.' } : {};
 }
 
+/** « Voir les montants » : prix et gain affichés au livreur sur chaque livraison ; null si la lecture échoue. */
+export async function fetchDriverShowsAmounts(driverId: string): Promise<boolean | null> {
+  const { data, error } = await supabase.rpc('admin_driver_shows_amounts', { p_driver_id: driverId });
+  return error ? null : data === true;
+}
+
+export async function setDriverShowsAmounts(driverId: string, show: boolean): Promise<{ error?: string }> {
+  const { error } = await supabase.rpc('admin_set_driver_shows_amounts', { p_driver_id: driverId, p_show: show });
+  return error ? { error: 'Réglage non enregistré. Réessayez.' } : {};
+}
+
 /** Solde des livreurs (un seul avec le détail si `driverId`) ; null si la lecture échoue. */
 export async function fetchAdminDriverWallets(driverId?: string): Promise<AdminDriverWallet[] | null> {
   const { data, error } = await supabase.rpc('admin_driver_wallets', { p_driver_id: driverId ?? null });

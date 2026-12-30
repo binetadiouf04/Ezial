@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { usePro } from '../../ProContext';
 import AdminDriverWalletCard from '../../components/AdminDriverWalletCard';
-import { fetchAdminDrivers, setAdminDriverSuspended, resetDriverPin, setAdminDriverZone, DRIVER_ZONE_LABELS, type AdminDriverSummary, type DriverZone } from '@/lib/supabaseAdminDrivers';
-import { ArrowLeft, Phone, IdCard, Calendar, AlertTriangle, X, Loader2, KeyRound, ShieldOff, ShieldCheck, MapPin } from 'lucide-react';
+import { fetchAdminDrivers, setAdminDriverSuspended, resetDriverPin, setAdminDriverZone, fetchDriverShowsAmounts, setDriverShowsAmounts, DRIVER_ZONE_LABELS, type AdminDriverSummary, type DriverZone } from '@/lib/supabaseAdminDrivers';
+import { ArrowLeft, Phone, IdCard, Calendar, AlertTriangle, X, Loader2, KeyRound, ShieldOff, ShieldCheck, MapPin, Banknote } from 'lucide-react';
 
 function formatDate(iso: string): string {
   if (!iso) return '';
@@ -20,6 +20,7 @@ export default function AdminDriverDetail({ driverId }: { driverId: string }) {
   const [showSuspend, setShowSuspend] = useState(false);
   const [showResetPin, setShowResetPin] = useState(false);
   const [pinWasReset, setPinWasReset] = useState(false);
+  const [showsAmounts, setShowsAmounts] = useState<boolean | null>(null);
 
   // Reuses the list fetch and finds the one row — this screen doesn't need
   // its own dedicated single-driver query, and it keeps the exact same
@@ -32,6 +33,7 @@ export default function AdminDriverDetail({ driverId }: { driverId: string }) {
   }, [driverId]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void fetchDriverShowsAmounts(driverId).then(setShowsAmounts); }, [driverId]);
 
   if (loading) {
     return <div className="card p-10 text-center"><Loader2 size={20} className="mx-auto animate-spin text-ink/30" /></div>;
@@ -140,6 +142,21 @@ export default function AdminDriverDetail({ driverId }: { driverId: string }) {
             {(Object.keys(DRIVER_ZONE_LABELS) as DriverZone[]).map((z) => <option key={z} value={z}>{DRIVER_ZONE_LABELS[z]}</option>)}
           </select>
         </div>
+        {showsAmounts !== null && (
+          <label className="flex min-h-[44px] items-center justify-between gap-3 p-4">
+            <span className="flex items-start gap-2 text-sm text-ink/55"><Banknote size={15} className="mt-0.5 flex-shrink-0 text-ink/35" />
+              <span>Voir les montants<span className="block text-xs text-ink/45">Prix et gain sur chaque livraison. Son solde reste toujours visible.</span></span>
+            </span>
+            <input type="checkbox" role="switch" className="h-5 w-5 flex-shrink-0 accent-burgundy" checked={showsAmounts} disabled={acting}
+              onChange={async (e) => {
+                const show = e.target.checked;
+                setActing(true); setActionError('');
+                const res = await setDriverShowsAmounts(driver.id, show);
+                setActing(false);
+                if (res.error) setActionError(res.error); else setShowsAmounts(show);
+              }} />
+          </label>
+        )}
         <div className="flex items-center justify-between p-4">
           <span className="text-sm text-ink/55 flex items-center gap-2"><KeyRound size={15} className="text-ink/35" /> NIP configuré</span>
           <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${driver.hasPinConfigured ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-700'}`}>

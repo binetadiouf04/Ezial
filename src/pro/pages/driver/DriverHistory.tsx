@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useScrollMemory } from '@/lib/useScrollMemory';
+import MissionGain from './MissionGain';
 import { usePro } from '../../ProContext';
 import { formatDate } from '../../data';
 import { Search, CheckCircle2, MapPin, Package } from 'lucide-react';
 
 const PAGE_SIZE = 10;
 
-// No financial data — the driver is paid monthly outside this app. This is
-// purely a lookup tool: "did I deliver that order, and when."
+// Livraisons faites ; le gain n'apparaît que si l'administratrice l'a permis (MissionGain).
 export default function DriverHistory() {
   const { navigate, completedMissions } = usePro();
   const [query, setQuery] = useState('');
@@ -53,6 +53,7 @@ export default function DriverHistory() {
                 <span className="text-xs font-medium text-green-600 flex items-center gap-1"><CheckCircle2 size={13} /> Livrée</span>
               </div>
               <p className="text-sm text-ink/65">{m.customerName}</p>
+              <MissionGain missionId={m.id} className="mt-2" />
               <div className="mt-2 flex items-center gap-3 border-t border-line pt-2 text-xs text-ink/45">
                 <span className="flex items-center gap-1"><MapPin size={12} /> {m.destination}</span>
                 <span className="flex items-center gap-1"><Package size={12} /> {m.collections.length} colis</span>

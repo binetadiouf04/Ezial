@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DriverItemList from './DriverItemList';
 import CollectCard from './CollectCard';
+import MissionGain from './MissionGain';
 import { fetchMissionItems, fetchMissionShopPhones, fetchSupplierStops, markSupplierStopEnRoute, markSupplierStopPickedUp } from '@/lib/supabaseDriverSupplierStops';
 import { canStartDeliveryWithSuppliers, shopsServedBySuppliers, shopsWithoutItems, supplierStopPlace, itemsCountLabel, type SupplierStop, type SupplierStopItem } from '@/lib/driverSupplierStopsCore';
 import { fetchMissionRoute, type MissionRoute as MissionRouteData } from '@/lib/supabaseDriverRoute';
@@ -294,6 +295,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
           {collectCount} collecte{collectCount > 1 ? 's' : ''} · livraison {mission.destination ? `à ${mission.destination}` : 'au client'}
         </p>
       </div>
+      <MissionGain missionId={mission.id} />
       {mission.incident && (
         <div className="flex items-start gap-2 rounded-lg border border-orange-200 bg-orange-50 p-3">
           <AlertTriangle size={16} className="mt-0.5 flex-shrink-0 text-orange-600" />

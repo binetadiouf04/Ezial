@@ -17,6 +17,7 @@ import {
   type MissionDestination,
   type MissionStop,
 } from './driverMissionsCore';
+import { parseMissionAmounts, type MissionAmounts } from './missionAmountsCore';
 import type { Mission } from '@/pro/data';
 
 // Real driver missions, backed by delivery_missions / delivery_stops /
@@ -172,6 +173,22 @@ export async function fetchDriverMissions(): Promise<Mission[]> {
     missions = await fetchMissionsDirect(rows);
   }
   return missions.sort((a, b) => urgentFirst(a, b) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+}
+
+// Montants (si l'administratrice l'a permis) : une seule lecture partagée par toutes les cartes de l'écran, relue après 30 s
+// ou pour une livraison pas encore connue.
+let amountsRead: { at: number; data: Promise<Map<string, MissionAmounts>> } | null = null;
+const readAmounts = () => {
+  const data = Promise.resolve(supabase.rpc('driver_mission_amounts')).then((r) => (r.error ? new Map<string, MissionAmounts>() : parseMissionAmounts(r.data)), () => new Map<string, MissionAmounts>());
+  amountsRead = { at: Date.now(), data };
+  return data;
+};
+export async function fetchMissionAmounts(missionId: string): Promise<MissionAmounts | null> {
+  const last = amountsRead;
+  const found = last && Date.now() - last.at < 30_000 ? (await last.data).get(missionId) : undefined;
+  if (found) return found;
+  const again = amountsRead && Date.now() - amountsRead.at < 3_000 ? amountsRead.data : readAmounts();
+  return (await again).get(missionId) ?? null;
 }
 
 export async function acceptDeliveryMission(missionId: string): Promise<{ error?: string }> {
