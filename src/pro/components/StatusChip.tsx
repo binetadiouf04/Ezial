@@ -62,6 +62,7 @@ export function StatusChip({ status, size = 'sm', label: labelOverride }: { stat
     collected: 'Récupérée',
     cancelled: 'Annulée',
     return_requested: 'Retour demandé',
+    returned: 'Retournée',
     refunded: 'Remboursée',
     demande_recue: 'Demande reçue',
     en_cours_examen: 'En examen',

@@ -58,6 +58,8 @@ export interface AdminOrderSummary {
   hasActiveDelivery: boolean;
   /** Livraison urgente (orders.is_urgent ; faux tant que la migration n'est pas exécutée). */
   isUrgent: boolean;
+  /** Téléphone de la cliente, pour lui écrire sur WhatsApp. */
+  phone: string | null;
 }
 
 function mapOrderSummary(row: OrderRow, activeDeliveryOrderIds: Set<string>): AdminOrderSummary {
@@ -71,6 +73,7 @@ function mapOrderSummary(row: OrderRow, activeDeliveryOrderIds: Set<string>): Ad
     status: (row.status as string) ?? 'confirmed',
     hasActiveDelivery: activeDeliveryOrderIds.has(row.id),
     isUrgent: isUrgentRow(row),
+    phone: firstString(row.phone),
   };
 }
 
@@ -110,12 +113,14 @@ export async function fetchAdminDashboardStats(): Promise<AdminDashboardStats> {
 // === Orders ===
 
 export async function fetchAdminOrders(): Promise<AdminOrderSummary[]> {
-  const [{ data, error }, activeDeliveryIds] = await Promise.all([
+  const [{ data, error }, activeDeliveryIds, { data: returnedIds }] = await Promise.all([
     supabase.from('orders').select('*').or(REAL_ORDER_FILTER).order('created_at', { ascending: false }),
     fetchActiveDeliveryOrderIds(),
+    supabase.rpc('admin_returned_orders'),
   ]);
   if (error || !data) return [];
-  return (data as OrderRow[]).map((row) => mapOrderSummary(row, activeDeliveryIds));
+  const returned = new Set((returnedIds ?? []) as string[]);
+  return (data as OrderRow[]).map((row) => { const o = mapOrderSummary(row, activeDeliveryIds); return returned.has(o.id) ? { ...o, status: 'returned' } : o; });
 }
 
 /** Articles d'une liste de commandes (photo figée au moment de la commande). Vide si la lecture échoue : la liste reste utilisable. */

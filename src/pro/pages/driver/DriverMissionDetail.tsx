@@ -30,6 +30,7 @@ const collectionIncidentReasons = [
 ];
 
 const deliveryIncidentReasons = [
+  'Commande retournée',
   'Client absent',
   'Client injoignable',
   'Adresse introuvable',
@@ -49,6 +50,8 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
   const [incidentTarget, setIncidentTarget] = useState<IncidentTarget | null>(null);
   const [incidentReason, setIncidentReason] = useState('');
   const [incidentComment, setIncidentComment] = useState('');
+  const [incidentError, setIncidentError] = useState('');
+  const [incidentBusy, setIncidentBusy] = useState(false);
   const [deliveryCode, setDeliveryCode] = useState('');
   const [navTarget, setNavTarget] = useState<{ point: NavigationTarget; label?: string } | null>(null);
   const [shopPhones, setShopPhones] = useState<Record<string, string>>({});
@@ -258,10 +261,11 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
     setIncidentTarget(target);
     setIncidentReason('');
     setIncidentComment('');
+    setIncidentError('');
   };
 
-  const submitIncident = () => {
-    if (!incidentReason || !incidentTarget) return;
+  const submitIncident = async () => {
+    if (!incidentReason || !incidentTarget || incidentBusy) return;
     const incident: Incident = {
       phase: incidentTarget.phase,
       shopId: incidentTarget.phase === 'collection' ? incidentTarget.shopId : undefined,
@@ -269,7 +273,11 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
       comment: incidentComment || undefined,
       reportedAt: new Date().toISOString(),
     };
-    reportIncident(mission.id, incident);
+    setIncidentBusy(true);
+    setIncidentError('');
+    const { error } = await reportIncident(mission.id, incident);
+    setIncidentBusy(false);
+    if (error) { setIncidentError(error); return; }
     setIncidentTarget(null);
   };
 
@@ -290,35 +298,13 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
         <div className="flex items-start gap-2 rounded-lg border border-orange-200 bg-orange-50 p-3">
           <AlertTriangle size={16} className="mt-0.5 flex-shrink-0 text-orange-600" />
           <div>
-            <p className="text-sm font-medium text-orange-700">Problème signalé : {mission.incident.reason}</p>
+            <p className="text-sm font-medium text-orange-700">Ezial est prévenu : {mission.incident.reason}</p>
             {mission.incident.comment && <p className="mt-0.5 text-xs text-orange-600">{mission.incident.comment}</p>}
           </div>
         </div>
       )}
     </div>
   );
-
-  // === Livrée : confirmation sur la même page ===
-  if (isDelivered) {
-    return (
-      <div className="space-y-5">
-        {header}
-        <div className="card p-6 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-50">
-            <CheckCircle2 size={36} className="text-green-600" />
-          </div>
-          <h2 className="mt-4 font-display text-xl font-semibold text-ink">Livraison confirmée</h2>
-          <p className="mt-1 text-sm text-ink/55">La commande {mission.orderId} est livrée. Merci !</p>
-          {mission.deliveredAt && (
-            <p className="mt-1 text-xs text-ink/45">
-              Le {new Date(mission.deliveredAt).toLocaleDateString('fr-FR', { timeZone: 'Africa/Dakar', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
-            </p>
-          )}
-        </div>
-        <button onClick={() => navigate('/driver')} className="btn-primary min-h-[52px] w-full text-base">Retour à l'accueil</button>
-      </div>
-    );
-  }
 
   const incidentSheet = incidentTarget && (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setIncidentTarget(null)}>
@@ -364,12 +350,37 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
           onChange={(e) => setIncidentComment(e.target.value)}
           placeholder="Ajouter un détail..."
         />
-        <button onClick={submitIncident} disabled={!incidentReason} className="btn-primary mt-4 min-h-[52px] w-full text-base">
-          Envoyer le signalement
+        {incidentError && <p className="mt-3 text-sm text-burgundy" role="alert">{incidentError}</p>}
+        <button onClick={() => void submitIncident()} disabled={!incidentReason || incidentBusy} className="btn-primary mt-4 min-h-[52px] w-full text-base">
+          {incidentBusy ? 'Envoi…' : 'Envoyer à Ezial'}
         </button>
       </div>
     </div>
   );
+
+  // === Livrée : confirmation sur la même page ===
+  if (isDelivered) {
+    return (
+      <div className="space-y-5">
+        {header}
+        <div className="card p-6 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-50">
+            <CheckCircle2 size={36} className="text-green-600" />
+          </div>
+          <h2 className="mt-4 font-display text-xl font-semibold text-ink">Livraison confirmée</h2>
+          <p className="mt-1 text-sm text-ink/55">La commande {mission.orderId} est livrée. Merci !</p>
+          {mission.deliveredAt && (
+            <p className="mt-1 text-xs text-ink/45">
+              Le {new Date(mission.deliveredAt).toLocaleDateString('fr-FR', { timeZone: 'Africa/Dakar', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
+            </p>
+          )}
+        </div>
+        <button onClick={() => navigate('/driver')} className="btn-primary min-h-[52px] w-full text-base">Retour à l'accueil</button>
+        <button onClick={() => openIncident({ phase: 'delivery' })} className="min-h-[44px] w-full text-center text-sm text-ink/50 hover:text-burgundy">Commande retournée ou autre problème</button>
+        {incidentSheet}
+      </div>
+    );
+  }
 
   // === Mission disponible : résumé + un seul bouton ===
   if (!isAssigned) {
