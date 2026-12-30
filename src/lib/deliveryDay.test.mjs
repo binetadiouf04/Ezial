@@ -25,3 +25,11 @@ test('livraison normale : à partir de demain à Dakar, jamais aujourd’hui ni 
   assert.equal(normalDayLabel('2026-12-29', now), 'Demain · mardi 29 décembre');
   assert.equal(normalDayLabel('2026-12-30', now), 'mercredi 30 décembre');
 });
+
+test('créneaux : première heure à 13h, en livraison normale comme urgente (30 déc. 2026)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  assert.match(read('../store/AppContext.tsx'), /deliveryWindows = \['13h–15h', '15h–18h', '18h–20h'\]/);
+  const sql = read('../../docs/sql/creneaux-a-partir-de-13h.sql');
+  assert.deepEqual([...sql.matchAll(/"label":"([^"]+)"/g)].map((m) => m[1]), ['13h–15h', '15h–18h', '18h–20h']);
+});
