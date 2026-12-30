@@ -14,6 +14,8 @@ interface Props {
   instructions?: string;
   items: readonly SupplierStopItem[];
   done: boolean;
+  /** Colis récupéré mais tournée pas finie : on garde les articles sous les yeux (sacs sans étiquette). */
+  showItemsWhenDone?: boolean;
   /** Boutique qui n'a pas encore marqué la commande « prête ». */
   notReady?: boolean;
   busy: boolean;
@@ -23,12 +25,12 @@ interface Props {
   onIncident: () => void;
 }
 
-export default function CollectCard({ number, name, place, phone, slotText, instructions, items, done, notReady, busy, disabled, onNavigate, onCollect, onIncident }: Props) {
+export default function CollectCard({ number, name, place, phone, slotText, instructions, items, done, showItemsWhenDone, notReady, busy, disabled, onNavigate, onCollect, onIncident }: Props) {
   if (done) {
     return (
-      <li className="flex min-h-[52px] items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
-        <CheckCircle2 size={22} className="flex-shrink-0 text-green-600" />
-        <p className="min-w-0 truncate text-sm font-medium text-green-800">Récupéré chez {name}</p>
+      <li className="rounded-xl border border-green-200 bg-green-50 px-4 py-3">
+        <p className="flex min-h-[28px] items-center gap-3 text-sm font-medium text-green-800"><CheckCircle2 size={22} className="flex-shrink-0 text-green-600" /> <span className="min-w-0 truncate">Récupéré chez {name}</span></p>
+        {showItemsWhenDone && <DriverItemList items={items} />}
       </li>
     );
   }

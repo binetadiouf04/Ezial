@@ -2,6 +2,7 @@ import { missionPickupPoints } from '@/lib/driverMissionsCore';
 import { useState } from 'react';
 import { useScrollMemory } from '@/lib/useScrollMemory';
 import UrgentBadge from '@/components/UrgentBadge';
+import MissionBag from './MissionBag';
 import { usePro } from '../../ProContext';
 import { formatDate } from '../../data';
 import { Truck, MapPin, Store, CheckCircle2, Navigation, Clock } from 'lucide-react';
@@ -36,6 +37,8 @@ export default function DriverMissions() {
         )}
         {isCompleted && <span className="text-xs font-medium text-green-600 flex items-center gap-1"><CheckCircle2 size={13} /> Livrée</span>}
       </div>
+
+      {isActive && <MissionBag missionId={mission.id} customerName={mission.customerName} />}
 
       <div className="space-y-1 mb-2">
         {missionPickupPoints(mission).map((c, i) => (

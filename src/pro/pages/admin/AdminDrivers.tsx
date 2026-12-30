@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
-import { fetchAdminDrivers, createAdminDriver, type AdminDriverSummary, DRIVER_ZONE_LABELS } from '@/lib/supabaseAdminDrivers';
+import { fetchAdminDrivers, fetchAdminDriverWallets, createAdminDriver, type AdminDriverSummary, DRIVER_ZONE_LABELS } from '@/lib/supabaseAdminDrivers';
+import type { AdminDriverWallet } from '@/lib/adminDriverWalletCore';
+import { formatFcfa } from '@/lib/driverWalletCore';
 import { Search, Plus, X, Check, User, Loader2, AlertCircle } from 'lucide-react';
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9._-]{4,32}$/;
@@ -16,6 +18,7 @@ function formatDate(iso: string): string {
 export default function AdminDrivers() {
   const { navigate } = usePro();
   const [drivers, setDrivers] = useState<AdminDriverSummary[]>([]);
+  const [wallets, setWallets] = useState<Map<string, AdminDriverWallet>>(new Map());
   const [loading, setLoading] = useState(true);
   const rememberBeforeLeaving = useScrollMemory('admin-livreurs', !loading);
   const [loadError, setLoadError] = useState('');
@@ -32,6 +35,7 @@ export default function AdminDrivers() {
     setLoadError('');
     try {
       setDrivers(await fetchAdminDrivers());
+      void fetchAdminDriverWallets().then((list) => setWallets(new Map((list ?? []).map((w) => [w.driverId, w]))));
     } catch {
       setLoadError('Chargement impossible. Réessayez.');
     } finally {
@@ -109,6 +113,10 @@ export default function AdminDrivers() {
                   <span>{DRIVER_ZONE_LABELS[driver.zone]}</span>
                   <span>Créé le {formatDate(driver.createdAt)}</span>
                 </div>
+                {(() => {
+                  const w = wallets.get(driver.id);
+                  return w && <p className="mt-1.5 text-sm text-ink"><span className="font-semibold">Reste à payer : {formatFcfa(w.due + w.inProgress)}</span> <span className="text-ink/50">· Payé : {formatFcfa(w.paid)}</span></p>;
+                })()}
               </div>
               {driver.isSuspended ? (
                 <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-red-50 text-red-600">Suspendu</span>
