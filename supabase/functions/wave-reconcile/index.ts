@@ -1,7 +1,7 @@
 // Vérification de secours des paiements Wave (chaque minute, tâche planifiée wave-reconcile) — 28 déc. 2026.
 // Le site est prévenu par la notification de Wave ; si elle se perd, une commande payée serait annulée à tort.
 // LECTURE SEULE chez Wave (GET /v1/checkout/sessions/:id), puis même enregistrement que la notification
-// (payments_record_verification). Aucun paiement créé, aucun versement, aucune adresse ou clé dans les réponses.
+// (payments_record_verification ; abonnements des boutiques : subscription_payments_record_verification, 30 déc. 2026). Aucun paiement créé, aucun versement, aucune adresse ou clé dans les réponses.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const env = (k: string) => (Deno.env.get(k) ?? '').trim();
@@ -54,16 +54,24 @@ Deno.serve(async (req) => {
 
   const { data, error } = await db.rpc('payments_reconcile_candidates_wave', { p_limit: 20 });
   if (error) return json({ ok: false, result: 'candidates' }, 500);
+  // Abonnements : une lecture impossible ne bloque jamais les commandes.
+  const subs = await db.rpc('subscription_payments_reconcile_candidates', { p_limit: 10, p_provider: 'wave' });
+  if (subs.error) console.error('[wave-reconcile] abonnements illisibles');
+  type Candidate = { transaction_id: string; reference: string; sub?: boolean };
+  const candidates: Candidate[] = [...((data ?? []) as Candidate[]), ...((subs.data ?? []) as Candidate[]).map((c) => ({ ...c, sub: true }))];
   const results: Record<string, number> = {};
-  for (const c of (data ?? []) as { transaction_id: string; reference: string }[]) {
+  for (const c of candidates) {
     let out = 'error';
     try {
       const r = SESSION_ID.test(c.reference) ? await readSession(c.reference) : { error: 'référence' };
       if ('error' in r) out = `read_error:${r.error}`;
       else if (r.clientReference !== c.transaction_id) out = 'client_reference_mismatch';
       else {
-        const { data: res, error: e } = await db.rpc('payments_record_verification', { p_transaction_id: c.transaction_id, p_provider_status: r.status, p_amount: r.amount, p_provider_transaction_id: r.transactionId });
-        out = e ? 'record_error' : String(res);
+        const seen = { p_provider_status: r.status, p_amount: r.amount, p_provider_transaction_id: r.transactionId };
+        const { data: res, error: e } = c.sub
+          ? await db.rpc('subscription_payments_record_verification', { p_attempt_id: c.transaction_id, ...seen })
+          : await db.rpc('payments_record_verification', { p_transaction_id: c.transaction_id, ...seen });
+        out = e ? 'record_error' : `${c.sub ? 'abonnement_' : ''}${res}`;
       }
     } catch { out = 'network_error'; }
     if (/error|mismatch/.test(out)) console.error(`[wave-reconcile] ${c.transaction_id} : ${out}`);

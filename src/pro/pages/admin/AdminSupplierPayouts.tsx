@@ -126,8 +126,8 @@ function SwitchesBlock({ switches, supported, loading, error, onChanged }: {
             <span>Paiements automatiques<span className="block text-xs text-ink/45">Interrupteur général.</span></span>
           </label>
           <label className="flex items-start gap-3 text-sm text-ink">
-            <input type="checkbox" className="mt-1" checked={switches.wavePayoutsEnabled} disabled={saving || !switches.wavePayoutsEnabled} onChange={(e) => toggleWave(e.target.checked)} />
-            <span>Versements Wave<span className="block text-xs text-ink/45">Pas encore possible : payez à la main.</span></span>
+            <input type="checkbox" className="mt-1" checked={switches.wavePayoutsEnabled} disabled={saving || !switches.autoPaymentsEnabled} onChange={(e) => toggleWave(e.target.checked)} />
+            <span>Versements Wave</span>
           </label>
           <label className="flex items-start gap-3 text-sm text-ink">
             <input type="checkbox" className="mt-1" checked={switches.orangePayoutsEnabled} disabled={saving || !switches.autoPaymentsEnabled} onChange={(e) => toggleOrange(e.target.checked)} />
@@ -161,8 +161,8 @@ function PayoutCard({ p, onChanged }: { p: SupplierPayout; onChanged: () => void
   };
 
   const who = p.beneficiary_name || p.supplier_name || 'le fournisseur';
-  // Seul Orange Money part réellement du site ; Wave se paie à la main.
-  const canAuthorize = p.status === 'pending_authorization' && p.provider === 'orange_money';
+  // Wave et Orange Money partent réellement du site (Wave depuis le 30 déc. 2026).
+  const canAuthorize = p.status === 'pending_authorization' && p.provider !== 'manual';
   const canManual = p.status === 'pending_authorization' || p.status === 'uncertain' || p.status === 'failed';
   const canCancel = p.status === 'pending_authorization' || p.status === 'authorized' || p.status === 'failed';
 
@@ -240,7 +240,7 @@ function PayoutCard({ p, onChanged }: { p: SupplierPayout; onChanged: () => void
           {(canAuthorize || canManual || canCancel) && (
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2">
-                {canAuthorize && <button className="btn-primary" onClick={authorize} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Envoyer par Orange Money</button>}
+                {canAuthorize && <button className="btn-primary" onClick={authorize} disabled={busy}>{busy && <Loader2 size={16} className="animate-spin" />} Envoyer par {p.provider === 'wave' ? 'Wave' : 'Orange Money'}</button>}
                 {canManual && <button className="btn-outline" onClick={() => { setManualOpen((o) => !o); setCancelOpen(false); setFormError(''); }} disabled={busy}>J’ai déjà payé moi-même</button>}
                 {canCancel && <button className="btn-outline" onClick={() => { setCancelOpen((o) => !o); setManualOpen(false); setFormError(''); }} disabled={busy}>Annuler</button>}
               </div>

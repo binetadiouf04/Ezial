@@ -178,3 +178,8 @@ export async function initiateSubscriptionPayment(
     return { ok: false, code: 'internal_error', message: INTERNAL_ERROR };
   }
 }
+
+/** Interrupteur du moyen de paiement (payment_settings) : Wave suit collections_enabled, comme les commandes. */
+export function subscriptionProviderOpen(settings: Record<string, unknown> | null, provider: Provider): boolean {
+  return (provider === 'wave' ? settings?.collections_enabled : settings?.orange_money_enabled) === true;
+}

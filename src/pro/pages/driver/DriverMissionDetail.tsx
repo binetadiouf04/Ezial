@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DriverItemList from './DriverItemList';
-import DriverSupplierStops from './DriverSupplierStops';
+import CollectCard from './CollectCard';
 import { fetchMissionItems, fetchSupplierStops, markSupplierStopEnRoute, markSupplierStopPickedUp } from '@/lib/supabaseDriverSupplierStops';
-import { canStartDeliveryWithSuppliers, shopsServedBySuppliers, SUPPLIERS_FIRST_MESSAGE, itemsCountLabel, type SupplierStop, type SupplierStopItem } from '@/lib/driverSupplierStopsCore';
+import { canStartDeliveryWithSuppliers, shopsServedBySuppliers, shopsWithoutItems, supplierStopPlace, itemsCountLabel, type SupplierStop, type SupplierStopItem } from '@/lib/driverSupplierStopsCore';
 import { fetchMissionRoute, type MissionRoute as MissionRouteData } from '@/lib/supabaseDriverRoute';
-import MissionRoute from '../../components/driver/MissionRoute';
 import UrgentBadge from '@/components/UrgentBadge';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
 import { usePro, type Incident } from '../../ProContext';
@@ -38,7 +37,7 @@ const deliveryIncidentReasons = [
   'Autre',
 ];
 
-type IncidentTarget = { phase: 'collection'; shopId: string } | { phase: 'delivery' };
+type IncidentTarget = { phase: 'collection'; shopId: string; name: string } | { phase: 'delivery' };
 
 export default function DriverMissionDetail({ missionId }: { missionId: string }) {
   const {
@@ -54,8 +53,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
   const [navTarget, setNavTarget] = useState<{ point: GeoPoint; label?: string } | null>(null);
   const [codeError, setCodeError] = useState('');
   const [busy, setBusy] = useState<'accept' | 'collect' | 'deliver' | null>(null);
-  // Étape ouverte choisie par le livreur (sinon : la prochaine à faire).
-  const [openShopId, setOpenShopId] = useState<string | null>(null);
+  const [collectingId, setCollectingId] = useState<string | null>(null);
   const [deliveryOpenChoice, setDeliveryOpenChoice] = useState<boolean | null>(null);
 
   const isAssigned = Boolean(mission?.driverId);
@@ -97,9 +95,9 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
   const handleSupplierAction = async (stop: SupplierStop) => {
     setSupplierBusyId(stop.stopId);
     setSupplierError('');
-    const { error } = stop.status === 'pending'
-      ? await markSupplierStopEnRoute(stop.stopId)
-      : await markSupplierStopPickedUp(stop.stopId);
+    // Un seul bouton pour le livreur ; la base garde ses deux étapes (en route, puis collecté).
+    const enRoute = stop.status === 'pending' ? await markSupplierStopEnRoute(stop.stopId) : { error: undefined };
+    const { error } = enRoute.error ? enRoute : await markSupplierStopPickedUp(stop.stopId);
     if (error) setSupplierError(error);
     await reloadSupplierStops(missionId);
     setSupplierBusyId(null);
@@ -136,15 +134,17 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
 
   // Article chez un fournisseur seulement (28 déc. 2026) : pas de détour par la boutique. Dès que tous les
   // fournisseurs sont collectés, la part de la boutique est enregistrée seule et la livraison démarre.
-  const viaSupplierIds = mission ? shopsServedBySuppliers(mission.collections.map((c) => c.shopId), route?.stops, supplierStops.length) : [];
+  const shopIds = mission ? mission.collections.map((c) => c.shopId) : [];
+  const viaSupplierIds = [...new Set([...shopsServedBySuppliers(shopIds, route?.stops, supplierStops.length), ...shopsWithoutItems(shopIds, itemsByPoint, supplierStops.length)])];
   const autoCollectShopId = isAssigned && !isDelivered && suppliersLoaded && suppliersReady
     ? mission?.collections.find((c) => !c.collected && viaSupplierIds.includes(c.shopId))?.shopId ?? null
     : null;
   const autoCollectedRef = useRef(new Set<string>());
+  const [autoCollectFailed, setAutoCollectFailed] = useState(false);
   useEffect(() => {
     if (!autoCollectShopId || autoCollectedRef.current.has(autoCollectShopId)) return;
     autoCollectedRef.current.add(autoCollectShopId);
-    void collectParcel(missionId, autoCollectShopId);
+    void collectParcel(missionId, autoCollectShopId).then(({ error }) => { if (error) setAutoCollectFailed(true); });
   }, [autoCollectShopId, collectParcel, missionId]);
 
   // Rattrapage : une mission restée « colis récupérés » (coupure réseau
@@ -180,14 +180,18 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
     );
   }
 
-  const total = mission.collections.length;
-  // Points de collecte réels : boutiques à visiter + fournisseurs (jamais la boutique qui n'a rien à remettre).
-  const shopsToVisit = mission.collections.filter((c) => !viaSupplierIds.includes(c.shopId));
-  const pointsTotal = shopsToVisit.length + supplierStops.length;
-  const pointsDone = shopsToVisit.filter((c) => c.collected).length + supplierStops.filter((s) => s.status === 'picked_up').length;
-  const nextCollection = mission.collections.find((c) => !c.collected);
-  const chosenOpen = openShopId ? mission.collections.find((c) => c.shopId === openShopId && !c.collected) : undefined;
-  const openCollection = chosenOpen ?? nextCollection;
+  // Points de collecte réels, dans l'ordre conseillé : fournisseurs + boutiques à visiter (jamais la boutique qui n'a rien à
+  // remettre ; si son enregistrement automatique échoue, elle réapparaît avec son bouton).
+  const routeStop = (id: string) => route?.stops.find((s) => s.kind !== 'client' && (s.shopIds.includes(id) || s.supplierIds.includes(id)));
+  const points = [
+    ...supplierStops.map((stop) => ({ kind: 'supplier' as const, id: stop.stopId, seq: route?.stops.find((s) => s.names.includes(stop.supplierName))?.seq ?? stop.order, stop })),
+    ...mission.collections.filter((c) => !viaSupplierIds.includes(c.shopId) || (autoCollectFailed && !c.collected))
+      .map((shop, i) => ({ kind: 'shop' as const, id: shop.shopId, seq: routeStop(shop.shopId)?.seq ?? 100 + i, shop })),
+  ].sort((a, b) => a.seq - b.seq);
+  const pointsTotal = points.length;
+  const pointsDone = points.filter((p) => (p.kind === 'supplier' ? p.stop.status === 'picked_up' : p.shop.collected)).length;
+  const collectCount = isAssigned ? pointsTotal : mission.collections.length;
+  const hubStop = route?.usesHub ? route.stops.find((s) => s.kind === 'hub') : undefined;
   const deliveryOpen = allCollected && (deliveryOpenChoice ?? true);
   const hasDestinationCoords = mission.destinationLatitude != null && mission.destinationLongitude != null;
   const slotText = formatDeliveryWish(mission.slotDate, mission.slot);
@@ -217,9 +221,10 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
     setBusy('collect');
     // Le livreur choisit l'ordre (28 déc. 2026) : la boutique peut être faite avant un fournisseur ; la livraison
     // démarre seule quand tout est collecté (rattrapage ci-dessus).
-    const { error } = await collectParcel(mission.id, shopId, suppliersReady);
+    setCollectingId(shopId);
+    await collectParcel(mission.id, shopId, suppliersReady);
+    setCollectingId(null);
     setBusy(null);
-    if (!error) setOpenShopId(null);
   };
 
   const handleComplete = async () => {
@@ -270,7 +275,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
           Commande {mission.orderId}{mission.urgent && <UrgentBadge />}
         </h1>
         <p className="mt-0.5 text-xs text-ink/50">
-          {total} collecte{total > 1 ? 's' : ''} · livraison {mission.destination ? `à ${mission.destination}` : 'au client'}
+          {collectCount} collecte{collectCount > 1 ? 's' : ''} · livraison {mission.destination ? `à ${mission.destination}` : 'au client'}
         </p>
       </div>
       {mission.incident && (
@@ -324,7 +329,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
         </div>
         {incidentTarget.phase === 'collection' && (
           <p className="mb-3 text-xs text-ink/50">
-            Boutique : {mission.collections.find((c) => c.shopId === incidentTarget.shopId)?.shopName}
+            Chez {incidentTarget.name}
           </p>
         )}
         <div className="space-y-2">
@@ -410,128 +415,65 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
     <div className="space-y-5">
       {header}
 
-      {/* Progression */}
-      <div>
-        <div className="flex items-center justify-between text-sm">
-          <span className="font-semibold text-ink">{pointsDone}/{pointsTotal} {pointsTotal > 1 ? 'collectes faites' : 'collecte faite'}</span>
-          {allCollected && <span className="text-xs font-medium text-green-700">Tous les colis en main</span>}
-        </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10">
-          <div className="h-full rounded-full bg-green-600 transition-all" style={{ width: `${pointsTotal > 0 ? (pointsDone / pointsTotal) * 100 : 0}%` }} />
-        </div>
-      </div>
-
-      {/* Contact du client dès l'acceptation : le livreur l'appelle AVANT de récupérer les colis, pour s'assurer
-          que le client est prêt à recevoir (sinon il garderait les colis pour rien). */}
-      {!isDelivered && (
-        <div className="rounded-xl border border-burgundy/25 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink/40">Client à appeler avant la collecte</p>
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-ink">{mission.customerName.split(' ')[0] || 'Client'}</p>
-              {mission.customerPhone
-                ? <p className="truncate text-sm text-ink/60">{mission.customerPhone}</p>
-                : <p className="text-xs text-ink/50">Numéro indisponible : contactez Ezial.</p>}
-            </div>
-            {mission.customerPhone && (
-              <a href={telHref(mission.customerPhone)} className="btn-primary min-h-[44px] flex-shrink-0 px-5">
-                <Phone size={16} /> Appeler
-              </a>
-            )}
+      {/* Plusieurs collectes seulement : où j'en suis. */}
+      {pointsTotal > 1 && (
+        <div>
+          <p className="text-sm font-semibold text-ink">{pointsDone}/{pointsTotal} récupérés{pointsDone < pointsTotal && <span className="font-normal text-ink/60"> · dans l'ordre de votre choix</span>}</p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10">
+            <div className="h-full rounded-full bg-green-600 transition-all" style={{ width: `${(pointsDone / pointsTotal) * 100}%` }} />
           </div>
-          <p className="mt-2 text-xs text-ink/55">Confirmez qu'il est prêt à recevoir avant de passer chercher les colis.</p>
         </div>
       )}
 
-      {route && (
-        <MissionRoute
-          route={route}
-          outForDelivery={mission.step === 'to_customer' || mission.step === 'arrived' || mission.step === 'delivered'}
-          destination={mission.destination}
-          destinationAddress={mission.destinationAddress}
-          destinationNotes={mission.destinationNotes}
-        />
+      {/* Avant de partir : la cliente est-elle prête à recevoir ? (Après les collectes, le bouton est dans « Livrer ».) */}
+      {!allCollected && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3">
+          <p className="min-w-0 text-sm text-ink">
+            Avant de partir, appelez <span className="font-semibold">{mission.customerName.split(' ')[0] || 'le client'}</span>
+            {!mission.customerPhone && <span className="block text-xs text-ink/50">Numéro indisponible : contactez Ezial.</span>}
+          </p>
+          {mission.customerPhone && <a href={telHref(mission.customerPhone)} className="btn-outline min-h-[44px] flex-shrink-0 px-4"><Phone size={16} /> Appeler</a>}
+        </div>
       )}
 
-      <DriverSupplierStops
-        stops={supplierStops}
-        busyStopId={supplierBusyId}
-        error={supplierError}
-        onAction={(s) => void handleSupplierAction(s)}
-        onNavigate={(lat, lng, label) => openNav(lat, lng, label)}
-      />
+      {supplierError && <p className="text-sm text-burgundy" role="alert">{supplierError}</p>}
 
       <ol className="space-y-3">
-        {mission.collections.map((c, i) => {
-          // Rien à prendre dans cette boutique : l'arrêt fournisseur ci-dessus suffit. Si l'enregistrement
-          // automatique échoue (réseau), la carte réapparaît avec son bouton.
-          if (viaSupplierIds.includes(c.shopId) && (c.collected || !suppliersReady)) return null;
-          if (c.collected) {
+        {suppliersLoaded && points.map((p, i) => {
+          if (p.kind === 'supplier') {
+            const s = p.stop;
             return (
-              <li key={c.shopId} className="flex min-h-[52px] items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
-                <CheckCircle2 size={22} className="flex-shrink-0 text-green-600" />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-green-800">{i + 1}. Récupéré chez {c.shopName}</p>
-                </div>
-              </li>
+              <CollectCard
+                key={p.id} number={i + 1} name={s.supplierName} place={supplierStopPlace(s)} phone={s.phone} slotText={s.slotText} instructions={s.instructions}
+                items={s.items} done={s.status === 'picked_up'} busy={supplierBusyId === s.stopId} disabled={busy !== null || supplierBusyId !== null}
+                onNavigate={s.latitude != null && s.longitude != null ? () => openNav(s.latitude!, s.longitude!, s.supplierName) : undefined}
+                onCollect={() => void handleSupplierAction(s)}
+                onIncident={() => openIncident({ phase: 'collection', shopId: viaSupplierIds[0] ?? mission.collections[0].shopId, name: s.supplierName })}
+              />
             );
           }
-          const isOpen = openCollection?.shopId === c.shopId;
-          if (!isOpen) {
-            return (
-              <li key={c.shopId}>
-                <button
-                  onClick={() => setOpenShopId(c.shopId)}
-                  className="flex min-h-[52px] w-full items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 text-left"
-                >
-                  <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border-2 border-ink/20 text-xs font-semibold text-ink/50">{i + 1}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-ink">Récupérer chez {c.shopName}</span>
-                    {c.area && <span className="block truncate text-xs text-ink/50">{c.area}</span>}
-                  </span>
-                  <ChevronDown size={18} className="flex-shrink-0 text-ink/30" />
-                </button>
-              </li>
-            );
-          }
+          const c = p.shop;
           return (
-            <li key={c.shopId} className="rounded-xl border-2 border-burgundy bg-white p-4">
-              <div className="flex items-start gap-3">
-                <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-burgundy text-xs font-semibold text-white">{i + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-base font-semibold text-ink">Récupérer chez {c.shopName}</p>
-                  {(c.area || c.address) && (
-                    <p className="mt-0.5 flex items-start gap-1 text-sm text-ink/60"><MapPin size={14} className="mt-0.5 flex-shrink-0 text-ink/40" /> {[c.area, c.address].filter(Boolean).join(' · ')}</p>
-                  )}
-                  <p className="mt-1 text-xs text-ink/45">Commande {mission.orderId}</p>
-                </div>
-              </div>
-              <DriverItemList items={itemsByPoint.get(c.shopId) ?? []} />
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <button
-                  onClick={() => openNav(c.latitude, c.longitude, c.shopName)}
-                  disabled={c.latitude == null || c.longitude == null}
-                  className="flex min-h-[44px] items-center gap-1.5 px-1 text-sm font-medium text-burgundy disabled:text-ink/30"
-                >
-                  <Navigation size={16} /> Itinéraire
-                </button>
-                <button
-                  onClick={() => openIncident({ phase: 'collection', shopId: c.shopId })}
-                  className="min-h-[44px] px-1 text-sm text-ink/50 hover:text-burgundy"
-                >
-                  Signaler un problème
-                </button>
-              </div>
-              <button
-                onClick={() => void handleCollect(c.shopId)}
-                disabled={busy !== null}
-                className="btn-primary mt-2 min-h-[52px] w-full text-base disabled:cursor-not-allowed"
-              >
-                <Package size={18} /> {busy === 'collect' ? 'Enregistrement…' : 'Colis récupéré'}
-              </button>
-            </li>
+            <CollectCard
+              key={p.id} number={i + 1} name={c.shopName} place={[c.area, c.address].filter(Boolean).join(' · ')}
+              items={itemsByPoint.get(c.shopId) ?? []} done={c.collected} notReady={routeStop(c.shopId)?.ready === false}
+              busy={collectingId === c.shopId} disabled={busy !== null || supplierBusyId !== null}
+              onNavigate={c.latitude != null && c.longitude != null ? () => openNav(c.latitude, c.longitude, c.shopName) : undefined}
+              onCollect={() => void handleCollect(c.shopId)}
+              onIncident={() => openIncident({ phase: 'collection', shopId: c.shopId, name: c.shopName })}
+            />
           );
         })}
+
+        {hubStop && !hubStop.done && (
+          <li className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-ink">Passer au siège Ezial</p>
+              {route?.hub?.address && <p className="text-sm text-ink/60">{route.hub.address}</p>}
+            </div>
+            <button type="button" onClick={() => openNav(hubStop.lat, hubStop.lng, 'Siège Ezial')} className="btn-outline min-h-[44px] flex-shrink-0 px-4"><Navigation size={16} /> Itinéraire</button>
+          </li>
+        )}
 
         {/* Dernière étape : livrer au client (accordéon) */}
         <li ref={deliveryRef} className={`scroll-mt-20 rounded-xl border-2 ${allCollected ? 'border-burgundy bg-white' : 'border-line bg-white/60'}`}>
@@ -545,12 +487,8 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
               ? <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-burgundy text-white"><MapPin size={13} /></span>
               : <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border-2 border-ink/20 text-ink/40"><Lock size={11} /></span>}
             <span className="min-w-0 flex-1">
-              <span className={`block text-sm font-semibold ${allCollected ? 'text-ink' : 'text-ink/50'}`}>Dernière étape : livrer au client</span>
-              <span className="block truncate text-xs text-ink/50">
-                {allCollected
-                  ? (mission.destination || 'Adresse ci-dessous')
-                  : shopsCollected && !suppliersReady ? SUPPLIERS_FIRST_MESSAGE : 'Après la récupération de tous les colis'}
-              </span>
+              <span className={`block text-sm font-semibold ${allCollected ? 'text-ink' : 'text-ink/50'}`}>Livrer {mission.destination ? `à ${mission.destination}` : 'au client'}</span>
+              {!deliveryOpen && mission.destinationAddress && <span className="block truncate text-xs text-ink/50">{mission.destinationAddress}</span>}
             </span>
             {allCollected && <ChevronDown size={18} className={`flex-shrink-0 text-ink/40 transition-transform ${deliveryOpen ? 'rotate-180' : ''}`} />}
           </button>

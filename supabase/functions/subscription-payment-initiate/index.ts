@@ -19,7 +19,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { UserFacingError, createAdapters, isProvider, isUuid } from '../_shared/payments/core.ts';
 import type { CheckoutData, InitiateErrorCode } from '../_shared/payments/core.ts';
-import { initiateSubscriptionPayment, isBillingPeriod } from '../_shared/payments/subscription.ts';
+import { initiateSubscriptionPayment, isBillingPeriod, subscriptionProviderOpen } from '../_shared/payments/subscription.ts';
 import type { BillingPeriod, SubscriptionAttemptRow, SubscriptionInitiateDb } from '../_shared/payments/subscription.ts';
 import { paymentsEnv } from '../_shared/payments/vault.ts';
 
@@ -106,14 +106,13 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Le moyen est ouvert si son interrupteur est allumé (orange_money_enabled / wave_enabled) OU si le compte est testeur
-    // de ce moyen (payment_testers). La base applique la même règle (subscription_payments_create_attempt) : ce contrôle
-    // ne sert qu'à répondre « en cours d'activation » sans rien créer. Lecture « * » : les colonnes de Wave n'existent
-    // qu'après la migration Wave ; absentes, Wave est simplement fermé.
+    // Le moyen est ouvert si son interrupteur est allumé (orange_money_enabled ; Wave : collections_enabled, le même que pour les
+    // commandes) OU si le compte est testeur. La base applique la même règle (subscription_payments_create_attempt) : ce contrôle ne
+    // sert qu'à répondre « en cours d'activation » sans rien créer. 30 déc. 2026 : on lisait ici « wave_enabled », colonne qui n'existe
+    // pas ; l'abonnement par Wave était refusé à toutes les boutiques sauf au compte de test.
     const { data: settings, error: settingsError } = await admin.from('payment_settings').select('*').maybeSingle();
     if (settingsError) throw new Error(settingsError.message);
-    const flag = provider === 'wave' ? (settings as Record<string, unknown> | null)?.wave_enabled : (settings as Record<string, unknown> | null)?.orange_money_enabled;
-    let enabled = flag === true;
+    let enabled = subscriptionProviderOpen(settings as Record<string, unknown> | null, provider);
     if (!enabled) {
       const { data: tester, error: testerError } = await admin.from('payment_testers').select('*').eq('user_id', userId).maybeSingle();
       const providers = (tester as { providers?: unknown } | null)?.providers;
