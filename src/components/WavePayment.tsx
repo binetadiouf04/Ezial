@@ -21,6 +21,7 @@ export default function WavePayment({ order, autoStart = false, autoOpen = false
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
+  const [launched, setLaunched] = useState(false);
   const started = useRef(false);
   const opened = useRef(false);
   const orderId = order.supabaseOrderId;
@@ -90,11 +91,12 @@ export default function WavePayment({ order, autoStart = false, autoOpen = false
     if (!autoOpen || !session || Date.parse(session.validUntil) <= Date.now()) return;
     const key = `ezial-wave-ouvert-${session.transactionId}`;
     try {
-      if (window.sessionStorage.getItem(key)) return;
+      if (window.sessionStorage.getItem(key)) { setLaunched(true); return; }
       window.sessionStorage.setItem(key, '1');
     } catch { /* stockage indisponible : on ouvre quand même une fois (verrou du composant) */ }
     if (opened.current) return;
     opened.current = true;
+    setLaunched(true);
     window.location.assign(session.url);
   }, [autoOpen, session]);
 
@@ -174,10 +176,13 @@ export default function WavePayment({ order, autoStart = false, autoOpen = false
       {session && !sessionExpired && (
         <div className="mt-4 space-y-3">
           {/* Lien ordinaire (jamais une vue intégrée) : le navigateur ouvre Wave, ou ses instructions. */}
-          <a href={session.url} className="btn-primary w-full" rel="noopener">Payer dans Wave</a>
-          <p className="flex items-center justify-center gap-2 text-center text-sm text-ink/60" aria-live="polite">
-            <Loader2 size={14} className="animate-spin text-burgundy" /> Paiement en cours. Veuillez patienter.
-          </p>
+          {!launched && <p className="text-sm text-ink/70">Votre commande est prête. Touchez le bouton pour payer.</p>}
+          <a href={session.url} onClick={() => setLaunched(true)} className="btn-primary w-full" rel="noopener">Payer dans Wave</a>
+          {launched && (
+            <p className="flex items-center justify-center gap-2 text-center text-sm text-ink/60" aria-live="polite">
+              <Loader2 size={14} className="animate-spin text-burgundy" /> Paiement en cours. Veuillez patienter.
+            </p>
+          )}
         </div>
       )}
       {resumable && !error && <ChangePaymentMethod order={order} />}
