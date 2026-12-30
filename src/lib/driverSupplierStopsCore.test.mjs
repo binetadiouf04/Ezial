@@ -1,8 +1,7 @@
 // Tests des arrêts fournisseur de la mission livreur (code pur).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeMissionItems, itemsCountLabel,normalizeSupplierStops, supplierStopStatusLabel, supplierStopActionLabel, supplierStopPlace,
-  canStartDeliveryWithSuppliers, supplierStopsProgress, SUPPLIERS_FIRST_MESSAGE,
+import { normalizeMissionItems, itemsCountLabel, normalizeSupplierStops, supplierStopPlace, canStartDeliveryWithSuppliers, shopsWithoutItems,
 } from './driverSupplierStopsCore.ts';
 
 const raw = [
@@ -31,13 +30,7 @@ test('variantes, coordonnées et aucun champ financier', () => {
   assert.ok(!JSON.stringify(b).includes('9999'));
 });
 
-test('libellés de statut et d\'action', () => {
-  assert.equal(supplierStopStatusLabel('pending'), 'À collecter');
-  assert.equal(supplierStopStatusLabel('en_route'), 'En route vers le fournisseur');
-  assert.equal(supplierStopStatusLabel('picked_up'), 'Collecté');
-  assert.equal(supplierStopActionLabel('pending'), 'En route vers le fournisseur');
-  assert.equal(supplierStopActionLabel('en_route'), 'Marchandise collectée');
-  assert.equal(supplierStopActionLabel('picked_up'), null);
+test('quartier et adresse sur une ligne', () => {
   assert.equal(supplierStopPlace({ neighborhood: 'Médina', zone: 'Dakar', address: 'Rue 2' }), 'Médina · Rue 2');
 });
 
@@ -46,8 +39,6 @@ test('départ en livraison : débloqué sans arrêt, bloqué tant qu\'un arrêt 
   assert.equal(canStartDeliveryWithSuppliers([{ status: 'picked_up' }, { status: 'en_route' }]), false);
   assert.equal(canStartDeliveryWithSuppliers([{ status: 'pending' }]), false);
   assert.equal(canStartDeliveryWithSuppliers([{ status: 'picked_up' }, { status: 'picked_up' }]), true);
-  assert.deepEqual(supplierStopsProgress([{ status: 'picked_up' }, { status: 'pending' }]), { collected: 1, total: 2 });
-  assert.equal(SUPPLIERS_FIRST_MESSAGE, 'Collectez d\'abord tous les fournisseurs.');
 });
 
 test("article seulement chez le fournisseur : pas de passage en boutique (commande 87, 28 déc. 2026)", async () => {
@@ -72,4 +63,24 @@ test('articles par point de collecte : tailles et couleurs visibles, aucun prix'
   assert.equal(itemsCountLabel([...m.values()].flat()), '3 articles');
   assert.equal(itemsCountLabel([{ quantity: 1 }]), '1 article');
   assert.equal(normalizeMissionItems(null).size, 0);
+});
+
+test('commande 125 : un seul arrêt chez le fournisseur sans position, jamais la boutique vide', () => {
+  const items = new Map([['fournisseur', [{ name: 'Bralettes' }]]]);
+  assert.deepEqual(shopsWithoutItems(['ezial'], items, 1), ['ezial']);
+  assert.deepEqual(shopsWithoutItems(['ezial'], new Map([...items, ['ezial', [{}]]]), 1), [], 'article aussi chez Ezial : deux arrêts');
+  assert.deepEqual(shopsWithoutItems(['ezial'], new Map(), 1), [], 'articles non chargés : on ne suppose rien');
+  assert.deepEqual(shopsWithoutItems(['ezial'], items, 0), [], 'aucun fournisseur : écran habituel');
+});
+
+test('écran livreur sans répétition : une carte par arrêt, un seul bouton', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const page = read('../pro/pages/driver/DriverMissionDetail.tsx');
+  assert.doesNotMatch(page, /<MissionRoute\s|Fournisseurs à collecter|Prochain arrêt/);
+  assert.match(page, /<CollectCard/);
+  const card = read('../pro/pages/driver/CollectCard.tsx');
+  assert.equal(card.match(/btn-primary/g).length, 1);
+  assert.match(card, /Colis récupéré/);
+  assert.doesNotMatch(card, /FCFA|prix fournisseur/i);
 });

@@ -28,14 +28,6 @@ export interface SupplierStop {
   items: SupplierStopItem[];
 }
 
-export const SUPPLIER_STOP_STATUS_LABELS: Record<SupplierStopStatus, string> = {
-  pending: 'À collecter',
-  en_route: 'En route vers le fournisseur',
-  picked_up: 'Collecté',
-};
-
-export const SUPPLIERS_FIRST_MESSAGE = 'Collectez d\'abord tous les fournisseurs.';
-
 const asText = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
 function asCoord(v: unknown): number | null {
@@ -120,17 +112,6 @@ export function normalizeSupplierStops(raw: unknown): SupplierStop[] {
   return stops.sort((a, b) => a.order - b.order);
 }
 
-export function supplierStopStatusLabel(status: SupplierStopStatus): string {
-  return SUPPLIER_STOP_STATUS_LABELS[status];
-}
-
-/** Libellé du bouton d'action d'un arrêt, ou null s'il n'y a plus rien à faire. */
-export function supplierStopActionLabel(status: SupplierStopStatus): string | null {
-  if (status === 'pending') return 'En route vers le fournisseur';
-  if (status === 'en_route') return 'Marchandise collectée';
-  return null;
-}
-
 /** Quartier et adresse sur une ligne. */
 export function supplierStopPlace(stop: Pick<SupplierStop, 'neighborhood' | 'zone' | 'address'>): string {
   return [stop.neighborhood || stop.zone, stop.address].filter(Boolean).join(' · ');
@@ -143,10 +124,6 @@ export function allSupplierStopsCollected(stops: readonly Pick<SupplierStop, 'st
 /** Le départ en livraison n'est possible que si aucun arrêt fournisseur n'attend (aucun arrêt : comme avant). */
 export function canStartDeliveryWithSuppliers(stops: readonly Pick<SupplierStop, 'status'>[]): boolean {
   return allSupplierStopsCollected(stops);
-}
-
-export function supplierStopsProgress(stops: readonly Pick<SupplierStop, 'status'>[]): { collected: number; total: number } {
-  return { collected: stops.filter((s) => s.status === 'picked_up').length, total: stops.length };
 }
 
 /**
@@ -162,4 +139,14 @@ export function shopsServedBySuppliers(
   if (!routeStops || routeStops.length === 0 || supplierStopCount === 0) return [];
   const visited = new Set(routeStops.filter((s) => s.kind === 'pickup').flatMap((s) => s.shopIds));
   return shopIds.filter((id) => !visited.has(id));
+}
+
+/**
+ * Même question, par les articles : une boutique sans aucun article à remettre alors que des fournisseurs sont à
+ * collecter n'est pas un arrêt. Utile quand un fournisseur n'a pas de position (l'itinéraire de référence le place alors
+ * à l'adresse de la boutique : commande 125, 30 déc. 2026). Articles non chargés : on ne suppose rien.
+ */
+export function shopsWithoutItems(shopIds: readonly string[], itemsByPoint: ReadonlyMap<string, readonly unknown[]>, supplierStopCount: number): string[] {
+  if (supplierStopCount === 0 || itemsByPoint.size === 0) return [];
+  return shopIds.filter((id) => (itemsByPoint.get(id)?.length ?? 0) === 0);
 }

@@ -11,11 +11,10 @@ test('commande livrée : la commande suit la course, sans jamais bloquer le livr
   assert.match(sql, /order_is_unpaid\(new\.order_id\)/);
 });
 
-test('versements fournisseurs : « Envoyer » seulement si le site sait envoyer (Orange Money)', () => {
+test('versements fournisseurs : « Envoyer » pour Wave et Orange Money, jamais pour un paiement manuel', () => {
   const ui = read('src/pro/pages/admin/AdminSupplierPayouts.tsx');
-  assert.match(ui, /canAuthorize = p\.status === 'pending_authorization' && p\.provider === 'orange_money'/);
+  assert.match(ui, /canAuthorize = p\.status === 'pending_authorization' && p\.provider !== 'manual'/);
   assert.match(ui, /J’ai déjà payé moi-même/);
-  assert.match(read('docs/sql/suivi-apres-livraison.sql'), /set wave_payouts_enabled = false/);
 });
 
 test('remboursements automatiques : bouton seulement si l’envoi est allumé, et jamais de double remboursement', () => {
