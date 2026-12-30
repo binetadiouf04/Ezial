@@ -321,6 +321,7 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
 
       {view === 'qr' && qr && (
         <div className="mt-4 space-y-3">
+          {handheld && appLink && <p className="text-sm text-ink/70">Votre commande est prête. Touchez le bouton pour payer.</p>}
           {handheld && appLink && (
             <a href={appLink} onClick={() => markLaunched(qr.transactionId)} className="btn-primary w-full">Payer dans {appName}</a>
           )}
@@ -347,9 +348,11 @@ export default function OrangeMoneyPayment({ order, autoStart = false, autoOpen 
               <p className="text-center text-sm text-ink/60">{handheld ? 'Scannez depuis un autre téléphone (Max It ou Orange Money).' : 'Scannez avec Max It ou Orange Money.'}</p>
             </div>
           )}
-          <p className="flex items-center justify-center gap-2 text-center text-sm text-ink/60" aria-live="polite">
-            <Loader2 size={14} className="animate-spin text-burgundy" /> Paiement en cours. Veuillez patienter.
-          </p>
+          {!(handheld && appLink) && (
+            <p className="flex items-center justify-center gap-2 text-center text-sm text-ink/60" aria-live="polite">
+              <Loader2 size={14} className="animate-spin text-burgundy" /> Paiement en cours. Veuillez patienter.
+            </p>
+          )}
           {resumable && <ChangePaymentMethod order={order} />}
         </div>
       )}

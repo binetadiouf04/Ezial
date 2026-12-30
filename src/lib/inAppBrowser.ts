@@ -14,6 +14,12 @@ export function detectInAppBrowser(userAgent: string): InAppBrowser | null {
   return { app, os: /iPhone|iPad|iPod/i.test(ua) ? 'ios' : /Android/i.test(ua) ? 'android' : 'autre' };
 }
 
+/** Ouvrir l'application de paiement toute seule après « Payer » ? Jamais dans une application comme Instagram : la page
+ *  partirait avant de montrer « Continuer dans Safari », et iPhone ouvre mieux Wave quand la personne touche le bouton. */
+export function shouldAutoOpenPayment(asked: boolean | undefined, userAgent: string): boolean {
+  return asked === true && detectInAppBrowser(userAgent) === null;
+}
+
 /** Adresse qui ouvre `link` dans le navigateur du téléphone ; null si ce n'est pas possible (copie du lien à la place). */
 export function externalBrowserUrl(link: string, os: InAppBrowser['os']): string | null {
   if (!/^https:\/\/www\.ezial\.net\//.test(link)) return null;
