@@ -9,12 +9,11 @@ import OrderItemCard from '../../components/OrderItemCard';
 import { netProductsTotal } from '@/lib/moneySplitCore';
 import OrderMoneySplit from '../../components/OrderMoneySplit';
 import SellerCancelDialog from '../../components/SellerCancelDialog';
-import DeliveryEditDialog from '../../components/DeliveryEditDialog';
 import { canSellerCancel } from '@/lib/sellerCancelCore';
 import { restoreOrderShop } from '@/lib/supabaseSellerOrders';
 import UrgentBadge from '@/components/UrgentBadge';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
-import { ArrowLeft, Store, CreditCard, Phone, Loader2, Truck, Clock, Gift, Printer, Ban, RotateCcw, MessageCircle, Pencil } from 'lucide-react';
+import { ArrowLeft, Store, CreditCard, Phone, Loader2, Truck, Clock, Gift, Printer, Ban, RotateCcw, MessageCircle } from 'lucide-react';
 import { fetchAdminTrackingLink } from '@/lib/supabaseAdminFailedOrders';
 import { trackingMessage } from '@/lib/failedOrdersCore';
 import { whatsappLink } from '@/lib/sellerContactCore';
@@ -38,7 +37,6 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
   const [labelLoading, setLabelLoading] = useState(false);
   const [labelError, setLabelError] = useState('');
   const [cancelShop, setCancelShop] = useState<string | null>(null);
-  const [editDelivery, setEditDelivery] = useState(false);
 
   const [restoring, setRestoring] = useState<{ id: string; busy: boolean; error: string } | null>(null);
 
@@ -194,7 +192,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
       {/* Delivery info — only relevant for delivery orders; per-shop status
           already shown below via StatusChip covers the delivery state
           itself (picked_up/delivering/delivered...). */}
-      {order.fulfillmentType === 'delivery' && (
+      {order.fulfillmentType === 'delivery' && (order.deliveryNeighborhood || order.deliveryAddress || order.deliveryNotes || order.preferredDeliveryDate || order.preferredDeliverySlot) && (
         <div className="card p-5 space-y-2">
           <h2 className="text-sm font-semibold text-ink flex items-center gap-1.5"><Truck size={15} className="text-ink/40" /> Livraison</h2>
           {(order.deliveryAddress || order.deliveryNeighborhood) && (
@@ -204,16 +202,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
             <p className="text-sm text-ink/70 flex flex-wrap items-center gap-1.5"><Clock size={13} className="text-ink/40" /> {order.urgentFee > 0 ? 'Livraison urgente : ' : 'Souhait, sans priorité : '}{formatDeliveryWish(order.preferredDeliveryDate, order.preferredDeliverySlot)}{order.urgentFee > 0 && <UrgentBadge />}</p>
           )}
           {order.deliveryNotes && <p className="text-sm text-ink/55 italic">"{order.deliveryNotes}"</p>}
-          {order.deliveryLatitude !== null && order.status !== 'delivered' && order.status !== 'cancelled' && (
-            <button type="button" onClick={() => setEditDelivery(true)} className="btn-outline"><Pencil size={15} aria-hidden="true" /> Modifier la livraison</button>
-          )}
         </div>
-      )}
-      {editDelivery && (
-        <DeliveryEditDialog orderId={order.id} orderNumber={order.orderNumber} firstName={order.customerName.split(' ')[0]} phone={order.customerPhone} urgent={order.urgentFee > 0}
-          initial={{ date: order.preferredDeliveryDate ?? '', slot: order.preferredDeliverySlot ?? '', neighborhood: order.deliveryNeighborhood ?? '', address: order.deliveryAddress ?? '',
-            notes: order.deliveryNotes ?? '', lat: order.deliveryLatitude, lng: order.deliveryLongitude }}
-          onClose={() => setEditDelivery(false)} onSaved={() => void load()} />
       )}
 
       {/* Shops (order_shops) & items */}

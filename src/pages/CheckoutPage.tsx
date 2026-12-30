@@ -1251,11 +1251,6 @@ export default function CheckoutPage() {
                         </div>
                       </div>
                       {errors.day && <p className="to-fix-text">{errors.day}</p>}
-                      {/* L'heure gratuite reste (les clientes travaillent) mais doit se lire comme un souhait (30 déc. 2026). */}
-                      <p className="rounded-xl bg-cream px-4 py-3 text-sm text-ink/75">
-                        <span className="font-semibold text-ink">C’est un souhait, pas une heure garantie.</span> Le livreur vous appelle avant de passer.
-                        {urgentOptions && <> Pour être prioritaire à l’heure choisie : livraison urgente (+{formatFCFA(urgentOptions.fee)}).</>}
-                      </p>
                     </div>
                   )}
                 </div>
