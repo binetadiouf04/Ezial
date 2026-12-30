@@ -40,7 +40,8 @@ export function movedKm(before: DeliveryDraft, after: DeliveryDraft): number {
 
 /** Message WhatsApp prêt à envoyer à la cliente. */
 export function deliveryChangeMessage(firstName: string, d: DeliveryDraft): string {
-  const place = [d.address, d.neighborhood].map((v) => v.trim()).filter(Boolean).join(', ');
+  const address = d.address.trim(), quartier = d.neighborhood.trim();
+  const place = address.toLowerCase().includes(quartier.toLowerCase()) ? address : [address, quartier].filter(Boolean).join(', ');
   return [`Bonjour ${firstName.trim()}, votre livraison Ezial est modifiée.`.replace(' ,', ','),
     `Quand : ${formatDeliveryWish(d.date, d.slot) || 'dès que possible'}`,
     place && `Où : ${place}`, 'Le livreur vous appelle avant de passer.'].filter(Boolean).join('\n');

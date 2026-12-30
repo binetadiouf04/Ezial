@@ -42,8 +42,9 @@ export default function DeliveryEditDialog({ orderId, orderNumber, firstName, ph
     set({ date, slot: date ? (open.includes(draft.slot) ? draft.slot : open[0] ?? '') : '' });
   };
   const pickOnMap = (lat: number, lng: number) => {
-    set({ lat, lng });
-    void reverseGeocode(lat, lng).then((label) => { if (label) set({ address: label }); });
+    // L'ancienne adresse écrite ne reste jamais à côté d'une nouvelle position.
+    set({ lat, lng, address: 'Position choisie sur la carte' });
+    void reverseGeocode(lat, lng).then((label) => setDraft((d) => (label && d.lat === lat && d.lng === lng ? { ...d, address: label } : d)));
   };
 
   const save = async () => {

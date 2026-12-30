@@ -24,6 +24,7 @@ test('distance et message', () => {
   assert.equal(movedKm(base, base), 0);
   assert.ok(Math.abs(movedKm(base, { ...base, lat: base.lat - 0.045 }) - 5) < 0.05);
   assert.equal(deliveryChangeMessage('Adja', base), 'Bonjour Adja, votre livraison Ezial est modifiée.\nQuand : jeudi 31 décembre · 15h–18h\nOù : Lonase, Sud Foire\nLe livreur vous appelle avant de passer.');
+  assert.match(deliveryChangeMessage('Adja', { ...base, address: 'Sud Foire, Dakar' }), /\nOù : Sud Foire, Dakar\n/); // quartier jamais répété
   assert.match(deliveryChangeMessage('Adja', { ...base, date: '', slot: '' }), /Quand : dès que possible/);
 });
 
