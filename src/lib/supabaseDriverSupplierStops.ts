@@ -22,6 +22,12 @@ export async function fetchMissionItems(missionId: string): Promise<Map<string, 
   return error ? new Map() : normalizeMissionItems(data);
 }
 
+/** Téléphone des boutiques de la mission attribuée (boutique → numéro). Vide si la lecture échoue. */
+export async function fetchMissionShopPhones(missionId: string): Promise<Record<string, string>> {
+  const { data, error } = await supabase.rpc('driver_mission_shop_phones', { p_mission_id: missionId });
+  return error || !data || typeof data !== 'object' ? {} : (data as Record<string, string>);
+}
+
 async function stopAction(fn: string, stopId: string, fallback: string): Promise<{ error?: string }> {
   const { error } = await supabase.rpc(fn, { p_stop_id: stopId });
   if (!error) return {};

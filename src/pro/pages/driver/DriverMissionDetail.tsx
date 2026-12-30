@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DriverItemList from './DriverItemList';
 import CollectCard from './CollectCard';
-import { fetchMissionItems, fetchSupplierStops, markSupplierStopEnRoute, markSupplierStopPickedUp } from '@/lib/supabaseDriverSupplierStops';
+import { fetchMissionItems, fetchMissionShopPhones, fetchSupplierStops, markSupplierStopEnRoute, markSupplierStopPickedUp } from '@/lib/supabaseDriverSupplierStops';
 import { canStartDeliveryWithSuppliers, shopsServedBySuppliers, shopsWithoutItems, supplierStopPlace, itemsCountLabel, type SupplierStop, type SupplierStopItem } from '@/lib/driverSupplierStopsCore';
 import { fetchMissionRoute, type MissionRoute as MissionRouteData } from '@/lib/supabaseDriverRoute';
 import UrgentBadge from '@/components/UrgentBadge';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
 import { usePro, type Incident } from '../../ProContext';
 import NavigationAppPicker from '@/components/NavigationAppPicker';
-import { haversineDistanceKm, formatDistanceKm, telHref, type GeoPoint } from '@/utils/geo';
+import { haversineDistanceKm, formatDistanceKm, telHref, type NavigationTarget } from '@/utils/geo';
 import {
   ArrowLeft, MapPin, Navigation, Phone, CheckCircle2, Package,
   AlertTriangle, X, Clock, ChevronDown, Lock,
@@ -50,7 +50,8 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
   const [incidentReason, setIncidentReason] = useState('');
   const [incidentComment, setIncidentComment] = useState('');
   const [deliveryCode, setDeliveryCode] = useState('');
-  const [navTarget, setNavTarget] = useState<{ point: GeoPoint; label?: string } | null>(null);
+  const [navTarget, setNavTarget] = useState<{ point: NavigationTarget; label?: string } | null>(null);
+  const [shopPhones, setShopPhones] = useState<Record<string, string>>({});
   const [codeError, setCodeError] = useState('');
   const [busy, setBusy] = useState<'accept' | 'collect' | 'deliver' | null>(null);
   const [collectingId, setCollectingId] = useState<string | null>(null);
@@ -90,6 +91,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
   useEffect(() => {
     if (!isAssigned || isDelivered) return;
     void reloadSupplierStops(missionId);
+    void fetchMissionShopPhones(missionId).then(setShopPhones);
   }, [missionId, isAssigned, isDelivered, reloadSupplierStops]);
 
   const handleSupplierAction = async (stop: SupplierStop) => {
@@ -209,6 +211,12 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
   const openNav = (latitude: number | undefined, longitude: number | undefined, label: string) => {
     if (latitude == null || longitude == null) return;
     setNavTarget({ point: { latitude, longitude }, label });
+  };
+
+  /** Itinéraire d'une collecte : position GPS, sinon adresse écrite ; rien si aucune des deux n'est enregistrée. */
+  const collectNav = (latitude: number | null | undefined, longitude: number | null | undefined, address: string, label: string) => {
+    if (latitude != null && longitude != null) return () => openNav(latitude, longitude, label);
+    return address ? () => setNavTarget({ point: { address: `${address}, Dakar, Sénégal` }, label }) : undefined;
   };
 
   const handleAccept = async () => {
@@ -446,7 +454,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
               <CollectCard
                 key={p.id} number={i + 1} name={s.supplierName} place={supplierStopPlace(s)} phone={s.phone} slotText={s.slotText} instructions={s.instructions}
                 items={s.items} done={s.status === 'picked_up'} busy={supplierBusyId === s.stopId} disabled={busy !== null || supplierBusyId !== null}
-                onNavigate={s.latitude != null && s.longitude != null ? () => openNav(s.latitude!, s.longitude!, s.supplierName) : undefined}
+                onNavigate={collectNav(s.latitude, s.longitude, s.address, s.supplierName)}
                 onCollect={() => void handleSupplierAction(s)}
                 onIncident={() => openIncident({ phase: 'collection', shopId: viaSupplierIds[0] ?? mission.collections[0].shopId, name: s.supplierName })}
               />
@@ -455,10 +463,10 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
           const c = p.shop;
           return (
             <CollectCard
-              key={p.id} number={i + 1} name={c.shopName} place={[c.area, c.address].filter(Boolean).join(' · ')}
+              key={p.id} number={i + 1} name={c.shopName} place={[c.area, c.address].filter(Boolean).join(' · ')} phone={shopPhones[c.shopId]}
               items={itemsByPoint.get(c.shopId) ?? []} done={c.collected} notReady={routeStop(c.shopId)?.ready === false}
               busy={collectingId === c.shopId} disabled={busy !== null || supplierBusyId !== null}
-              onNavigate={c.latitude != null && c.longitude != null ? () => openNav(c.latitude, c.longitude, c.shopName) : undefined}
+              onNavigate={collectNav(c.latitude, c.longitude, c.address ?? '', c.shopName)}
               onCollect={() => void handleCollect(c.shopId)}
               onIncident={() => openIncident({ phase: 'collection', shopId: c.shopId, name: c.shopName })}
             />
