@@ -200,7 +200,7 @@ export default function AdminDashboard() {
           {/* Chiffres clés */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile label="Chiffre d’affaires" value={formatFCFA(sales.totals.revenue)} icon={<Banknote size={15} />}
-              change={comparable ? percentChange(sales.totals.revenue, sales.previous.revenue) : null} hint={sales.totals.refunded > 0 ? 'Remboursements déduits' : 'Payé par les clients'} />
+              change={comparable ? percentChange(sales.totals.revenue, sales.previous.revenue) : null} hint={sales.totals.refunded > 0 ? 'Sans les commandes remboursées' : 'Payé par les clients'} />
             <StatTile label="Commissions Ezial" value={formatFCFA(sales.totals.commission)} icon={<Percent size={15} />}
               change={comparable ? percentChange(sales.totals.commission, sales.previous.commission) : null} hint="Sur les ventes" />
             <StatTile label="Commandes" value={sales.totals.orders.toLocaleString('fr-FR')} icon={<ShoppingBag size={15} />}

@@ -61,7 +61,7 @@ export default function AdminFinances({ initialTab = 'overview' }: { initialTab?
       <div className="flex max-w-full overflow-x-auto rounded-full border border-line p-1 w-fit">
         <button onClick={() => setTab('overview')} className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'overview' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>Vue d'ensemble</button>
         <button onClick={() => setTab('pay')} className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'pay' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>À payer</button>
-        <button onClick={() => setTab('balances')} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'balances' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>Soldes</button>
+        <button onClick={() => setTab('balances')} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'balances' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>Mon solde</button>
         <button onClick={() => setTab('campaigns')} className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'campaigns' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>Campagnes</button>
         <button onClick={() => setTab('refunds')} className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${tab === 'refunds' ? 'bg-burgundy text-white' : 'text-ink/60'}`}>Remboursements</button>
       </div>

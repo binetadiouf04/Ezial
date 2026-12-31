@@ -51,7 +51,7 @@ async function applyStatus(db: WithdrawalDb, adapter: DisbursementAdapter, row: 
   return false;
 }
 
-export async function runDriverWithdrawals(db: WithdrawalDb, adapter: DisbursementAdapter, opts: { limit?: number } = {}): Promise<WithdrawalSummary> {
+export async function runDriverWithdrawals(db: WithdrawalDb, adapter: DisbursementAdapter, opts: { limit?: number; reason?: string } = {}): Promise<WithdrawalSummary> {
   const s: WithdrawalSummary = { ready: adapter.status().ready, reconciled: 0, claimed: 0, succeeded: 0, failed: 0, unknown: 0, retried: 0 };
   if (!s.ready) { s.reason = adapter.status().reason ?? 'Versements non prêts.'; return s; }
 
@@ -70,7 +70,7 @@ export async function runDriverWithdrawals(db: WithdrawalDb, adapter: Disburseme
   for (const row of batch) {
     let sent: PayoutResult;
     try {
-      sent = await adapter.sendPayout({ payoutId: row.id, idempotencyKey: row.idempotency_key, amount: row.amount, currency: 'XOF', recipientPhone: row.recipient_phone, reason: 'Retrait livreur Ezial' });
+      sent = await adapter.sendPayout({ payoutId: row.id, idempotencyKey: row.idempotency_key, amount: row.amount, currency: 'XOF', recipientPhone: row.recipient_phone, reason: opts.reason ?? 'Retrait livreur Ezial' });
     } catch (err) {
       sent = { outcome: 'uncertain', error: err instanceof Error ? err.message : String(err) };
     }
