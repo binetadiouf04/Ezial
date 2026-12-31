@@ -33,7 +33,8 @@ import { buildBecomeSellerPage } from './seo/become-seller.mjs';
 import { buildInternationalPage } from './seo/international.mjs';
 import { isSafeSegment, isSafeFilePath, describeValue } from './seo/safe-segment.mjs';
 import { COMPANY, CONTACT, SEO } from '../src/shared/siteInfo.js';
-import { categoryDescriptionFor, categoryHeading, categoryTitleFor, oneLineDescription, textParagraphs, productFallbackDescription, shopFallbackDescription, SHOPS_INDEX_DESCRIPTION } from '../src/shared/seoText.js';
+import { categoryDescriptionFor, categoryHeading, categoryTitleFor, oneLineDescription, textParagraphs, productFallbackDescription, shopFallbackDescription, SHOPS_INDEX_DESCRIPTION, COLLECTION_DESCRIPTION, LIST_PAGE_TITLES, UTILITY_DESCRIPTIONS } from '../src/shared/seoText.js';
+import { SEARCH_PREVIEW_FILE } from '../src/shared/searchPreview.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIST = `${ROOT}dist`;
@@ -454,6 +455,49 @@ for (const shop of listedShops) {
   sitemapUrls.push({ loc: canonical, lastmod: maxLastMod(listedShops.map((s) => lastModByShop.get(s.id))) });
 }
 
+// Photo d'aperçu d'une page de liste (WhatsApp, réseaux) : l'article en stock le plus récent, sinon l'image Ezial par défaut.
+function sharePhoto(list) {
+  const p = list.filter((x) => stockFor(x.id) > 0).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+  const url = p ? imagesForProduct(p.id)[0] : undefined;
+  return url && !url.endsWith('/ezial-partage.png') ? url : undefined;
+}
+
+// --- Promotions, tendances, sélection, collections : adresse et aperçu propres ---
+// Sans page statique, ces adresses servaient l'accueil : un lien partagé montrait l'aperçu général (31 déc. 2026).
+{
+  // `listed` : les articles listés sont bien ceux de la page. Tendances et « Pour vous » dépendent de la visiteuse : photo seulement.
+  const listPage = (path, title, description, list, listed) => {
+    const canonical = `${SITE_URL}${path}`;
+    const breadcrumbItems = [{ name: 'Accueil', url: `${SITE_URL}/` }, { name: title.split(' | ')[0], url: canonical }];
+    const bodyHtml = `
+    ${breadcrumbNav(breadcrumbItems)}
+    <main>
+      <h1>${esc(title.split(' | ')[0])}</h1>
+      <p>${esc(description)}</p>
+      ${listed ? `<ul>${list.map((p) => `<li><a href="${esc(`${SITE_URL}${productPath(p)}`)}">${esc(p.name)} — ${priceFor(p).toLocaleString('fr-FR')} FCFA</a></li>`).join('')}</ul>` : ''}
+    </main>`;
+    writeFile(`${path}index.html`, renderPage({ title, description, canonical, bodyHtml, ogImage: sharePhoto(list), jsonLd: [breadcrumbJsonLd(breadcrumbItems)] }));
+    if (listed) sitemapUrls.push({ loc: canonical, lastmod: maxLastMod(list.map((p) => lastModByProduct.get(p.id))) });
+  };
+  const decent = products.filter((p) => p.category !== 'lingerie');
+  listPage('/promos/', LIST_PAGE_TITLES.promos, UTILITY_DESCRIPTIONS.promos, decent.filter(isPromoActive), true);
+  listPage('/tendances/', LIST_PAGE_TITLES.tendances, UTILITY_DESCRIPTIONS.tendances, decent, false);
+  listPage('/pour-vous/', LIST_PAGE_TITLES['pour-vous'], UTILITY_DESCRIPTIONS.pourVous, decent, false);
+  const { data, error } = await supabase.rpc('public_active_collections');
+  if (error) console.warn('prerender-seo: collections indisponibles —', error.message);
+  for (const c of Array.isArray(data) ? data : []) {
+    if (!isSafeSegment(c?.slug) || typeof c.title !== 'string') continue;
+    const ids = Array.isArray(c.productIds) ? c.productIds : [];
+    listPage(`/collection/${c.slug}/`, `${c.title} | Ezial`, c.subtitle || COLLECTION_DESCRIPTION, ids.map((id) => products.find((p) => p.id === id)).filter(Boolean), true);
+  }
+}
+
+// --- Recherche partagée : liste lue par functions/recherche.js ---
+writeFileSync(`${DIST}${SEARCH_PREVIEW_FILE}`, JSON.stringify(products.filter((p) => stockFor(p.id) > 0).map((p) => {
+  const image = imagesForProduct(p.id)[0];
+  return { n: p.name, r: p.reference, b: shops.find((s) => s.id === p.shop_id)?.name ?? '', i: p.category === 'lingerie' || image.endsWith('/ezial-partage.png') ? null : image };
+})), 'utf8');
+
 // --- Categories + subcategories ------------------------------------------
 for (const [categoryId, menuLabel] of Object.entries(CATEGORY_LABELS)) {
   // « Autres » → « Autres articles » (titre, H1, fil d'Ariane) : voir CATEGORY_HEADINGS.
@@ -487,7 +531,7 @@ for (const [categoryId, menuLabel] of Object.entries(CATEGORY_LABELS)) {
         <ul>${scoped.map((p) => `<li><a href="${esc(`${SITE_URL}${productPath(p)}`)}">${esc(p.name)} — ${priceFor(p).toLocaleString('fr-FR')} FCFA</a></li>`).join('')}</ul>
       </main>`;
     writeFile(subId ? `/categorie/${categoryId}/${subId}/index.html` : `/categorie/${categoryId}/index.html`, renderPage({
-      title, description, canonical, bodyHtml, jsonLd: [breadcrumbJsonLd(breadcrumbItems)],
+      title, description, canonical, bodyHtml, ogImage: categoryId === 'lingerie' ? undefined : sharePhoto(scoped), jsonLd: [breadcrumbJsonLd(breadcrumbItems)],
     }));
     sitemapUrls.push({ loc: canonical, lastmod: maxLastMod(scoped.map((p) => lastModByProduct.get(p.id))) });
   };

@@ -1,5 +1,5 @@
 -- Photo par couleur (demande de la personne, 31 déc. 2026).
--- PAS ENCORE APPLIQUÉE en production au 31 déc. 2026 (essai en transaction annulée réussi, accord en attente).
+-- Appliquée en production le 31 déc. 2026 (accord de la personne), avec docs/sql/photo-par-couleur-association.sql.
 -- Avant : une photo n'était reliée qu'à UNE variante (« rouge M »). Une cliente qui prenait « rouge L » avait dans sa
 -- commande la photo principale, souvent d'une autre couleur ; vendeurs, livreurs et fournisseurs voyaient la mauvaise photo.
 -- Après : la photo porte le nom de sa couleur (product_images.color) et toute ligne de commande enregistre la photo de la

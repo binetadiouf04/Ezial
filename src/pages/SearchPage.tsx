@@ -1,3 +1,4 @@
+import { useNoIndex } from '@/lib/seoHead';
 import { soldOutLast } from '@/lib/stockBadge';
 import { shopsWithProducts } from '@/lib/shopListing';
 import { trackCommerce } from '@/lib/tracking';
@@ -30,6 +31,7 @@ const sortOptions: { id: SortId; label: string }[] = [
 export default function SearchPage({ query }: { query: string }) {
   const { navigate, catalogProducts, catalogShops, catalogLoading } = useApp();
   const [input, setInput] = useState(query);
+  useNoIndex(true); // adresse propre pour le partage, mais jamais dans Google
   const [sort, setSort] = useState<SortId>('pertinence');
   const [enStock, setEnStock] = useState(false);
   const [enPromotion, setEnPromotion] = useState(false);

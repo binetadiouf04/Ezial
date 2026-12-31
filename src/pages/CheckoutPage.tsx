@@ -43,6 +43,7 @@ import { createInternationalOrder } from '@/lib/supabaseInternational';
 import { intlOrderTotal } from '@/lib/intlCheckoutCore';
 import { useIntlCheckout } from '@/components/international/useIntlCheckout';
 import IntlPickupSelector, { IntlOrderRecap } from '@/components/international/IntlPickupSelector';
+import { productPhoto } from '@/lib/colorPhotoCore';
 
 const InfoSheet = lazy(() => import('@/components/info/InfoSheet'));
 
@@ -836,7 +837,7 @@ export default function CheckoutPage() {
     const { oldPrice: unitOldPrice } = getVariantPrice(p, item.variants);
     return (
       <div key={i} className="flex gap-3">
-        <SmartImage src={p.thumbnailUrl || p.images[0]} alt="" className="h-[72px] w-[58px] flex-shrink-0 rounded-md object-cover" />
+        <SmartImage src={productPhoto(p, item.variants)} alt="" className="h-[72px] w-[58px] flex-shrink-0 rounded-md object-cover" />
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 text-[13px] font-medium leading-snug text-ink">{p.name}</p>
           {optionsLine(item.variants, item.waistCm) && (<p className="mt-0.5 text-xs text-ink/55">{optionsLine(item.variants, item.waistCm)}</p>)}

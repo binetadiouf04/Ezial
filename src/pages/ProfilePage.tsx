@@ -18,6 +18,7 @@ import PhoneField from '@/components/PhoneField';
 import { capitalizeFirst } from '@/lib/authErrors';
 import { fetchOwnShopForDeletionWarning } from '@/lib/supabaseAccountDeletion';
 import { User, Heart, ShoppingBag, LogOut, ChevronRight, Truck, Store, Check, AlertCircle, Loader2, Trash2, MapPin, Plus, Pencil } from 'lucide-react';
+import { productPhoto } from '@/lib/colorPhotoCore';
 
 const deliveryStatusColors: Record<DeliveryStepStatus, string> = {
   confirmed: 'bg-blue-50 text-blue-700', preparing: 'bg-amber-50 text-amber-700', ready: 'bg-green-50 text-green-700',
@@ -437,7 +438,7 @@ export default function ProfilePage() {
                       // A placeholder thumbnail for an archived product beats
                       // silently dropping it from this order's own preview row.
                       const p = catalogProducts.find((cp) => cp.id === item.productId);
-                      return <SmartImage key={i} src={p?.thumbnailUrl || p?.images[0] || `${import.meta.env.BASE_URL}ezial-fallback.webp`} alt="" className="h-12 w-10 rounded object-cover flex-shrink-0" />;
+                      return <SmartImage key={i} src={productPhoto(p, item.variants) || `${import.meta.env.BASE_URL}ezial-fallback.webp`} alt="" className="h-12 w-10 rounded object-cover flex-shrink-0" />;
                     })}
                     {order.items.length > 4 && <div className="flex h-12 w-10 items-center justify-center rounded bg-cream text-xs text-ink/40">+{order.items.length - 4}</div>}
                   </div>

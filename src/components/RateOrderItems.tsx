@@ -4,6 +4,7 @@ import { useApp, type Order } from '@/store/AppContext';
 import { fetchMyRatings, rateProduct } from '@/lib/supabaseReviews';
 import { productPath } from '@/lib/productUrl';
 import SmartImage from '@/components/SmartImage';
+import { productPhoto } from '@/lib/colorPhotoCore';
 
 // « Notez vos articles » : sur une commande reçue, une ligne par produit avec 5 étoiles.
 // Toucher une étoile enregistre la note (avis réservé par la base aux clients ayant reçu
@@ -18,7 +19,7 @@ export default function RateOrderItems({ order, customerId }: { order: Order; cu
       return {
         productId: i.productId,
         name: p?.name ?? i.productName ?? 'Article',
-        image: p?.thumbnailUrl || p?.images[0] || '',
+        image: productPhoto(p, i.variants),
         path: p ? productPath(p) : null,
       };
     });

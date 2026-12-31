@@ -99,6 +99,8 @@ export interface BrandingOverlay {
 export interface NewProductMedia {
   file: File;
   mediaType: MediaType;
+  /** Couleur montrée par la photo, choisie par la vendeuse. */
+  color?: string | null;
   /** Vidéo seulement : image de couverture (~720 px) extraite à l'import, envoyée comme miniature de la ligne. */
   coverFile?: File;
   originalFile?: File;
@@ -427,6 +429,7 @@ export async function createProductInSupabase(
         original_storage_path: r.originalStoragePath ?? null,
         branding_overlay: r.brandingOverlay ?? null,
         thumbnail_storage_path: r.thumbnailStoragePath ?? null,
+        color: input.images[i].color ?? null,
       }));
       const { error: imagesError } = await supabase.from('product_images').insert(imageRows);
       if (imagesError) {
@@ -687,6 +690,7 @@ export interface ExistingProductImage {
   originalStoragePath: string | null;
   brandingOverlay: BrandingOverlay | null;
   thumbnailStoragePath: string | null;
+  color: string | null;
 }
 
 // select('*') on purpose, not an explicit column list: media_type,
@@ -714,7 +718,16 @@ export async function fetchProductImages(productId: string): Promise<ExistingPro
     originalStoragePath: (row.original_storage_path as string | null) ?? null,
     brandingOverlay: (row.branding_overlay as BrandingOverlay | null) ?? null,
     thumbnailStoragePath: (row.thumbnail_storage_path as string | null) ?? null,
+    color: (row.color as string | null) ?? null,
   }));
+}
+
+// Couleur de photos déjà en base. variant_id (ancien lien, une seule taille) est vidé : seule la couleur compte.
+export async function saveProductPhotoColors(rows: { id: string; color: string | null }[]): Promise<{ error?: string }> {
+  const results = await Promise.all(rows.map((r) => supabase.from('product_images').update({ color: r.color, variant_id: null }).eq('id', r.id)));
+  const failed = results.find((r) => r.error);
+  if (failed?.error) return { error: `Impossible d'enregistrer la couleur des photos : ${failed.error.message}` };
+  return {};
 }
 
 // Removes every Storage object this row owns (main file, plus the original
@@ -988,6 +1001,7 @@ export async function addProductMedia(
     original_storage_path: r.originalStoragePath ?? null,
     branding_overlay: r.brandingOverlay ?? null,
     thumbnail_storage_path: r.thumbnailStoragePath ?? null,
+    color: items[i].media.color ?? null,
   }));
   const { data: insertedRows, error: imagesError } = await supabase.from('product_images').insert(imageRows).select('id, storage_path');
   if (imagesError) {

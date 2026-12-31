@@ -17,6 +17,7 @@ import OpenInBrowser from './OpenInBrowser';
 import { detectInAppBrowser } from '@/lib/inAppBrowser';
 import PhoneField from '@/components/PhoneField';
 import SmartImage from '@/components/SmartImage';
+import { productPhoto } from '@/lib/colorPhotoCore';
 
 const REFRESH_MS = 30_000;
 
@@ -117,7 +118,7 @@ export function TrackedOrderView({ order, link, thanks = false, payKey }: { orde
               const p = catalogProducts.find((c) => c.id === i.productId);
               return (
                 <li key={k} className="flex gap-3">
-                  <SmartImage src={p?.thumbnailUrl || p?.images[0] || `${import.meta.env.BASE_URL}ezial-fallback.webp`} alt="" className="h-14 w-11 flex-shrink-0 rounded object-cover" />
+                  <SmartImage src={productPhoto(p, i.options) || `${import.meta.env.BASE_URL}ezial-fallback.webp`} alt="" className="h-14 w-11 flex-shrink-0 rounded object-cover" />
                   <div className="min-w-0 flex-1 text-sm"><p className="line-clamp-2 font-medium text-ink">{i.name}</p>
                     <p className="text-xs text-ink/50">{[...Object.values(i.options), `Quantité : ${i.quantity}`].join(' · ')}</p></div>
                   <span className="flex-shrink-0 text-sm font-medium text-ink">{formatFCFA(i.total)}</span>
