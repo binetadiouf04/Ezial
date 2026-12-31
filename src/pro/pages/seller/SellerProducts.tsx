@@ -4,7 +4,7 @@ import { usePro } from '../../ProContext';
 import { formatFCFA } from '../../data';
 import { categoryMap, type CategoryId } from '@/data/categories';
 import { StatusChip } from '../../components/StatusChip';
-import { Plus, Package, Pencil, Power, Flag, Trash2, X, AlertTriangle, ArrowRight, Archive, ChevronDown } from 'lucide-react';
+import { Plus, Package, Pencil, Power, Flag, Trash2, X, AlertTriangle, ArrowRight, Archive, ChevronDown, Search } from 'lucide-react';
 import SmartImage from '@/components/SmartImage';
 import {
   fetchSellerProducts,
@@ -20,7 +20,12 @@ import {
 import { fetchModerationFlagsForTargets, latestUnresolvedFlag, type ModerationFlagRow } from '@/lib/supabaseModeration';
 import { fetchSellerSubscription, FREE_PRODUCT_LIMIT, type SellerSubscriptionInfo } from '@/lib/supabaseSellerSubscription';
 import { stockActionFor } from '@/lib/soldOutCore';
+import { matchesProductSearch } from '@/lib/sellerProductSearch';
 import { fetchPlanUnpublishedProducts } from '@/lib/supabaseProductSelection';
+
+// La recherche reste en place quand on revient d'une modification (même onglet seulement).
+const SEARCH_KEY = 'ezial-seller-products-search';
+const savedSearch = (): string => { try { return sessionStorage.getItem(SEARCH_KEY) ?? ''; } catch { return ''; } };
 
 export default function SellerProducts() {
   const { navigate, sellerSupabaseShopId, sellerShopIsOfficial } = usePro();
@@ -28,6 +33,11 @@ export default function SellerProducts() {
   const [flagsByProduct, setFlagsByProduct] = useState<Map<string, ModerationFlagRow[]>>(new Map());
   const [subscription, setSubscription] = useState<SellerSubscriptionInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [search, setSearchState] = useState(savedSearch);
+  const setSearch = (value: string) => {
+    setSearchState(value);
+    try { sessionStorage.setItem(SEARCH_KEY, value); } catch { /* sans stockage, la recherche marche quand même */ }
+  };
   const [actionError, setActionError] = useState('');
   const [actionNotice, setActionNotice] = useState('');
   const [archived, setArchived] = useState<ArchivedSellerProduct[]>([]);
@@ -161,6 +171,7 @@ export default function SellerProducts() {
 
   // Brouillon enregistré automatiquement avant le choix de la catégorie : catégorie vide.
   const categoryLabel = (category: string) => categoryMap[category as CategoryId]?.label ?? (category || 'Sans catégorie');
+  const shown = products.filter((p) => matchesProductSearch(p, search, categoryLabel(p.category)));
 
   const stockLabel = (stock: number) => {
     if (stock === 0) return <span className="text-xs text-red-600 font-medium">En rupture</span>;
@@ -212,6 +223,14 @@ export default function SellerProducts() {
       {actionError && <p className="rounded-lg bg-burgundy/5 px-4 py-3 text-sm text-burgundy">{actionError}</p>}
       {actionNotice && <p className="rounded-lg bg-cream px-4 py-3 text-sm text-ink/70">{actionNotice}</p>}
 
+      {!isLoading && products.length > 0 && (
+        <div className="relative">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/30" aria-hidden="true" />
+          <input type="search" className="input-field pl-9 pr-11" placeholder="Référence, nom ou couleur" aria-label="Rechercher un produit" value={search} onChange={(e) => setSearch(e.target.value)} />
+          {search && <button type="button" onClick={() => setSearch('')} aria-label="Effacer la recherche" className="absolute right-0 top-0 flex h-full w-11 items-center justify-center text-ink/40 hover:text-ink"><X size={16} /></button>}
+        </div>
+      )}
+
       {/* Product list */}
       <div className="card divide-y divide-line">
         {isLoading ? (
@@ -224,8 +243,10 @@ export default function SellerProducts() {
               <Plus size={16} /> Ajouter un produit
             </button>
           </div>
+        ) : shown.length === 0 ? (
+          <div className="p-8 text-center"><p className="text-sm text-ink/55">Aucun produit ne correspond à « {search.trim()} ».</p></div>
         ) : (
-          products.map((product) => {
+          shown.map((product) => {
             const activeFlag = latestUnresolvedFlag(flagsByProduct.get(product.id) ?? []);
             const stockAction = stockActionFor(product.status, product.stock);
             return (

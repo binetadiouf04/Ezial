@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { usePro } from '../../ProContext';
-import { fetchAdminOrderDetail, type AdminOrderDetail as AdminOrderDetailData } from '@/lib/supabaseAdminData';
+import { fetchAdminOrderDetail, type AdminOrderDetail as AdminOrderDetailData, type AdminOrderItem } from '@/lib/supabaseAdminData';
 import { formatFCFA } from '../../data';
 import { paymentLabels } from '@/data/payments';
 import { StatusChip } from '../../components/StatusChip';
@@ -12,6 +12,7 @@ import SellerCancelDialog from '../../components/SellerCancelDialog';
 import DeliveryEditDialog from '../../components/DeliveryEditDialog';
 import OrderReturnCard from '../../components/OrderReturnCard';
 import GpHandoverCode from '../../components/GpHandoverCode';
+import { CustomerFixDialog, ItemFixDialog } from '../../components/OrderFixDialog';
 import { isHqDelivery } from '@/lib/driverMissionsCore';
 import { customerContactMessage } from '@/lib/orderReturnCore';
 import { canSellerCancel } from '@/lib/sellerCancelCore';
@@ -37,6 +38,8 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
   const [order, setOrder] = useState<AdminOrderDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [fixCustomer, setFixCustomer] = useState(false);
+  const [fixItem, setFixItem] = useState<AdminOrderItem | null>(null);
   // Étiquette d'expédition : une commande = un colis (données du ticket, sans code secret de remise).
   const [labelTicket, setLabelTicket] = useState<TicketDetail | null>(null);
   const [labelLoading, setLabelLoading] = useState(false);
@@ -67,6 +70,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
   const [tracking, setTracking] = useState('');
   useEffect(() => { setTracking(''); if (order) void fetchAdminTrackingLink(orderId, order.orderNumber).then((l) => setTracking(l ?? '')); }, [order, orderId]);
   const trackingUrl = tracking && order ? whatsappLink(order.customerPhone, trackingMessage(order.customerName.split(' ')[0], tracking)) : null;
+  const canFix = order !== null && !['delivered', 'picked_up', 'cancelled'].includes(order.status);
   const contactUrl = order ? whatsappLink(order.customerPhone, customerContactMessage(order.customerName.split(' ')[0], order.orderNumber)) : null;
   const closeLabel = useCallback(() => setLabelTicket(null), []);
 
@@ -134,6 +138,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
             <p className="text-xs text-ink/45">Client</p>
             <p className="text-sm font-medium text-ink">{order.customerName}</p>
             {order.customerPhone && <p className="text-xs text-ink/45 flex items-center gap-1 mt-0.5"><Phone size={11} /> {order.customerPhone}</p>}
+            {canFix && <button type="button" onClick={() => setFixCustomer(true)} className="mt-1 mr-4 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-burgundy"><Pencil size={15} aria-hidden="true" /> Corriger nom ou téléphone</button>}
             {trackingUrl && <a href={trackingUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-burgundy"><MessageCircle size={15} aria-hidden="true" /> Envoyer le suivi</a>}
           </div>
           <div>
@@ -246,7 +251,14 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
                 </div>
               </div>
               <div className="space-y-3">
-                {shop.items.map((item) => <OrderItemCard key={item.id} item={item} showTotal={shop.items.length > 1} supplier={prices.byItem.get(item.id)} />)}
+                {shop.items.map((item) => (
+                  <div key={item.id}>
+                    <OrderItemCard item={item} showTotal={shop.items.length > 1} supplier={prices.byItem.get(item.id)} />
+                    {canFix && order.status !== 'out_for_delivery' && !['delivered', 'picked_up', 'collected', 'cancelled'].includes(shop.status) && Object.keys(item.selectedOptions ?? {}).length > 0 && (
+                      <button type="button" onClick={() => setFixItem(item)} className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-burgundy"><Pencil size={15} aria-hidden="true" /> Changer la taille ou la couleur</button>
+                    )}
+                  </div>
+                ))}
               </div>
               <div className="border-t border-line mt-3 pt-2 flex justify-between text-sm">
                 <span className="text-ink/55">Sous-total boutique</span>
@@ -279,6 +291,8 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
           ))}
         </div>
       </div>
+      {fixCustomer && <CustomerFixDialog orderId={order.id} initial={{ firstName: order.firstName, lastName: order.lastName, phone: order.customerPhone ?? '' }} onClose={() => setFixCustomer(false)} onSaved={() => void load()} />}
+      {fixItem && <ItemFixDialog itemId={fixItem.id} productName={fixItem.productName} options={fixItem.selectedOptions} onClose={() => setFixItem(null)} onSaved={() => void load()} />}
       <OrderMoneySplit orderId={orderId} version={order} />
       {cancelShop && (
         <SellerCancelDialog

@@ -3,6 +3,7 @@ import { GOLD_JEWELRY_MESSAGE } from '@/lib/goldJewelry';
 import { supplierNameError, normalizeSupplierName } from '@/lib/supplierName';
 import { PRODUCT_IMAGES_BUCKET, resolveImageUrl } from './supabaseCatalog';
 import { assignShopPrefixes, formatReference } from '@/utils/reference';
+import { fetchAllRows, chunk, ID_BATCH } from './supabasePaging';
 import { stockGroupsToRestore, type VariantStock } from './soldOutCore';
 import { generateThumbnail, reduceImageForUpload } from '@/utils/imageOptimize';
 import { MAX_VIDEO_UPLOAD_MB } from './videoOptimizeCore';
@@ -450,6 +451,8 @@ export async function createProductInSupabase(
 export interface SellerProductVariantSummary {
   id: string;
   stock: number;
+  /** Taille, couleur… : sert à la recherche dans la liste. */
+  attributes?: Record<string, string> | null;
 }
 
 export interface SellerProductSummary {
@@ -487,21 +490,26 @@ export async function fetchSellerProducts(shopId: string): Promise<SellerProduct
 
   const productIds = productRows.map((row) => row.id as string);
 
-  const [{ data: variantRows }, { data: imageRows }] = await Promise.all([
-    supabase.from('product_variants').select('id, product_id, stock').in('product_id', productIds),
-    supabase.from('product_images').select('product_id, storage_path, thumbnail_storage_path, is_primary, sort_order').in('product_id', productIds),
+  // Lecture par pages : au-delà de 1 000 tailles et couleurs, une lecture simple s'arrêtait là sans erreur et des articles
+  // en stock s'affichaient « En rupture » (31 déc. 2026 : 1 067 variantes chez Ezial Boutique).
+  const batches = chunk(productIds, ID_BATCH);
+  const [variantPages, imagePages] = await Promise.all([
+    Promise.all(batches.map((ids) => fetchAllRows((from, to) => supabase.from('product_variants').select('id, product_id, stock, attributes').in('product_id', ids).order('id').range(from, to)))),
+    Promise.all(batches.map((ids) => fetchAllRows((from, to) => supabase.from('product_images').select('id, product_id, storage_path, thumbnail_storage_path, is_primary, sort_order').in('product_id', ids).order('id').range(from, to)))),
   ]);
+  const variantRows = variantPages.flatMap((p) => p.data);
+  const imageRows = imagePages.flatMap((p) => p.data);
 
   const variantsByProduct = new Map<string, SellerProductVariantSummary[]>();
-  for (const row of variantRows ?? []) {
+  for (const row of variantRows) {
     const pid = row.product_id as string;
     const list = variantsByProduct.get(pid) ?? [];
-    list.push({ id: row.id as string, stock: (row.stock as number) ?? 0 });
+    list.push({ id: row.id as string, stock: (row.stock as number) ?? 0, attributes: row.attributes as Record<string, string> | null });
     variantsByProduct.set(pid, list);
   }
 
   const imagesByProduct = new Map<string, { storagePath: string; thumbnailStoragePath: string | null; isPrimary: boolean; sortOrder: number }[]>();
-  for (const row of imageRows ?? []) {
+  for (const row of imageRows) {
     const pid = row.product_id as string;
     const list = imagesByProduct.get(pid) ?? [];
     list.push({
