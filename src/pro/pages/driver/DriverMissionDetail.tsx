@@ -240,7 +240,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
   };
 
   const handleComplete = async () => {
-    if (deliveryCode.length !== 4) return;
+    if (!mission?.toHq && deliveryCode.length !== 4) return; // dépôt au siège (GP) : sans code
     setBusy('deliver');
     setCodeError('');
     // Le serveur exige le statut « en livraison » : rattrapage silencieux
@@ -253,7 +253,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
         return;
       }
     }
-    const result = await completeDelivery(mission.id, deliveryCode);
+    const result = await completeDelivery(mission.id, mission.toHq ? '' : deliveryCode);
     setBusy(null);
     if (result.error) setCodeError(result.error);
   };
@@ -557,8 +557,8 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
 
               {/* Confirmation */}
               <div className="space-y-3 rounded-lg bg-cream/60 p-3">
-                <div>
-                  <label htmlFor="delivery-code" className="block text-sm font-medium text-ink">{mission.toHq ? 'Code donné par Ezial au siège' : 'Code donné par le client'}</label>
+                {!mission.toHq && <div>
+                  <label htmlFor="delivery-code" className="block text-sm font-medium text-ink">Code donné par le client</label>
                   <input
                     id="delivery-code"
                     className="input-field mt-1.5 text-center font-mono text-lg tracking-[0.5em]"
@@ -569,11 +569,11 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
                     value={deliveryCode}
                     onChange={(e) => { setDeliveryCode(e.target.value.replace(/\D/g, '')); setCodeError(''); }}
                   />
-                </div>
+                </div>}
                 {codeError && <p className="text-sm text-burgundy" role="alert">{codeError}</p>}
                 <button
                   onClick={() => void handleComplete()}
-                  disabled={deliveryCode.length !== 4 || busy !== null}
+                  disabled={(!mission.toHq && deliveryCode.length !== 4) || busy !== null}
                   className="btn-primary min-h-[52px] w-full text-base disabled:cursor-not-allowed"
                 >
                   <CheckCircle2 size={18} /> {busy === 'deliver' ? 'Confirmation…' : mission.toHq ? 'Confirmer le dépôt' : 'Confirmer la livraison'}
