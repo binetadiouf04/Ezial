@@ -1,4 +1,5 @@
 -- Commandes GP (Retrait GP) : course du livreur jusqu'au siège + disponibilité des livreurs (demandes de la personne, 31 déc. 2026).
+-- Appliquée en production le 31 déc. 2026, avec son accord.
 --  * La cliente paie la collecte au prix d'une livraison normale (points de collecte → siège, même barème, 500 F au moins) ;
 --    le livreur gagne exactement ce montant. Ezial ne complète rien.
 --  * Devis exact : calculate-delivery-fee avec le siège comme destination (payload « collectQuoteId ») ; sinon distance estimée.
