@@ -56,6 +56,10 @@ export interface StatsTotals {
   discounts: number;
   itemsSold: number;
   cancelledOrders: number;
+  /** Argent rendu aux clientes après un retour, déjà enlevé de `revenue`. */
+  refunded: number;
+  /** Commandes retournées et remboursées, non comptées dans `orders`. */
+  returnedOrders: number;
 }
 
 export interface StatsPoint { date: string; orders: number; revenue: number; productSales: number; commission: number }
@@ -109,6 +113,8 @@ export function parseSalesStats(raw: unknown): AdminSalesStats | null {
       discounts: num(t.discounts),
       itemsSold: num(t.items_sold),
       cancelledOrders: num(t.cancelled_orders),
+      refunded: num(t.refunded),
+      returnedOrders: num(t.returned_orders),
     },
     previous: {
       orders: num(p.orders),
@@ -140,6 +146,14 @@ export function parseSalesStats(raw: unknown): AdminSalesStats | null {
       commission: num(s.commission),
     })),
   };
+}
+
+/** Commandes laissées de côté : « 2 annulées et 3 retournées non comptées ». */
+export function excludedOrdersHint(cancelled: number, returned: number): string {
+  const s = (n: number) => (n > 1 ? 's' : '');
+  const parts = [cancelled > 0 ? `${cancelled} annulée${s(cancelled)}` : '', returned > 0 ? `${returned} retournée${s(returned)}` : ''].filter(Boolean);
+  if (parts.length === 0) return 'Hors annulations et retours';
+  return `${parts.join(' et ')} non comptée${s(cancelled + returned)}`;
 }
 
 /** Panier moyen = chiffre d'affaires / nombre de commandes (0 sans commande). */

@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient';
 import { isDeletedShop } from './deletedShop';
-import { countsAsSale, financeStatus, remainingDue, salesByShop, type SaleLedgerRow, type ShopFinanceStatus } from './adminFinancesCore';
+import { countsAsSale, financeStatus, ledgerWithoutReturns, realSalesTotal, remainingDue, salesByShop, type SaleLedgerRow, type ShopFinanceStatus } from './adminFinancesCore';
 
 // Real seller financial tracking, built on the pre-existing
 // public.seller_transactions table (schema confirmed with the user before
@@ -12,6 +12,12 @@ import { countsAsSale, financeStatus, remainingDue, salesByShop, type SaleLedger
 // Ventes, commission et net viennent du registre des ventes (type « sale ») : une ligne n'y est écrite, côté serveur, qu'une fois
 // la commande payée, avec la commission calculée au moment de la vente ; elle passe à « cancelled » si la vente est annulée.
 // Rien n'est recalculé ici. Règles : adminFinancesCore.ts. Les versements passent uniquement par des fonctions serveur.
+
+/** Commandes retournées (Admin > fiche commande). Lecture impossible : ensemble vide, l'écran garde ses montants. */
+async function fetchReturnedOrderIds(): Promise<Set<string>> {
+  const { data } = await supabase.rpc('admin_returned_orders');
+  return new Set((data ?? []) as string[]);
+}
 
 export interface AdminShopFinanceSummary {
   shopId: string;
@@ -34,13 +40,16 @@ export interface AdminFinanceOverview {
 }
 
 export async function fetchAdminFinanceOverview(): Promise<AdminFinanceOverview> {
-  const [{ data: shopRows }, { data: saleRows }, { data: payoutRows }] = await Promise.all([
+  const [{ data: shopRows }, { data: saleRows }, { data: payoutRows }, returned] = await Promise.all([
     supabase.from('shops').select('id, name, logo_url, status, is_official').order('name', { ascending: true }),
-    supabase.from('seller_transactions').select('shop_id, gross_amount, commission_amount, net_amount, status').eq('type', 'sale'),
+    supabase.from('seller_transactions').select('shop_id, order_id, gross_amount, commission_amount, net_amount, status').eq('type', 'sale'),
     supabase.from('seller_transactions').select('shop_id, net_amount').eq('type', 'payout').eq('status', 'paid'),
+    fetchReturnedOrderIds(),
   ]);
 
-  const totals = salesByShop((saleRows ?? []) as SaleLedgerRow[]);
+  const ledger = (saleRows ?? []) as SaleLedgerRow[];
+  const officialIds = new Set((shopRows ?? []).filter((s) => s.is_official === true).map((s) => s.id as string));
+  const totals = salesByShop([...ledgerWithoutReturns(ledger.filter((r) => officialIds.has(r.shop_id)), returned, true), ...ledger.filter((r) => !officialIds.has(r.shop_id))]);
 
   const paidByShop = new Map<string, number>();
   for (const row of payoutRows ?? []) {
@@ -69,7 +78,7 @@ export async function fetchAdminFinanceOverview(): Promise<AdminFinanceOverview>
   });
 
   return {
-    totalSales: shops.reduce((sum, s) => sum + s.sales, 0),
+    totalSales: realSalesTotal(ledger, returned),
     totalCommission: shops.reduce((sum, s) => sum + s.commission, 0),
     totalPaid: shops.reduce((sum, s) => sum + s.alreadyPaid, 0),
     totalRemaining: shops.reduce((sum, s) => sum + s.remaining, 0),
@@ -103,12 +112,13 @@ export async function fetchAdminShopFinanceDetail(shopId: string): Promise<Admin
   const { data: shopRow, error } = await supabase.from('shops').select('id, name, logo_url, is_official').eq('id', shopId).maybeSingle();
   if (error || !shopRow) return null;
 
-  const [{ data: ledgerRows }, { data: payoutRows }] = await Promise.all([
+  const [{ data: ledgerRows }, { data: payoutRows }, returned] = await Promise.all([
     supabase.from('seller_transactions').select('id, order_id, gross_amount, commission_amount, net_amount, status, created_at').eq('shop_id', shopId).eq('type', 'sale'),
     supabase.from('seller_transactions').select('id, net_amount, status, created_at').eq('shop_id', shopId).eq('type', 'payout').order('created_at', { ascending: false }),
+    fetchReturnedOrderIds(),
   ]);
 
-  const saleRows = (ledgerRows ?? []).filter((r) => countsAsSale({ status: r.status as string | null }));
+  const saleRows = ledgerWithoutReturns(ledgerRows ?? [], returned, shopRow.is_official === true).filter((r) => countsAsSale({ status: r.status as string | null }));
   const orderIds = [...new Set(saleRows.map((r) => r.order_id as string).filter(Boolean))];
   const { data: orderRows } = orderIds.length > 0
     ? await supabase.from('orders').select('id, order_number, created_at').in('id', orderIds)

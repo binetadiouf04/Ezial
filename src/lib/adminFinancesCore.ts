@@ -1,7 +1,7 @@
 // Totaux de l'écran Admin › Finances. Source unique : le registre des ventes (seller_transactions, type « sale »), où une vente
 // n'est écrite qu'une fois la commande PAYÉE et passe à « cancelled » quand elle est annulée. Jamais order_shops, qui contient
 // aussi les commandes dont le paiement n'a pas abouti (69 700 FCFA affichés au lieu de 13 900 le 25 déc. 2026).
-export interface SaleLedgerRow { shop_id: string; gross_amount: number | null; commission_amount: number | null; net_amount: number | null; status: string | null }
+export interface SaleLedgerRow { shop_id: string; order_id?: string | null; gross_amount: number | null; commission_amount: number | null; net_amount: number | null; status: string | null }
 
 export interface ShopSalesTotals { sales: number; commission: number; net: number }
 
@@ -21,6 +21,19 @@ export function salesByShop(rows: SaleLedgerRow[]): Map<string, ShopSalesTotals>
     out.set(r.shop_id, t);
   }
   return out;
+}
+
+/** Ezial Boutique : une commande retournée ne compte plus. Autre boutique : la ligne reste, l'argent lui est encore dû
+ *  (un retour réclamé à la boutique passe déjà en « cancelled » ou « à récupérer »). */
+export function ledgerWithoutReturns<T extends { order_id?: string | null }>(rows: T[], returned: ReadonlySet<string>, isOfficial: boolean): T[] {
+  return isOfficial ? rows.filter((r) => !r.order_id || !returned.has(r.order_id)) : rows;
+}
+
+/** « Ventes réelles », toutes boutiques : jamais les commandes retournées. */
+export function realSalesTotal(rows: SaleLedgerRow[], returned: ReadonlySet<string>): number {
+  let total = 0;
+  for (const t of salesByShop(ledgerWithoutReturns(rows, returned, true)).values()) total += t.sales;
+  return total;
 }
 
 export type ShopFinanceStatus = 'no_sales' | 'settled' | 'owing' | 'own';
