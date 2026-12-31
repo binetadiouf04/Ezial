@@ -425,7 +425,8 @@ export const quartierToZone: Record<string, DeliveryZone> = deliveryZones.reduce
 
 export const quartiers = Object.keys(quartierToZone);
 
-export const deliveryWindows = ['09h–12h', '12h–15h', '15h–18h', '18h–20h'];
+// Pas de livraison le matin : première heure à 13h, en livraison normale comme urgente (demande de la personne, 30 déc. 2026).
+export const deliveryWindows = ['13h–15h', '15h–18h', '18h–20h'];
 
 const defaultCustomerInfo: CustomerInfo = {
   firstName: 'Bineta',

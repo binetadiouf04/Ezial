@@ -13,7 +13,9 @@ import { paymentLabels } from '@/data/payments';
 import FailedOrderActions from '../../components/FailedOrderActions';
 import { formatFCFA } from '../../data';
 import { StatusChip } from '../../components/StatusChip';
-import { Search, ChevronRight, Loader2, AlertCircle, Package } from 'lucide-react';
+import { customerContactMessage } from '@/lib/orderReturnCore';
+import { whatsappLink } from '@/lib/sellerContactCore';
+import { Search, Loader2, AlertCircle, Package, MessageCircle } from 'lucide-react';
 
 function formatDate(iso: string): string {
   if (!iso) return '';
@@ -164,7 +166,8 @@ export default function AdminOrders() {
             <p className="p-8 text-center text-sm text-ink/45">Aucune commande</p>
           ) : (
             filtered.map((order) => (
-              <button key={order.id} onClick={() => { rememberBeforeLeaving(); navigate(`/admin/commandes/${order.id}`); }} className="flex items-center gap-3 p-4 w-full text-left hover:bg-cream/40 transition-colors">
+              <div key={order.id} className="flex items-center pr-2 transition-colors hover:bg-cream/40">
+              <button onClick={() => { rememberBeforeLeaving(); navigate(`/admin/commandes/${order.id}`); }} className="flex min-w-0 flex-1 items-center gap-3 p-4 pr-2 text-left">
                 {(items[order.id] ?? []).length > 0 && (
                   <span className="relative flex-shrink-0">
                     <Thumb item={items[order.id][0]} />
@@ -184,8 +187,12 @@ export default function AdminOrders() {
                   <p className="text-sm font-semibold text-ink">{formatFCFA(order.totalAmount)}</p>
                   <div className="mt-1"><StatusChip status={order.status} /></div>
                 </div>
-                <ChevronRight size={16} className="text-ink/20 flex-shrink-0" />
               </button>
+              {whatsappLink(order.phone) && (
+                <a href={whatsappLink(order.phone, customerContactMessage(order.customerName.split(' ')[0], order.orderNumber))!} target="_blank" rel="noopener noreferrer"
+                  aria-label={`Écrire à ${order.customerName} sur WhatsApp`} className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-green-700 hover:bg-green-50"><MessageCircle size={20} aria-hidden="true" /></a>
+              )}
+              </div>
             ))
           )}
         </div>

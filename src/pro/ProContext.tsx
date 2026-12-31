@@ -1,3 +1,4 @@
+import { supabase } from '@/lib/supabaseClient';
 import { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { scrollToTopNow } from '@/lib/scrollTop';
 import type { Role, DeliveryStep, ShopStatus, ProductStatus, ModerationEntry, ModerationTargetType, ModerationAction } from './data';
@@ -232,7 +233,7 @@ interface ProState extends AuthState {
   collectParcel: (missionId: string, shopId: string, startWhenDone?: boolean) => Promise<{ error?: string }>;
   startDelivery: (missionId: string) => Promise<{ error?: string }>;
   completeDelivery: (missionId: string, code: string) => Promise<{ error?: string }>;
-  reportIncident: (missionId: string, incident: Incident) => void;
+  reportIncident: (missionId: string, incident: Incident) => Promise<{ error?: string }>;
   // Admin state
   allOrders: Order[];
   allShops: Shop[];
@@ -818,14 +819,14 @@ export function ProProvider({ children }: { children: ReactNode }) {
     return result;
   }, [loadDriverMissions]);
 
-  // Local-only for now: delivery_missions has no incident-persistence
-  // column yet (a minimal additive migration was proposed and is pending
-  // confirmation) — the report is visible in this session but does not
-  // survive a refresh.
-  const reportIncident = useCallback((missionId: string, incident: Incident) => {
-    setDriverVisibleMissions((prev) =>
-      prev.map((m) => (m.id === missionId ? { ...m, incident } : m)),
-    );
+  // Enregistré en base et transmis à l'administration (docs/sql/commande-retournee.sql) ; affiché au livreur seulement si c'est parti.
+  const reportIncident = useCallback(async (missionId: string, incident: Incident): Promise<{ error?: string }> => {
+    const { error } = await supabase.rpc('driver_report_problem', {
+      p_mission_id: missionId, p_phase: incident.phase, p_shop_id: incident.shopId ?? null, p_reason: incident.reason, p_comment: incident.comment ?? null,
+    });
+    if (error) return { error: error.code === 'P0001' ? error.message : 'Message non envoyé. Vérifiez votre connexion et réessayez.' };
+    setDriverVisibleMissions((prev) => prev.map((m) => (m.id === missionId ? { ...m, incident } : m)));
+    return {};
   }, []);
 
   // === Admin actions ===

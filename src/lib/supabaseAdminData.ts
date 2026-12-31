@@ -58,6 +58,8 @@ export interface AdminOrderSummary {
   hasActiveDelivery: boolean;
   /** Livraison urgente (orders.is_urgent ; faux tant que la migration n'est pas exécutée). */
   isUrgent: boolean;
+  /** Téléphone de la cliente, pour lui écrire sur WhatsApp. */
+  phone: string | null;
 }
 
 function mapOrderSummary(row: OrderRow, activeDeliveryOrderIds: Set<string>): AdminOrderSummary {
@@ -71,6 +73,7 @@ function mapOrderSummary(row: OrderRow, activeDeliveryOrderIds: Set<string>): Ad
     status: (row.status as string) ?? 'confirmed',
     hasActiveDelivery: activeDeliveryOrderIds.has(row.id),
     isUrgent: isUrgentRow(row),
+    phone: firstString(row.phone),
   };
 }
 
@@ -110,12 +113,14 @@ export async function fetchAdminDashboardStats(): Promise<AdminDashboardStats> {
 // === Orders ===
 
 export async function fetchAdminOrders(): Promise<AdminOrderSummary[]> {
-  const [{ data, error }, activeDeliveryIds] = await Promise.all([
+  const [{ data, error }, activeDeliveryIds, { data: returnedIds }] = await Promise.all([
     supabase.from('orders').select('*').or(REAL_ORDER_FILTER).order('created_at', { ascending: false }),
     fetchActiveDeliveryOrderIds(),
+    supabase.rpc('admin_returned_orders'),
   ]);
   if (error || !data) return [];
-  return (data as OrderRow[]).map((row) => mapOrderSummary(row, activeDeliveryIds));
+  const returned = new Set((returnedIds ?? []) as string[]);
+  return (data as OrderRow[]).map((row) => { const o = mapOrderSummary(row, activeDeliveryIds); return returned.has(o.id) ? { ...o, status: 'returned' } : o; });
 }
 
 /** Articles d'une liste de commandes (photo figée au moment de la commande). Vide si la lecture échoue : la liste reste utilisable. */
@@ -220,6 +225,8 @@ export interface AdminOrderDetail {
   deliveryNotes: string | null;
   preferredDeliveryDate: string | null;
   preferredDeliverySlot: string | null;
+  deliveryLatitude: number | null;
+  deliveryLongitude: number | null;
   // Gift order — when isGift, deliveryAddress/deliveryNotes above are
   // already the RECIPIENT's (create_order() stores them that way; see
   // supabaseOrders.ts). customerName/customerPhone above always stay the
@@ -326,6 +333,8 @@ export async function fetchAdminOrderDetail(orderId: string): Promise<AdminOrder
     deliveryNotes: firstString(order.delivery_notes, order.notes),
     preferredDeliveryDate: firstString(order.preferred_delivery_date, order.delivery_date),
     preferredDeliverySlot: firstString(order.preferred_delivery_slot, order.delivery_slot),
+    deliveryLatitude: order.delivery_latitude == null ? null : Number(order.delivery_latitude),
+    deliveryLongitude: order.delivery_longitude == null ? null : Number(order.delivery_longitude),
     isGift: Boolean(order.is_gift),
     giftRecipientName: firstString(order.gift_recipient_name),
     giftRecipientPhone: firstString(order.gift_recipient_phone),

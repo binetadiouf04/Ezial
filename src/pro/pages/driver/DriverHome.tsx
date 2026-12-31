@@ -3,6 +3,7 @@ import { sameDakarDay } from '@/lib/dakarTime';
 import { useState, useEffect } from 'react';
 import UrgentBadge from '@/components/UrgentBadge';
 import MissionBag from './MissionBag';
+import MissionGain from './MissionGain';
 import { usePro } from '../../ProContext';
 import { supabase } from '@/lib/supabaseClient';
 import NotificationOptIn from '@/components/NotificationOptIn';
@@ -99,6 +100,7 @@ export default function DriverHome() {
                         <span className="text-xs font-medium text-ink/60">{collected}/{total} récupérée{collected > 1 ? 's' : ''}</span>
                       </div>
                       <MissionBag missionId={mission.id} customerName={mission.customerName} />
+                      <MissionGain missionId={mission.id} className="mb-2" />
                       <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
                         {nextCollection
                           ? <><Store size={14} className="text-ink/40" /> Prochaine étape : {nextCollection.name}</>
@@ -139,6 +141,7 @@ export default function DriverHome() {
                         <MapPin size={13} className="text-ink/35" /> → {mission.destination}
                       </p>
                     </div>
+                    <MissionGain missionId={mission.id} className="mb-3" />
                     <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
                       <button
                         onClick={() => navigate(`/driver/livraisons/${mission.id}`)}
@@ -160,8 +163,7 @@ export default function DriverHome() {
             )}
           </div>
 
-          {/* Quick stats — no financial data, ever (the driver is paid
-             monthly outside this app) */}
+          {/* Compteurs du jour, sans argent (les montants autorisés sont sur chaque livraison). */}
           <div className="grid grid-cols-3 gap-3 pt-2">
             <button onClick={() => navigate('/driver/livraisons')} className="card p-4 text-left">
               <p className="text-xs text-ink/45">À récupérer</p>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useScrollMemory } from '@/lib/useScrollMemory';
 import UrgentBadge from '@/components/UrgentBadge';
 import MissionBag from './MissionBag';
+import MissionGain from './MissionGain';
 import { usePro } from '../../ProContext';
 import { formatDate } from '../../data';
 import { Truck, MapPin, Store, CheckCircle2, Navigation, Clock } from 'lucide-react';
@@ -48,6 +49,8 @@ export default function DriverMissions() {
           </div>
         ))}
       </div>
+
+      <MissionGain missionId={mission.id} className="mb-2" />
 
       <div className="flex items-center gap-2 border-t border-line pt-2.5 text-xs text-ink/45">
         <span className="flex items-center gap-1"><MapPin size={12} /> {mission.destination}</span>
