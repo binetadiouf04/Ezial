@@ -1,4 +1,5 @@
 -- Chiffre d'affaires sans les retours (demande de la personne, 31 déc. 2026).
+-- Appliquée en production le 31 déc. 2026, avec son accord.
 -- Le tableau de bord comptait encore les commandes livrées puis retournées et remboursées (118, 127, 128 : 38 916 FCFA).
 -- Règle : on enlève l'argent réellement rendu (remboursements « manual » payés). Les annulations d'une boutique
 -- (« shop_cancellation ») ne sont PAS enlevées ici : elles réduisent déjà orders.total_amount, ce serait déduire deux fois.
