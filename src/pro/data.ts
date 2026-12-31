@@ -192,6 +192,8 @@ export interface Mission {
   // never a re-geocoded approximation of the text address.
   destinationLatitude?: number;
   destinationLongitude?: number;
+  /** Commande internationale (Retrait GP) : la course s'arrête au siège Ezial, jamais chez la cliente. */
+  toHq?: boolean;
   slot: string;
   /** Jour souhaité (AAAA-MM-JJ), absent s'il n'y en a pas. */
   slotDate?: string;

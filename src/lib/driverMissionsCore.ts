@@ -97,6 +97,19 @@ export function isMissionCancelled(row: Pick<DriverMissionRow, 'status'>): boole
   return row.status === MISSION_STATUS.cancelled;
 }
 
+/** Siège Ezial, destination des commandes internationales (même point que delivery_hub_settings en base). */
+export const HQ_DESTINATION = {
+  name: 'Siège Ezial',
+  address: 'CICES Foire, cité des Magistrats, derrière le CFPT et les Impôts et Domaines, Dakar',
+  latitude: 14.7428202,
+  longitude: -17.4663541,
+} as const;
+
+/** Commande internationale : l'adresse écrite par create_international_order commence toujours ainsi. */
+export function isHqDelivery(address: string | null | undefined): boolean {
+  return /^(Retrait GP — |Envoi La Poste depuis )/.test(address ?? '');
+}
+
 export interface BuildMissionInput {
   row: DriverMissionRow;
   destination?: MissionDestination;
@@ -127,6 +140,9 @@ export function buildDriverMission({ row, destination, customer, stops, urgent }
   }));
   const allCollected = collections.length > 0 && collections.every((c) => c.collected);
 
+  // Commande internationale : le colis va au siège. Le livreur garde le prénom (pour reconnaître le sac), jamais
+  // le téléphone de la cliente ni sa ville à l'étranger.
+  const toHq = isHqDelivery(destination?.delivery_address);
   // Le téléphone et le nom ne sont repris que pour une mission attribuée.
   const visibleCustomer = isMissionAssigned(row) ? customer : undefined;
 
@@ -135,11 +151,12 @@ export function buildDriverMission({ row, destination, customer, stops, urgent }
     orderId: destination?.order_number ?? row.order_id,
     driverId: row.driver_id ?? undefined,
     collections,
-    destination: destination?.neighborhood ?? '',
-    destinationAddress: destination?.delivery_address ?? undefined,
-    destinationNotes: visibleCustomer?.delivery_notes?.trim() || undefined,
-    destinationLatitude: toNumber(destination?.delivery_latitude),
-    destinationLongitude: toNumber(destination?.delivery_longitude),
+    toHq,
+    destination: toHq ? HQ_DESTINATION.name : destination?.neighborhood ?? '',
+    destinationAddress: toHq ? HQ_DESTINATION.address : destination?.delivery_address ?? undefined,
+    destinationNotes: toHq ? undefined : visibleCustomer?.delivery_notes?.trim() || undefined,
+    destinationLatitude: toHq ? HQ_DESTINATION.latitude : toNumber(destination?.delivery_latitude),
+    destinationLongitude: toHq ? HQ_DESTINATION.longitude : toNumber(destination?.delivery_longitude),
     slot: destination?.preferred_delivery_slot ?? '',
     slotDate: destination?.preferred_delivery_date ?? undefined,
     urgent,
@@ -151,7 +168,7 @@ export function buildDriverMission({ row, destination, customer, stops, urgent }
     // Jamais affiché : le livreur est payé hors de l'application.
     earnings: 0,
     customerName: fullName(visibleCustomer?.first_name ?? null, visibleCustomer?.last_name ?? null),
-    customerPhone: visibleCustomer?.phone ?? '',
+    customerPhone: toHq ? '' : visibleCustomer?.phone ?? '',
     date: row.created_at,
     deliveredAt: row.delivered_at ?? undefined,
   };

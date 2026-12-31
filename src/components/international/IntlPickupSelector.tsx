@@ -94,8 +94,8 @@ export function IntlOrderRecap({ intl, total, shippingOffered = false, detailed 
           {quoteLoading ? <Loader2 size={14} className="inline animate-spin text-ink/40" aria-label="Calcul en cours" /> : quote ? `${formatMoney(quote.priceDisplay, quote.currency)} · ${formatFCFA(quote.priceXof)}` : '—'}
         </span>
       </div>
-      {!quoteLoading && quote && !shippingOffered && collectBreakdownText(quote.shopCount, quote.collectXof, formatFCFA) && (
-        <p className="-mt-1 text-right text-xs text-ink/55">{collectBreakdownText(quote.shopCount, quote.collectXof, formatFCFA)}</p>
+      {!quoteLoading && quote && !shippingOffered && collectBreakdownText(quote.collectXof, formatFCFA) && (
+        <p className="-mt-1 text-right text-xs text-ink/55">{collectBreakdownText(quote.collectXof, formatFCFA)}</p>
       )}
       {shippingOffered && quote && <p className="text-xs font-medium text-green-700">Expédition offerte.</p>}
       {postForwarding && <p className="text-xs text-ink/60">Frais de Poste non inclus.</p>}
