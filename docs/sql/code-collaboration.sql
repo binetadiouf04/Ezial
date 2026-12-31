@@ -1,4 +1,5 @@
 -- Code COLLAB01 : colis offerts aux influenceuses (demande de la personne, 31 déc. 2026).
+-- Appliquée en production le 31 déc. 2026, avec son accord.
 --  * Réutilise le type « test_price » à 0 FCFA : articles et livraison offerts, réservé aux comptes de test
 --    (payment_testers = compte Ezial Boutique). Pour tout autre compte : « Code promo invalide ».
 --  * La commande est « offerte » : rien à payer, jamais marquée payée. Donc aucun versement automatique (boutiques et
