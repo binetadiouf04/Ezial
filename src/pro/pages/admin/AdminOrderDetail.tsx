@@ -12,6 +12,7 @@ import SellerCancelDialog from '../../components/SellerCancelDialog';
 import DeliveryEditDialog from '../../components/DeliveryEditDialog';
 import OrderReturnCard from '../../components/OrderReturnCard';
 import GpHandoverCode from '../../components/GpHandoverCode';
+import CollabStepCard from '../../components/CollabStepCard';
 import { CustomerFixDialog, ItemFixDialog } from '../../components/OrderFixDialog';
 import { isHqDelivery } from '@/lib/driverMissionsCore';
 import { customerContactMessage } from '@/lib/orderReturnCore';
@@ -121,6 +122,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
           <a href={telLink(order.customerPhone)!} className="btn-outline min-h-[44px] flex-1"><Phone size={16} aria-hidden="true" /> Appeler</a>
         </div>
       )}
+      <CollabStepCard orderId={order.id} onChanged={() => void load()} />
       <OrderReturnCard orderId={order.id} orderNumber={order.orderNumber} onDone={() => void load()} />
 
       <div className="space-y-2">
