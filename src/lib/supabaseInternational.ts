@@ -156,8 +156,12 @@ export interface InternationalQuote {
   billableKg: number;
   priceXof: number;
   priceDisplay: number;
-  /** Dont collecte à Dakar (500 FCFA par boutique) ; 0 si la base ne la renvoie pas. */
+  /** Dont collecte à Dakar (prix d'une livraison normale jusqu'au siège) ; 0 si la base ne la renvoie pas. */
   collectXof: number;
+  /** Siège Ezial, quand il y a des articles à aller chercher : destination du devis de collecte exact. */
+  collectTo: { lat: number; lng: number } | null;
+  /** Devis de collecte retenu par la base (à renvoyer avec la commande). */
+  collectQuoteId?: string;
   shopCount: number;
   currency: string;
   minDays: number | null;
@@ -167,17 +171,21 @@ export interface InternationalQuote {
 }
 
 /** Prix d'expédition du panier vers une ville (poids estimé côté serveur) ; null si indisponible. */
-export async function fetchInternationalQuote(cityId: string, items: CartLine[]): Promise<InternationalQuote | null> {
+export async function fetchInternationalQuote(cityId: string, items: CartLine[], collectQuoteId?: string): Promise<InternationalQuote | null> {
   try {
     const { data, error } = await supabase.rpc('international_quote', {
       p_city_id: cityId,
       p_items: items.map((i) => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity })),
+      ...(collectQuoteId ? { p_collect_quote: collectQuoteId } : {}),
     });
     const v = (data ?? {}) as Record<string, unknown>;
     if (error || v.available !== true) return null;
+    const hq = (v.hq ?? {}) as Record<string, unknown>;
     return {
       weightG: num(v.weightG), billableKg: num(v.billableKg), priceXof: num(v.priceXof), priceDisplay: num(v.priceDisplay),
       collectXof: num(v.collectXof), shopCount: num(v.shopCount),
+      collectTo: v.collectCourse === true && num(hq.lat) && num(hq.lng) ? { lat: num(hq.lat), lng: num(hq.lng) } : null,
+      ...(collectQuoteId && v.collectExact === true ? { collectQuoteId } : {}),
       currency: String(v.currency ?? 'EUR'), minDays: numOrNull(v.minDays), maxDays: numOrNull(v.maxDays),
       ineligibleProductIds: (Array.isArray(v.ineligibleProductIds) ? v.ineligibleProductIds : []).map(String),
     };
@@ -210,6 +218,8 @@ export interface InternationalOrderInput {
    * (international-8-envoi-poste.sql ; depuis international-9, seule la ville est demandée). */
   postForwarding?: boolean;
   postAddress?: PostAddress;
+  /** Devis de la collecte jusqu'au siège : la base facture exactement ce prix. */
+  collectQuoteId?: string;
 }
 
 // ─── Envoi par la Poste depuis la ville de départ (international-8-envoi-poste.sql) ────────────

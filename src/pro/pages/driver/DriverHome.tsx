@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import UrgentBadge from '@/components/UrgentBadge';
 import MissionBag from './MissionBag';
 import MissionGain from './MissionGain';
+import { fetchOwnAvailability, saveOwnAvailability } from '@/lib/supabaseDriverAvailability';
 import { usePro } from '../../ProContext';
 import { supabase } from '@/lib/supabaseClient';
 import NotificationOptIn from '@/components/NotificationOptIn';
@@ -32,6 +33,25 @@ export default function DriverHome() {
 
   const toCollectCount = availableMissions.length + activeMissions.filter((m) => m.step === 'to_collection').length;
 
+  // Disponibilité enregistrée : Ezial la voit dans Admin > Livreurs. Jamais choisie : « Disponible » à l'écran, rien d'enregistré.
+  const [savingAvailability, setSavingAvailability] = useState(false);
+  const [availabilityError, setAvailabilityError] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    void fetchOwnAvailability().then((v) => { if (!cancelled && v !== null) setDriverAvailable(v); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authUserId]);
+  const toggleAvailability = async () => {
+    const next = !driverAvailable;
+    setSavingAvailability(true);
+    setAvailabilityError('');
+    setDriverAvailable(next);
+    const { error } = await saveOwnAvailability(next);
+    if (error) { setDriverAvailable(!next); setAvailabilityError(error); }
+    setSavingAvailability(false);
+  };
+
   return (
     <div className="space-y-5">
       <h1 className="font-display text-2xl font-semibold text-ink">Bonjour, {name}</h1>
@@ -45,7 +65,9 @@ export default function DriverHome() {
 
       {/* Availability toggle */}
       <button
-        onClick={() => setDriverAvailable(!driverAvailable)}
+        onClick={() => void toggleAvailability()}
+        disabled={savingAvailability}
+        aria-pressed={driverAvailable}
         className={`w-full rounded-2xl p-4 flex items-center justify-between transition-all ${
           driverAvailable ? 'bg-green-50 border border-green-200' : 'bg-ink/5 border border-line'
         }`}
@@ -67,6 +89,8 @@ export default function DriverHome() {
           <span className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${driverAvailable ? 'translate-x-5' : 'translate-x-0'}`} />
         </div>
       </button>
+
+      {availabilityError && <p className="text-sm text-burgundy" role="alert">{availabilityError}</p>}
 
       {!driverAvailable && (
         <div className="card p-6 text-center">
@@ -104,7 +128,7 @@ export default function DriverHome() {
                       <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
                         {nextCollection
                           ? <><Store size={14} className="text-ink/40" /> Prochaine étape : {nextCollection.name}</>
-                          : <><MapPin size={14} className="text-ink/40" /> Prochaine étape : livrer à {mission.destination || 'au client'}</>}
+                          : <><MapPin size={14} className="text-ink/40" /> Prochaine étape : {mission.toHq ? 'déposer au siège Ezial' : <>livrer à {mission.destination || 'au client'}</>}</>}
                       </p>
                       <span className="btn-primary mt-3 min-h-[48px] w-full">
                         Continuer <ChevronRight size={16} />

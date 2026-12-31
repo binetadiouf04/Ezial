@@ -3,6 +3,7 @@ import {
   fetchCountryIneligibleIds, fetchInternationalOffer, fetchInternationalQuote, fetchPostForwardingInfo, matchServedCity,
   type IntlCountry, type InternationalOrderInput, type InternationalQuote, type PostAddress, type PostForwardingInfo,
 } from '@/lib/supabaseInternational';
+import { fetchDeliveryFeeQuote } from '@/lib/supabaseDeliveryFee';
 import { defaultPickupPointId, initialSelection, intlBlockReason, pickupOnArrivalFor } from '@/lib/intlCheckoutCore';
 
 // État du mode « Retrait GP » du checkout. Tout reste inactif tant que la base ne propose pas l'offre
@@ -20,7 +21,7 @@ function saveResidence(v: string): void {
   try { localStorage.setItem(RESIDENCE_KEY, v); } catch { /* sans stockage, le champ fonctionne quand même */ }
 }
 
-interface QuoteLine { productId: string; variantId?: string; quantity: number }
+interface QuoteLine { productId: string; shopId: string; variantId?: string; quantity: number }
 
 /** Valeur de l'option « Autre ville — envoi par la Poste » dans le choix de la ville (jamais un identifiant de ville). */
 export const POST_FORWARDING_OPTION = '__envoi_poste__';
@@ -143,7 +144,14 @@ export function useIntlCheckout({ enabled, cart, buyerName, buyerPhone }: { enab
     setQuoteLoading(true);
     const t = window.setTimeout(() => {
       const items = cart.map((i) => ({ productId: i.productId, variantId: i.variantId ?? null, quantity: i.quantity }));
-      void fetchInternationalQuote(cityId, items).then((q) => {
+      void (async () => {
+        const first = await fetchInternationalQuote(cityId, items);
+        if (!first?.collectTo || cancelled) return first;
+        // Collecte au prix d'une livraison normale jusqu'au siège : distance routière réelle ; sinon l'estimation de la base.
+        const route = await fetchDeliveryFeeQuote([...new Set(cart.map((i) => i.shopId))], first.collectTo.lat, first.collectTo.lng, cart.map((i) => i.productId));
+        if ('toConfirm' in route || cancelled) return first;
+        return (await fetchInternationalQuote(cityId, items, route.quoteId)) ?? first;
+      })().then((q) => {
         if (cancelled) return;
         setQuote(q);
         setQuoteLoading(false);
@@ -190,6 +198,7 @@ export function useIntlCheckout({ enabled, cart, buyerName, buyerPhone }: { enab
     cityId,
     recipientName: recipientName.trim(),
     recipientPhone: recipientPhone.trim(),
+    ...(quote?.collectQuoteId ? { collectQuoteId: quote.collectQuoteId } : {}),
     ...(residenceCity.trim() ? { buyerResidence: { city: residenceCity.trim() } } : {}),
     ...(postForwarding
       ? { postForwarding: true, postAddress: { address: '', postalCode: '', city: postAddress.city.trim() } }

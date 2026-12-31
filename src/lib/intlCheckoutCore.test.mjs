@@ -101,9 +101,7 @@ test('indicatif : Maroc, États-Unis, et +1 ambigu entre Canada et États-Unis',
 test('détail de la collecte : « dont collecte : n boutiques × 500 FCFA », rien si la base ne la renvoie pas', async () => {
   const { collectBreakdownText } = await import('./intlCheckoutCore.ts');
   const f = (n) => `${n} FCFA`;
-  assert.equal(collectBreakdownText(3, 1500, f), 'dont collecte : 3 boutiques × 500 FCFA');
-  assert.equal(collectBreakdownText(1, 500, f), 'dont collecte : 1 boutique × 500 FCFA');
-  assert.equal(collectBreakdownText(2, 0, f), null);
-  assert.equal(collectBreakdownText(0, 500, f), null);
-  assert.equal(collectBreakdownText(Number.NaN, 500, f), null);
+  assert.equal(collectBreakdownText(1432, f), 'dont collecte à Dakar : 1432 FCFA');
+  assert.equal(collectBreakdownText(0, f), null);
+  assert.equal(collectBreakdownText(Number.NaN, f), null);
 });

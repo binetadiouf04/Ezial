@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
 import { fetchAdminDrivers, fetchAdminDriverWallets, createAdminDriver, type AdminDriverSummary, DRIVER_ZONE_LABELS } from '@/lib/supabaseAdminDrivers';
+import { fetchDriversAvailability } from '@/lib/supabaseDriverAvailability';
+import { availabilityLabel, type DriverAvailability } from '@/lib/driverAvailabilityCore';
 import type { AdminDriverWallet } from '@/lib/adminDriverWalletCore';
 import { formatFcfa } from '@/lib/driverWalletCore';
 import { Search, Plus, X, Check, User, Loader2, AlertCircle } from 'lucide-react';
@@ -19,6 +21,7 @@ export default function AdminDrivers() {
   const { navigate } = usePro();
   const [drivers, setDrivers] = useState<AdminDriverSummary[]>([]);
   const [wallets, setWallets] = useState<Map<string, AdminDriverWallet>>(new Map());
+  const [availability, setAvailability] = useState<Map<string, DriverAvailability>>(new Map());
   const [loading, setLoading] = useState(true);
   const rememberBeforeLeaving = useScrollMemory('admin-livreurs', !loading);
   const [loadError, setLoadError] = useState('');
@@ -35,6 +38,7 @@ export default function AdminDrivers() {
     setLoadError('');
     try {
       setDrivers(await fetchAdminDrivers());
+      void fetchDriversAvailability().then(setAvailability);
       void fetchAdminDriverWallets().then((list) => setWallets(new Map((list ?? []).map((w) => [w.driverId, w]))));
     } catch {
       setLoadError('Chargement impossible. Réessayez.');
@@ -108,6 +112,14 @@ export default function AdminDrivers() {
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-ink">{driver.firstName} {driver.lastName}</p>
                 <p className="text-xs text-ink/45 font-mono mt-0.5">{driver.username}</p>
+                {!driver.isSuspended && (() => {
+                  const a = availabilityLabel(availability.get(driver.id));
+                  return (
+                    <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-ink">
+                      <span className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${a.tone === 'green' ? 'bg-green-500' : a.tone === 'amber' ? 'bg-amber-500' : 'bg-ink/25'}`} aria-hidden="true" /> {a.text}
+                    </p>
+                  );
+                })()}
                 <div className="flex items-center gap-3 mt-1.5 text-xs text-ink/45">
                   {driver.phone && <span>{driver.phone}</span>}
                   <span>{DRIVER_ZONE_LABELS[driver.zone]}</span>

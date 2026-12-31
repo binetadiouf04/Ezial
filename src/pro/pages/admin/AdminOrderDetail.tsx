@@ -11,6 +11,8 @@ import OrderMoneySplit from '../../components/OrderMoneySplit';
 import SellerCancelDialog from '../../components/SellerCancelDialog';
 import DeliveryEditDialog from '../../components/DeliveryEditDialog';
 import OrderReturnCard from '../../components/OrderReturnCard';
+import GpHandoverCode from '../../components/GpHandoverCode';
+import { isHqDelivery } from '@/lib/driverMissionsCore';
 import { customerContactMessage } from '@/lib/orderReturnCore';
 import { canSellerCancel } from '@/lib/sellerCancelCore';
 import { restoreOrderShop } from '@/lib/supabaseSellerOrders';
@@ -214,6 +216,7 @@ export default function AdminOrderDetail({ orderId }: { orderId: string }) {
           {(order.preferredDeliveryDate || order.preferredDeliverySlot) && (
             <p className="text-sm text-ink/70 flex flex-wrap items-center gap-1.5"><Clock size={13} className="text-ink/40" /> {order.urgentFee > 0 ? 'Livraison urgente : ' : 'Souhait, sans priorité : '}{formatDeliveryWish(order.preferredDeliveryDate, order.preferredDeliverySlot)}{order.urgentFee > 0 && <UrgentBadge />}</p>
           )}
+          {isHqDelivery(order.deliveryAddress) && order.status !== 'cancelled' && <GpHandoverCode orderId={order.id} />}
           {order.deliveryNotes && <p className="text-sm text-ink/55 italic">"{order.deliveryNotes}"</p>}
           {order.deliveryLatitude !== null && order.status !== 'delivered' && order.status !== 'cancelled' && (
             <button type="button" onClick={() => setEditDelivery(true)} className="btn-outline"><Pencil size={15} aria-hidden="true" /> Modifier la livraison</button>

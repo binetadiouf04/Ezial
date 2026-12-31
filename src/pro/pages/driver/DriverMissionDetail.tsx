@@ -292,7 +292,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
           Commande {mission.orderId}{mission.urgent && <UrgentBadge />}
         </h1>
         <p className="mt-0.5 text-xs text-ink/50">
-          {collectCount} collecte{collectCount > 1 ? 's' : ''} · livraison {mission.destination ? `à ${mission.destination}` : 'au client'}
+          {collectCount} collecte{collectCount > 1 ? 's' : ''} · {mission.toHq ? 'à déposer au siège Ezial' : `livraison ${mission.destination ? `à ${mission.destination}` : 'au client'}`}
         </p>
       </div>
       <MissionGain missionId={mission.id} />
@@ -370,7 +370,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
             <CheckCircle2 size={36} className="text-green-600" />
           </div>
           <h2 className="mt-4 font-display text-xl font-semibold text-ink">Livraison confirmée</h2>
-          <p className="mt-1 text-sm text-ink/55">La commande {mission.orderId} est livrée. Merci !</p>
+          <p className="mt-1 text-sm text-ink/55">La commande {mission.orderId} est {mission.toHq ? 'déposée au siège' : 'livrée'}. Merci !</p>
           {mission.deliveredAt && (
             <p className="mt-1 text-xs text-ink/45">
               Le {new Date(mission.deliveredAt).toLocaleDateString('fr-FR', { timeZone: 'Africa/Dakar', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
@@ -420,7 +420,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
             </ol>
           </div>
         </div>
-        <p className="text-xs text-ink/45">Le téléphone du client s'affiche après acceptation.</p>
+        {!mission.toHq && <p className="text-xs text-ink/45">Le téléphone du client s'affiche après acceptation.</p>}
         {/* Toujours visible au-dessus de la barre du bas, même sur petit écran. */}
         <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 bg-gradient-to-t from-cream via-cream/95 to-transparent px-4 pb-2 pt-4">
           <button onClick={() => void handleAccept()} disabled={busy !== null} className="btn-primary min-h-[52px] w-full text-base">
@@ -447,7 +447,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
       )}
 
       {/* Avant de partir : la cliente est-elle prête à recevoir ? (Après les collectes, le bouton est dans « Livrer ».) */}
-      {!allCollected && (
+      {!allCollected && !mission.toHq && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3">
           <p className="min-w-0 text-sm text-ink">
             Avant de partir, appelez <span className="font-semibold">{mission.customerName.split(' ')[0] || 'le client'}</span>
@@ -508,7 +508,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
               ? <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-burgundy text-white"><MapPin size={13} /></span>
               : <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border-2 border-ink/20 text-ink/40"><Lock size={11} /></span>}
             <span className="min-w-0 flex-1">
-              <span className={`block text-sm font-semibold ${allCollected ? 'text-ink' : 'text-ink/50'}`}>Livrer {mission.destination ? `à ${mission.destination}` : 'au client'}</span>
+              <span className={`block text-sm font-semibold ${allCollected ? 'text-ink' : 'text-ink/50'}`}>{mission.toHq ? 'Déposer au siège Ezial' : `Livrer ${mission.destination ? `à ${mission.destination}` : 'au client'}`}</span>
               {!deliveryOpen && mission.destinationAddress && <span className="block truncate text-xs text-ink/50">{mission.destinationAddress}</span>}
             </span>
             {allCollected && <ChevronDown size={18} className={`flex-shrink-0 text-ink/40 transition-transform ${deliveryOpen ? 'rotate-180' : ''}`} />}
@@ -516,8 +516,8 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
 
           {deliveryOpen && (
             <div className="space-y-4 border-t border-line px-4 pb-4 pt-4">
-              {/* Client */}
-              <div className="flex items-center justify-between gap-3">
+              {/* Client (jamais pour un dépôt au siège) */}
+              {!mission.toHq && <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs text-ink/45">Client</p>
                   <p className="truncate text-sm font-medium text-ink">{mission.customerName.split(' ')[0]}</p>
@@ -528,12 +528,12 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
                     <Phone size={16} /> Appeler
                   </a>
                 )}
-              </div>
+              </div>}
 
               {/* Ce que contient le sac, visible jusqu'à la remise : les sacs n'ont pas toujours d'étiquette. */}
               {allItems.length > 0 && (
                 <div>
-                  <p className="text-xs text-ink/45">Dans le sac : {itemsCountLabel(allItems)}</p>
+                  <p className="text-xs text-ink/45">{mission.toHq ? `Colis de ${mission.customerName.split(' ')[0]}` : 'Dans le sac'} : {itemsCountLabel(allItems)}</p>
                   <DriverItemList items={allItems} />
                 </div>
               )}
@@ -542,12 +542,12 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs text-ink/45">Adresse</p>
-                  <p className="text-sm text-ink">{[mission.destination, mission.destinationAddress].filter(Boolean).join(' · ') || 'Non précisée'}</p>
+                  <p className="text-sm text-ink">{(mission.toHq ? [mission.destinationAddress] : [mission.destination, mission.destinationAddress]).filter(Boolean).join(' · ') || 'Non précisée'}</p>
                   {mission.destinationNotes && <p className="mt-0.5 break-words text-sm font-medium text-burgundy">{mission.destinationNotes}</p>}
                   {slotText && <p className={`mt-0.5 text-xs ${mission.urgent ? 'font-semibold text-burgundy-ruby' : 'text-ink/50'}`}>{mission.urgent ? 'Urgent · ' : ''}{slotText}</p>}
                 </div>
                 <button
-                  onClick={() => openNav(mission.destinationLatitude, mission.destinationLongitude, 'Client')}
+                  onClick={() => openNav(mission.destinationLatitude, mission.destinationLongitude, mission.toHq ? 'Siège Ezial' : 'Client')}
                   disabled={!hasDestinationCoords}
                   className="flex min-h-[44px] flex-shrink-0 items-center gap-1.5 px-1 text-sm font-medium text-burgundy disabled:text-ink/30"
                 >
@@ -558,7 +558,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
               {/* Confirmation */}
               <div className="space-y-3 rounded-lg bg-cream/60 p-3">
                 <div>
-                  <label htmlFor="delivery-code" className="block text-sm font-medium text-ink">Code donné par le client</label>
+                  <label htmlFor="delivery-code" className="block text-sm font-medium text-ink">{mission.toHq ? 'Code donné par Ezial au siège' : 'Code donné par le client'}</label>
                   <input
                     id="delivery-code"
                     className="input-field mt-1.5 text-center font-mono text-lg tracking-[0.5em]"
@@ -576,7 +576,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
                   disabled={deliveryCode.length !== 4 || busy !== null}
                   className="btn-primary min-h-[52px] w-full text-base disabled:cursor-not-allowed"
                 >
-                  <CheckCircle2 size={18} /> {busy === 'deliver' ? 'Confirmation…' : 'Confirmer la livraison'}
+                  <CheckCircle2 size={18} /> {busy === 'deliver' ? 'Confirmation…' : mission.toHq ? 'Confirmer le dépôt' : 'Confirmer la livraison'}
                 </button>
               </div>
 

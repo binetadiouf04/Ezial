@@ -2,7 +2,7 @@
 // n'apparaît jamais tant que la mission n'est pas attribuée.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDriverMission, buildAvailableMissionFromRpc, isMissionCancelled, missionPickupPoints, pickupPointsFromRoute, ANONYMOUS_CUSTOMER_NAME } from './driverMissionsCore.ts';
+import { isHqDelivery, HQ_DESTINATION, buildDriverMission, buildAvailableMissionFromRpc, isMissionCancelled, missionPickupPoints, pickupPointsFromRoute, ANONYMOUS_CUSTOMER_NAME } from './driverMissionsCore.ts';
 
 const destination = {
   order_number: 'EZ-1',
@@ -133,4 +133,19 @@ test('points de collecte : le fournisseur est affiché, pas « Ezial Boutique »
   // Sans itinéraire (ancienne commande) : la boutique, comme avant.
   assert.equal(pickupPointsFromRoute(null), undefined);
   assert.deepEqual(missionPickupPoints({ collections }), [{ name: 'Ezial Boutique', done: false }]);
+});
+
+test('commande internationale : le livreur dépose au siège, sans téléphone ni ville à l’étranger', () => {
+  const gp = { ...destination, neighborhood: null, delivery_address: 'Retrait GP — adresse communiquée à l\'arrivée, Casablanca (Maroc)', delivery_latitude: null, delivery_longitude: null };
+  const m = buildDriverMission({ row: { id: 'm9', order_id: 'o9', driver_id: 'd1', status: 'accepted', created_at: '2026-12-31T13:00:00Z' }, destination: gp, customer: { ...customer, delivery_notes: 'x' }, stops: [stop], urgent: false });
+  assert.equal(m.toHq, true);
+  assert.equal(m.destination, HQ_DESTINATION.name);
+  assert.equal(m.destinationLatitude, HQ_DESTINATION.latitude);
+  assert.equal(m.customerPhone, '');
+  assert.equal(m.destinationNotes, undefined);
+  assert.match(m.customerName, /^Awa/); // le prénom aide à reconnaître le sac
+  assert.doesNotMatch(JSON.stringify(m), /Casablanca|\+2217/);
+  assert.equal(isHqDelivery('Envoi La Poste depuis Paris — Lyon (France)'), true);
+  assert.equal(isHqDelivery('Villa 12'), false);
+  assert.equal(buildDriverMission({ row: { id: 'm8', order_id: 'o8', driver_id: 'd1', status: 'accepted', created_at: '2026-12-31T13:00:00Z' }, destination, customer, stops: [stop], urgent: false }).customerPhone, '+221771111111');
 });

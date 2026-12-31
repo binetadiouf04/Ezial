@@ -112,11 +112,10 @@ export function intlBlockReason(r: IntlReadiness): string | null {
 }
 
 /**
- * Détail du frais de collecte (Retrait GP) affiché sous « Frais d'expédition » : « dont collecte : 3 boutiques × 500 FCFA ».
- * null si la base ne renvoie aucune collecte ou aucune boutique : rien n'est inventé.
+ * Détail du frais de collecte (Retrait GP) affiché sous « Frais d'expédition » : « dont collecte à Dakar : 1 432 FCFA »
+ * (prix d'une livraison normale jusqu'au siège). null si la base ne renvoie aucune collecte : rien n'est inventé.
  */
-export function collectBreakdownText(shopCount: number, collectXof: number, formatXof: (n: number) => string): string | null {
-  if (!Number.isFinite(shopCount) || !Number.isFinite(collectXof) || shopCount <= 0 || collectXof <= 0) return null;
-  const per = Math.round(collectXof / shopCount);
-  return `dont collecte : ${shopCount} ${shopCount > 1 ? 'boutiques' : 'boutique'} × ${formatXof(per)}`;
+export function collectBreakdownText(collectXof: number, formatXof: (n: number) => string): string | null {
+  if (!Number.isFinite(collectXof) || collectXof <= 0) return null;
+  return `dont collecte à Dakar : ${formatXof(collectXof)}`;
 }
