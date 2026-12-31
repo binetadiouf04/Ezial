@@ -5,7 +5,7 @@ import { fetchAdminDashboardStats, type AdminDashboardStats } from '@/lib/supaba
 import { fetchAdminSalesStats } from '@/lib/supabaseAdminStats';
 import AdminUserCounts from './AdminUserCounts';
 import {
-  PERIOD_PRESETS, presetRange, customRange, averageBasket, percentChange, bucketLabel, compactAmount,
+  PERIOD_PRESETS, presetRange, customRange, excludedOrdersHint, averageBasket, percentChange, bucketLabel, compactAmount,
   type AdminSalesStats, type PeriodId, type StatsRange,
 } from '@/lib/adminStatsCore';
 import { formatFCFA } from '../../data';
@@ -200,12 +200,12 @@ export default function AdminDashboard() {
           {/* Chiffres clés */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile label="Chiffre d’affaires" value={formatFCFA(sales.totals.revenue)} icon={<Banknote size={15} />}
-              change={comparable ? percentChange(sales.totals.revenue, sales.previous.revenue) : null} hint="Payé par les clients" />
+              change={comparable ? percentChange(sales.totals.revenue, sales.previous.revenue) : null} hint={sales.totals.refunded > 0 ? 'Remboursements déduits' : 'Payé par les clients'} />
             <StatTile label="Commissions Ezial" value={formatFCFA(sales.totals.commission)} icon={<Percent size={15} />}
               change={comparable ? percentChange(sales.totals.commission, sales.previous.commission) : null} hint="Sur les ventes" />
             <StatTile label="Commandes" value={sales.totals.orders.toLocaleString('fr-FR')} icon={<ShoppingBag size={15} />}
               change={comparable ? percentChange(sales.totals.orders, sales.previous.orders) : null}
-              hint={sales.totals.cancelledOrders > 0 ? `${sales.totals.cancelledOrders} annulée${sales.totals.cancelledOrders > 1 ? 's' : ''} non comptée${sales.totals.cancelledOrders > 1 ? 's' : ''}` : 'Hors commandes annulées'} />
+              hint={excludedOrdersHint(sales.totals.cancelledOrders, sales.totals.returnedOrders)} />
             <StatTile label="Panier moyen" value={formatFCFA(basket)} icon={<Receipt size={15} />}
               change={comparable ? percentChange(basket, previousBasket) : null} hint="Chiffre d’affaires / commandes" />
           </div>
@@ -216,6 +216,7 @@ export default function AdminDashboard() {
             {[
               { label: 'Ventes de produits', value: formatFCFA(sales.totals.productSales) },
               { label: 'Frais de livraison', value: formatFCFA(sales.totals.deliveryFees) },
+              ...(sales.totals.refunded > 0 ? [{ label: 'Remboursé (retours)', value: `− ${formatFCFA(sales.totals.refunded)}` }] : []),
               { label: 'Articles vendus', value: sales.totals.itemsSold.toLocaleString('fr-FR') },
               { label: 'Boutiques actives', value: sales.catalog.activeShops.toLocaleString('fr-FR'), now: true },
               { label: 'Produits en vente', value: sales.catalog.activeProducts.toLocaleString('fr-FR'), now: true },

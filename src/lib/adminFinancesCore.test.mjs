@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { salesByShop, remainingDue, financeStatus } from './adminFinancesCore.ts';
+import { salesByShop, remainingDue, financeStatus, ledgerWithoutReturns, realSalesTotal } from './adminFinancesCore.ts';
 
 const sale = (shop_id, gross_amount, commission_amount, status) => ({ shop_id, gross_amount, commission_amount, net_amount: gross_amount - commission_amount, status });
 
@@ -27,4 +27,14 @@ test('vendeur : reste dû après commission et versements ; Ezial Boutique : jam
 
 test('l’écran Finances ne lit plus order_shops (contient les paiements non aboutis)', () => {
   assert.doesNotMatch(readFileSync('src/lib/supabaseAdminFinances.ts', 'utf8'), /from\('order_shops'\)/);
+});
+
+test('commande retournée : enlevée des ventes d’Ezial Boutique, gardée pour une autre boutique à qui l’argent est dû', () => {
+  const rows = [{ ...sale('ezial', 17000, 0, 'available'), order_id: 'c127' }, { ...sale('ezial', 9000, 0, 'available'), order_id: 'c129' }];
+  const returned = new Set(['c127', 'v1']);
+  assert.equal(salesByShop(ledgerWithoutReturns(rows, returned, true)).get('ezial').sales, 9000);
+  const vendeur = [{ ...sale('v', 10000, 800, 'pending'), order_id: 'v1' }];
+  assert.equal(salesByShop(ledgerWithoutReturns(vendeur, returned, false)).get('v').net, 9200);
+  assert.equal(realSalesTotal([...rows, ...vendeur], returned), 9000);
+  assert.equal(realSalesTotal([...rows, ...vendeur], new Set()), 36000);
 });

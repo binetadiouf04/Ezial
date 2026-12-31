@@ -1,8 +1,9 @@
 // Tests des calculs du tableau de bord administrateur (code pur).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
-  presetRange, customRange, parseSalesStats, averageBasket, percentChange,
+  presetRange, customRange, parseSalesStats, averageBasket, excludedOrdersHint, percentChange,
   bucketLabel, compactAmount, niceScale, axisLabelIndexes,
 } from './adminStatsCore.ts';
 
@@ -85,4 +86,25 @@ test('libellés de l’axe horizontal : premier et dernier toujours présents', 
     const gaps = idx.slice(1).map((v, i) => v - idx[i]);
     assert.ok(Math.min(...gaps) >= gaps[0] * 0.75, `${count}/${max} : écarts ${gaps.join(',')}`);
   }
+});
+
+test('retours : remboursé et commandes retournées lus à part, 0 si le serveur ne les donne pas', () => {
+  const base = { totals: { orders: 12, revenue: 103745, refunded: 38916, returned_orders: 3 }, series: [] };
+  assert.deepEqual([parseSalesStats(base).totals.refunded, parseSalesStats(base).totals.returnedOrders], [38916, 3]);
+  const ancien = parseSalesStats({ totals: { orders: 15, revenue: 142661 }, series: [] });
+  assert.deepEqual([ancien.totals.refunded, ancien.totals.returnedOrders], [0, 0]);
+});
+
+test('commandes laissées de côté : phrase juste au singulier et au pluriel', () => {
+  assert.equal(excludedOrdersHint(0, 0), 'Hors annulations et retours');
+  assert.equal(excludedOrdersHint(1, 0), '1 annulée non comptée');
+  assert.equal(excludedOrdersHint(0, 3), '3 retournées non comptées');
+  assert.equal(excludedOrdersHint(2, 1), '2 annulées et 1 retournée non comptées');
+});
+
+test('SQL : seuls les remboursements de retour payés sont déduits, jamais les annulations de boutique (déjà enlevées du total)', () => {
+  const sql = readFileSync('docs/sql/chiffre-affaires-sans-retours.sql', 'utf8');
+  assert.match(sql, /c\.source = 'manual' and c\.status = 'paid'/);
+  assert.match(sql, /revoke all on function ezial_private\.order_refund_state\(uuid\) from public, anon, authenticated/);
+  assert.doesNotMatch(sql, /\b(insert into|update public|delete from)\b/i);
 });
