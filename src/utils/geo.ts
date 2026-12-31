@@ -1,30 +1,9 @@
-// Shared driver geo helpers — distance estimate + native navigation
-// deep-linking. No paid API: distance is computed locally from GPS
-// coordinates (haversine, straight-line), and "itinerary" always opens the
-// driver's own maps app rather than a routing engine Ezial would have to pay
-// for. This is explicitly an estimate, never presented as an exact route.
+// Aides de navigation du livreur : « Itinéraire » ouvre l'application de cartes du téléphone.
+// Aucune distance n'est calculée ici : celle affichée est la distance routière du devis (driver_mission_distance).
 
 export interface GeoPoint {
   latitude: number;
   longitude: number;
-}
-
-const EARTH_RADIUS_KM = 6371;
-
-/** Straight-line distance between two GPS points, in kilometres. */
-export function haversineDistanceKm(a: GeoPoint, b: GeoPoint): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(b.latitude - a.latitude);
-  const dLng = toRad(b.longitude - a.longitude);
-  const lat1 = toRad(a.latitude);
-  const lat2 = toRad(b.latitude);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-  return EARTH_RADIUS_KM * 2 * Math.asin(Math.sqrt(h));
-}
-
-/** "6,4 km" — one decimal, French locale comma. Never claims to be a road distance. */
-export function formatDistanceKm(km: number): string {
-  return `${km.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
 }
 
 export type NavigationApp = 'google' | 'apple' | 'waze';

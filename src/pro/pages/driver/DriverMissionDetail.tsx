@@ -2,14 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import DriverItemList from './DriverItemList';
 import CollectCard from './CollectCard';
 import MissionGain from './MissionGain';
-import { fetchMissionItems, fetchMissionShopPhones, fetchSupplierStops, markSupplierStopEnRoute, markSupplierStopPickedUp } from '@/lib/supabaseDriverSupplierStops';
-import { canStartDeliveryWithSuppliers, shopsServedBySuppliers, shopsWithoutItems, supplierStopPlace, itemsCountLabel, type SupplierStop, type SupplierStopItem } from '@/lib/driverSupplierStopsCore';
+import { fetchMissionDistance, fetchMissionItems, fetchMissionShopPhones, fetchSupplierStops, markSupplierStopEnRoute, markSupplierStopPickedUp } from '@/lib/supabaseDriverSupplierStops';
+import { canStartDeliveryWithSuppliers, roadDistanceLabel, shopsServedBySuppliers, shopsWithoutItems, supplierStopPlace, itemsCountLabel, type SupplierStop, type SupplierStopItem } from '@/lib/driverSupplierStopsCore';
 import { fetchMissionRoute, type MissionRoute as MissionRouteData } from '@/lib/supabaseDriverRoute';
 import UrgentBadge from '@/components/UrgentBadge';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
 import { usePro, type Incident } from '../../ProContext';
 import NavigationAppPicker from '@/components/NavigationAppPicker';
-import { haversineDistanceKm, formatDistanceKm, telHref, type NavigationTarget } from '@/utils/geo';
+import { telHref, type NavigationTarget } from '@/utils/geo';
 import {
   ArrowLeft, MapPin, Navigation, Phone, CheckCircle2, Package,
   AlertTriangle, X, Clock, ChevronDown, Lock,
@@ -84,6 +84,16 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
     return () => { cancelled = true; };
   }, [missionId, missionKnown, isDelivered, isAssigned]);
   const allItems = [...itemsByPoint.values()].flat();
+
+  // Distance réelle par la route (celle du prix et du gain), jamais à vol d'oiseau (signalé par un livreur, 31 déc. 2026).
+  const [roadMeters, setRoadMeters] = useState<number | null>(null);
+  useEffect(() => {
+    if (!missionKnown) return;
+    let cancelled = false;
+    void fetchMissionDistance(missionId).then((m) => { if (!cancelled) setRoadMeters(m); });
+    return () => { cancelled = true; };
+  }, [missionId, missionKnown]);
+  const roadText = roadDistanceLabel(roadMeters);
 
   const reloadSupplierStops = useCallback(async (id: string) => {
     const result = await fetchSupplierStops(id);
@@ -202,16 +212,6 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
   const hasDestinationCoords = mission.destinationLatitude != null && mission.destinationLongitude != null;
   const slotText = formatDeliveryWish(mission.slotDate, mission.slot);
 
-  // Estimation honnête à vol d'oiseau (première boutique → client), jamais
-  // présentée comme un vrai trajet.
-  const firstWithCoords = mission.collections.find((c) => c.latitude != null && c.longitude != null);
-  const distanceKm = firstWithCoords && hasDestinationCoords
-    ? haversineDistanceKm(
-      { latitude: firstWithCoords.latitude!, longitude: firstWithCoords.longitude! },
-      { latitude: mission.destinationLatitude!, longitude: mission.destinationLongitude! },
-    )
-    : null;
-
   const openNav = (latitude: number | undefined, longitude: number | undefined, label: string) => {
     if (latitude == null || longitude == null) return;
     setNavTarget({ point: { latitude, longitude }, label });
@@ -294,6 +294,7 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
         <p className="mt-0.5 text-xs text-ink/50">
           {collectCount} collecte{collectCount > 1 ? 's' : ''} · {mission.toHq ? 'à déposer au siège Ezial' : `livraison ${mission.destination ? `à ${mission.destination}` : 'au client'}`}
         </p>
+        {roadText && <p className="mt-1 text-sm font-medium text-ink">{roadText}</p>}
       </div>
       <MissionGain missionId={mission.id} />
       {mission.incident && (
@@ -394,7 +395,6 @@ export default function DriverMissionDetail({ missionId }: { missionId: string }
             <p className="text-xs font-semibold uppercase tracking-wider text-ink/40">Livrer à</p>
             <p className="mt-1 flex items-center gap-1.5 text-base font-semibold text-ink"><MapPin size={16} className="text-burgundy" /> {mission.destination || 'Quartier non précisé'}</p>
             {mission.destinationAddress && <p className="mt-0.5 pl-[22px] text-sm text-ink/60">{mission.destinationAddress}</p>}
-            {distanceKm != null && <p className="mt-1 pl-[22px] text-xs text-ink/50">Environ {formatDistanceKm(distanceKm)} à vol d'oiseau depuis la 1re collecte</p>}
           </div>
           {slotText && (
             <div className="p-4">

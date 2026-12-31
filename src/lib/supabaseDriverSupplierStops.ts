@@ -22,6 +22,12 @@ export async function fetchMissionItems(missionId: string): Promise<Map<string, 
   return error ? new Map() : normalizeMissionItems(data);
 }
 
+/** Distance réelle par la route de la mission, en mètres ; null si elle n'est pas connue. */
+export async function fetchMissionDistance(missionId: string): Promise<number | null> {
+  const { data, error } = await supabase.rpc('driver_mission_distance', { p_mission_id: missionId });
+  return error || typeof data !== 'number' ? null : data;
+}
+
 /** Téléphone des boutiques de la mission attribuée (boutique → numéro). Vide si la lecture échoue. */
 export async function fetchMissionShopPhones(missionId: string): Promise<Record<string, string>> {
   const { data, error } = await supabase.rpc('driver_mission_shop_phones', { p_mission_id: missionId });

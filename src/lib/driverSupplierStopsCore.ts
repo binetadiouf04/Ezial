@@ -150,3 +150,10 @@ export function shopsWithoutItems(shopIds: readonly string[], itemsByPoint: Read
   if (supplierStopCount === 0 || itemsByPoint.size === 0) return [];
   return shopIds.filter((id) => (itemsByPoint.get(id)?.length ?? 0) === 0);
 }
+
+/** « 4,3 km par la route, de la première collecte à l'arrivée ». Distance inconnue : rien, jamais d'estimation à vol d'oiseau. */
+export function roadDistanceLabel(meters: number | null | undefined): string | null {
+  if (typeof meters !== 'number' || !Number.isFinite(meters) || meters <= 0) return null;
+  const km = Math.max(meters / 1000, 0.1).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return `${km} km par la route, de la première collecte à l’arrivée`;
+}
