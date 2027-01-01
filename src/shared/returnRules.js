@@ -35,7 +35,6 @@ export function isFinalSale(category, subcategory) {
 export function isUnopenedOnly(category) {
   return category === 'parfums';
 }
-export const FINAL_SALE_TITLE = 'Ni repris ni échangé';
 export const FINAL_SALE_TEXT = 'Par hygiène, les cosmétiques et la lingerie ne sont ni repris ni échangés, sauf si l’erreur vient de nous.';
 
 /** Frais proposés à l'admin (il décide) : aucun si le motif annonce une erreur de notre part ou si la demande est plus ancienne que la règle. */
