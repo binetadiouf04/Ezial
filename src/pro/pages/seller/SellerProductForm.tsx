@@ -813,6 +813,8 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
     [optionGroups, selections, crossColorPrint],
   );
   const colorValues = stockDimensions.find((d) => d.isColor)?.values ?? stockDimensions.find((d) => d.id === 'motif')?.values ?? [];
+  // Valeurs qui ont leur propre photo : les couleurs, sinon les senteurs.
+  const photoValues = colorValues.length > 0 ? colorValues : stockDimensions.find((d) => d.id === 'senteur')?.values ?? [];
   // Prix par quantité : réservé à une contenance quand l'article en a plusieurs.
   const tierOption = stockDimensions.find((d) => d.id === 'volume' && d.values.length > 1) ?? null;
   const colorPrintMerged = stockDimensions.some((d) => d.id === COLOR_PRINT_DIMENSION_ID);
@@ -1414,7 +1416,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
   const mediaToUpload = (img: MediaItem): NewProductMedia => ({
     file: img.file as File,
     mediaType: img.kind,
-    color: photoColor(img, colorValues),
+    color: photoColor(img, photoValues),
     coverFile: img.coverFile,
     originalFile: img.originalFile,
     logoFile: img.logoFile,
@@ -1423,8 +1425,8 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
 
   // Photos déjà en base dont la couleur a changé (nouvelle couleur, ou couleur retirée du produit).
   const persistPhotoColors = async (list: MediaItem[]): Promise<{ error?: string }> => {
-    const rows = list.flatMap((img) => (img.existing && img.kind === 'image' && photoColor(img, colorValues) !== (img.existing.color ?? null)
-      ? [{ id: img.existing.id, color: photoColor(img, colorValues) }] : []));
+    const rows = list.flatMap((img) => (img.existing && img.kind === 'image' && photoColor(img, photoValues) !== (img.existing.color ?? null)
+      ? [{ id: img.existing.id, color: photoColor(img, photoValues) }] : []));
     return rows.length > 0 ? saveProductPhotoColors(rows) : {};
   };
 
@@ -2458,7 +2460,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
                     {img.key === firstImageKey && (
                       <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-burgundy"><Star size={11} fill="currentColor" /> Principale</p>
                     )}
-                    {photoColor(img, colorValues) && <p className="mt-0.5 truncate text-xs text-ink/60">{img.color}</p>}
+                    {photoColor(img, photoValues) && <p className="mt-0.5 truncate text-xs text-ink/60">{img.color}</p>}
                   </div>
                 </div>
 
@@ -2624,7 +2626,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
             );
           })}
 
-          <ColorPhotoLinker colors={colorValues} photos={images} onToggle={(key, color) => setImages((prev) => togglePhotoColor(prev, key, color))} />
+          <ColorPhotoLinker colors={photoValues} word={colorValues.length > 0 ? 'couleur' : 'senteur'} photos={images} onToggle={(key, color) => setImages((prev) => togglePhotoColor(prev, key, color))} />
 
           {colorPrintMerged && (
             <p className="rounded-lg bg-cream px-3 py-2.5 text-xs text-ink/60">
