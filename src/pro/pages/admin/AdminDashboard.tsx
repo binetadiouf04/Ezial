@@ -3,7 +3,6 @@ import UrgentBadge from '@/components/UrgentBadge';
 import { usePro } from '../../ProContext';
 import { fetchAdminDashboardStats, type AdminDashboardStats } from '@/lib/supabaseAdminData';
 import { fetchAdminSalesStats } from '@/lib/supabaseAdminStats';
-import AdminUserCounts from './AdminUserCounts';
 import {
   PERIOD_PRESETS, presetRange, customRange, excludedOrdersHint, averageBasket, percentChange, bucketLabel, compactAmount,
   type AdminSalesStats, type PeriodId, type StatsRange,
@@ -120,8 +119,6 @@ export default function AdminDashboard() {
         <h1 className="font-display text-2xl font-semibold text-ink">Tableau de bord</h1>
         {sales && <p className="text-xs text-ink/50">Du {formatDay(sales.from)} au {formatDay(new Date(new Date(sales.to).getTime() - 1).toISOString())} · heure de Dakar</p>}
       </div>
-
-      <AdminUserCounts />
 
       {authUserId && <NotificationOptIn userId={authUserId} label="Notifications administrateur" />}
 
