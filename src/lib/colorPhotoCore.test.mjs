@@ -58,3 +58,10 @@ test('panier, paiement, suivi et commandes utilisent la photo de la couleur', ()
   assert.match(read('./supabaseSellerProducts.ts'), /color: input\.images\[i\]\.color \?\? null/);
   assert.match(read('./supabaseSellerProducts.ts'), /color: items\[i\]\.media\.color \?\? null/);
 });
+
+test('senteur : chacune montre sa photo, mais une couleur passe toujours avant', () => {
+  const huile = { images: ['notes.jpg'], media: [{ url: 'aqua.jpg', type: 'image' }, { url: 'rose.jpg', type: 'image' }], colorMediaIndex: { 'Aqua Quiss': 0, 'Oud Rose': 1 } };
+  assert.equal(productPhoto(huile, { Volume: '3 ml', Senteur: 'Oud Rose' }), 'rose.jpg');
+  assert.equal(variantColor({ Senteur: 'Vanille', Couleur: 'Noir' }), 'Noir');
+  assert.match(read('../../docs/sql/photo-par-senteur.sql'), /p_attributes->>'Senteur'/);
+});

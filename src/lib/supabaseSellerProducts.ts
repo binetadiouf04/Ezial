@@ -35,7 +35,7 @@ export const PRODUCT_MEDIA_ASPECT_RATIO = 4 / 5;
 
 // Media limits — enforced client-side in SellerProductForm before upload,
 // not just documented here.
-export const MAX_PRODUCT_MEDIA_ITEMS = 10;
+export const MAX_PRODUCT_MEDIA_ITEMS = 15;
 export const MAX_PRODUCT_VIDEOS = 1;
 // Poids maximal du fichier vidéo réellement envoyé (après optimisation dans le
 // navigateur du vendeur, voir videoOptimize.ts). Le bucket Storage accepte plus

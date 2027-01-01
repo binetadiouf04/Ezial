@@ -1,8 +1,8 @@
 // Photo par couleur : la photo montrée partout (panier, paiement, suivi, commandes) est celle de la couleur choisie.
 // Sans import : testé tel quel par node (src/lib/colorPhotoCore.test.mjs).
 
-/** Même ordre que ezial_private.variant_color en base (docs/sql/photo-par-couleur.sql). */
-const COLOR_KEYS = ['Couleur', 'Couleur / Teinte', 'Couleur / Imprimé', 'Motif / Imprimé'];
+/** Sans couleur, la senteur joue le même rôle (huiles, parfums). Même ordre que ezial_private.variant_color en base (docs/sql/photo-par-couleur.sql). */
+const COLOR_KEYS = ['Couleur', 'Couleur / Teinte', 'Couleur / Imprimé', 'Motif / Imprimé', 'Senteur'];
 
 export function variantColor(attributes: Record<string, unknown> | null | undefined): string | undefined {
   for (const key of COLOR_KEYS) {

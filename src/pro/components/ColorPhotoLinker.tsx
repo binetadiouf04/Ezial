@@ -4,15 +4,15 @@ import { colorsWithoutPhoto } from '@/lib/colorPhotoCore';
 interface Photo { key: string; kind: 'image' | 'video'; previewUrl: string; color?: string | null }
 
 // « Quelle photo pour chaque couleur ? » : une ligne par couleur, la vendeuse touche la photo qui correspond.
-export default function ColorPhotoLinker({ colors, photos, onToggle }: { colors: string[]; photos: Photo[]; onToggle: (key: string, color: string) => void }) {
+export default function ColorPhotoLinker({ colors, photos, onToggle, word = 'couleur' }: { colors: string[]; word?: 'couleur' | 'senteur'; photos: Photo[]; onToggle: (key: string, color: string) => void }) {
   if (colors.length < 2) return null;
   const pictures = photos.filter((p) => p.kind === 'image');
   const missing = colorsWithoutPhoto(colors, pictures);
   return (
     <div className="space-y-3 rounded-xl bg-cream p-3" data-testid="color-photo-linker">
       <div>
-        <p className="text-sm font-semibold text-ink">Quelle photo pour chaque couleur ?</p>
-        <p className="mt-0.5 text-xs text-ink/60">{pictures.length === 0 ? 'Ajoutez vos photos plus haut, puis touchez celle de chaque couleur.' : 'Touchez la photo qui correspond.'}</p>
+        <p className="text-sm font-semibold text-ink">Quelle photo pour chaque {word} ?</p>
+        <p className="mt-0.5 text-xs text-ink/60">{pictures.length === 0 ? 'Ajoutez vos photos plus haut, puis touchez la bonne pour chacune.' : 'Touchez la photo qui correspond.'}</p>
       </div>
       {pictures.length > 0 && colors.map((color) => (
         <div key={color} role="group" aria-label={`Photo pour ${color}`} className="rounded-lg bg-white p-2.5">
