@@ -4,7 +4,7 @@
 export type PickupStatus = 'available' | 'accepted' | 'deposited' | 'cancelled';
 export interface PickupStop { id: string; name: string; phone: string; address: string; latitude: number | null; longitude: number | null; items: string[]; done: boolean }
 export interface Pickup {
-  id: string; status: PickupStatus; note: string; createdAt: string; stops: PickupStop[];
+  id: string; kind: 'pickup' | 'return'; status: PickupStatus; note: string; createdAt: string; stops: PickupStop[];
   driverId: string | null; driverName: string; bonus: number | null;
 }
 export interface PickupPlace { kind: 'shop' | 'supplier'; id: string; name: string; zone: string; todo: string }
@@ -23,6 +23,7 @@ const rows = (raw: unknown): Record<string, unknown>[] =>
 export function parsePickups(raw: unknown): Pickup[] {
   return rows(raw).filter((p) => text(p.status) in PICKUP_STATUS_LABEL).map((p) => ({
     id: p.id as string,
+    kind: p.kind === 'return' ? 'return' as const : 'pickup' as const,
     status: p.status as PickupStatus,
     note: text(p.note),
     createdAt: text(p.createdAt),

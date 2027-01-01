@@ -11,6 +11,8 @@ export default function DriverPickups({ available }: { available: boolean }) {
   const [pickups, setPickups] = useState<Pickup[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
+  // Retour d'une cliente : le remboursement part à la récupération, d'où une confirmation.
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const [nav, setNav] = useState<{ point: NavigationTarget; label: string } | null>(null);
 
   const load = useCallback(async () => { const list = await fetchDriverPickups(); if (list) setPickups(list); }, []);
@@ -42,15 +44,16 @@ export default function DriverPickups({ available }: { available: boolean }) {
       {error && <p className="text-sm text-burgundy" role="alert">{error}</p>}
       {shown.map((p) => p.status === 'available' ? (
         <div key={p.id} className="card space-y-3 p-4">
-          <p className="text-sm font-semibold text-ink">{p.stops.length} arrêt{p.stops.length > 1 ? 's' : ''}, à déposer au siège Ezial</p>
+          <p className="text-sm font-semibold text-ink">{p.kind === 'return' ? 'Retour d’une cliente' : `${p.stops.length} arrêt${p.stops.length > 1 ? 's' : ''}`}, à déposer au siège Ezial</p>
           <ul className="space-y-1 text-sm text-ink/65">
             {p.stops.map((s) => <li key={s.id} className="flex items-start gap-1.5"><MapPin size={14} className="mt-0.5 flex-shrink-0 text-ink/35" /> <span>{s.name}{s.address && `, ${s.address}`}</span></li>)}
           </ul>
           {p.note && <p className="rounded-lg bg-cream/70 p-3 text-sm text-ink/75">{p.note}</p>}
-          <button type="button" disabled={busy !== null} onClick={() => void act(p.id, () => acceptPickup(p.id))} className="btn-primary min-h-[48px] w-full">{busy === p.id ? 'Acceptation…' : 'Accepter le pick up'}</button>
+          <button type="button" disabled={busy !== null} onClick={() => void act(p.id, () => acceptPickup(p.id))} className="btn-primary min-h-[48px] w-full">{busy === p.id ? 'Acceptation…' : p.kind === 'return' ? 'Accepter le retour' : 'Accepter le pick up'}</button>
         </div>
       ) : (
         <div key={p.id} className="card space-y-3 border-burgundy/30 bg-burgundy/5 p-4">
+          {p.kind === 'return' && !allCollected(p) && <p className="text-sm font-semibold text-ink">Retour : appelez la cliente pour fixer le rendez-vous.</p>}
           {p.note && <p className="rounded-lg bg-white p-3 text-sm text-ink/75">{p.note}</p>}
           <ol className="space-y-3">
             {p.stops.map((s, i) => {
@@ -71,7 +74,9 @@ export default function DriverPickups({ available }: { available: boolean }) {
                           ? <a href={telHref(s.phone)} className="btn-outline min-h-[44px] flex-1 px-3"><Phone size={16} /> Appeler</a>
                           : <button type="button" disabled className="btn-outline min-h-[44px] flex-1 cursor-not-allowed px-3 opacity-40"><Phone size={16} /> Appeler</button>}
                       </div>
-                      <button type="button" disabled={busy !== null} onClick={() => void act(s.id, () => collectPickupStop(s.id))} className="btn-primary mt-2 min-h-[48px] w-full"><Package size={18} /> {busy === s.id ? 'Enregistrement…' : 'Colis récupéré'}</button>
+                      {confirmId === s.id && <p className="mt-3 text-sm text-ink">Vous avez bien l’article en main ? La cliente sera remboursée.</p>}
+                      <button type="button" disabled={busy !== null} onClick={() => { if (p.kind === 'return' && confirmId !== s.id) { setConfirmId(s.id); return; } void act(s.id, () => collectPickupStop(s.id)); }} className="btn-primary mt-2 min-h-[48px] w-full"><Package size={18} /> {busy === s.id ? 'Enregistrement…' : confirmId === s.id ? 'Oui, je l’ai' : p.kind === 'return' ? 'Article récupéré' : 'Colis récupéré'}</button>
+                      {confirmId === s.id && <button type="button" disabled={busy !== null} onClick={() => setConfirmId(null)} className="btn-outline mt-2 min-h-[44px] w-full">Pas encore</button>}
                     </>
                   )}
                 </li>

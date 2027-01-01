@@ -1,3 +1,5 @@
+import ClaimReturnCard from '../../components/ClaimReturnCard';
+import type { ClaimReturnInfo } from '@/lib/claimReturnCore';
 import { useState, useEffect, useCallback } from 'react';
 import { usePro } from '../../ProContext';
 import { fetchAdminClaimDetail, fetchClaimEvents, adminUpdateClaimStatus, type AdminClaim, type ClaimEvent } from '@/lib/supabaseAdminClaims';
@@ -31,6 +33,7 @@ export default function AdminClaimDetail({ claimId }: { claimId: string }) {
   const [note, setNote] = useState('');
   const [refusalReason, setRefusalReason] = useState('');
   const [refundAmount, setRefundAmount] = useState('');
+  const [returnInfo, setReturnInfo] = useState<ClaimReturnInfo | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -143,10 +146,12 @@ export default function AdminClaimDetail({ claimId }: { claimId: string }) {
         )}
       </div>
 
+      <ClaimReturnCard claimId={claimId} onDone={() => void load()} onInfo={setReturnInfo} />
+
       {/* Actions — the only path that can ever change claim.status;
           "Remboursée" requires a real amount and is never set automatically
           or by simulating a payment provider call. */}
-      {!isFinal && (
+      {!isFinal && !returnInfo?.pickup && (
         <div className="card p-5 space-y-3">
           <h2 className="text-sm font-semibold text-ink">Traiter la réclamation</h2>
           <div>
@@ -159,7 +164,7 @@ export default function AdminClaimDetail({ claimId }: { claimId: string }) {
               <button onClick={() => void applyStatus('en_cours_examen')} disabled={acting} className="btn-outline">En cours d'examen</button>
             )}
             {(claim.status === 'demande_recue' || claim.status === 'en_cours_examen') && (
-              <button onClick={() => void applyStatus('approuvee')} disabled={acting} className="btn-outline">Approuver</button>
+              <button onClick={() => void applyStatus('approuvee')} disabled={acting} className="btn-outline">{returnInfo?.eligible ? 'Approuver sans livreur' : 'Approuver'}</button>
             )}
             {claim.status === 'approuvee' && (
               <button onClick={() => void applyStatus('en_cours_paiement')} disabled={acting} className="btn-outline">Remboursement en cours</button>

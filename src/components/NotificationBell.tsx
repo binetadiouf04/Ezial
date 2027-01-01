@@ -127,7 +127,7 @@ export default function NotificationBell({ onNavigate, audience = 'customer' }: 
                     {!n.isRead && <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-burgundy" />}
                     <p className="text-sm font-medium text-ink">{n.title}</p>
                   </div>
-                  {n.body && <p className="text-xs text-ink/55 line-clamp-3">{n.body}</p>}
+                  {n.body && <p className={`text-xs text-ink/55 ${n.type === 'claim_update' ? 'whitespace-pre-line' : 'line-clamp-3'}`}>{n.body}</p>}
                   <p className="text-[11px] text-ink/35">{formatDateTime(n.createdAt, audience)}</p>
                 </button>
               ))}

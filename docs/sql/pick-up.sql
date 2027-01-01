@@ -8,6 +8,9 @@ create table if not exists public.driver_pickups (
   only_driver_id uuid references public.profiles(id),     -- null = tous les livreurs, le premier qui accepte
   driver_id uuid references public.profiles(id),
   status text not null default 'available' check (status in ('available', 'accepted', 'deposited', 'cancelled')),
+  kind text not null default 'pickup' check (kind in ('pickup', 'return')),   -- 'return' : article repris chez une cliente (docs/sql/retour-livreur.sql)
+  claim_id uuid references public.order_claims(id),
+  refund_id uuid references public.customer_refunds(id),
   note text check (char_length(note) <= 300),
   created_by uuid not null,
   created_at timestamptz not null default now(),
@@ -31,6 +34,8 @@ create table if not exists public.driver_pickup_stops (
   unique (pickup_id, seq)
 );
 create index if not exists driver_pickups_open on public.driver_pickups (status, created_at desc);
+create unique index if not exists driver_pickups_claim on public.driver_pickups (claim_id) where claim_id is not null and status <> 'cancelled';
+create index if not exists driver_pickups_refund on public.driver_pickups (refund_id) where refund_id is not null;
 create index if not exists driver_pickup_stops_shop on public.driver_pickup_stops (shop_id);
 create index if not exists driver_pickup_stops_supplier on public.driver_pickup_stops (supplier_id);
 alter table public.driver_pickups enable row level security;        -- aucune règle : lecture et écriture par les fonctions seulement
@@ -114,7 +119,7 @@ create or replace function public.admin_pickups() returns jsonb
 language plpgsql stable security definer set search_path to '' as $$
 begin
   perform ezial_private.assert_admin();
-  return coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'status', p.status, 'note', p.note, 'driverId', coalesce(p.driver_id, p.only_driver_id),
+  return coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'kind', p.kind, 'status', p.status, 'note', p.note, 'driverId', coalesce(p.driver_id, p.only_driver_id),
            'driverName', (select btrim(coalesce(d.first_name, '') || ' ' || coalesce(d.last_name, '')) from public.profiles d where d.id = coalesce(p.driver_id, p.only_driver_id)),
            'createdAt', p.created_at, 'depositedAt', p.deposited_at, 'stops', ezial_private.pickup_stops(p.id, true),
            'bonus', (select b.amount from public.driver_bonuses b where b.request_id = p.id and b.cancelled_at is null)) order by p.created_at desc)
@@ -144,7 +149,7 @@ create or replace function public.driver_pickups() returns jsonb
 language plpgsql stable security definer set search_path to '' as $$
 declare v uuid := ezial_private.assert_driver();
 begin
-  return coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'status', p.status, 'note', p.note, 'createdAt', p.created_at,
+  return coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'kind', p.kind, 'status', p.status, 'note', p.note, 'createdAt', p.created_at,
            'stops', ezial_private.pickup_stops(p.id, p.status = 'accepted')) order by p.status = 'available', p.created_at)
     from public.driver_pickups p
    where (p.status = 'accepted' and p.driver_id = v) or (p.status = 'available' and (p.only_driver_id is null or p.only_driver_id = v))), '[]'::jsonb);

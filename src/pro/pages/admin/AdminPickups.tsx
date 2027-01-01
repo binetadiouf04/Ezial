@@ -125,7 +125,7 @@ function PickupCard({ pickup, onChanged }: { pickup: Pickup; onChanged: () => Pr
     <li className="card space-y-3 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-ink">{pickup.driverName || 'Tous les livreurs'}</p>
+          <p className="text-sm font-semibold text-ink">{pickup.kind === 'return' && 'Retour · '}{pickup.driverName || 'Tous les livreurs'}</p>
           <p className="text-xs text-ink/50">{formatDateTime(pickup.createdAt)}</p>
         </div>
         <span className={`flex-shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium ${STATUS_STYLE[pickup.status]}`}>{PICKUP_STATUS_LABEL[pickup.status]}</span>
@@ -153,7 +153,7 @@ function PickupCard({ pickup, onChanged }: { pickup: Pickup; onChanged: () => Pr
       )}
       {(mode === 'cancel' || mode === 'deposit') && (
         <div className="space-y-2 rounded-lg bg-cream p-3">
-          <p className="text-sm text-ink">{mode === 'cancel' ? 'Annuler ce pick up ?' : 'Tous les articles sont arrivés au siège ?'}</p>
+          <p className="text-sm text-ink">{mode === 'cancel' ? (pickup.kind === 'return' ? 'Annuler ce retour ? La somme restera à décider dans Remboursements.' : 'Annuler ce pick up ?') : pickup.kind === 'return' ? 'L’article est arrivé au siège ? La cliente sera remboursée.' : 'Tous les articles sont arrivés au siège ?'}</p>
           <div className="flex gap-2">
             <button type="button" disabled={busy} onClick={() => void act(() => closePickup(pickup.id, mode))} className="btn-primary min-h-[44px] flex-1">Oui</button>
             <button type="button" disabled={busy} onClick={() => setMode('idle')} className="btn-outline min-h-[44px] flex-1">Non</button>
