@@ -1,6 +1,6 @@
 // Délai de préparation et cadeau, réglés par la vendeuse. Code pur, testé par productServiceCore.test.mjs.
 // Le serveur vérifie tout à la commande (docs/sql/cadeau-et-delai.sql).
-export const MAX_READY_DAYS = 30;
+export const MAX_READY_DAYS = 5;
 
 export interface ServiceProduct { id: string; shopId: string; name: string; stock: number; urgentOk?: boolean; readyDays?: number; giftProductId?: string }
 export interface ServiceLine { productId: string; quantity: number }

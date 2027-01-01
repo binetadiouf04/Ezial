@@ -9,7 +9,7 @@ alter table public.products add column if not exists urgent_ok boolean not null 
 alter table public.products add column if not exists ready_days smallint;
 alter table public.products add column if not exists gift_product_id uuid references public.products(id) on delete set null;
 alter table public.products drop constraint if exists products_ready_days_check;
-alter table public.products add constraint products_ready_days_check check (ready_days is null or ready_days between 1 and 30);
+alter table public.products add constraint products_ready_days_check check (ready_days is null or ready_days between 1 and 5);
 create index if not exists products_gift_product_id_idx on public.products (gift_product_id) where gift_product_id is not null;
 
 -- Cadeau : même boutique, et au même endroit que l'article (aucun arrêt de plus pour le livreur).
