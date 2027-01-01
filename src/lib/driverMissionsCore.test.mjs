@@ -101,7 +101,7 @@ test('livraison validée par le code seul : plus de photo demandée ni relue par
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
   const page = read('../pro/pages/driver/DriverMissionDetail.tsx');
   assert.doesNotMatch(page, /type="file"|Photo du colis/);
-  assert.match(page, /disabled=\{deliveryCode\.length !== 4/);
+  assert.match(page, /disabled=\{\(!mission\.toHq && deliveryCode\.length !== 4\)/); // sauf dépôt GP au siège (31 déc. 2026)
   // Les liens de photos de preuve figeaient la base et l’ouverture de l’application (28 déc. 2026).
   assert.doesNotMatch(read('./supabaseDriverMissions.ts'), /resolveSecurePhotoUrl|createSignedUrl|proof_photo_path/);
   const sql = read('../../docs/sql/photos-securisees-lecture-rapide.sql');
@@ -148,4 +148,14 @@ test('commande internationale : le livreur dépose au siège, sans téléphone n
   assert.equal(isHqDelivery('Envoi La Poste depuis Paris — Lyon (France)'), true);
   assert.equal(isHqDelivery('Villa 12'), false);
   assert.equal(buildDriverMission({ row: { id: 'm8', order_id: 'o8', driver_id: 'd1', status: 'accepted', created_at: '2026-12-31T13:00:00Z' }, destination, customer, stops: [stop], urgent: false }).customerPhone, '+221771111111');
+});
+
+test('dépôt GP au siège : aucun code demandé, code toujours demandé pour une cliente', async () => {
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(new URL('../pro/pages/driver/DriverMissionDetail.tsx', import.meta.url), 'utf8');
+  assert.match(page, /\{!mission\.toHq && <div>\s*<label htmlFor="delivery-code"/);
+  assert.match(page, /disabled=\{\(!mission\.toHq && deliveryCode\.length !== 4\) \|\| busy !== null\}/);
+  const sql = readFileSync(new URL('../../docs/sql/gp-depot-sans-code.sql', import.meta.url), 'utf8');
+  assert.match(sql, /is_gp_order\(m\.order_id\)/);
+  assert.match(sql, /s\.status <> 'picked_up'/);
 });

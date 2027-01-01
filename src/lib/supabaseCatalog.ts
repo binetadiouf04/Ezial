@@ -1,3 +1,4 @@
+import { variantColor } from './colorPhotoCore';
 import { supabase } from './supabaseClient';
 import { fetchAllRows, chunk, ID_BATCH } from './supabasePaging';
 import { isProductUuid } from './productUrl';
@@ -62,7 +63,7 @@ export function resolveImageUrl(storagePath: string): string {
 // Chaque nom ci-dessous existe en production (information_schema vérifié).
 export const PUBLIC_SHOP_COLUMNS = 'id, name, slug, description, neighborhood, address_text, logo_url, cover_url, status, is_official, pickup_enabled, latitude, longitude, created_at';
 export const PUBLIC_PRODUCT_COLUMNS = 'id, slug, shop_id, reference, name, description, category, subcategory, base_price, status, is_promo, promo_price, promo_start, promo_end, descriptive_attributes, created_at, fabric_type, sale_mode, availability_status';
-export const PUBLIC_PRODUCT_IMAGE_COLUMNS = 'id, product_id, storage_path, is_primary, sort_order, media_type, thumbnail_storage_path, variant_id';
+export const PUBLIC_PRODUCT_IMAGE_COLUMNS = 'id, product_id, storage_path, is_primary, sort_order, media_type, thumbnail_storage_path, variant_id, color';
 export const PUBLIC_PRODUCT_VARIANT_COLUMNS = 'id, product_id, attributes, price, stock';
 
 interface ShopRow {
@@ -131,6 +132,8 @@ interface ProductImageRow {
   thumbnail_storage_path?: string | null;
   // Variante (donc couleur) à laquelle la photo est associée, quand il y en a une.
   variant_id?: string | null;
+  // Couleur montrée par la photo (docs/sql/photo-par-couleur.sql) ; prioritaire sur variant_id.
+  color?: string | null;
 }
 
 interface ProductVariantRow {
@@ -233,13 +236,13 @@ function colorMediaIndexForProduct(productId: string, imageRows: ProductImageRow
   const sorted = sortedRowsForProduct(productId, imageRows);
   const colorOfVariant = new Map<string, string>();
   for (const v of variantRowsForProduct(productId, variantRows)) {
-    const color = v.attributes?.['Couleur'];
-    if (typeof color === 'string' && color) colorOfVariant.set(v.id, color);
+    const color = variantColor(v.attributes);
+    if (color) colorOfVariant.set(v.id, color);
   }
   const out: Record<string, number> = {};
   sorted.forEach((img, index) => {
-    const color = img.variant_id ? colorOfVariant.get(img.variant_id) : undefined;
-    if (color && !(color in out)) out[color] = index;
+    const color = img.color || (img.variant_id ? colorOfVariant.get(img.variant_id) : undefined);
+    if (color && img.media_type !== 'video' && !(color in out)) out[color] = index;
   });
   return Object.keys(out).length > 0 ? out : undefined;
 }

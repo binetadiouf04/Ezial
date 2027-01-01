@@ -15,3 +15,5 @@ export function categoryTitleFor(categoryId: string, heading: string, subLabel?:
 export function categoryDescriptionFor(categoryId: string, categoryLabel: string, subLabel?: string | null): string;
 export function oneLineDescription(text: string | null | undefined, fallback: string): string;
 export function textParagraphs(text: string | null | undefined): string[];
+export const LIST_PAGE_TITLES: { promos: string; tendances: string; 'pour-vous': string };
+export const COLLECTION_DESCRIPTION: string;

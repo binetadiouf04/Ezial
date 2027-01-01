@@ -134,3 +134,11 @@ export const UTILITY_DESCRIPTIONS = {
   pourVous: 'Une sélection de produits Ezial choisie selon vos envies, parmi les boutiques de Dakar.',
   pro: "L'espace privé des administrateurs, vendeurs et livreurs de la marketplace Ezial.",
 };
+
+// Pages de liste partagées avec leur propre aperçu (scripts/prerender-seo.mjs et src/App.tsx).
+export const LIST_PAGE_TITLES = {
+  promos: 'Promotions mode et beauté à Dakar | Ezial',
+  tendances: 'Tendances mode et beauté à Dakar | Ezial',
+  'pour-vous': 'Une sélection pour vous | Ezial',
+};
+export const COLLECTION_DESCRIPTION = 'Collection d’événement Ezial : une sélection de produits des boutiques sénégalaises pour les fêtes, à acheter en ligne à Dakar.';

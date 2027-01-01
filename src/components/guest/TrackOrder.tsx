@@ -9,7 +9,7 @@ import { computeDeliveryStepStatus } from '@/data/orderStatusLabels';
 import { trackOnce } from '@/lib/tracking';
 import { isTrackablePurchase } from '@/lib/trackingCore';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
-import { DeliveryTimeline, PickupTimeline } from '@/components/OrderTimeline';
+import { DeliveryTimeline, IntlTimeline, PickupTimeline } from '@/components/OrderTimeline';
 import { DeliveryCodeCard } from '@/components/OrderParts';
 import SaveTrackingLink from './SaveTrackingLink';
 import PayByLink from './PayByLink';
@@ -17,8 +17,13 @@ import OpenInBrowser from './OpenInBrowser';
 import { detectInAppBrowser } from '@/lib/inAppBrowser';
 import PhoneField from '@/components/PhoneField';
 import SmartImage from '@/components/SmartImage';
+import { productPhoto } from '@/lib/colorPhotoCore';
 
 const REFRESH_MS = 30_000;
+const INTL_INCIDENTS: Record<string, string> = {
+  delayed: 'Votre colis a du retard.', customs: 'Votre colis est retenu à la douane.', unclaimed: 'Votre colis vous attend toujours.',
+  lost: 'Votre colis est recherché.', damaged: 'Votre colis a été abîmé.',
+};
 
 /** « N° de commande + téléphone » : sans compte ni lien. Le serveur répond pareil si l'un des deux est faux. */
 export function TrackOrderForm({ orderNumber, onFound }: { orderNumber?: string; onFound: (order: TrackedOrder, phone: string) => void }) {
@@ -88,8 +93,21 @@ export function TrackedOrderView({ order, link, thanks = false, payKey }: { orde
         {payable && inApp && link && <OpenInBrowser link={link} browser={inApp} />}
         {live && order.deliveryCode && <DeliveryCodeCard code={order.deliveryCode} />}
         {live && order.international && (
-          <section className="card p-5"><h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Truck size={15} className="text-burgundy" aria-hidden="true" /> Retrait GP{order.international.city ? ` à ${order.international.city}` : ''}</h2>
-            <p className="mt-2 text-sm text-ink/65">Si vous avez donné un e-mail, vous êtes prévenue à l’expédition puis à l’arrivée du colis. Une question ? contact@ezial.net</p></section>
+          <section className="card p-5">
+            <h2 className="mb-4 flex items-center gap-1.5 text-sm font-semibold text-ink"><Truck size={15} className="text-burgundy" aria-hidden="true" /> Expédition vers {[order.international.city, order.international.country].filter(Boolean).join(', ') || 'l’étranger'}</h2>
+            {order.international.incident && <p role="status" className="mb-4 rounded-lg bg-burgundy/5 p-3 text-sm text-burgundy">{INTL_INCIDENTS[order.international.incident] ?? 'Un incident concerne votre colis.'} Écrivez-nous : contact@ezial.net</p>}
+            <IntlTimeline status={order.international.status} city={order.international.city} dates={order.international.dates} />
+            {order.international.arrival ? (
+              <div className="mt-4 border-t border-line pt-3 text-sm">
+                <p className="font-medium text-ink">Où récupérer votre colis</p>
+                <p className="mt-1 whitespace-pre-line text-ink/70">{order.international.arrival.address}</p>
+                {order.international.arrival.phone && <a href={`tel:${order.international.arrival.phone.replace(/[^+0-9]/g, '')}`} className="mt-1 inline-flex min-h-[44px] items-center font-medium text-burgundy">{order.international.arrival.phone}</a>}
+                {order.international.arrival.note && <p className="whitespace-pre-line text-ink/70">{order.international.arrival.note}</p>}
+              </div>
+            ) : ['collecting', 'handed_over', 'in_transit'].includes(order.international.status) && (
+              <p className="mt-4 border-t border-line pt-3 text-sm text-ink/60">{order.international.maxDays > 0 ? `Délai estimé après l’expédition : ${order.international.minDays} à ${order.international.maxDays} jours. ` : ''}{order.full ? 'L’adresse de retrait s’affichera ici à l’arrivée du colis.' : 'L’adresse de retrait s’affichera sur votre lien de suivi.'}</p>
+            )}
+          </section>
         )}
         {live && deliveries.length > 0 && (
           <section className="card p-5">
@@ -117,15 +135,15 @@ export function TrackedOrderView({ order, link, thanks = false, payKey }: { orde
               const p = catalogProducts.find((c) => c.id === i.productId);
               return (
                 <li key={k} className="flex gap-3">
-                  <SmartImage src={p?.thumbnailUrl || p?.images[0] || `${import.meta.env.BASE_URL}ezial-fallback.webp`} alt="" className="h-14 w-11 flex-shrink-0 rounded object-cover" />
+                  <SmartImage src={productPhoto(p, i.options) || `${import.meta.env.BASE_URL}ezial-fallback.webp`} alt="" className="h-14 w-11 flex-shrink-0 rounded object-cover" />
                   <div className="min-w-0 flex-1 text-sm"><p className="line-clamp-2 font-medium text-ink">{i.name}</p>
                     <p className="text-xs text-ink/50">{[...Object.values(i.options), `Quantité : ${i.quantity}`].join(' · ')}</p></div>
-                  <span className="flex-shrink-0 text-sm font-medium text-ink">{formatFCFA(i.total)}</span>
+                  {!order.offered && <span className="flex-shrink-0 text-sm font-medium text-ink">{formatFCFA(i.total)}</span>}
                 </li>
               );
             })}
           </ul>
-          <p className="mt-4 flex justify-between border-t border-line pt-3 text-sm font-semibold text-ink"><span>Total, livraison comprise</span><span>{formatFCFA(order.total)}</span></p>
+          <p className="mt-4 flex justify-between border-t border-line pt-3 text-sm font-semibold text-ink"><span>{order.offered ? 'Offert par Ezial' : 'Total, livraison comprise'}</span>{!order.offered && <span>{formatFCFA(order.total)}</span>}</p>
         </section>
         {link && !cancelled && <section className="card px-5 py-2" aria-label="Lien de suivi"><SaveTrackingLink link={link} /></section>}
       </div>

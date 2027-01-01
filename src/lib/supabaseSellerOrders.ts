@@ -51,6 +51,8 @@ interface OrderItemRow {
   product_id: string;
   variant_id: string | null;
   product_name: string;
+  /** Photo de la couleur commandée, enregistrée avec la ligne. */
+  image_url?: string | null;
   selected_options: Record<string, string> | null;
   quantity: number;
   unit_price: number;
@@ -252,7 +254,7 @@ export async function fetchSellerOrderDetail(shopId: string, orderShopId: string
       productId: it.product_id,
       variantId: it.variant_id ?? null,
       productName: it.product_name ?? '',
-      imageUrl: primaryImageByProduct.get(it.product_id) ?? '',
+      imageUrl: it.image_url ? resolveImageUrl(it.image_url) : primaryImageByProduct.get(it.product_id) ?? '',
       selectedOptions: it.selected_options ?? {},
       quantity: it.quantity ?? 0,
       unitPrice: it.unit_price ?? 0,

@@ -211,6 +211,9 @@ export interface AdminOrderDetail {
   createdAt: string;
   status: string;
   customerName: string;
+  /** Prénom et nom tels qu'enregistrés, pour les corriger. */
+  firstName: string;
+  lastName: string;
   customerPhone: string | null;
   paymentMethod: string;
   fulfillmentType: string;
@@ -321,6 +324,8 @@ export async function fetchAdminOrderDetail(orderId: string): Promise<AdminOrder
     createdAt: order.created_at ?? '',
     status: (order.status as string) ?? 'confirmed',
     customerName: customerNameFrom(order),
+    firstName: firstString(order.first_name) ?? '',
+    lastName: firstString(order.last_name) ?? '',
     customerPhone: firstString(order.phone, order.customer_phone),
     paymentMethod: (order.payment_method as string) ?? '',
     fulfillmentType: (order.fulfillment_type as string) ?? 'delivery',

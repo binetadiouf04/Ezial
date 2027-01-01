@@ -18,6 +18,7 @@ import SmartImage from '@/components/SmartImage';
 import { availableStock, lineStockIssue, lineStockMessage } from '@/lib/cartStock';
 import { useGuestCheckout } from '@/lib/guestCheckout';
 import { useOrderingStatus, ORDERING_CLOSED_TITLE, ORDERING_CLOSED_TEXT } from '@/lib/orderingStatus';
+import { productPhoto } from '@/lib/colorPhotoCore';
 
 export default function CartPage() {
   const { cart, removeFromCart, updateQuantity, updateWaist, cartSubtotal, navigate, saveForLater, savedItems, moveToCart, removeFromSaved, catalogProducts, customerUser } = useApp();
@@ -105,7 +106,7 @@ export default function CartPage() {
                           data-cart-problem={isMock || stockIssue || lineNeedsWaist(item, product) ? '' : undefined}
                           className={`flex gap-4 ${notice && (isMock || stockIssue || lineNeedsWaist(item, product)) ? 'to-fix' : ''}`}
                         >
-                          <SmartImage src={product.thumbnailUrl || product.images[0]} alt="" className="h-24 w-20 flex-shrink-0 rounded-lg object-cover" />
+                          <SmartImage src={productPhoto(product, item.variants)} alt="" className="h-24 w-20 flex-shrink-0 rounded-lg object-cover" />
                           <div className="flex-1 min-w-0">
                             <button onClick={() => navigate(productPath(product))} className="text-sm font-medium text-ink leading-snug line-clamp-2 hover:text-burgundy">{product.name}</button>
                             {isMock && (
@@ -205,7 +206,7 @@ export default function CartPage() {
               const shop = getShop(saved.shopId);
               return (
                 <div key={idx} className="card p-4 flex items-center gap-4">
-                  <SmartImage src={product.thumbnailUrl || product.images[0]} alt="" className="h-16 w-14 flex-shrink-0 rounded-lg object-cover" />
+                  <SmartImage src={productPhoto(product, saved.variants)} alt="" className="h-16 w-14 flex-shrink-0 rounded-lg object-cover" />
                   <div className="flex-1 min-w-0">
                     <button onClick={() => navigate(productPath(product))} className="text-sm font-medium text-ink line-clamp-1 hover:text-burgundy">{product.name}</button>
                     {shop && <p className="text-xs text-ink/50">{shop.name}</p>}

@@ -1,7 +1,7 @@
 // Tests des arrêts fournisseur de la mission livreur (code pur).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeMissionItems, itemsCountLabel, normalizeSupplierStops, supplierStopPlace, canStartDeliveryWithSuppliers, shopsWithoutItems,
+import { normalizeMissionItems, itemsCountLabel, normalizeSupplierStops, supplierStopPlace, canStartDeliveryWithSuppliers, shopsWithoutItems, roadDistanceLabel,
 } from './driverSupplierStopsCore.ts';
 
 const raw = [
@@ -87,4 +87,14 @@ test('écran livreur sans répétition : une carte par arrêt, un seul bouton', 
   assert.match(page, /phone=\{s\.phone\}/);
   assert.equal(page.match(/onNavigate=\{collectNav\(/g).length, 2);
   assert.doesNotMatch(card, /FCFA|prix fournisseur/i);
+});
+
+test('distance affichée au livreur : par la route, jamais à vol d’oiseau ni inventée', async () => {
+  assert.equal(roadDistanceLabel(4300), '4,3 km par la route, de la première collecte à l’arrivée');
+  assert.match(roadDistanceLabel(30), /^0,1 km/);
+  for (const v of [null, undefined, 0, -5, Number.NaN]) assert.equal(roadDistanceLabel(v), null);
+  const { readFile } = await import('node:fs/promises');
+  for (const f of ['../pro/pages/driver/DriverMissionDetail.tsx', '../utils/geo.ts']) {
+    assert.doesNotMatch(await readFile(new URL(f, import.meta.url), 'utf8'), /haversine/i);
+  }
 });

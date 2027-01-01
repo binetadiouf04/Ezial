@@ -11,6 +11,7 @@ import PriceDisplay from './PriceDisplay';
 import SmartImage from './SmartImage';
 import { availableStock, lineStockIssue, lineStockMessage } from '@/lib/cartStock';
 import { useBackToClose } from '@/lib/useBackToClose';
+import { productPhoto } from '@/lib/colorPhotoCore';
 
 interface CartRow extends CartItem { index: number; }
 
@@ -58,7 +59,7 @@ export default function CartDrawer() {
                         const lineMax = rules ? null : availableStock(product, item.variants, item.variantId);
                         return (
                         <div key={item.index} className="flex gap-3">
-                          <SmartImage src={product.images[0]} alt="" className="h-20 w-16 flex-shrink-0 rounded-lg object-cover" />
+                          <SmartImage src={productPhoto(product, item.variants)} alt="" className="h-20 w-16 flex-shrink-0 rounded-lg object-cover" />
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-ink leading-snug line-clamp-2">{product.name}</p>
                             {Object.entries(item.variants).map(([k, v]) => <p key={k} className="text-xs text-ink/45 mt-0.5">{k}: {v}</p>)}

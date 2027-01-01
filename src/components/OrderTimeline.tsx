@@ -5,7 +5,7 @@ import type { DeliveryStepStatus, PickupStepStatus } from '@/store/AppContext';
 // boutique, livreur Ezial, remise contre le code), une phrase simple sous l'étape en cours.
 // Aucun délai ni promesse non vérifiée.
 
-interface Step { id: string; label: string; hint: string }
+interface Step { id: string; label: string; hint: string; at?: string }
 
 const deliverySteps: Step[] = [
   { id: 'confirmed', label: 'Commande reçue', hint: 'La boutique a bien reçu votre commande.' },
@@ -37,7 +37,7 @@ function Timeline({ steps, currentIdx }: { steps: Step[]; currentIdx: number }) 
               {!last && <span className={`w-0.5 flex-1 ${i < currentIdx ? 'bg-burgundy' : 'bg-line'}`} style={{ minHeight: 18 }} />}
             </div>
             <div className={last ? 'pb-0' : 'pb-4'}>
-              <p className={`text-sm leading-6 ${active ? 'font-semibold text-ink' : done ? 'text-ink/70' : 'text-ink/40'}`}>{step.label}</p>
+              <p className={`text-sm leading-6 ${active ? 'font-semibold text-ink' : done ? 'text-ink/70' : 'text-ink/40'}`}>{step.label}{step.at && i <= currentIdx && <span className="font-normal text-ink/45"> · {step.at}</span>}</p>
               {active && <p className="text-sm text-ink/60">{step.hint}</p>}
             </div>
           </li>
@@ -52,6 +52,19 @@ export function DeliveryTimeline({ status }: { status: DeliveryStepStatus }) {
   const mappedStatus = status === 'picked_up' ? 'delivering' : status;
   const currentIdx = Math.max(0, deliverySteps.findIndex((s) => s.id === mappedStatus));
   return <Timeline steps={deliverySteps} currentIdx={currentIdx} />;
+}
+
+/** Expédition internationale : étapes datées, vues par le lien de suivi. */
+export function IntlTimeline({ status, city, dates }: { status: string; city: string | null; dates: Record<string, string> }) {
+  const place = city ? ` à ${city}` : '';
+  const steps: Step[] = [
+    { id: 'collecting', label: 'En préparation', hint: 'Vos articles sont préparés à Dakar.' },
+    { id: 'handed_over', label: 'Expédiée', hint: 'Votre colis est parti de Dakar.' },
+    { id: 'in_transit', label: 'En route', hint: city ? `Votre colis voyage vers ${city}.` : 'Votre colis voyage.' },
+    { id: 'available', label: 'Arrivée, à retirer', hint: `Votre colis vous attend${place}.` },
+    { id: 'picked_up', label: 'Récupérée', hint: 'Vous avez récupéré votre colis.' },
+  ].map((s) => ({ ...s, at: dates[s.id] ? new Date(dates[s.id]).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : undefined }));
+  return <Timeline steps={steps} currentIdx={Math.max(0, steps.findIndex((s) => s.id === status))} />;
 }
 
 export function PickupTimeline({ status }: { status: PickupStepStatus }) {

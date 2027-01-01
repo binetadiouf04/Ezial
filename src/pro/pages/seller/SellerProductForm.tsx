@@ -29,6 +29,7 @@ import {
   deleteProductImage,
   addProductMedia,
   reorderProductMedia,
+  saveProductPhotoColors,
   MAX_PRODUCT_MEDIA_ITEMS,
   MAX_PRODUCT_VIDEOS,
   ACCEPTED_VIDEO_MIME_TYPES,
@@ -52,6 +53,8 @@ import ImageCropModal from '../../components/ImageCropModal';
 import LogoOverlayModal, { type OverlayResult } from '../../components/LogoOverlayModal';
 import { X, Package, ChevronDown, Check, Camera, Star, Video, ArrowUp, ArrowDown, Sparkles, Crop, RefreshCw, Plus } from 'lucide-react';
 import { isProductLimitError, PRODUCT_LIMIT_DRAFT_MESSAGE } from '@/lib/productLimitCore';
+import ColorPhotoLinker from '@/pro/components/ColorPhotoLinker';
+import { photoColor, togglePhotoColor } from '@/lib/colorPhotoCore';
 
 // products.status in Supabase only accepts draft/active/flagged/disabled —
 // there is no 'published' value there. The form's own draft/published
@@ -398,6 +401,8 @@ interface MediaItem {
   key: string;
   kind: 'image' | 'video';
   previewUrl: string;
+  /** Couleur montrée par la photo (« Quelle photo pour chaque couleur ? »). */
+  color?: string | null;
   file?: File;
   originalFile?: File;
   logoFile?: File;
@@ -411,6 +416,8 @@ interface MediaItem {
     originalStoragePath: string | null;
     brandingOverlayLogoPath: string | null;
     thumbnailStoragePath: string | null;
+    /** Couleur déjà enregistrée en base. */
+    color?: string | null;
   };
 }
 
@@ -640,12 +647,14 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
         key: img.id,
         kind: img.mediaType === 'video' ? 'video' as const : 'image' as const,
         previewUrl: img.url,
+        color: img.color,
         existing: {
           id: img.id,
           storagePath: img.storagePath,
           originalStoragePath: img.originalStoragePath,
           brandingOverlayLogoPath: img.brandingOverlay?.logoStoragePath ?? null,
           thumbnailStoragePath: img.thumbnailStoragePath,
+          color: img.color,
         },
       })));
 
@@ -804,6 +813,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
     () => buildStockDimensions(optionGroups, (groupId) => resolveEffectiveValues(selections, groupId, customVolumeMl), crossColorPrint),
     [optionGroups, selections, customVolumeMl, crossColorPrint],
   );
+  const colorValues = stockDimensions.find((d) => d.isColor)?.values ?? stockDimensions.find((d) => d.id === 'motif')?.values ?? [];
   const colorPrintMerged = stockDimensions.some((d) => d.id === COLOR_PRINT_DIMENSION_ID);
   const showsLegacyColorPrintNotice = crossColorPrint
     && effectiveValues('couleur').length > 0 && effectiveValues('motif').length > 0;
@@ -1380,7 +1390,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
     categoryId, subId, name, description, price, selections, otherDetails, customVolumeMl, notesInput, isHandmade,
     priceByOption, isPromo, promoPrice, promoStart, promoEnd, fabricType, saleMode, availabilityStatus,
     comboData, simpleStock, crossColorPrint,
-    media: images.map((i) => `${i.key}|${i.previewUrl}`),
+    media: images.map((i) => `${i.key}|${i.previewUrl}|${i.color ?? ''}`),
   }), [categoryId, subId, name, description, price, selections, otherDetails, customVolumeMl, notesInput, isHandmade,
     priceByOption, isPromo, promoPrice, promoStart, promoEnd, fabricType, saleMode, availabilityStatus,
     comboData, simpleStock, crossColorPrint, images]);
@@ -1390,11 +1400,19 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
   const mediaToUpload = (img: MediaItem): NewProductMedia => ({
     file: img.file as File,
     mediaType: img.kind,
+    color: photoColor(img, colorValues),
     coverFile: img.coverFile,
     originalFile: img.originalFile,
     logoFile: img.logoFile,
     brandingOverlay: img.brandingOverlay,
   });
+
+  // Photos déjà en base dont la couleur a changé (nouvelle couleur, ou couleur retirée du produit).
+  const persistPhotoColors = async (list: MediaItem[]): Promise<{ error?: string }> => {
+    const rows = list.flatMap((img) => (img.existing && img.kind === 'image' && photoColor(img, colorValues) !== (img.existing.color ?? null)
+      ? [{ id: img.existing.id, color: photoColor(img, colorValues) }] : []));
+    return rows.length > 0 ? saveProductPhotoColors(rows) : {};
+  };
 
   const saveDraftNow = async (): Promise<void> => {
     if (autosaveStoppedRef.current || !sellerSupabaseShopId) return;
@@ -1455,7 +1473,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
           if (added.error) throw new Error(added.error);
           for (const ins of added.inserted ?? []) {
             const u = uploads[ins.index];
-            const existing = { id: ins.id, storagePath: ins.storagePath, originalStoragePath: ins.originalStoragePath, brandingOverlayLogoPath: ins.brandingOverlayLogoPath, thumbnailStoragePath: ins.thumbnailStoragePath };
+            const existing = { id: ins.id, storagePath: ins.storagePath, originalStoragePath: ins.originalStoragePath, brandingOverlayLogoPath: ins.brandingOverlayLogoPath, thumbnailStoragePath: ins.thumbnailStoragePath, color: photoColor(u.img, colorValues) };
             if (isUploadStillWanted(imagesRef.current, u.img.key, u.file)) {
               attachedMediaRef.current.set(u.img.key, { file: u.file, existing });
             } else {
@@ -1472,6 +1490,8 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
             .filter((r): r is { id: string; sortOrder: number; isPrimary: boolean } => Boolean(r));
           if (rows.length > 0) await reorderProductMedia(rows);
         }
+        const colored = await persistPhotoColors(list);
+        if (colored.error) throw new Error(colored.error);
         lastSavedSigRef.current = signature;
         setDraftSave('saved');
       } catch {
@@ -1613,6 +1633,11 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
             setSubmitError(imagesResult.error);
             return;
           }
+        }
+        const coloredResult = await persistPhotoColors(submitImages);
+        if (coloredResult.error) {
+          setSubmitError(coloredResult.error);
+          return;
         }
 
         if (sellerShopIsOfficial && suppliersLoaded) {
@@ -2323,6 +2348,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
                     {img.key === firstImageKey && (
                       <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-burgundy"><Star size={11} fill="currentColor" /> Principale</p>
                     )}
+                    {photoColor(img, colorValues) && <p className="mt-0.5 truncate text-xs text-ink/60">{img.color}</p>}
                   </div>
                 </div>
 
@@ -2500,6 +2526,8 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
               </div>
             );
           })}
+
+          <ColorPhotoLinker colors={colorValues} photos={images} onToggle={(key, color) => setImages((prev) => togglePhotoColor(prev, key, color))} />
 
           {colorPrintMerged && (
             <p className="rounded-lg bg-cream px-3 py-2.5 text-xs text-ink/60">

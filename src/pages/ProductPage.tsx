@@ -43,6 +43,7 @@ import { textParagraphs } from '@/shared/seoText';
 import { availableStock } from '@/lib/cartStock';
 import { cannotOrderFrom, isDeliverable } from '@/lib/receptionCore';
 import { ChevronRight, Store, Plus, Minus, Check, Star, Camera, X, ShieldCheck, Loader2, Truck, ShoppingBag, OctagonX } from 'lucide-react';
+import { productPhoto, variantColor } from '@/lib/colorPhotoCore';
 
 const tabs = ['Description', 'Avis'] as const;
 type Tab = (typeof tabs)[number];
@@ -406,7 +407,7 @@ export default function ProductPage({ productId }: { productId: string }) {
       </nav>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:gap-8 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)] lg:gap-16">
         <div className="relative mx-auto w-full sm:max-w-[480px] md:sticky md:top-[90px] md:mx-0 md:max-w-[340px] md:self-start lg:max-w-[540px]">
-          <ProductGallery media={product.media ?? product.images.map((url) => ({ url, type: 'image' as const }))} alt={product.name} focusIndex={variants['Couleur'] ? product.colorMediaIndex?.[variants['Couleur']] : undefined} />
+          <ProductGallery media={product.media ?? product.images.map((url) => ({ url, type: 'image' as const }))} alt={product.name} focusIndex={product.colorMediaIndex?.[variantColor(variants) ?? '']} />
           <div className="absolute right-3 top-3 z-10 flex flex-col gap-2">
             <FavoriteButton productId={product.id} className="!h-9 !w-9 !p-0" size={18} />
             <ShareProduct product={product} iconOnly />
@@ -536,7 +537,7 @@ export default function ProductPage({ productId }: { productId: string }) {
           </MobileBuyBar>
           )}
           <AttentionNotice notice={notice} onClose={hideNotice} />
-          {sheet && <AddedToCartSheet product={product} total={sheet.total} detail={sheet.detail} onClose={closeSheet} />}
+          {sheet && <AddedToCartSheet product={product} photo={productPhoto(product, variants)} total={sheet.total} detail={sheet.detail} onClose={closeSheet} />}
           {/* Delivery promise (src/shared/siteInfo.js) — information only,
               the order flow and delivery fee are unchanged. */}
           {shop && !isDeliverable(shop) && shop.pickupEnabled && (

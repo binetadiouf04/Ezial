@@ -46,7 +46,12 @@ export interface TrackedOrder {
   deliverySlot: string | null;
   subtotal: number; discount: number; deliveryFee: number; deliveryDiscount: number; urgentFee: number; total: number;
   deliveryCode: string | null;
-  international: { status: string; city: string | null } | null;
+  international: {
+    status: string; city: string | null; country: string | null; minDays: number; maxDays: number; incident: string | null;
+    dates: Record<string, string>; arrival: { address: string; phone: string | null; note: string | null } | null;
+  } | null;
+  /** Colis offert (COLLAB01) : les prix ne sont pas montrés. */
+  offered: boolean;
   shops: { name: string; type: 'delivery' | 'pickup'; status: string; address: string | null; pickupCode: string | null }[];
   items: { productId: string; name: string; options: Record<string, string>; quantity: number; total: number }[];
 }
@@ -55,6 +60,14 @@ export type TrackResult = { order: TrackedOrder } | 'not_found' | 'limited' | 'e
 
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
 const num = (v: unknown): number => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+const readDates = (raw: unknown): Record<string, string> => (raw && typeof raw === 'object'
+  ? Object.fromEntries(Object.entries(raw).filter((e): e is [string, string] => typeof e[1] === 'string' && !Number.isNaN(Date.parse(e[1])))) : {});
+function readArrival(raw: unknown): { address: string; phone: string | null; note: string | null } | null {
+  const a = raw as Record<string, unknown> | null;
+  const address = a && typeof a === 'object' ? text(a.address) : null;
+  return a && address ? { address, phone: text(a.phone), note: text(a.note) } : null;
+}
 
 /** Réponse de track_order() relue prudemment. */
 export function readTrackResult(raw: unknown): TrackResult {
@@ -70,7 +83,11 @@ export function readTrackResult(raw: unknown): TrackResult {
       neighborhood: text(r.neighborhood), deliveryDate: text(r.deliveryDate), deliverySlot: text(r.deliverySlot),
       subtotal: num(r.subtotal), discount: num(r.discount), deliveryFee: num(r.deliveryFee), deliveryDiscount: num(r.deliveryDiscount),
       urgentFee: num(r.urgentFee), total: num(r.total), deliveryCode: text(r.deliveryCode),
-      international: intl ? { status: text(intl.status) ?? '', city: text(intl.city) } : null,
+      international: intl ? {
+        status: text(intl.status) ?? '', city: text(intl.city), country: text(intl.country), minDays: num(intl.minDays), maxDays: num(intl.maxDays), incident: text(intl.incident),
+        dates: readDates(intl.dates), arrival: readArrival(intl.arrival),
+      } : null,
+      offered: r.offered === true,
       shops: (Array.isArray(r.shops) ? r.shops : []).map((s: Record<string, unknown>) => ({
         name: text(s.name) ?? 'Boutique', type: s.type === 'pickup' ? 'pickup' as const : 'delivery' as const, status: text(s.status) ?? '',
         address: text(s.address), pickupCode: text(s.pickupCode),

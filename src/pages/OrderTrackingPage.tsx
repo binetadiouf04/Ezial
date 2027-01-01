@@ -18,6 +18,7 @@ import UrgentBadge from '@/components/UrgentBadge';
 import PaymentStatusBadge from '@/components/PaymentStatusBadge';
 import IntlShipmentTracking from '@/components/international/IntlShipmentTracking';
 import { useMyShipment } from '@/components/international/useMyShipment';
+import { productPhoto } from '@/lib/colorPhotoCore';
 
 const shopPrepLabels: Record<string, string> = { preparing: 'En préparation', ready: 'Prête', collected: 'Prête' };
 const shopPrepColors: Record<string, string> = { preparing: 'bg-amber-50 text-amber-700', ready: 'bg-green-50 text-green-700', collected: 'bg-green-50 text-green-700' };
@@ -150,7 +151,7 @@ export default function OrderTrackingPage({ orderId }: { orderId: string }) {
                 const shop = getShop(item.shopId);
                 return (
                   <div key={i} className="flex gap-2.5">
-                    <SmartImage src={p?.thumbnailUrl || p?.images[0] || `${import.meta.env.BASE_URL}ezial-fallback.webp`} alt="" className="h-12 w-10 rounded object-cover flex-shrink-0" />
+                    <SmartImage src={productPhoto(p, item.variants) || `${import.meta.env.BASE_URL}ezial-fallback.webp`} alt="" className="h-12 w-10 rounded object-cover flex-shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium text-ink line-clamp-1">{p?.name ?? item.productName ?? 'Produit'}</p>
                       {optionsLine(item.variants, item.waistCm) && (<p className="text-[11px] text-ink/45">{optionsLine(item.variants, item.waistCm)}</p>)}

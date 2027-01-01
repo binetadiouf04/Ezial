@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense, lazy } from 'react';
 import { isOldLoginLink, parseEmailLink } from '@/lib/emailLink';
 import { getStaffSpace } from '@/lib/staffSpace';
 import { SEO } from '@/shared/siteInfo';
-import { categoryDescriptionFor, categoryHeading, categoryTitleFor, oneLineDescription, productFallbackDescription, shopFallbackDescription, SHOPS_INDEX_DESCRIPTION, UTILITY_DESCRIPTIONS } from '@/shared/seoText';
+import { categoryDescriptionFor, categoryHeading, categoryTitleFor, oneLineDescription, productFallbackDescription, shopFallbackDescription, SHOPS_INDEX_DESCRIPTION, UTILITY_DESCRIPTIONS, LIST_PAGE_TITLES, COLLECTION_DESCRIPTION } from '@/shared/seoText';
 import { AppProvider, useApp } from '@/store/AppContext';
 import { ProProvider } from '@/pro/ProContext';
 import type { Product } from '@/data/products';
@@ -322,11 +322,11 @@ function headTagsFor(route: string, { catalogProducts, catalogShops }: CatalogFo
   if (clean === '/abonnement/retour') return plainTags(`Paiement de l’abonnement — ${SITE_TITLE}`, 'Retour après le paiement de l’abonnement Ezial Plus d’une boutique avec Wave ou Orange Money : état du paiement.');
   if (clean === '/favoris') return plainTags(`Favoris — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.favoris);
   if (clean === '/profil' || clean === '/commandes' || clean === '/compte/commandes') return plainTags(`Mon compte — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.compte);
-  if (clean === '/promos') return plainTags(`Promotions — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.promos);
-  if (clean.startsWith('/collection/')) return plainTags(`Collection — ${SITE_TITLE}`, 'Collection d’événement Ezial : une sélection de produits des boutiques sénégalaises pour les fêtes, à acheter en ligne à Dakar.');
-  if (clean === '/tendances') return plainTags(`Tendances — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.tendances);
-  if (clean === '/pour-vous') return plainTags(`Vous aimerez — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.pourVous);
-  if (clean.startsWith('/recherche')) return plainTags(`Recherche — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.recherche);
+  if (clean === '/promos') return pageTags(LIST_PAGE_TITLES.promos, UTILITY_DESCRIPTIONS.promos, '/promos/');
+  if (clean.startsWith('/collection/')) return pageTags(`Collection — ${SITE_TITLE}`, COLLECTION_DESCRIPTION, `${clean}/`);
+  if (clean === '/tendances') return pageTags(LIST_PAGE_TITLES.tendances, UTILITY_DESCRIPTIONS.tendances, '/tendances/');
+  if (clean === '/pour-vous') return pageTags(LIST_PAGE_TITLES['pour-vous'], UTILITY_DESCRIPTIONS.pourVous, '/pour-vous/');
+  if (clean.startsWith('/recherche')) return pageTags(`Recherche — ${SITE_TITLE}`, UTILITY_DESCRIPTIONS.recherche, route);
   return plainTags(DEFAULT_TITLE, DEFAULT_DESCRIPTION);
 }
 

@@ -11,7 +11,7 @@ const HIDE_AFTER_MS = 9000;
  * Juste après « Ajouter au panier » (demande de la propriétaire, 28 déc. 2026) : la suite doit paraître évidente.
  * Un seul bouton principal, et « sans compte » écrit noir sur blanc quand c'est possible. Se ferme seule.
  */
-export default function AddedToCartSheet({ product, total, detail, onClose }: { product: Product; total: number; detail: string; onClose: () => void }) {
+export default function AddedToCartSheet({ product, photo, total, detail, onClose }: { product: Product; photo: string; total: number; detail: string; onClose: () => void }) {
   const { navigate, customerUser, cartCount } = useApp();
   const guest = useGuestCheckout(!customerUser);
   useEffect(() => {
@@ -27,7 +27,7 @@ export default function AddedToCartSheet({ product, total, detail, onClose }: { 
     >
       <button type="button" onClick={onClose} aria-label="Fermer" className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full text-ink/45 hover:text-ink"><X size={18} /></button>
       <div className="flex items-center gap-3 pr-9">
-        <SmartImage src={product.thumbnailUrl || product.images[0]} alt="" className="h-16 w-[52px] flex-shrink-0 rounded-md object-cover" />
+        <SmartImage src={photo} alt="" className="h-16 w-[52px] flex-shrink-0 rounded-md object-cover" />
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-sm font-semibold text-green-700"><Check size={16} strokeWidth={2.5} aria-hidden="true" /> Dans votre panier</p>
           <p className="truncate text-sm font-medium text-ink">{product.name}</p>
