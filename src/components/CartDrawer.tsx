@@ -1,3 +1,4 @@
+import { optionTitle } from '@/lib/variantValues';
 import OrderToPay from './OrderToPay';
 import { X, ShoppingBag, Plus, Minus, Trash2 } from 'lucide-react';
 import WaistEditor from './WaistEditor';
@@ -16,7 +17,7 @@ import { productPhoto } from '@/lib/colorPhotoCore';
 interface CartRow extends CartItem { index: number; }
 
 export default function CartDrawer() {
-  const { cartOpen, setCartOpen, cart, removeFromCart, updateQuantity, updateWaist, cartSubtotal, navigate, catalogProducts } = useApp();
+  const { cartOpen, setCartOpen, cart, removeFromCart, updateQuantity, updateWaist, cartSubtotal, cartLotDiscount, navigate, catalogProducts } = useApp();
   // Bouton « retour » d'Android : ferme le panier au lieu de quitter la page.
   useBackToClose(cartOpen, () => setCartOpen(false));
   if (!cartOpen) return null;
@@ -62,7 +63,7 @@ export default function CartDrawer() {
                           <SmartImage src={productPhoto(product, item.variants)} alt="" className="h-20 w-16 flex-shrink-0 rounded-lg object-cover" />
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-ink leading-snug line-clamp-2">{product.name}</p>
-                            {Object.entries(item.variants).map(([k, v]) => <p key={k} className="text-xs text-ink/45 mt-0.5">{k}: {v}</p>)}
+                            {Object.entries(item.variants).map(([k, v]) => <p key={k} className="text-xs text-ink/45 mt-0.5">{optionTitle(k, [v])}: {v}</p>)}
                             {isBayaProduct(product) && <WaistEditor size="sm" value={item.waistCm} onSave={(cm) => updateWaist(item.index, cm)} />}
                             {stockIssue && <p role="alert" className="mt-1 text-xs font-medium text-burgundy">{lineStockMessage(stockIssue)}</p>}
                             <div className="mt-2 flex items-center justify-between">
@@ -95,6 +96,7 @@ export default function CartDrawer() {
               })}
             </div>
             <div className="border-t border-line px-5 py-4 space-y-3">
+              {cartLotDiscount > 0 && <div className="flex justify-between gap-3 text-sm text-green-700"><span>Prix par quantité</span><span className="font-medium">-{formatFCFA(cartLotDiscount)}</span></div>}
               <div className="flex items-center justify-between"><span className="text-sm text-ink/60">Sous-total</span><span className="text-base font-semibold text-ink">{formatFCFA(cartSubtotal)}</span></div>
               <p className="text-xs text-ink/45">Hors livraison.</p>
               <button onClick={() => { setCartOpen(false); navigate('/panier'); }} className="btn-outline w-full">Voir le panier</button>

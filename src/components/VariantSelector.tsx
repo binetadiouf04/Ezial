@@ -1,3 +1,4 @@
+import { optionTitle } from '@/lib/variantValues';
 import { COLOR_PRINT_VARIANT_KEY, type VariantOption } from '@/data/products';
 import { getColor } from '@/data/colors';
 import { commonPrints } from '@/data/filters';
@@ -174,7 +175,7 @@ export default function VariantSelector({ variants, selected, onChange, isValueS
           <div key={v.name} {...groupProps(v.name)}>
             {fixText(v.name)}
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-semibold text-ink/70">{v.name}</span>
+              <span className="text-xs font-semibold text-ink/70">{optionTitle(v.name, v.values)}</span>
               {selected[v.name] && <span className="text-xs font-medium text-ink">{selected[v.name]}</span>}
             </div>
             <div className="flex flex-wrap gap-2">

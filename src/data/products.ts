@@ -1,3 +1,4 @@
+import type { QuantityTier } from '../lib/quantityPriceCore.ts';
 import { categoryMap, type CategoryId } from './categories';
 import { shops as allShops, type Shop } from './shops';
 
@@ -24,6 +25,8 @@ export interface Product {
   delivery: string; pickup?: string;
   isNew?: boolean; isTrending?: boolean; isPromo?: boolean; reviews: Review[];
   variantPrices?: VariantPrice[];
+  // Prix de lot réglés par la vendeuse (« 3 pour 2 500 ») ; calcul : src/lib/quantityPriceCore.ts.
+  quantityPrices?: QuantityTier[];
   texture?: string;
   hairMaterial?: string;
   gender?: 'femme' | 'homme';

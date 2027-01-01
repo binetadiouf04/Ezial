@@ -11,7 +11,8 @@ test('options manquantes : le message nomme exactement ce qu’il faut choisir',
   assert.equal(missingOptionsMessage([], true), 'Indiquez votre tour de taille pour continuer.');
   assert.equal(missingOptionsMessage(['Couleur'], true), 'Choisissez la couleur et indiquez votre tour de taille pour continuer.');
   assert.equal(missingOptionsMessage([]), null);
-  assert.equal(optionWord('Senteur'), 'l’option «\u00a0Senteur\u00a0»');
+  assert.equal(optionWord('Senteur'), 'la senteur');
+  assert.equal(optionWord('Finesse'), 'l’option «\u00a0Finesse\u00a0»');
   assert.equal(joinFrench(['a', 'b', 'c']), 'a, b et c');
 });
 

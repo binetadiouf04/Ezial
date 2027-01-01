@@ -146,7 +146,7 @@ export default function AdminClaimDetail({ claimId }: { claimId: string }) {
         )}
       </div>
 
-      <ClaimReturnCard claimId={claimId} onDone={() => void load()} onInfo={setReturnInfo} />
+      <ClaimReturnCard claimId={claimId} motif={claim.motif} claimedAt={claim.createdAt} onDone={() => void load()} onInfo={setReturnInfo} />
 
       {/* Actions — the only path that can ever change claim.status;
           "Remboursée" requires a real amount and is never set automatically

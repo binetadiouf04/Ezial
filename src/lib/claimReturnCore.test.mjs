@@ -17,6 +17,8 @@ test('retour accepté : message et avancement', () => {
   const m = returnMessage('Mbissine', 'Robe courte léopard effet corset', 8000);
   assert.match(m, /^Bonjour Mbissine, merci pour votre message\. Je suis désolée pour la robe\. Votre retour est accepté : vous serez remboursée de 8 000 FCFA dès qu’on l’aura récupérée\. Le livreur vous contactera/);
   assert.match(returnMessage('', 'Sac', 500), /^Bonjour, .*votre article.*récupéré\./);
+  assert.match(returnMessage('Awa', 'Sac', 7000, 1000), /remboursée de 7 000 FCFA dès qu’on l’aura récupéré \(les 1 000 FCFA de frais de retour sont déjà retirés\)\. Le livreur/);
+  assert.doesNotMatch(m, /frais de retour/);
   const p = { status: 'available', driverName: 'Pierre', collected: false, amount: 8000, refundStatus: 'pending_authorization' };
   assert.match(returnProgress(p), /Pierre n’a pas encore accepté/); assert.match(returnProgress({ ...p, status: 'accepted' }), /va récupérer/);
   assert.match(returnProgress({ ...p, collected: true }), /Remboursements/); assert.match(returnProgress({ ...p, refundStatus: 'paid' }), /envoyé/);

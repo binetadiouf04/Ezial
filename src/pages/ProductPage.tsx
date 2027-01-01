@@ -38,6 +38,7 @@ import { isBayaProduct, parseWaistCm, waistError, WAIST_LABEL, WAIST_HINT } from
 import { CopyReference, ShareProduct } from '@/components/ProductShareActions';
 import { DELIVERY } from '@/shared/siteInfo';
 import FreeDeliveryNote from '@/components/FreeDeliveryNote';
+import QuantityPriceNote from '@/components/QuantityPriceNote';
 import LotOfferNote from '@/components/LotOfferNote';
 import { textParagraphs } from '@/shared/seoText';
 import { availableStock } from '@/lib/cartStock';
@@ -436,6 +437,7 @@ export default function ProductPage({ productId }: { productId: string }) {
             )}
           </div>
           <PriceDisplay price={dynamicPrice.price} oldPrice={dynamicPrice.oldPrice ?? product.oldPrice} size="lg" />
+          <QuantityPriceNote product={product} selected={variants} />
           {product.saleMode && <p className="-mt-3 text-xs text-ink/50">{formatFCFA(dynamicPrice.price)} / {fabricSaleModeUnit[product.saleMode]}</p>}
           {product.availabilityStatus && (
             <span className="inline-flex w-fit items-center gap-1 rounded-md bg-burgundy/10 px-2.5 py-1 text-xs font-semibold text-burgundy">

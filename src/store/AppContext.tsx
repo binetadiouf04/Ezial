@@ -1,3 +1,4 @@
+import { quantityDiscounts } from '@/lib/quantityPriceCore';
 import { isOverlayHistoryEntry } from '@/lib/useBackToClose';
 import { normalizeStoredWaist, sameCartLine } from '@/lib/waistMeasure';
 import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
@@ -173,7 +174,7 @@ interface AppState {
   updateQuantity: (index: number, quantity: number, min?: number) => void; updateWaist: (index: number, waistCm: number) => void; clearCart: () => void;
   saveForLater: (index: number) => void; moveToCart: (index: number) => void; removeFromSaved: (index: number) => void;
   savedItems: SavedItem[];
-  cartCount: number; cartSubtotal: number;
+  cartCount: number; cartSubtotal: number; /** Remise des prix par quantité, déjà retirée de cartSubtotal. */ cartLotDiscount: number;
   cartOpen: boolean; setCartOpen: (open: boolean) => void;
   categoryDrawerOpen: boolean; setCategoryDrawerOpen: (open: boolean) => void;
   orders: Order[]; addOrder: (order: Order) => void;
@@ -828,7 +829,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setCart((c) => {
         const idx = c.findIndex((i) => sameCartLine(i, item));
         if (idx >= 0) { const next = [...c]; next[idx] = { ...next[idx], quantity: next[idx].quantity + item.quantity }; return next; }
-        return [...c, { productId: item.productId, shopId: item.shopId, quantity: item.quantity, variants: item.variants, variantId: item.variantId, waistCm: item.waistCm }];
+        return [...c, { productId: item.productId, shopId: item.shopId, quantity: item.quantity, variants: item.variants, unitPrice: item.unitPrice, variantId: item.variantId, waistCm: item.waistCm }];
       });
       return prev.filter((_, i) => i !== index);
     });
@@ -837,7 +838,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const removeFromSaved = useCallback((index: number) => setSavedItems((prev) => prev.filter((_, i) => i !== index)), []);
 
   const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
-  const cartSubtotal = cart.reduce((sum, i) => { const p = catalogProducts.find((p) => p.id === i.productId); return sum + (p ? (i.unitPrice ?? p.price) * i.quantity : 0); }, 0);
+  const cartLines = cart.flatMap((i) => { const p = catalogProducts.find((c) => c.id === i.productId); return p ? [{ productId: i.productId, variants: i.variants, unitPrice: i.unitPrice ?? p.price, quantity: i.quantity, tiers: p.quantityPrices }] : []; });
+  const cartLotDiscount = quantityDiscounts(cartLines).reduce((sum, d) => sum + d, 0);
+  const cartSubtotal = cartLines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0) - cartLotDiscount;
   const addOrder = useCallback((order: Order) => setOrders((prev) => [order, ...prev]), []);
   const patchOrder = useCallback((orderNumber: string, patch: Partial<Order>) =>
     setOrders((prev) => prev.map((o) => (o.id === orderNumber ? { ...o, ...patch } : o))), []);
@@ -879,7 +882,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     route, navigate, goBack, canGoBack, catalogProducts, catalogShops, catalogLoading, favorites, toggleFavorite, isFavorite,
     cart, addToCart, removeFromCart, updateQuantity, updateWaist, clearCart,
     saveForLater, moveToCart, removeFromSaved, savedItems,
-    cartCount, cartSubtotal, cartOpen, setCartOpen, categoryDrawerOpen, setCategoryDrawerOpen,
+    cartCount, cartSubtotal, cartLotDiscount, cartOpen, setCartOpen, categoryDrawerOpen, setCategoryDrawerOpen,
     orders, addOrder, patchOrder,
     addresses, addAddress, updateAddress, deleteAddress, setDefaultAddress,
     customerInfo, updateCustomerInfo,

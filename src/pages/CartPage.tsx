@@ -1,3 +1,4 @@
+import { optionTitle } from '@/lib/variantValues';
 import OrderToPay from '@/components/OrderToPay';
 import { useEffect, useRef } from 'react';
 import { trackCommerce } from '@/lib/tracking';
@@ -21,7 +22,7 @@ import { useOrderingStatus, ORDERING_CLOSED_TITLE, ORDERING_CLOSED_TEXT } from '
 import { productPhoto } from '@/lib/colorPhotoCore';
 
 export default function CartPage() {
-  const { cart, removeFromCart, updateQuantity, updateWaist, cartSubtotal, navigate, saveForLater, savedItems, moveToCart, removeFromSaved, catalogProducts, customerUser } = useApp();
+  const { cart, removeFromCart, updateQuantity, updateWaist, cartSubtotal, cartLotDiscount, navigate, saveForLater, savedItems, moveToCart, removeFromSaved, catalogProducts, customerUser } = useApp();
   const guest = useGuestCheckout(!customerUser);
   const ordering = useOrderingStatus();
   const orderingClosed = ordering?.open === false;
@@ -114,7 +115,7 @@ export default function CartPage() {
                                 <AlertTriangle size={12} /> Démo : à retirer
                               </p>
                             )}
-                            {Object.entries(item.variants).map(([k, v]) => <p key={k} className="text-xs text-ink/45 mt-0.5">{k}: {v}</p>)}
+                            {Object.entries(item.variants).map(([k, v]) => <p key={k} className="text-xs text-ink/45 mt-0.5">{optionTitle(k, [v])}: {v}</p>)}
                             {isBayaProduct(product) && <WaistEditor value={item.waistCm} onSave={(cm) => updateWaist(index, cm)} />}
                             {stockIssue && (
                               <p role="alert" className="mt-1 flex items-center gap-1 text-xs font-medium text-burgundy">
@@ -161,7 +162,8 @@ export default function CartPage() {
           <div className="lg:sticky lg:top-[90px] lg:self-start">
             <div className="card p-5 space-y-3">
               <h2 className="font-display text-lg font-semibold">Récapitulatif</h2>
-              <div className="flex justify-between text-sm"><span className="text-ink/60">Sous-total</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal)}</span></div>
+              <div className="flex justify-between text-sm"><span className="text-ink/60">Sous-total</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal + cartLotDiscount)}</span></div>
+              {cartLotDiscount > 0 && <div className="flex justify-between gap-3 text-sm text-green-700"><span>Prix par quantité</span><span className="font-medium">-{formatFCFA(cartLotDiscount)}</span></div>}
               <div className="flex justify-between text-sm"><span className="text-ink/60">Livraison</span><span className="text-ink/50">À l'étape suivante</span></div>
               <div className="border-t border-line pt-3 flex justify-between"><span className="font-medium text-ink">Total estimé</span><span className="font-semibold text-ink">{formatFCFA(cartSubtotal)}</span></div>
               {hasMockItem && (

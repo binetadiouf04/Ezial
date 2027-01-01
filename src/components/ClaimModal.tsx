@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, RotateCcw, AlertTriangle, Camera } from 'lucide-react';
 import { getShop } from '@/data/shops';
+import { RETURN_RULES } from '@/shared/returnRules';
 import { createOrderClaim, type ClaimType, type DesiredSolution } from '@/lib/supabaseClaims';
 import type { Order } from '@/store/AppContext';
 
@@ -35,6 +36,7 @@ export default function ClaimModal({
   const [orderShopId, setOrderShopId] = useState<string | null>(shopOptions.length === 1 ? shopOptions[0].orderShopId ?? null : null);
   const [orderItemId, setOrderItemId] = useState<string | null>(null);
   const [motif, setMotif] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState(false);
   const [solution, setSolution] = useState<DesiredSolution | null>(null);
   const [details, setDetails] = useState('');
   const [photos, setPhotos] = useState<File[]>([]);
@@ -48,10 +50,12 @@ export default function ClaimModal({
 
   const title = claimType === 'retour_echange' ? 'Demander un retour ou un échange' : 'Signaler un problème';
 
-  const canSubmit = Boolean(orderShopId && motif && solution);
+  // Règles de retour, lues et acceptées avant l'envoi (rien à rendre quand la commande n'est jamais arrivée).
+  const showRules = claimType === 'retour_echange' || (motif !== null && motif !== 'Commande non reçue');
+  const canSubmit = Boolean(orderShopId && motif && solution && (!showRules || accepted));
 
   const submit = async () => {
-    if (!orderShopId || !motif || !solution) { setError('Merci de compléter les champs ci-dessus.'); return; }
+    if (!orderShopId || !motif || !solution || (showRules && !accepted)) { setError('Merci de compléter les champs ci-dessus.'); return; }
     setError('');
     setSubmitting(true);
     const result = await createOrderClaim({
@@ -72,6 +76,17 @@ export default function ClaimModal({
     onSubmitted?.();
   };
 
+  const rules = (
+    <div className="rounded-lg bg-cream p-3.5">
+      <p className="text-sm font-semibold text-ink">Avant de demander un retour</p>
+      <ul className="mt-2 space-y-2">
+        {RETURN_RULES.map((r) => (
+          <li key={r.title} className="text-sm leading-snug text-ink/70"><span className="font-medium text-ink">{r.title}.</span> {r.text}</li>
+        ))}
+      </ul>
+    </div>
+  );
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onClick={onClose}>
       <div className="card w-full max-w-md max-h-[90vh] overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
@@ -90,6 +105,7 @@ export default function ClaimModal({
           </div>
         ) : (
           <div className="space-y-4">
+            {claimType === 'retour_echange' && rules}
             {shopOptions.length > 1 && (
               <div>
                 <label className="block text-xs font-medium text-ink/60 mb-1.5">Quelle boutique est concernée ?</label>
@@ -180,6 +196,14 @@ export default function ClaimModal({
                 <label className="block text-xs font-medium text-ink/60 mb-1.5">Date de réception du colis</label>
                 <input type="date" className="input-field" max={new Date().toISOString().split('T')[0]} value={receptionDate} onChange={(e) => setReceptionDate(e.target.value)} />
               </div>
+            )}
+
+            {claimType !== 'retour_echange' && showRules && rules}
+            {showRules && (
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-ink">
+                <input type="checkbox" className="h-5 w-5 flex-shrink-0 rounded border-ink/30 text-burgundy focus:ring-burgundy/30" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+                J’ai compris et j’accepte ces règles.
+              </label>
             )}
 
             {error && <p className="text-sm text-burgundy">{error}</p>}

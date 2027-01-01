@@ -13,6 +13,7 @@
 // really works (checked in the code). Anchor links between pages use
 // ?section=<heading id> (a #fragment is read as a legacy route by the SPA).
 
+import { RETURN_FEE_LABEL } from './returnRules.js';
 import { COMPANY, COMPANY_PUBLIC, CONTACT, DELIVERY, SITE_URL } from './siteInfo.js';
 import {
   FREE_PRODUCT_LIMIT, PREMIUM_PRODUCT_LIMIT, FREE_COMMISSION_PERCENT, PREMIUM_COMMISSION_PERCENT, TRIAL_DAYS,
@@ -22,8 +23,8 @@ import {
 import { parseMarkdown } from './markdown.js';
 import { SELLER_RULES_MARKDOWN, SELLER_RULES_HREF, SELLER_RULES_UPDATED, SELLER_RULES_VERSION } from './sellerRules.js';
 
-const LEGAL_UPDATED = '11 décembre 2026';
-const LEGAL_UPDATED_ISO = '2026-12-11';
+const LEGAL_UPDATED = '1er janvier 2027';
+const LEGAL_UPDATED_ISO = '2027-01-01';
 // Pages modifiées pour la politique de résiliation des abonnements vendeurs.
 const SUBSCRIPTION_POLICY_UPDATED = '8 novembre 2026';
 const SUBSCRIPTION_POLICY_UPDATED_ISO = '2026-11-08';
@@ -439,6 +440,18 @@ Oui, un échange peut être demandé selon les tailles disponibles et les condit
 
 Depuis votre commande, sélectionnez « Signaler un problème » et décrivez la situation. Vous pouvez également écrire à ${EMAIL_LINK}.
 
+### Les frais de livraison sont-ils remboursés en cas de retour ?
+
+Non. Chez Ezial, les frais de livraison ne sont jamais remboursés, quelle que soit la raison du retour : le livreur s’est déplacé.
+
+### Combien coûte un retour ?
+
+Un retour coûte ${RETURN_FEE_LABEL}, retirés du remboursement, car un livreur revient chercher l’article. Ces frais ne s’appliquent pas si l’erreur vient d’Ezial ou de la boutique (mauvais article, mauvaise taille ou couleur envoyée, article abîmé), après vérification.
+
+### Quand suis-je remboursé après un retour ?
+
+Le remboursement part une fois l’article récupéré par le livreur, jamais avant.
+
 ### Combien de temps ai-je pour demander un retour ?
 
 Le droit légal de rétractation est en principe de sept jours ouvrables après réception, sauf exceptions prévues par la réglementation.
@@ -556,6 +569,10 @@ Le client récupère son colis dans la ville choisie : au point de retrait indiq
 
 Les conditions applicables sont détaillées dans la [politique de retours, d’échanges et de remboursements](/info/retours/) d’Ezial, accessible avant l’achat.
 
+- Les frais de livraison payés à la commande ne sont pas remboursés.
+- Des frais de retour de ${RETURN_FEE_LABEL} sont retirés du remboursement, sauf si Ezial constate que l’erreur vient d’Ezial ou de la boutique.
+- Le remboursement est envoyé une fois l’article récupéré par le livreur.
+
 Les droits légaux du consommateur prévalent sur toute condition commerciale contraire.
 
 ## Comptes et utilisation
@@ -636,6 +653,15 @@ const retours = {
 
 Ezial souhaite garantir aux consommateurs une expérience d’achat transparente et un traitement équitable des difficultés rencontrées après une commande.
 
+## Que faut-il savoir avant de demander un retour ?
+
+Un retour sur Ezial suit quatre règles simples :
+
+- **La livraison n’est pas remboursée.** Les frais de livraison payés à la commande ne sont pas remboursés, quelle que soit la raison du retour : le livreur s’est déplacé.
+- **Un retour coûte ${RETURN_FEE_LABEL}.** Un livreur revient chercher l’article ; ces frais sont retirés du remboursement.
+- **Pas de frais de retour si l’erreur vient de nous.** Mauvais article, mauvaise taille ou couleur envoyée, article abîmé : Ezial vérifie, puis supprime les frais de retour.
+- **Le remboursement part après la récupération.** L’argent est envoyé une fois l’article récupéré par le livreur.
+
 ## Droit de rétractation
 
 Conformément au décret sénégalais n° 2008-718 relatif au commerce électronique, le consommateur dispose en principe de **sept jours ouvrables** à compter de la réception d’un produit pour exercer son droit de rétractation, sans avoir à justifier sa décision et sans pénalité.
@@ -648,9 +674,9 @@ Le client peut notifier sa décision depuis son espace de commande ou par courri
 
 Lorsqu’une rétractation est valablement exercée, Ezial organise le traitement du remboursement dans les conditions prévues par la réglementation sénégalaise.
 
-Le décret n° 2008-718 prévoit notamment un remboursement au plus tard dans les quinze jours suivant la réception de la notification de rétractation, sans frais et selon les conditions de paiement applicables.
+Le décret n° 2008-718 prévoit notamment un remboursement au plus tard dans les quinze jours suivant la réception de la notification de rétractation.
 
-Les frais directs de retour peuvent être à la charge du consommateur dans les conditions prévues par la loi. Ils ne sont pas à sa charge lorsque le fournisseur n’a pas livré le bon produit.
+Les règles ci-dessus ne retirent aucun droit accordé au consommateur par la loi sénégalaise, qui prévaut toujours.
 
 ## Échanges pour problème de taille
 
