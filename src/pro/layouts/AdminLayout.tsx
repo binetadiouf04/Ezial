@@ -120,6 +120,7 @@ export default function AdminLayout() {
     if (blogEditMatch) return <AdminBlogForm postId={blogEditMatch[1]} />;
     if (blogPreviewMatch) return <AdminBlogPreview postId={blogPreviewMatch[1]} />;
     if (clean === '/admin/livraisons') return <AdminDeliveries />;
+    if (clean === '/admin/livraisons/pickup') return <AdminDeliveries key="pickup" initialTab="pickup" />;
     if (deliveryDetailMatch) return <AdminDeliveryDetail missionId={deliveryDetailMatch[1]} />;
     if (clean === SHIPPING_HUB_ROUTE) return <AdminShippingHub tab="gp" />;
     if (clean === `${SHIPPING_HUB_ROUTE}/livreurs` || clean === '/admin/livreurs') return <AdminShippingHub tab="livreurs" />;

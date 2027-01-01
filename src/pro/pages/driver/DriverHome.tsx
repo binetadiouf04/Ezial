@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import UrgentBadge from '@/components/UrgentBadge';
 import MissionBag from './MissionBag';
 import MissionGain from './MissionGain';
+import DriverPickups from './DriverPickups';
 import { fetchOwnAvailability, saveOwnAvailability } from '@/lib/supabaseDriverAvailability';
 import { usePro } from '../../ProContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -91,6 +92,8 @@ export default function DriverHome() {
       </button>
 
       {availabilityError && <p className="text-sm text-burgundy" role="alert">{availabilityError}</p>}
+
+      <DriverPickups available={driverAvailable} />
 
       {!driverAvailable && (
         <div className="card p-6 text-center">
