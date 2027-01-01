@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { getStaffSpace, publicSiteOrigin } from '@/lib/staffSpace';
 import { usePro } from '../ProContext';
 import { navigateTo } from '@/store/AppContext';
-import { LayoutDashboard, ShoppingBag, Package, Store, Wallet, LogOut, ArrowLeft, Layers, Truck, AlertTriangle, Star, Megaphone, Menu, X, Landmark, PackageSearch, Ticket, UserCog, ClipboardList } from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, Package, Store, Wallet, LogOut, ArrowLeft, Layers, Truck, AlertTriangle, Star, Gift, Megaphone, Menu, X, Landmark, PackageSearch, Ticket, UserCog, ClipboardList } from 'lucide-react';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import AdminContent from '../pages/admin/AdminContent';
 import AdminOrders from '../pages/admin/AdminOrders';
@@ -29,6 +29,8 @@ import AdminTickets from '../pages/admin/AdminTickets';
 import AdminTicketDetail from '../pages/admin/AdminTicketDetail';
 import AdminAccounts from '../pages/admin/AdminAccounts';
 import AdminShippingHub, { SHIPPING_HUB_ROUTE } from '../pages/admin/AdminShippingHub';
+import AdminGifts, { GIFTS_ROUTE } from '../pages/admin/AdminGifts';
+import AdminGiftDetail from '../pages/admin/AdminGiftDetail';
 import AdminNotificationBell from '../components/AdminNotificationBell';
 
 const TICKETS_ROUTE = '/admin/tickets';
@@ -41,6 +43,7 @@ const adminNavItems = [
   { route: '/admin/commandes', label: 'Commandes', icon: ShoppingBag },
   ticketsNavItem,
   { route: '/admin/reclamations', label: 'Réclamations', icon: AlertTriangle },
+  { route: GIFTS_ROUTE, label: 'Collabs et concours', icon: Gift },
   { route: '/admin/produits', label: 'Produits', icon: Package },
   { route: '/admin/avis', label: 'Avis', icon: Star },
   { route: '/admin/notifications-promo', label: 'Promo', icon: Megaphone },
@@ -80,6 +83,7 @@ export default function AdminLayout() {
   const financeDetailMatch = clean.match(/^\/admin\/finances\/(.+)$/);
   const blogEditMatch = clean.match(/^\/admin\/blog\/modifier\/(.+)$/);
   const blogPreviewMatch = clean.match(/^\/admin\/blog\/apercu\/(.+)$/);
+  const giftDetailMatch = clean.match(/^\/admin\/colis-offerts\/([^/]+)$/);
   const ticketDetailMatch = clean.match(/^\/admin\/tickets\/([^/]+)$/);
 
   // null = route inconnue de l'espace admin.
@@ -100,6 +104,8 @@ export default function AdminLayout() {
     if (clean === '/admin') return <AdminDashboard />;
     if (clean === '/admin/commandes') return <AdminOrders />;
     if (orderDetailMatch) return <AdminOrderDetail orderId={orderDetailMatch[1]} />;
+    if (clean === GIFTS_ROUTE) return <AdminGifts />;
+    if (giftDetailMatch) return <AdminGiftDetail orderId={giftDetailMatch[1]} />;
     if (clean === '/admin/reclamations') return <AdminClaims />;
     if (claimDetailMatch) return <AdminClaimDetail claimId={claimDetailMatch[1]} />;
     if (clean === '/admin/produits') return <AdminProducts />;
