@@ -7,3 +7,4 @@ export const FINAL_SALE_TITLE: string;
 export const FINAL_SALE_TEXT: string;
 export function isOurFault(motif: string | null | undefined): boolean;
 export function isFinalSale(category: string | null | undefined, subcategory: string | null | undefined): boolean;
+export function isUnopenedOnly(category: string | null | undefined): boolean;
