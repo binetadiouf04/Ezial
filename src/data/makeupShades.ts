@@ -35,33 +35,39 @@ export const POUDRE_SHADES: string[] = ['Translucide', ...TEINT_SHADES];
 export const BRONZER_SHADES: string[] = ['Bronze doré', 'Bronze ambré', 'Bronze cuivré', 'Bronze profond'];
 
 /** Highlighter (enlumineur). */
-export const HIGHLIGHTER_SHADES: string[] = ['Perle', 'Champagne', 'Doré', 'Or rose', 'Bronze'];
+export const HIGHLIGHTER_SHADES: string[] = ['Perle', 'Champagne', 'Doré', 'Or rose', 'Pêche', 'Bronze', 'Cuivré', 'Argenté'];
 
 /** Blush. */
-export const BLUSH_SHADES: string[] = ['Rose', 'Fuchsia', 'Pêche', 'Corail', 'Abricot', 'Terracotta', 'Mauve', 'Baie', 'Prune', 'Brun rosé'];
+export const BLUSH_SHADES: string[] = ['Rose pâle', 'Rose poudré', 'Rose', 'Vieux rose', 'Fuchsia', 'Framboise', 'Pêche', 'Abricot', 'Corail', 'Orange', 'Terracotta', 'Rouge', 'Mauve', 'Baie', 'Prune', 'Brun rosé'];
 
-/** Rouge à lèvres et crayon à lèvres : des nudes (clair → chocolat) aux rouges profonds. */
+/** Rouge à lèvres : des nudes (clair → chocolat) aux rouges profonds. */
 export const LIP_SHADES: string[] = [
-  'Nude clair', 'Nude', 'Rose nude', 'Nude caramel', 'Nude chocolat',
-  'Rose', 'Fuchsia', 'Corail', 'Orange', 'Rouge', 'Bordeaux', 'Baie', 'Prune', 'Mauve', 'Brun', 'Chocolat',
+  'Nude clair', 'Nude', 'Nude rosé', 'Nude pêche', 'Rose nude', 'Nude caramel', 'Nude chocolat',
+  'Rose pâle', 'Rose bonbon', 'Rose', 'Vieux rose', 'Fuchsia', 'Framboise', 'Pêche', 'Corail', 'Orange', 'Terracotta', 'Brique',
+  'Rouge vif', 'Rouge', 'Cerise', 'Brun rouge', 'Bordeaux', 'Bordeaux foncé', 'Baie', 'Prune', 'Aubergine', 'Mauve', 'Violet',
+  'Brun rosé', 'Cannelle', 'Caramel', 'Marron', 'Brun', 'Moka', 'Chocolat', 'Noir',
 ];
+
+/** Crayon à lèvres : les teintes du rouge à lèvres, le brun foncé (contour) et le transparent. */
+export const LIP_LINER_SHADES: string[] = ['Transparent', ...LIP_SHADES.slice(0, -1), 'Brun foncé', 'Noir'];
 
 /** Gloss : les teintes des lèvres, plus le gloss transparent. */
 export const GLOSS_SHADES: string[] = ['Transparent', ...LIP_SHADES];
 
 /** Mascara. */
-export const MASCARA_SHADES: string[] = ['Noir', 'Noir intense', 'Brun', 'Transparent'];
+export const MASCARA_SHADES: string[] = ['Noir', 'Noir intense', 'Brun', 'Brun foncé', 'Bordeaux', 'Bleu', 'Violet', 'Transparent'];
 
 /** Eyeliner et crayon pour les yeux. */
-export const EYELINER_SHADES: string[] = ['Noir', 'Brun', 'Bleu marine', 'Vert', 'Bordeaux', 'Blanc', 'Doré', 'Argenté'];
+export const EYELINER_SHADES: string[] = ['Noir', 'Noir intense', 'Brun', 'Brun foncé', 'Marron', 'Gris', 'Bleu marine', 'Bleu', 'Turquoise', 'Vert', 'Violet', 'Prune', 'Bordeaux', 'Rose', 'Rouge', 'Orange', 'Jaune', 'Blanc', 'Nude', 'Doré', 'Bronze', 'Cuivré', 'Argenté'];
 
 /** Crayon à sourcils : d'après la couleur des cheveux (blond → noir). */
-export const BROW_SHADES: string[] = ['Blond', 'Taupe', 'Châtain clair', 'Châtain', 'Brun', 'Brun foncé', 'Ébène', 'Graphite'];
+export const BROW_SHADES: string[] = ['Blond clair', 'Blond', 'Blond cendré', 'Blond miel', 'Taupe', 'Caramel', 'Auburn', 'Châtain clair', 'Châtain', 'Châtain foncé', 'Brun clair', 'Brun', 'Brun cendré', 'Brun foncé', 'Chocolat', 'Ébène', 'Noir', 'Gris', 'Graphite', 'Transparent'];
 
 /** Fard à paupières (une seule teinte). */
 export const EYESHADOW_SHADES: string[] = [
-  'Nude', 'Champagne', 'Doré', 'Bronze', 'Cuivré', 'Terracotta', 'Marron', 'Chocolat', 'Taupe',
-  'Rose', 'Prune', 'Violet', 'Bleu', 'Turquoise', 'Vert', 'Argenté', 'Noir', 'Blanc',
+  'Nude', 'Beige', 'Champagne', 'Doré', 'Or rose', 'Bronze', 'Cuivré', 'Terracotta', 'Marron', 'Chocolat', 'Taupe', 'Gris',
+  'Pêche', 'Corail', 'Orange', 'Jaune', 'Rose', 'Fuchsia', 'Rouge', 'Bordeaux', 'Prune', 'Mauve', 'Violet',
+  'Bleu', 'Bleu marine', 'Turquoise', 'Vert', 'Argenté', 'Noir', 'Blanc',
 ];
 
 /** Palette : on choisit son harmonie, pas une teinte unique. */
@@ -76,7 +82,7 @@ export const MAKEUP_SHADES_BY_TYPE: Record<string, string[]> = {
   Highlighter: HIGHLIGHTER_SHADES,
   Blush: BLUSH_SHADES,
   'Rouge à lèvres': LIP_SHADES,
-  'Crayon à lèvres': LIP_SHADES,
+  'Crayon à lèvres': LIP_LINER_SHADES,
   Gloss: GLOSS_SHADES,
   Mascara: MASCARA_SHADES,
   Eyeliner: EYELINER_SHADES,
@@ -98,6 +104,16 @@ export const MAKEUP_SHADE_DEFS: ColorDef[] = [
   { name: 'Nude clair', hex: '#e9c3a9', light: true },
   { name: 'Nude caramel', hex: '#b97b5a' },
   { name: 'Nude chocolat', hex: '#7c4a37' },
+  { name: 'Nude rosé', hex: '#d9a393', light: true },
+  { name: 'Nude pêche', hex: '#e2a786', light: true },
+  { name: 'Brun rouge', hex: '#6e2a22' },
+  { name: 'Cannelle', hex: '#9a5233' },
+  { name: 'Moka', hex: '#5a3a2e' },
+  { name: 'Blond clair', hex: '#c9a87a', light: true },
+  { name: 'Blond cendré', hex: '#a08f74' },
+  { name: 'Châtain foncé', hex: '#452a1c' },
+  { name: 'Brun clair', hex: '#6b4a34' },
+  { name: 'Brun cendré', hex: '#564a42' },
   { name: 'Noir intense', hex: '#050505' },
   { name: 'Blond', hex: '#a88158' },
   { name: 'Châtain clair', hex: '#7a5537' },

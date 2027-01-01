@@ -161,7 +161,7 @@ function PromotionPreviewSync({ previewKey, onResult }: { previewKey: string; on
 }
 
 export default function CheckoutPage() {
-  const { cart, cartSubtotal, clearCart, removeFromCart, navigate, addOrder, catalogProducts, customerUser, authLoading, startGuestCheckout } = useApp();
+  const { cart, cartSubtotal, cartLotDiscount, clearCart, removeFromCart, navigate, addOrder, catalogProducts, customerUser, authLoading, startGuestCheckout } = useApp();
   const guestMode = useGuestCheckout(!authLoading && !customerUser);
   const [showLogin, setShowLogin] = useState(false);
   const [openingGuest, setOpeningGuest] = useState(false);
@@ -891,7 +891,8 @@ export default function CheckoutPage() {
 
   const summaryTotals = isGp ? (
     <div className="space-y-2 text-sm">
-      <div className="flex justify-between"><span className="text-ink/60">Produits</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal)}</span></div>
+      <div className="flex justify-between"><span className="text-ink/60">Produits</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal + cartLotDiscount)}</span></div>
+      {cartLotDiscount > 0 && <div className="flex justify-between gap-3 text-green-700"><span>Prix par quantité</span><span className="font-medium">-{formatFCFA(cartLotDiscount)}</span></div>}
       <div className="flex justify-between gap-3">
         <span className="text-ink/60">Expédition Retrait GP</span>
         <span className="text-right font-medium text-ink">{intl.quote ? formatFCFA(intl.quote.priceXof) : intl.quoteLoading ? <Loader2 size={14} className="inline animate-spin text-ink/40" aria-label="Calcul en cours" /> : intl.cityId ? 'Indisponible' : 'Choisissez une ville'}</span>
@@ -905,7 +906,8 @@ export default function CheckoutPage() {
     </div>
   ) : (
     <div className="space-y-2 text-sm">
-      <div className="flex justify-between"><span className="text-ink/60">Produits</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal)}</span></div>
+      <div className="flex justify-between"><span className="text-ink/60">Produits</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal + cartLotDiscount)}</span></div>
+      {cartLotDiscount > 0 && <div className="flex justify-between gap-3 text-green-700"><span>Prix par quantité</span><span className="font-medium">-{formatFCFA(cartLotDiscount)}</span></div>}
       <div>
         <div className="flex justify-between gap-3">
           <span className="text-ink/60">Livraison Ezial</span>

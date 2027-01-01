@@ -13,6 +13,7 @@ const OPTION_WORDS: Record<string, string> = {
   'motif / imprime': 'le motif',
   motif: 'le motif',
   volume: 'le volume',
+  senteur: 'la senteur',
   longueur: 'la longueur',
   densite: 'la densité',
 };

@@ -4,10 +4,11 @@ import { supabase } from '@/lib/supabaseClient';
 import { formatFcfa } from '@/lib/driverWalletCore';
 import { fetchAdminDrivers, type AdminDriverSummary } from '@/lib/supabaseAdminDrivers';
 import { parseClaimReturnInfo, returnAmount, returnMessage, returnProgress, type ClaimReturnInfo } from '@/lib/claimReturnCore';
+import { RETURN_FEE_FCFA, suggestedReturnFee } from '@/shared/returnRules';
 import { usePro } from '../ProContext';
 
 /** Réclamation : accepter le retour (somme, message, livreur), puis suivre la récupération. Le remboursement part quand le livreur a l'article. */
-export default function ClaimReturnCard({ claimId, onDone, onInfo }: { claimId: string; onDone: () => void; onInfo: (info: ClaimReturnInfo | null) => void }) {
+export default function ClaimReturnCard({ claimId, motif, claimedAt, onDone, onInfo }: { claimId: string; motif: string; claimedAt: string; onDone: () => void; onInfo: (info: ClaimReturnInfo | null) => void }) {
   const { navigate } = usePro();
   const [info, setInfo] = useState<ClaimReturnInfo | null>(null);
   const [drivers, setDrivers] = useState<AdminDriverSummary[]>([]);
@@ -15,6 +16,7 @@ export default function ClaimReturnCard({ claimId, onDone, onInfo }: { claimId: 
   const [itemId, setItemId] = useState('');
   const [amount, setAmount] = useState('');
   const [message, setMessage] = useState('');
+  const [withFee, setWithFee] = useState(() => suggestedReturnFee(motif, claimedAt) > 0);
   const [edited, setEdited] = useState(false);
   const [driverId, setDriverId] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,18 +44,19 @@ export default function ClaimReturnCard({ claimId, onDone, onInfo }: { claimId: 
   const item = info.items.find((i) => i.id === itemId);
   const value = returnAmount(amount, info.left);
   const wallet = info.provider === 'wave' ? 'Wave' : 'Orange Money';
-  const choose = (id: string) => {
+  // Somme proposée : le prix de l'article, moins les frais de retour quand ils s'appliquent.
+  const choose = (id: string, fee = withFee) => {
     const next = info.items.find((i) => i.id === id);
-    const sum = Math.min(next?.amount ?? 0, info.left);
+    const sum = Math.min(Math.max(0, (next?.amount ?? 0) - (fee ? RETURN_FEE_FCFA : 0)), info.left);
     setItemId(id);
     setAmount(sum ? String(sum) : '');
-    if (!edited) setMessage(next ? returnMessage(info.firstName, next.name, sum) : '');
+    if (!edited) setMessage(next ? returnMessage(info.firstName, next.name, sum, fee ? RETURN_FEE_FCFA : 0) : '');
   };
   const changeAmount = (raw: string) => {
     const clean = raw.replace(/[^\d\s]/g, '');
     setAmount(clean);
     const sum = returnAmount(clean, info.left);
-    if (!edited && item && sum) setMessage(returnMessage(info.firstName, item.name, sum));
+    if (!edited && item && sum) setMessage(returnMessage(info.firstName, item.name, sum, withFee ? RETURN_FEE_FCFA : 0));
   };
   const start = async () => {
     setError(''); setOpen(true); setDriverId(info.driverId);
@@ -86,6 +89,10 @@ export default function ClaimReturnCard({ claimId, onDone, onInfo }: { claimId: 
               <option value="">Choisir</option>
               {info.items.map((i) => <option key={i.id} value={i.id}>{i.name}{i.options && ` (${i.options})`}, {formatFcfa(i.amount)}</option>)}
             </select>
+          </label>
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-ink">
+            <input type="checkbox" className="h-5 w-5 flex-shrink-0 rounded border-ink/30 text-burgundy focus:ring-burgundy/30" checked={withFee} onChange={(e) => { setWithFee(e.target.checked); choose(itemId, e.target.checked); }} />
+            <span>Retirer {formatFcfa(RETURN_FEE_FCFA)} de frais de retour <span className="text-ink/55">(décochez si l’erreur vient de nous)</span></span>
           </label>
           <label className="block text-sm text-ink/60">Somme à rembourser (FCFA)
             <input className="input-field mt-1" inputMode="numeric" value={amount} onChange={(e) => changeAmount(e.target.value)} />

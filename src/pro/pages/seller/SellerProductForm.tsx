@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { isRealGoldJewelry, GOLD_JEWELRY_MESSAGE, GOLD_JEWELRY_HINT } from '@/lib/goldJewelry';
-import { allowsCustomColorCombos, addCustomColor, CUSTOM_COLOR_MAX_LENGTH } from '@/lib/variantValues';
+import { allowsCustomColorCombos, addCustomColor, customColorTexts, findSameName, normalizeCustomColor, normalizeVolume, sortVolumes, type MeasureUnit, CUSTOM_COLOR_MAX_LENGTH } from '@/lib/variantValues';
+import { tierDraftError, tiersFromDrafts, type TierDraft } from '@/lib/quantityPriceCore';
+import QuantityPriceEditor from '@/pro/components/QuantityPriceEditor';
 import { SUPPLIER_NAME_MAX_LENGTH } from '@/lib/supplierName';
 import { parseUnitCost, grossMargin, formatFcfa, formatMargin } from '@/lib/supplierCore';
 import {
@@ -96,7 +98,7 @@ const isVetementsTypeGroup = (categoryId: string, subId: string, groupId: string
 // out: several can apply at once, but they only describe the product and must
 // never split it into separate stock lines. "motif" (Léopard, Floral...) is
 // included here too — a printed variant is as real a stock line as a color.
-const VARIANT_DIMENSION_IDS = new Set(['taille', 'couleur', 'motif', 'longueur', 'densite', 'volume']);
+const VARIANT_DIMENSION_IDS = new Set(['taille', 'couleur', 'motif', 'longueur', 'densite', 'volume', 'senteur']);
 const COLOR_GROUP_IDS = new Set(['couleur']);
 
 // Colours and prints: as soon as BOTH have selected values they form ONE
@@ -163,14 +165,10 @@ function variantValueFor(attributes: Record<string, string>, dimension: StockDim
   return undefined;
 }
 
-// "Autre" in Volume is replaced by the seller's manual value before it
-// ever reaches the combination logic or the saved product.
-function resolveEffectiveValues(selections: OptionSelection, groupId: string, customVolumeMl: string): string[] {
+// Contenances de la plus petite à la plus grande ; les autres choix restent tels quels.
+function resolveEffectiveValues(selections: OptionSelection, groupId: string): string[] {
   const raw = selections[groupId] ?? [];
-  if (groupId === 'volume') {
-    return raw.map((v) => (v === 'Autre' ? (customVolumeMl.trim() ? `${customVolumeMl.trim()} ml` : '') : v)).filter(Boolean);
-  }
-  return raw;
+  return groupId === 'volume' ? sortVolumes(raw) : raw;
 }
 
 // iOS/iPadOS Safari never fetches a video's first frame on its own: the
@@ -188,7 +186,8 @@ const VIDEO_INPUT_ACCEPT = ['video/*', ...ACCEPTED_VIDEO_MIME_TYPES, ...ACCEPTED
 // Number of colors to show before "Voir plus"
 const COLOR_PREVIEW_COUNT = 8;
 
-const VOLUME_BASE_OPTIONS = ['30 ml', '50 ml', '100 ml', 'Autre'];
+// Contenances proposées ; la vendeuse écrit les autres, autant qu'elle veut.
+const VOLUME_BASE_OPTIONS = ['30 ml', '50 ml', '100 ml'];
 // Encens "Type" — descriptive only (choix multiple, jamais une variante de
 // stock — the group id is new and isn't in VARIANT_DIMENSION_IDS).
 const ENCENS_TYPE_OPTIONS = ['Gowé', 'Sarkhtan', 'Nakk', 'Bant'];
@@ -232,6 +231,7 @@ const VALIDATION_FIELD_LABELS: Record<string, string> = {
   supplierCost: 'Prix fournisseur',
   promoPrice: 'Prix promo',
   promoEnd: 'Fin de la promo',
+  quantityPrices: 'Prix par quantité',
 };
 
 // Maquillage : les teintes dépendent du type de produit (fond de teint, rouge à
@@ -319,10 +319,12 @@ function computeOptionGroups(categoryId: string, subId: string, selectedTypeProd
 
   const isEncensMaison = categoryId === 'parfums' && subId === 'encens-parfums-maison';
   const showsEncensType = isEncensMaison && selectedTypeProduit === 'Encens';
-  const showsEncensVolume = isEncensMaison && (selectedTypeProduit === 'Huile à brûler' || selectedTypeProduit === 'Parfum d\'ambiance');
+  // Encens au poids (g), huiles et parfums d'ambiance en ml : la vendeuse choisit l'unité.
+  const showsEncensVolume = isEncensMaison && Boolean(selectedTypeProduit);
   const showsEncensNotesChips = isEncensMaison && Boolean(selectedTypeProduit) && selectedTypeProduit !== 'Encens';
   const showsVolume =
-    (categoryId === 'beaute' && (subId === 'skincare' || subId === 'hygiene')) ||
+    (categoryId === 'beaute' && (subId === 'skincare' || subId === 'hygiene' || subId === 'soins-capillaires')) ||
+    (categoryId === 'enfants' && subId === 'cosmetiques') ||
     (categoryId === 'parfums' && (subId === 'parfums' || subId === 'parfums-femme' || subId === 'parfums-homme' || subId === 'huiles-brumes')) ||
     showsEncensVolume;
   const showsLashFields = isMakeup && selectedTypeProduit === 'Faux cils';
@@ -330,6 +332,8 @@ function computeOptionGroups(categoryId: string, subId: string, selectedTypeProd
   const showsNailFields = isManucurePedicure && selectedTypeProduit === 'Faux ongles';
 
   if (showsVolume) groups = [...groups, { id: 'volume', label: 'Volume', options: VOLUME_BASE_OPTIONS }];
+  // Senteurs ou modèles : écrits par la vendeuse, chacun avec son stock.
+  if (categoryId === 'parfums') groups = [...groups, { id: 'senteur', label: 'Senteur', options: [] }];
   if (showsEncensType) groups = [...groups, { id: 'typeencens', label: 'Type', options: ENCENS_TYPE_OPTIONS }];
   if (showsEncensNotesChips) groups = [...groups, { id: 'notesambiance', label: 'Notes', options: ENCENS_MAISON_NOTES_OPTIONS }];
   if (showsLashFields) {
@@ -509,8 +513,12 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
   // Old colour × print product being edited — see buildStockDimensions.
   const [crossColorPrint, setCrossColorPrint] = useState(false);
 
-  // Manual value when "Autre" is picked for Volume
-  const [customVolumeMl, setCustomVolumeMl] = useState('');
+  // Contenance ou senteur en cours de saisie, par groupe d'options.
+  const [freeInputs, setFreeInputs] = useState<Record<string, string>>({});
+  const [freeError, setFreeError] = useState('');
+  const [measureUnit, setMeasureUnit] = useState<MeasureUnit>('ml');
+  // Prix par quantité (« 3 pour 2 500 »), réglés par la vendeuse.
+  const [tierDrafts, setTierDrafts] = useState<TierDraft[]>([]);
   // « Préciser » (facultatif) quand « Autre » est choisi dans une
   // caractéristique descriptive, par identifiant de groupe. Enregistré dans la
   // valeur elle-même : « Autre (turban en wax) » (src/lib/otherOption.ts).
@@ -676,24 +684,8 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
       const newSelections: OptionSelection = {};
       if (typeproduitValues && typeproduitValues.length > 0) newSelections.typeproduit = typeproduitValues;
 
-      let customMl = '';
       for (const g of groups) {
         if (g.id === 'typeproduit') continue;
-        if (g.id === 'volume') {
-          // "Autre" is saved as the resolved value (e.g. "75 ml"), not the
-          // literal word "Autre" — any value outside the fixed presets must
-          // re-select "Autre" and restore the manual ml figure.
-          const presets = VOLUME_BASE_OPTIONS.filter((o) => o !== 'Autre');
-          const raw = new Set<string>();
-          for (const v of data.variants) { const val = v.attributes['Volume']; if (val) raw.add(val); }
-          const chips = new Set<string>();
-          for (const val of raw) {
-            if (presets.includes(val)) chips.add(val);
-            else { chips.add('Autre'); const m = val.match(/(\d+(?:[.,]\d+)?)/); if (m) customMl = m[1]; }
-          }
-          if (chips.size > 0) newSelections.volume = [...chips];
-          continue;
-        }
         if (VARIANT_DIMENSION_IDS.has(g.id)) {
           const values = new Set<string>();
           for (const v of data.variants) { const val = v.attributes[g.label]; if (val) values.add(val); }
@@ -729,7 +721,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
       setSelections(newSelections);
       setOtherDetails(loadedOtherDetails);
       setCrossColorPrint(legacyCrossColorPrint);
-      if (customMl) setCustomVolumeMl(customMl);
+      setTierDrafts(data.quantityPrices.map((t, i) => ({ key: `t${i}`, value: t.value ?? '', qty: String(t.qty), price: String(t.price) })));
 
       if (data.category === 'parfums' && data.subcategory === 'huiles-brumes') {
         setNotesInput((data.descriptiveAttributes['Notes'] ?? []).join(', '));
@@ -803,17 +795,17 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
   const classificationGroups = optionGroups.filter((g) => !VARIANT_DIMENSION_IDS.has(g.id));
   const variantGroups = multiChoiceGroups;
 
-  // "Autre" in Volume is replaced by the seller's manual value before it
-  // ever reaches the combination logic or the saved product.
-  const effectiveValues = (groupId: string): string[] => resolveEffectiveValues(selections, groupId, customVolumeMl);
+  const effectiveValues = (groupId: string): string[] => resolveEffectiveValues(selections, groupId);
 
   // The real stock dimensions (one per product_variants.attributes key):
   // colours and prints merge into one as soon as both are selected.
   const stockDimensions = useMemo(
-    () => buildStockDimensions(optionGroups, (groupId) => resolveEffectiveValues(selections, groupId, customVolumeMl), crossColorPrint),
-    [optionGroups, selections, customVolumeMl, crossColorPrint],
+    () => buildStockDimensions(optionGroups, (groupId) => resolveEffectiveValues(selections, groupId), crossColorPrint),
+    [optionGroups, selections, crossColorPrint],
   );
   const colorValues = stockDimensions.find((d) => d.isColor)?.values ?? stockDimensions.find((d) => d.id === 'motif')?.values ?? [];
+  // Prix par quantité : réservé à une contenance quand l'article en a plusieurs.
+  const tierOption = stockDimensions.find((d) => d.id === 'volume' && d.values.length > 1) ?? null;
   const colorPrintMerged = stockDimensions.some((d) => d.id === COLOR_PRINT_DIMENSION_ID);
   const showsLegacyColorPrintNotice = crossColorPrint
     && effectiveValues('couleur').length > 0 && effectiveValues('motif').length > 0;
@@ -1180,7 +1172,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
     });
     if (groupId === 'typeproduit') {
       setComboData({});
-      if (isEncensMaison) setCustomVolumeMl('');
+      if (isEncensMaison) { setFreeInputs({}); setTierDrafts([]); }
       setOtherDetails((prev) => {
         const next = { ...prev };
         for (const id of ['typeencens', 'notesambiance', 'longueurongles', 'formeongles', 'styleongles', 'typedecils', 'effet', 'longueurdescils', 'matieredescils']) delete next[id];
@@ -1225,7 +1217,8 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
     setCustomColorError('');
     setComboData({});
     setShowAllColors({});
-    setCustomVolumeMl('');
+    setFreeInputs({});
+    setTierDrafts([]);
     setCrossColorPrint(false);
   };
 
@@ -1236,9 +1229,19 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
     setCustomColorInput('');
     setCustomColorError('');
     setComboData({});
-    setCustomVolumeMl('');
+    setFreeInputs({});
+    setTierDrafts([]);
     setCrossColorPrint(false);
   };
+
+  // Prix d'une pièce pour la contenance visée par un lot (le plus bas), pour signaler un lot mal réglé.
+  const tierProblem = (d: TierDraft): string | null => {
+    const at = tierOption ? stockDimensions.indexOf(tierOption) : -1;
+    const base = parseInt(price) || 0;
+    const prices = priceByOption ? combinations.filter((c) => at < 0 || d.value === '' || c.parts[at] === d.value).map((c) => c.price).filter((n) => n > 0) : [base];
+    return tierDraftError(d, prices.length > 0 ? Math.min(...prices) : base);
+  };
+  const quantityPrices = () => (isTissus ? [] : tiersFromDrafts(tierDrafts.filter((d) => !tierProblem(d)), tierOption?.label ?? null, tierOption?.values ?? []));
 
   // Returns the error map directly (not just a boolean) so the caller can
   // build a clear, visible summary of exactly which field is blocking
@@ -1261,6 +1264,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
       else if (base > 0 && promo >= base) e.promoPrice = 'Doit être inférieur au prix de base.';
       if (promoStart && promoEnd && promoStart > promoEnd) e.promoEnd = 'La fin doit suivre le début.';
     }
+    if (!isTissus && tierDrafts.some((d) => tierProblem(d))) e.quantityPrices = 'Corrigez les prix par quantité.';
     if (!images.some((img) => img.kind === 'image')) e.images = 'Ajoutez une photo.';
     // Pas de bijoux en or véritable (la base le refuse aussi : règle non contournable).
     if (isRealGoldJewelry({ category: categoryId, name, description, descriptiveAttributes: { ...buildDescriptiveAttributes(), Couleur: selections.couleur ?? [] } })) e.gold = GOLD_JEWELRY_MESSAGE;
@@ -1387,11 +1391,11 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
   useEffect(() => { if (existingProductId) draftIdRef.current = existingProductId; }, [existingProductId]);
 
   const draftSig = useMemo(() => draftSignature({
-    categoryId, subId, name, description, price, selections, otherDetails, customVolumeMl, notesInput, isHandmade,
+    categoryId, subId, name, description, price, selections, otherDetails, tierDrafts, notesInput, isHandmade,
     priceByOption, isPromo, promoPrice, promoStart, promoEnd, fabricType, saleMode, availabilityStatus,
     comboData, simpleStock, crossColorPrint,
     media: images.map((i) => `${i.key}|${i.previewUrl}|${i.color ?? ''}`),
-  }), [categoryId, subId, name, description, price, selections, otherDetails, customVolumeMl, notesInput, isHandmade,
+  }), [categoryId, subId, name, description, price, selections, otherDetails, tierDrafts, notesInput, isHandmade,
     priceByOption, isPromo, promoPrice, promoStart, promoEnd, fabricType, saleMode, availabilityStatus,
     comboData, simpleStock, crossColorPrint, images]);
   const draftMeaningful = hasMeaningfulDraftContent({ name, description, price, mediaCount: images.length });
@@ -1441,6 +1445,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
           fabricType: isTissus ? (fabricType || null) : null,
           saleMode: isTissus ? (saleMode || null) : null,
           availabilityStatus: isTissus ? (availabilityStatus || null) : null,
+          quantityPrices: quantityPrices(),
         };
         let id = draftIdRef.current;
         if (!id) {
@@ -1602,6 +1607,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
         fabricType: isTissus ? (fabricType || null) : null,
         saleMode: isTissus ? (saleMode || null) : null,
         availabilityStatus: isTissus ? (availabilityStatus || null) : null,
+        quantityPrices: quantityPrices(),
       };
 
       if (existingProductId) {
@@ -1691,12 +1697,22 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
 
   // === Color swatch rendering ===
 
-  // Montres : combinaisons de couleurs libres. Chacune est une variante comme
-  // une pastille (même stock, même prix éventuel, mêmes photos du produit).
-  const renderCustomColorCombos = (groupId: string) => {
+  // Couleur, teinte ou combinaison écrite par la vendeuse. Chacune est une variante
+  // comme une pastille (même stock, même prix éventuel, mêmes photos du produit).
+  const renderCustomColorCombos = (group: FilterGroup) => {
+    const groupId = group.id;
     const selected = selections[groupId] ?? [];
     const customs = selected.filter((v) => !getColor(v));
+    const texts = customColorTexts(categoryId, subId);
     const add = () => {
+      // Nom déjà proposé (« rouge vif ») : on coche la pastille au lieu d'en créer une deuxième.
+      const known = findSameName(group.options, customColorInput);
+      if (known) {
+        if (!selected.includes(known)) toggleMultiChoice(groupId, known);
+        setCustomColorInput('');
+        setCustomColorError('');
+        return;
+      }
       const { values, added } = addCustomColor(selected, customColorInput);
       if (!added) {
         setCustomColorError(customColorInput.trim() ? 'Déjà ajoutée ou invalide (40 caractères max).' : '');
@@ -1708,7 +1724,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
     };
     return (
       <div className="mt-4 space-y-2">
-        <p className="text-xs text-ink/55">Autre combinaison (stock séparé) :</p>
+        <p className="text-xs text-ink/55">{texts.label}</p>
         {customs.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {customs.map((v) => (
@@ -1722,11 +1738,13 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
         <div className="flex items-center gap-2">
           <input
             className="input-field min-w-0 flex-1 text-sm"
-            placeholder="Ex. Cadran blanc / Bracelet noir"
+            placeholder={texts.placeholder}
+            aria-label={texts.label}
             maxLength={CUSTOM_COLOR_MAX_LENGTH}
             value={customColorInput}
             onChange={(e) => { setCustomColorInput(e.target.value); setCustomColorError(''); }}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+            onBlur={add}
           />
           <button type="button" onClick={add} disabled={!customColorInput.trim()} className="inline-flex h-11 flex-shrink-0 items-center gap-1 rounded-lg border border-line bg-white px-3 text-xs font-medium text-burgundy hover:border-burgundy/40 disabled:opacity-40">
             <Plus size={14} /> Ajouter
@@ -1780,7 +1798,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
             Plus de couleurs <ChevronDown size={13} />
           </button>
         )}
-        {group.id === 'couleur' && allowsCustomColorCombos(categoryId, subId) && renderCustomColorCombos(group.id)}
+        {group.id === 'couleur' && renderCustomColorCombos(group)}
       </div>
     );
   };
@@ -1941,6 +1959,60 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
     );
   };
 
+  // Contenances et senteurs : valeurs proposées, plus celles que la vendeuse écrit.
+  const renderFreeValues = (group: FilterGroup) => {
+    const isVolume = group.id === 'volume';
+    const selected = selections[group.id] ?? [];
+    const input = freeInputs[group.id] ?? '';
+    const shown = isVolume ? sortVolumes([...group.options, ...selected]) : selected;
+    const add = () => {
+      if (!input.trim()) return;
+      // Plusieurs senteurs d'un coup, séparées par des virgules ou des lignes.
+      const parts = isVolume ? [input] : input.split(/[,;\n]+/).filter((x) => x.trim());
+      const clean = parts.map((x) => (isVolume ? normalizeVolume(x, measureUnit) : normalizeCustomColor(x)));
+      if (clean.some((x) => x === null)) { setFreeError(isVolume ? 'Écrivez un nombre, par exemple 6.' : '40 caractères au plus par senteur.'); return; }
+      setSelections((prev) => {
+        const next = [...(prev[group.id] ?? [])];
+        for (const v of clean as string[]) if (!findSameName(next, v)) next.push(v);
+        return { ...prev, [group.id]: next };
+      });
+      setFreeInputs((prev) => ({ ...prev, [group.id]: '' }));
+      setFreeError('');
+    };
+    return (
+      <div className="space-y-3">
+        {shown.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {shown.map((opt) => <SelectableChip key={opt} label={opt} selected={selected.includes(opt)} onClick={() => toggleMultiChoice(group.id, opt)} />)}
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <input
+            className="input-field min-w-0 flex-1 text-sm"
+            inputMode={isVolume ? 'decimal' : undefined}
+            aria-label={isVolume ? 'Autre contenance' : 'Ajouter une senteur'}
+            placeholder={isVolume ? 'Autre, ex. 15' : 'Ex. Oud rose, Vanille, Musc blanc'}
+            value={input}
+            onChange={(e) => { setFreeInputs((prev) => ({ ...prev, [group.id]: e.target.value })); setFreeError(''); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+            onBlur={isVolume ? undefined : add}
+          />
+          {isVolume && (
+            <select className="input-field w-20 flex-shrink-0 text-sm" aria-label="Unité" value={measureUnit} onChange={(e) => setMeasureUnit(e.target.value as MeasureUnit)}>
+              <option value="ml">ml</option>
+              <option value="g">g</option>
+            </select>
+          )}
+          <button type="button" onClick={add} disabled={!input.trim()} className="inline-flex h-11 flex-shrink-0 items-center gap-1 rounded-lg border border-line bg-white px-3 text-xs font-medium text-burgundy hover:border-burgundy/40 disabled:opacity-40">
+            <Plus size={14} /> Ajouter
+          </button>
+        </div>
+        {freeError && input.trim() && <p className="text-xs text-burgundy">{freeError}</p>}
+        {!isVolume && selected.length === 0 && <p className="text-xs text-ink/50">Facultatif. La cliente choisira sa senteur.</p>}
+      </div>
+    );
+  };
+
   // === Stock matrix rendering ===
   // Supports any number of active variant dimensions: 1 dimension renders a
   // flat list, 2+ dimensions group by one outer dimension (color first, if
@@ -1971,7 +2043,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
               <div className="flex items-center gap-1.5 flex-shrink-0">
                 <input
                   type="number"
-                  className="input-field w-16 text-center text-sm py-1.5"
+                  className="input-field w-16 px-1 text-center text-sm py-1.5"
                   placeholder="0"
                   value={comboData[combo.key]?.stock ?? ''}
                   onChange={(e) => updateComboStock(combo.key, parseInt(e.target.value) || 0)}
@@ -2005,6 +2077,32 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
                 })()}
                 {outerVal}
               </p>
+              {/* Une valeur pour toute la ligne (ex. « 3 ml ») : évite de ressaisir chaque senteur ou taille. */}
+              {rowsForOuter.length > 1 && (
+                <div className="mb-2 ml-5 flex items-center gap-3 rounded-lg bg-cream/70 px-2.5 py-2 text-xs text-ink/60">
+                  <span className="min-w-0 flex-1">Tout « {outerVal} »</span>
+                  {priceByOption && (
+                    <input
+                      type="number"
+                      className="input-field w-24 text-xs py-1.5"
+                      placeholder="Prix"
+                      aria-label={`Même prix pour tout « ${outerVal} »`}
+                      value={rowsForOuter.every((c) => c.price === rowsForOuter[0].price) ? rowsForOuter[0].price || '' : ''}
+                      onChange={(e) => { const n = Math.max(0, parseInt(e.target.value) || 0); setComboData((prev) => ({ ...prev, ...Object.fromEntries(rowsForOuter.map((c) => [c.key, { stock: prev[c.key]?.stock ?? 0, price: n }])) })); }}
+                      onWheel={blurOnWheel}
+                    />
+                  )}
+                  <input
+                    type="number"
+                    className="input-field w-16 px-1 text-center text-sm py-1.5"
+                    placeholder="Stock"
+                    aria-label={`Même stock pour tout « ${outerVal} »`}
+                    value={rowsForOuter.every((c) => c.stock === rowsForOuter[0].stock) ? rowsForOuter[0].stock || '' : ''}
+                    onChange={(e) => { const n = Math.max(0, parseInt(e.target.value) || 0); setComboData((prev) => ({ ...prev, ...Object.fromEntries(rowsForOuter.map((c) => [c.key, { price: prev[c.key]?.price ?? c.price, stock: n }])) })); }}
+                    onWheel={blurOnWheel}
+                  />
+                </div>
+              )}
               <div className="space-y-2 ml-5">
                 {rowsForOuter.map((combo) => {
                   const innerLabel = combo.parts.filter((_, i) => i !== outerIndex).join(' / ');
@@ -2027,7 +2125,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
                       <div className="flex items-center gap-1.5 flex-shrink-0">
                         <input
                           type="number"
-                          className="input-field w-16 text-center text-sm py-1.5"
+                          className="input-field w-16 px-1 text-center text-sm py-1.5"
                           placeholder="0"
                           value={comboData[combo.key]?.stock ?? ''}
                           onChange={(e) => updateComboStock(combo.key, parseInt(e.target.value) || 0)}
@@ -2492,12 +2590,11 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
             const isColor = COLOR_GROUP_IDS.has(group.id);
             const isSingle = SINGLE_CHOICE_IDS.has(group.id) && !isVetementsTypeGroup(categoryId, subId, group.id);
             const choiceLabel = isSingle ? 'Unique' : 'Multiple';
-            const showsCustomVolume = group.id === 'volume' && (selections.volume ?? []).includes('Autre');
 
             return (
               <div key={group.id} className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium text-ink">{group.label}</label>
+                  <label className="text-sm font-medium text-ink">{group.id === 'volume' ? 'Volume ou poids' : group.label}</label>
                   <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${isSingle ? 'bg-blue-50 text-blue-600' : 'bg-burgundy/10 text-burgundy'}`}>
                     {choiceLabel}
                   </span>
@@ -2506,23 +2603,11 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
                   ? renderColorSwatches(group)
                   : group.id === 'motif'
                     ? renderPatternSwatches(group)
+                    : group.id === 'volume' || group.id === 'senteur'
+                    ? renderFreeValues(group)
                     : isClothingSizeGroup(group)
                       ? renderSizePicker(group)
                       : renderChips(group, isSingle)}
-                {showsCustomVolume && (
-                  <div className="flex items-center gap-2 pt-1">
-                    <input
-                      type="number"
-                      min="1"
-                      className="input-field w-28"
-                      placeholder="Volume"
-                      value={customVolumeMl}
-                      onChange={(e) => setCustomVolumeMl(e.target.value)}
-                      onWheel={blurOnWheel}
-                    />
-                    <span className="text-xs text-ink/50">ml</span>
-                  </div>
-                )}
               </div>
             );
           })}
@@ -2580,6 +2665,16 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
           </label>
         )}
       </div>
+
+      {!isTissus && (
+        <QuantityPriceEditor
+          drafts={tierDrafts}
+          onChange={setTierDrafts}
+          values={tierOption?.values ?? []}
+          problem={tierProblem}
+          mixesScents={(selections.senteur ?? []).length > 1}
+        />
+      )}
 
       {/* 6bis. Promotion */}
       <div className="card p-5 space-y-4">

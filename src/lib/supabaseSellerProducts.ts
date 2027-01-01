@@ -1,3 +1,4 @@
+import { parseQuantityPrices, type QuantityTier } from './quantityPriceCore';
 import { supabase } from './supabaseClient';
 import { GOLD_JEWELRY_MESSAGE } from '@/lib/goldJewelry';
 import { supplierNameError, normalizeSupplierName } from '@/lib/supplierName';
@@ -139,6 +140,7 @@ export interface CreateProductInput {
   fabricType: string | null;
   saleMode: string | null;
   availabilityStatus: string | null;
+  quantityPrices: QuantityTier[];
 }
 
 export interface CreateProductResult {
@@ -371,6 +373,7 @@ export async function createProductInSupabase(
           fabric_type: input.fabricType,
           sale_mode: input.saleMode,
           availability_status: input.availabilityStatus,
+          quantity_prices: input.quantityPrices.length > 0 ? input.quantityPrices : null,
         })
         .select('id')
         .single();
@@ -792,6 +795,7 @@ export interface EditableProduct {
   fabricType: string | null;
   saleMode: string | null;
   availabilityStatus: string | null;
+  quantityPrices: QuantityTier[];
 }
 
 // Scoped to the seller's own shop (like fetchSellerProducts) so editing
@@ -800,7 +804,7 @@ export interface EditableProduct {
 export async function fetchProductForEdit(productId: string, shopId: string): Promise<EditableProduct | null> {
   const { data: row, error } = await supabase
     .from('products')
-    .select('id, shop_id, reference, name, description, category, subcategory, base_price, status, descriptive_attributes, is_promo, promo_price, promo_start, promo_end, fabric_type, sale_mode, availability_status')
+    .select('id, shop_id, reference, name, description, category, subcategory, base_price, status, descriptive_attributes, is_promo, promo_price, promo_start, promo_end, fabric_type, sale_mode, availability_status, quantity_prices')
     .eq('id', productId)
     .eq('shop_id', shopId)
     .maybeSingle();
@@ -836,6 +840,7 @@ export async function fetchProductForEdit(productId: string, shopId: string): Pr
     fabricType: (row.fabric_type as string | null) ?? null,
     saleMode: (row.sale_mode as string | null) ?? null,
     availabilityStatus: (row.availability_status as string | null) ?? null,
+    quantityPrices: parseQuantityPrices(row.quantity_prices),
   };
 }
 
@@ -855,6 +860,7 @@ export interface UpdateProductInput {
   fabricType: string | null;
   saleMode: string | null;
   availabilityStatus: string | null;
+  quantityPrices: QuantityTier[];
 }
 
 // A variant's attributes, as a stable key for matching "the same variant"
@@ -897,6 +903,7 @@ export async function updateProductInSupabase(productId: string, input: UpdatePr
       fabric_type: input.fabricType,
       sale_mode: input.saleMode,
       availability_status: input.availabilityStatus,
+      quantity_prices: input.quantityPrices.length > 0 ? input.quantityPrices : null,
     })
     .eq('id', productId);
   if (options.onlyIfDraft) productQuery = productQuery.eq('status', 'draft');

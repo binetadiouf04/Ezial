@@ -34,10 +34,10 @@ export function returnAmount(value: string, left: number): number | null {
 
 const fcfa = (n: number): string => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} FCFA`;
 
-/** Message proposé à la cliente : l'admin peut tout réécrire. */
-export function returnMessage(firstName: string, itemName: string, amount: number): string {
+/** Message proposé à la cliente : l'admin peut tout réécrire. `fee` : frais de retour déjà retirés de la somme. */
+export function returnMessage(firstName: string, itemName: string, amount: number, fee = 0): string {
   const dress = /^robe\b/i.test(itemName);
-  return `Bonjour${firstName ? ` ${firstName}` : ''}, merci pour votre message. Je suis désolée pour ${dress ? 'la robe' : 'votre article'}. Votre retour est accepté : vous serez remboursée de ${fcfa(amount)} dès qu’on l’aura ${dress ? 'récupérée' : 'récupéré'}. Le livreur vous contactera pour programmer le retour.`;
+  return `Bonjour${firstName ? ` ${firstName}` : ''}, merci pour votre message. Je suis désolée pour ${dress ? 'la robe' : 'votre article'}. Votre retour est accepté : vous serez remboursée de ${fcfa(amount)} dès qu’on l’aura ${dress ? 'récupérée' : 'récupéré'}${fee > 0 ? ` (les ${fcfa(fee)} de frais de retour sont déjà retirés)` : ''}. Le livreur vous contactera pour programmer le retour.`;
 }
 
 /** Où en est le retour, en une phrase. */

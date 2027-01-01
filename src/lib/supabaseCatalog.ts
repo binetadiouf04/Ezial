@@ -7,6 +7,8 @@ import type { Product, VariantOption, VariantPrice } from '@/data/products';
 import type { Shop } from '@/data/shops';
 import type { CategoryId } from '@/data/categories';
 import { sortSizes } from '@/shared/clothingSizes';
+import { sortVolumes } from './variantValues';
+import { parseQuantityPrices } from './quantityPriceCore';
 
 // Reads the real catalog from Supabase and adapts it to the exact `Product` /
 // `Shop` shapes the frontend already uses (src/data/products.ts,
@@ -62,7 +64,7 @@ export function resolveImageUrl(storagePath: string): string {
 // internes des boutiques (pin_hash, seller_code, owner_id, téléphone...).
 // Chaque nom ci-dessous existe en production (information_schema vérifié).
 export const PUBLIC_SHOP_COLUMNS = 'id, name, slug, description, neighborhood, address_text, logo_url, cover_url, status, is_official, pickup_enabled, latitude, longitude, created_at';
-export const PUBLIC_PRODUCT_COLUMNS = 'id, slug, shop_id, reference, name, description, category, subcategory, base_price, status, is_promo, promo_price, promo_start, promo_end, descriptive_attributes, created_at, fabric_type, sale_mode, availability_status';
+export const PUBLIC_PRODUCT_COLUMNS = 'id, slug, shop_id, reference, name, description, category, subcategory, base_price, status, is_promo, promo_price, promo_start, promo_end, descriptive_attributes, created_at, fabric_type, sale_mode, availability_status, quantity_prices';
 export const PUBLIC_PRODUCT_IMAGE_COLUMNS = 'id, product_id, storage_path, is_primary, sort_order, media_type, thumbnail_storage_path, variant_id, color';
 export const PUBLIC_PRODUCT_VARIANT_COLUMNS = 'id, product_id, attributes, price, stock';
 
@@ -112,6 +114,7 @@ interface ProductRow {
   fabric_type?: string | null;
   sale_mode?: string | null;
   availability_status?: string | null;
+  quantity_prices?: unknown;
 }
 
 interface ProductImageRow {
@@ -259,7 +262,7 @@ function variantOptionsForProduct(productId: string, variantRows: ProductVariant
     }
   }
   // Tailles dans l'ordre naturel (XS → 6XL, 24 → 60…), sans conversion.
-  return [...grouped.entries()].map(([name, values]) => ({ name, values: /^taille$/i.test(name) ? sortSizes(values) : values }));
+  return [...grouped.entries()].map(([name, values]) => ({ name, values: /^taille$/i.test(name) ? sortSizes(values) : /^volume$/i.test(name) ? sortVolumes(values) : values }));
 }
 
 /** Each row is one full attribute combination with its own price/stock — maps 1:1 to VariantPrice. */
@@ -342,6 +345,7 @@ function mapProduct(row: ProductRow, imageRows: ProductImageRow[], variantRows: 
     isPromo: promoActive,
     reviews: [], // no Supabase source (not part of this step's tables)
     variantPrices: variantPricesForProduct(row.id, variantRows),
+    quantityPrices: parseQuantityPrices(row.quantity_prices),
     texture: undefined,
     hairMaterial: undefined,
     gender: undefined,

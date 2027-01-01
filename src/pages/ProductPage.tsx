@@ -38,6 +38,7 @@ import { isBayaProduct, parseWaistCm, waistError, WAIST_LABEL, WAIST_HINT } from
 import { CopyReference, ShareProduct } from '@/components/ProductShareActions';
 import { DELIVERY } from '@/shared/siteInfo';
 import FreeDeliveryNote from '@/components/FreeDeliveryNote';
+import QuantityPriceNote from '@/components/QuantityPriceNote';
 import LotOfferNote from '@/components/LotOfferNote';
 import { textParagraphs } from '@/shared/seoText';
 import { availableStock } from '@/lib/cartStock';
@@ -550,6 +551,7 @@ export default function ProductPage({ productId }: { productId: string }) {
             </p>
           </div>}
           <FreeDeliveryNote product={product} />
+          <QuantityPriceNote product={product} selected={variants} />
           <LotOfferNote product={{ id: product.id, shopId: product.shopId, category: product.category, subcategory: product.subcategory, price: product.price }} />
           {product.pickup && (
             <div className="rounded-lg border border-ink/10 px-3.5 py-3">
