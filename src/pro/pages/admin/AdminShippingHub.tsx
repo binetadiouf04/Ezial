@@ -1,18 +1,22 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { usePro } from '../../ProContext';
+import AdminDeliveries from './AdminDeliveries';
 import AdminDrivers from './AdminDrivers';
+import AdminPickups from './AdminPickups';
 import { fetchAdminInternational, type AdminOverview } from '@/lib/supabaseInternational';
 import SettingsDestinations from './international/SettingsDestinations';
 import { ErrorNote, Spinner } from './international/ui';
 
-// Une seule entrée de menu « Livraison et expédition » avec trois onglets : Retrait GP, Livreurs, Destinations.
+// Une seule entrée de menu « Livraison et expédition » avec cinq onglets : Livraisons, Pick up, Retrait GP, Livreurs, Destinations.
 // Chaque onglet reprend tel quel l'écran existant (aucune règle ni donnée n'est modifiée).
-export type ShippingHubTab = 'gp' | 'livreurs' | 'destinations';
+export type ShippingHubTab = 'livraisons' | 'pickup' | 'gp' | 'livreurs' | 'destinations';
 
 export const SHIPPING_HUB_ROUTE = '/admin/livraison-expedition';
 
 const TABS: { id: ShippingHubTab; label: string; route: string }[] = [
-  { id: 'gp', label: 'GP', route: SHIPPING_HUB_ROUTE },
+  { id: 'livraisons', label: 'Livraisons', route: SHIPPING_HUB_ROUTE },
+  { id: 'pickup', label: 'Pick up', route: `${SHIPPING_HUB_ROUTE}/pickup` },
+  { id: 'gp', label: 'GP', route: `${SHIPPING_HUB_ROUTE}/gp` },
   { id: 'livreurs', label: 'Livreurs', route: `${SHIPPING_HUB_ROUTE}/livreurs` },
   { id: 'destinations', label: 'Destinations', route: `${SHIPPING_HUB_ROUTE}/destinations` },
 ];
@@ -53,6 +57,8 @@ export default function AdminShippingHub({ tab }: { tab: ShippingHubTab }) {
           <button key={t.id} onClick={() => navigate(t.route)} className={`chip flex-shrink-0 ${tab === t.id ? 'chip-active' : ''}`}>{t.label}</button>
         ))}
       </div>
+      {tab === 'livraisons' && <AdminDeliveries />}
+      {tab === 'pickup' && <AdminPickups />}
       {tab === 'gp' && <Suspense fallback={<Spinner />}><AdminInternational /></Suspense>}
       {tab === 'livreurs' && <AdminDrivers />}
       {tab === 'destinations' && <DestinationsTab />}
