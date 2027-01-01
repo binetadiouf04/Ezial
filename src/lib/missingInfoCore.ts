@@ -55,6 +55,7 @@ const FIELD_WORDS: Record<string, string> = {
   firstName: 'votre prénom',
   lastName: 'votre nom',
   phone: 'votre téléphone',
+  quartier: 'votre quartier',
   giftRecipientName: 'le nom du destinataire',
   giftRecipientPhone: 'le téléphone du destinataire',
 };

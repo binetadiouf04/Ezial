@@ -78,13 +78,13 @@ function AccountEntryPage({ onChoose }: { onChoose: (view: 'login' | 'signup') =
   );
 }
 
-const emptyAddressForm: CustomerAddressInput = { firstName: '', lastName: '', phone: '', addressLine: '', quartier: quartiers[0] ?? '', city: 'Dakar', instructions: '' };
+const emptyAddressForm: CustomerAddressInput = { firstName: '', lastName: '', phone: '', addressLine: '', quartier: '', city: 'Dakar', instructions: '' };
 
 function AddressForm({ initial, onCancel, onSubmit, submitting, error }: { initial: CustomerAddressInput; onCancel: () => void; onSubmit: (input: CustomerAddressInput) => void; submitting: boolean; error: string }) {
   const [form, setForm] = useState<CustomerAddressInput>(initial);
   const update = (field: keyof CustomerAddressInput, value: string) =>
     setForm((prev) => ({ ...prev, [field]: field === 'firstName' || field === 'lastName' ? capitalizeFirst(value) : value }));
-  const canSubmit = form.firstName.trim() && form.lastName.trim() && form.phone.trim() && form.addressLine.trim();
+  const canSubmit = form.firstName.trim() && form.lastName.trim() && form.phone.trim() && form.addressLine.trim() && form.quartier;
 
   return (
     <div className="card p-5 space-y-4">
@@ -98,6 +98,7 @@ function AddressForm({ initial, onCancel, onSubmit, submitting, error }: { initi
         <div>
           <label className="block text-xs font-medium text-ink/60 mb-1.5">Quartier</label>
           <select className="input-field" value={form.quartier} onChange={(e) => update('quartier', e.target.value)}>
+            <option value="">Choisissez un quartier</option>
             {quartiers.map((q) => <option key={q} value={q}>{q}</option>)}
           </select>
         </div>
@@ -275,7 +276,7 @@ export default function ProfilePage() {
   const [infoForm, setInfoForm] = useState<InfoForm>(() => ({
     firstName: customerUser?.firstName ?? '', lastName: customerUser?.lastName ?? '',
     phone: customerUser?.phone ?? '', email: customerUser?.email ?? '',
-    quartier: customerUser?.quartier ?? 'Plateau', landmark: customerUser?.landmark ?? '',
+    quartier: customerUser?.quartier ?? '', landmark: customerUser?.landmark ?? '',
   }));
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -552,6 +553,7 @@ export default function ProfilePage() {
             <div>
               <label className="block text-xs font-medium text-ink/60 mb-1.5">Quartier</label>
               <select className="input-field" value={infoForm.quartier} onChange={(e) => updateField('quartier', e.target.value)}>
+                <option value="">Choisissez un quartier</option>
                 {quartiers.map((q) => <option key={q} value={q}>{q}</option>)}
               </select>
             </div>

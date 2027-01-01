@@ -40,3 +40,13 @@ test('aucun bouton muet : « Continuer » et « Ajouter au panier » expliquent 
   assert.match(product, /missingOptionsMessage\(/);
   assert.doesNotMatch(read('../pages/CartPage.tsx'), /disabled=\{hasMockItem \|\| missingWaist/);
 });
+
+test('quartier : jamais choisi d’office, demandé par son nom quand il manque', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fieldErrorsMessage, REQUIRED_FIELD } = await import('./missingInfoCore.ts');
+  assert.equal(fieldErrorsMessage({ quartier: REQUIRED_FIELD }), 'Il manque votre quartier.');
+  for (const f of ['../pages/CheckoutPage.tsx', '../pages/ProfilePage.tsx']) {
+    const src = readFileSync(new URL(f, import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /quartier: 'Plateau'|\?\? 'Plateau'|quartiers\[0\]/, f);
+  }
+});

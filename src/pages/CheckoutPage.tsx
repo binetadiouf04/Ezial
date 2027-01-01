@@ -63,13 +63,18 @@ const cardOption = { ...cardPaymentMethod, icon: CreditCard };
 // later doesn't have to retype their name/phone/address every time. Kept
 // even after a successful order, on purpose: it's exactly as useful for
 // the next order. Silently no-ops if localStorage is unavailable.
-const CHECKOUT_DRAFT_KEY = 'ezial-checkout-draft-v1';
+const CHECKOUT_DRAFT_KEY = 'ezial-checkout-draft-v2';
+// Ancien brouillon : « Plateau » y était écrit d'office, on le fait choisir de nouveau.
+const OLD_DRAFT_KEY = 'ezial-checkout-draft-v1';
+const chosenQuartier = (q: string | null | undefined): string => (q && q !== 'Plateau' ? q : '');
 type CheckoutForm = { firstName: string; lastName: string; phone: string; email: string; quartier: string; landmark: string; instructions: string };
 
 function loadDraftForm(): Partial<CheckoutForm> {
   try {
     const raw = localStorage.getItem(CHECKOUT_DRAFT_KEY);
-    return raw ? JSON.parse(raw) : {};
+    if (raw) return JSON.parse(raw);
+    const old = JSON.parse(localStorage.getItem(OLD_DRAFT_KEY) ?? '{}') as Partial<CheckoutForm>;
+    return { ...old, quartier: chosenQuartier(old.quartier) };
   } catch {
     return {};
   }
@@ -176,7 +181,7 @@ export default function CheckoutPage() {
   // Chaque étape (Coordonnées → Livraison → Paiement) s'ouvre en haut de page : sans cela, on restait
   // en bas (là où se trouve le bouton « Continuer »), sur le pied de page, surtout sur iPhone.
   useEffect(() => { scrollToTopNow(); }, [step]);
-  const [form, setForm] = useState<CheckoutForm>(() => ({ firstName: '', lastName: '', phone: '', email: '', quartier: 'Plateau', landmark: '', instructions: '', ...loadDraftForm() }));
+  const [form, setForm] = useState<CheckoutForm>(() => ({ firstName: '', lastName: '', phone: '', email: '', quartier: '', landmark: '', instructions: '', ...loadDraftForm() }));
   const [preference, setPreference] = useState<DeliveryPreference>({ type: 'none' });
   // Livraison urgente : réutilise la préférence ci-dessus (jour + créneau) et
   // n'ajoute qu'un souhait. Options lues sur le serveur (créneaux encore
@@ -336,7 +341,7 @@ export default function CheckoutPage() {
       lastName: customerUser.lastName || prev.lastName,
       phone: customerUser.phone || prev.phone,
       email: customerUser.email || prev.email,
-      quartier: customerUser.quartier || prev.quartier,
+      quartier: prev.quartier || chosenQuartier(customerUser.quartier),
       landmark: customerUser.landmark || prev.landmark,
     }));
   }, [customerUser]);
@@ -586,6 +591,7 @@ export default function CheckoutPage() {
 
   const validateDeliveryInfo = () => {
     const e: Record<string, string> = {};
+    if (hasDeliveryShops && !form.quartier) e.quartier = REQUIRED_FIELD;
     if (hasDeliveryShops && !location) e.location = missingLocationMessage(locationStatus);
     if (isGift) {
       if (!giftRecipientName.trim()) e.giftRecipientName = REQUIRED_FIELD;
@@ -996,15 +1002,6 @@ export default function CheckoutPage() {
                 <input type="email" className={`co-input ${errors.email ? 'to-fix-input' : ''}`} placeholder="vous@exemple.com" value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); clearError('email'); }} />
                 {errors.email ? <p className="to-fix-text mt-1">{errors.email}</p> : (!customerUser || customerUser.isGuest) && <p className="mt-1 text-xs text-ink/50">Pour recevoir la facture et le lien de suivi.</p>}
               </div>
-              <div>
-                <label className="co-label">Quartier</label>
-                <div className="relative">
-                  <select className="co-input appearance-none pr-10" value={form.quartier} onChange={(e) => setForm({ ...form, quartier: e.target.value })}>
-                    {Object.keys(quartierToZone).map((q) => <option key={q} value={q}>{q}</option>)}
-                  </select>
-                  <ChevronDown size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink/45" aria-hidden="true" />
-                </div>
-              </div>
 
               {guestError && (
                 <p role="alert" className="flex items-start gap-1.5 text-sm text-burgundy"><AlertCircle size={15} className="mt-0.5 flex-shrink-0" aria-hidden="true" /> {guestError}</p>
@@ -1042,6 +1039,21 @@ export default function CheckoutPage() {
                   {shopsInCart.filter((s) => reception.perShop.includes(s.id)).map((s) => (
                     <ShopReceptionRow key={s.id} name={s.name} delivery={s.deliverable} address={s.address} value={getShopFulfillment(s.id)} onChange={(v) => setShopFulfillments({ ...shopFulfillments, [s.id]: v })} />
                   ))}
+                </div>
+              )}
+
+              {/* Quartier : jamais choisi d'office (demande de la personne, 1er janv. 2027), demandé seulement pour une livraison. */}
+              {hasDeliveryShops && (
+                <div data-field="quartier">
+                  <label className="co-label" htmlFor="quartier-livraison">Votre quartier</label>
+                  <div className="relative">
+                    <select id="quartier-livraison" className={`co-input appearance-none pr-10 ${errors.quartier ? 'to-fix-input' : ''}`} aria-invalid={Boolean(errors.quartier)} value={form.quartier} onChange={(e) => { setForm({ ...form, quartier: e.target.value }); clearError('quartier'); }}>
+                      <option value="" disabled>Choisissez votre quartier</option>
+                      {Object.keys(quartierToZone).map((q) => <option key={q} value={q}>{q}</option>)}
+                    </select>
+                    <ChevronDown size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink/45" aria-hidden="true" />
+                  </div>
+                  {errors.quartier && <p className="to-fix-text mt-1">{errors.quartier}</p>}
                 </div>
               )}
 
