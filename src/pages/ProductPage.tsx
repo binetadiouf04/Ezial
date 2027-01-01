@@ -1,3 +1,6 @@
+import { FINAL_SALE_TITLE, isFinalSale } from '@/shared/returnRules';
+import GiftNote from '@/components/GiftNote';
+import { giftOf, readyText } from '@/lib/productServiceCore';
 import { isSoldOut, soldOutLast } from '@/lib/stockBadge';
 import { trackCommerce } from '@/lib/tracking';
 import { productToTrackItem } from '@/lib/trackingItems';
@@ -43,7 +46,7 @@ import LotOfferNote from '@/components/LotOfferNote';
 import { textParagraphs } from '@/shared/seoText';
 import { availableStock } from '@/lib/cartStock';
 import { cannotOrderFrom, isDeliverable } from '@/lib/receptionCore';
-import { ChevronRight, Store, Plus, Minus, Check, Star, Camera, X, ShieldCheck, Loader2, Truck, ShoppingBag, OctagonX } from 'lucide-react';
+import { ChevronRight, Store, Plus, Minus, Check, Star, Camera, X, ShieldCheck, Loader2, Truck, ShoppingBag, OctagonX, Clock, Info } from 'lucide-react';
 import { productPhoto, variantColor } from '@/lib/colorPhotoCore';
 
 const tabs = ['Description', 'Avis'] as const;
@@ -333,6 +336,7 @@ export default function ProductPage({ productId }: { productId: string }) {
 
   const shop = supabaseShop ?? getShop(product.shopId);
   const cat = categoryMap[product.category];
+  const gift = giftOf(product, catalogProducts);
   const outOfStock = product.stock === 0;
   const lowStock = product.stock > 0 && product.stock <= 3;
   const sameShopProducts = soldOutLast(getProductsFromSameShop(product, catalogProducts));
@@ -545,10 +549,17 @@ export default function ProductPage({ productId }: { productId: string }) {
           {shop && !isDeliverable(shop) && shop.pickupEnabled && (
             <p className="flex items-start gap-3 rounded-lg border border-ink/10 bg-cream/50 px-3.5 py-3 text-sm text-ink/70"><Store size={18} className="flex-shrink-0 text-burgundy" aria-hidden="true" /> <span><span className="font-semibold text-ink">Retrait en boutique seulement</span>{shop.address ? `, ${shop.address}` : ''}</span></p>
           )}
+          {gift && <GiftNote gift={gift} title="Offert avec cet article" />}
+          {isFinalSale(product.category, product.subcategory) && (
+            <p className="flex items-start gap-3 rounded-lg border border-ink/10 bg-cream/50 px-3.5 py-3 text-sm text-ink/70"><Info size={18} className="flex-shrink-0 text-burgundy" aria-hidden="true" /> <span><span className="font-semibold text-ink">{FINAL_SALE_TITLE}</span>, sauf erreur de notre part. {product.category === 'lingerie' ? 'Vérifiez bien votre taille avant de commander.' : 'Vérifiez bien votre choix avant de commander.'}</span></p>
+          )}
+          {product.urgentOk === false && (
+            <p className="flex items-start gap-3 rounded-lg border border-burgundy/20 bg-burgundy/5 px-3.5 py-3 text-sm text-ink/75"><Clock size={18} className="flex-shrink-0 text-burgundy" aria-hidden="true" /> <span><span className="font-semibold text-ink">{readyText(product.readyDays) ? `Article ${readyText(product.readyDays)}` : 'Article préparé sur quelques jours'}.</span> Pas de livraison urgente.</span></p>
+          )}
           {(!shop || isDeliverable(shop)) && <div className="flex items-center gap-3 rounded-lg border border-ink/10 bg-cream/50 px-3.5 py-3">
             <Truck size={18} className="flex-shrink-0 text-burgundy" aria-hidden="true" />
             <p className="text-sm leading-snug text-ink/70">
-              <span className="font-semibold text-ink">Livraison dès {DELIVERY.fromFeeLabel}</span>, en {DELIVERY.delay} à {DELIVERY.area}
+              <span className="font-semibold text-ink">Livraison dès {DELIVERY.fromFeeLabel}</span>, {product.urgentOk === false ? 'dès que l’article est prêt,' : `en ${DELIVERY.delay}`} à {DELIVERY.area}
             </p>
           </div>}
           <FreeDeliveryNote product={product} />

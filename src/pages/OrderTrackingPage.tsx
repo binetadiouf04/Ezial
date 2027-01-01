@@ -1,3 +1,4 @@
+import { orderItemName } from '@/lib/productServiceCore';
 import { useEffect, useState } from 'react';
 import { optionsLine } from '@/lib/waistMeasure';
 import { useApp } from '@/store/AppContext';
@@ -153,7 +154,7 @@ export default function OrderTrackingPage({ orderId }: { orderId: string }) {
                   <div key={i} className="flex gap-2.5">
                     <SmartImage src={productPhoto(p, item.variants) || `${import.meta.env.BASE_URL}ezial-fallback.webp`} alt="" className="h-12 w-10 rounded object-cover flex-shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium text-ink line-clamp-1">{p?.name ?? item.productName ?? 'Produit'}</p>
+                      <p className="text-xs font-medium text-ink line-clamp-1">{orderItemName(item.productName, p?.name) ?? 'Produit'}</p>
                       {optionsLine(item.variants, item.waistCm) && (<p className="text-[11px] text-ink/45">{optionsLine(item.variants, item.waistCm)}</p>)}
                       <p className="text-[11px] text-ink/35">Vendu par {shop?.name}</p>
                     </div>

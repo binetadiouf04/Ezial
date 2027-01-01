@@ -3,6 +3,7 @@ import { isRealGoldJewelry, GOLD_JEWELRY_MESSAGE, GOLD_JEWELRY_HINT } from '@/li
 import { allowsCustomColorCombos, addCustomColor, customColorTexts, findSameName, normalizeCustomColor, normalizeVolume, sortVolumes, type MeasureUnit, CUSTOM_COLOR_MAX_LENGTH } from '@/lib/variantValues';
 import { tierDraftError, tiersFromDrafts, type TierDraft } from '@/lib/quantityPriceCore';
 import QuantityPriceEditor from '@/pro/components/QuantityPriceEditor';
+import ProductServiceEditor from '@/pro/components/ProductServiceEditor';
 import { SUPPLIER_NAME_MAX_LENGTH } from '@/lib/supplierName';
 import { parseUnitCost, grossMargin, formatFcfa, formatMargin } from '@/lib/supplierCore';
 import {
@@ -232,6 +233,7 @@ const VALIDATION_FIELD_LABELS: Record<string, string> = {
   promoPrice: 'Prix promo',
   promoEnd: 'Fin de la promo',
   quantityPrices: 'Prix par quantité',
+  urgentOk: 'Livraison en 4 heures',
 };
 
 // Maquillage : les teintes dépendent du type de produit (fond de teint, rouge à
@@ -519,6 +521,10 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
   const [measureUnit, setMeasureUnit] = useState<MeasureUnit>('ml');
   // Prix par quantité (« 3 pour 2 500 »), réglés par la vendeuse.
   const [tierDrafts, setTierDrafts] = useState<TierDraft[]>([]);
+  // Livrable en 4 heures ? (null : pas encore répondu), délai sinon, article offert.
+  const [urgentOk, setUrgentOk] = useState<boolean | null>(null);
+  const [readyDays, setReadyDays] = useState('');
+  const [giftId, setGiftId] = useState('');
   // « Préciser » (facultatif) quand « Autre » est choisi dans une
   // caractéristique descriptive, par identifiant de groupe. Enregistré dans la
   // valeur elle-même : « Autre (turban en wax) » (src/lib/otherOption.ts).
@@ -722,6 +728,9 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
       setOtherDetails(loadedOtherDetails);
       setCrossColorPrint(legacyCrossColorPrint);
       setTierDrafts(data.quantityPrices.map((t, i) => ({ key: `t${i}`, value: t.value ?? '', qty: String(t.qty), price: String(t.price) })));
+      setUrgentOk(data.urgentOk);
+      setReadyDays(data.readyDays ? String(data.readyDays) : '');
+      setGiftId(data.giftProductId ?? '');
 
       if (data.category === 'parfums' && data.subcategory === 'huiles-brumes') {
         setNotesInput((data.descriptiveAttributes['Notes'] ?? []).join(', '));
@@ -1264,6 +1273,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
       else if (base > 0 && promo >= base) e.promoPrice = 'Doit être inférieur au prix de base.';
       if (promoStart && promoEnd && promoStart > promoEnd) e.promoEnd = 'La fin doit suivre le début.';
     }
+    if (urgentOk === null) e.urgentOk = 'Répondez par oui ou par non.';
     if (!isTissus && tierDrafts.some((d) => tierProblem(d))) e.quantityPrices = 'Corrigez les prix par quantité.';
     if (!images.some((img) => img.kind === 'image')) e.images = 'Ajoutez une photo.';
     // Pas de bijoux en or véritable (la base le refuse aussi : règle non contournable).
@@ -1391,11 +1401,11 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
   useEffect(() => { if (existingProductId) draftIdRef.current = existingProductId; }, [existingProductId]);
 
   const draftSig = useMemo(() => draftSignature({
-    categoryId, subId, name, description, price, selections, otherDetails, tierDrafts, notesInput, isHandmade,
+    categoryId, subId, name, description, price, selections, otherDetails, tierDrafts, urgentOk, readyDays, giftId, notesInput, isHandmade,
     priceByOption, isPromo, promoPrice, promoStart, promoEnd, fabricType, saleMode, availabilityStatus,
     comboData, simpleStock, crossColorPrint,
     media: images.map((i) => `${i.key}|${i.previewUrl}|${i.color ?? ''}`),
-  }), [categoryId, subId, name, description, price, selections, otherDetails, tierDrafts, notesInput, isHandmade,
+  }), [categoryId, subId, name, description, price, selections, otherDetails, tierDrafts, urgentOk, readyDays, giftId, notesInput, isHandmade,
     priceByOption, isPromo, promoPrice, promoStart, promoEnd, fabricType, saleMode, availabilityStatus,
     comboData, simpleStock, crossColorPrint, images]);
   const draftMeaningful = hasMeaningfulDraftContent({ name, description, price, mediaCount: images.length });
@@ -1446,6 +1456,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
           saleMode: isTissus ? (saleMode || null) : null,
           availabilityStatus: isTissus ? (availabilityStatus || null) : null,
           quantityPrices: quantityPrices(),
+          urgentOk, readyDays: parseInt(readyDays) || null, giftProductId: giftId || null,
         };
         let id = draftIdRef.current;
         if (!id) {
@@ -1608,6 +1619,7 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
         saleMode: isTissus ? (saleMode || null) : null,
         availabilityStatus: isTissus ? (availabilityStatus || null) : null,
         quantityPrices: quantityPrices(),
+        urgentOk, readyDays: parseInt(readyDays) || null, giftProductId: giftId || null,
       };
 
       if (existingProductId) {
@@ -2675,6 +2687,12 @@ function SellerProductFormInner({ productId, onRestart }: { productId?: string; 
           mixesScents={(selections.senteur ?? []).length > 1}
         />
       )}
+
+      <ProductServiceEditor
+        shopId={sellerSupabaseShopId ?? null} productId={existingProductId ?? null}
+        urgentOk={urgentOk} onUrgentOk={setUrgentOk} readyDays={readyDays} onReadyDays={setReadyDays}
+        giftId={giftId} onGift={setGiftId} error={errors.urgentOk}
+      />
 
       {/* 6bis. Promotion */}
       <div className="card p-5 space-y-4">

@@ -64,7 +64,7 @@ export function resolveImageUrl(storagePath: string): string {
 // internes des boutiques (pin_hash, seller_code, owner_id, téléphone...).
 // Chaque nom ci-dessous existe en production (information_schema vérifié).
 export const PUBLIC_SHOP_COLUMNS = 'id, name, slug, description, neighborhood, address_text, logo_url, cover_url, status, is_official, pickup_enabled, latitude, longitude, created_at';
-export const PUBLIC_PRODUCT_COLUMNS = 'id, slug, shop_id, reference, name, description, category, subcategory, base_price, status, is_promo, promo_price, promo_start, promo_end, descriptive_attributes, created_at, fabric_type, sale_mode, availability_status, quantity_prices';
+export const PUBLIC_PRODUCT_COLUMNS = 'id, slug, shop_id, reference, name, description, category, subcategory, base_price, status, is_promo, promo_price, promo_start, promo_end, descriptive_attributes, created_at, fabric_type, sale_mode, availability_status, quantity_prices, urgent_ok, ready_days, gift_product_id';
 export const PUBLIC_PRODUCT_IMAGE_COLUMNS = 'id, product_id, storage_path, is_primary, sort_order, media_type, thumbnail_storage_path, variant_id, color';
 export const PUBLIC_PRODUCT_VARIANT_COLUMNS = 'id, product_id, attributes, price, stock';
 
@@ -115,6 +115,9 @@ interface ProductRow {
   sale_mode?: string | null;
   availability_status?: string | null;
   quantity_prices?: unknown;
+  urgent_ok?: boolean | null;
+  ready_days?: number | null;
+  gift_product_id?: string | null;
 }
 
 interface ProductImageRow {
@@ -346,6 +349,9 @@ function mapProduct(row: ProductRow, imageRows: ProductImageRow[], variantRows: 
     reviews: [], // no Supabase source (not part of this step's tables)
     variantPrices: variantPricesForProduct(row.id, variantRows),
     quantityPrices: parseQuantityPrices(row.quantity_prices),
+    urgentOk: row.urgent_ok !== false,
+    readyDays: row.ready_days ?? undefined,
+    giftProductId: row.gift_product_id ?? undefined,
     texture: undefined,
     hairMaterial: undefined,
     gender: undefined,

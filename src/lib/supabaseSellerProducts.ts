@@ -141,6 +141,10 @@ export interface CreateProductInput {
   saleMode: string | null;
   availabilityStatus: string | null;
   quantityPrices: QuantityTier[];
+  /** null : la vendeuse n'a pas encore répondu (brouillon). */
+  urgentOk: boolean | null;
+  readyDays: number | null;
+  giftProductId: string | null;
 }
 
 export interface CreateProductResult {
@@ -331,6 +335,10 @@ function failureMessage(reason: string, productId: string, cleanedUp: boolean): 
   return `${reason} Le nettoyage automatique a échoué : un produit partiel (id ${productId}) peut être resté en base. Contactez EZIAL avec cet identifiant.`;
 }
 
+const serviceColumns = (i: { urgentOk: boolean | null; readyDays: number | null; giftProductId: string | null }) => ({
+  urgent_ok: i.urgentOk !== false, ready_days: i.urgentOk === false ? i.readyDays : null, gift_product_id: i.giftProductId,
+});
+
 export async function createProductInSupabase(
   input: CreateProductInput,
 ): Promise<CreateProductResult | CreateProductError> {
@@ -374,6 +382,7 @@ export async function createProductInSupabase(
           sale_mode: input.saleMode,
           availability_status: input.availabilityStatus,
           quantity_prices: input.quantityPrices.length > 0 ? input.quantityPrices : null,
+          ...serviceColumns(input),
         })
         .select('id')
         .single();
@@ -796,6 +805,10 @@ export interface EditableProduct {
   saleMode: string | null;
   availabilityStatus: string | null;
   quantityPrices: QuantityTier[];
+  /** null : la vendeuse n'a pas encore répondu (brouillon). */
+  urgentOk: boolean | null;
+  readyDays: number | null;
+  giftProductId: string | null;
 }
 
 // Scoped to the seller's own shop (like fetchSellerProducts) so editing
@@ -804,7 +817,7 @@ export interface EditableProduct {
 export async function fetchProductForEdit(productId: string, shopId: string): Promise<EditableProduct | null> {
   const { data: row, error } = await supabase
     .from('products')
-    .select('id, shop_id, reference, name, description, category, subcategory, base_price, status, descriptive_attributes, is_promo, promo_price, promo_start, promo_end, fabric_type, sale_mode, availability_status, quantity_prices')
+    .select('id, shop_id, reference, name, description, category, subcategory, base_price, status, descriptive_attributes, is_promo, promo_price, promo_start, promo_end, fabric_type, sale_mode, availability_status, quantity_prices, urgent_ok, ready_days, gift_product_id')
     .eq('id', productId)
     .eq('shop_id', shopId)
     .maybeSingle();
@@ -841,6 +854,9 @@ export async function fetchProductForEdit(productId: string, shopId: string): Pr
     saleMode: (row.sale_mode as string | null) ?? null,
     availabilityStatus: (row.availability_status as string | null) ?? null,
     quantityPrices: parseQuantityPrices(row.quantity_prices),
+    urgentOk: row.urgent_ok !== false,
+    readyDays: (row.ready_days as number | null) ?? null,
+    giftProductId: (row.gift_product_id as string | null) ?? null,
   };
 }
 
@@ -861,6 +877,10 @@ export interface UpdateProductInput {
   saleMode: string | null;
   availabilityStatus: string | null;
   quantityPrices: QuantityTier[];
+  /** null : la vendeuse n'a pas encore répondu (brouillon). */
+  urgentOk: boolean | null;
+  readyDays: number | null;
+  giftProductId: string | null;
 }
 
 // A variant's attributes, as a stable key for matching "the same variant"
@@ -904,6 +924,7 @@ export async function updateProductInSupabase(productId: string, input: UpdatePr
       sale_mode: input.saleMode,
       availability_status: input.availabilityStatus,
       quantity_prices: input.quantityPrices.length > 0 ? input.quantityPrices : null,
+      ...serviceColumns(input),
     })
     .eq('id', productId);
   if (options.onlyIfDraft) productQuery = productQuery.eq('status', 'draft');
