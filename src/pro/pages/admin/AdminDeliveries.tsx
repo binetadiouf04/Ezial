@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useScrollMemory } from '@/lib/useScrollMemory';
 import { usePro } from '../../ProContext';
 import { fetchAdminDeliveries } from '@/lib/supabaseAdminDeliveries';
@@ -10,12 +10,7 @@ import { formatDateTime } from '../../data';
 import UrgentBadge from '@/components/UrgentBadge';
 import { formatDeliveryWish } from '@/lib/deliveryDay';
 import UrgentDeliverySettingsCard from '../../components/UrgentDeliverySettingsCard';
-import AdminPickups from './AdminPickups';
 import { ChevronRight, Loader2, AlertCircle, Camera, RefreshCw } from 'lucide-react';
-import { fetchAdminInternational, type AdminOverview } from '@/lib/supabaseInternational';
-
-// Onglet « International » (Retrait GP) : chargé à la demande, visible seulement si le module est installé.
-const AdminInternational = lazy(() => import('./AdminInternational'));
 
 const PHASE_STYLE: Record<DeliveryPhase, string> = {
   available: 'bg-green-50 text-green-700 border-green-100',
@@ -25,7 +20,8 @@ const PHASE_STYLE: Record<DeliveryPhase, string> = {
   cancelled: 'bg-red-50 text-red-700 border-red-100',
 };
 
-function DakarDeliveries() {
+/** Onglet « Livraisons » de « Livraison et expédition » : les courses des livreurs. */
+export default function AdminDeliveries() {
   const { navigate } = usePro();
   const [deliveries, setDeliveries] = useState<AdminDelivery[]>([]);
   const [loading, setLoading] = useState(true);
@@ -109,60 +105,6 @@ function DakarDeliveries() {
             </button>
           ))}
         </div>
-      )}
-    </div>
-  );
-}
-
-type DeliveriesTab = 'dakar' | 'pickup' | 'international';
-const DELIVERIES_TAB_KEY = 'ezial-admin-livraisons-onglet';
-
-function readDeliveriesTab(): DeliveriesTab {
-  try {
-    const saved = sessionStorage.getItem(DELIVERIES_TAB_KEY);
-    return saved === 'international' || saved === 'pickup' ? saved : 'dakar';
-  } catch {
-    return 'dakar';
-  }
-}
-
-export default function AdminDeliveries({ initialTab }: { initialTab?: DeliveriesTab } = {}) {
-  const [tab, setTab] = useState<DeliveriesTab>(() => initialTab ?? readDeliveriesTab());
-  // undefined = vérification en cours ; null = module International non installé (onglet masqué).
-  const [intl, setIntl] = useState<{ overview?: AdminOverview; error?: string } | null | undefined>(undefined);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchAdminInternational()
-      .then((res) => { if (!cancelled) setIntl(res.supported ? { overview: res.overview, error: res.error } : null); })
-      .catch(() => { if (!cancelled) setIntl(null); });
-    return () => { cancelled = true; };
-  }, []);
-
-  const choose = (t: DeliveriesTab) => {
-    setTab(t);
-    try { sessionStorage.setItem(DELIVERIES_TAB_KEY, t); } catch { /* navigation privée : sans conséquence */ }
-  };
-
-  const shown: DeliveriesTab = tab === 'international' && !intl ? 'dakar' : tab;
-  const tabs: [DeliveriesTab, string][] = [['dakar', 'Dakar'], ['pickup', 'Pick up'], ...(intl ? [['international', 'International'] as [DeliveriesTab, string]] : [])];
-
-  return (
-    <div className="space-y-4">
-      <div className="inline-flex rounded-full border border-line bg-white p-1" role="tablist" aria-label="Type de livraisons">
-        {tabs.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={id === shown} onClick={() => choose(id)}
-            className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${id === shown ? 'bg-burgundy text-white' : 'text-ink/60 hover:text-ink'}`}>
-            {label}
-          </button>
-        ))}
-      </div>
-      {shown === 'pickup' ? <AdminPickups /> : shown === 'international' && intl ? (
-        <Suspense fallback={<div className="card p-10 text-center"><Loader2 size={20} className="mx-auto animate-spin text-ink/30" /></div>}>
-          <AdminInternational initial={intl} />
-        </Suspense>
-      ) : (
-        <DakarDeliveries />
       )}
     </div>
   );
