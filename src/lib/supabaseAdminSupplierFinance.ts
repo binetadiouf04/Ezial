@@ -18,6 +18,8 @@ export interface SupplierFinanceTotals {
   paymentFeesEntered: number;
   logisticsCostsEntered: number;
   supplierRefunds: number;
+  /** Primes données aux livreurs sur la période, déjà déduites de la marge nette. */
+  driverBonuses: number;
   grossMargin: number;
   netMargin: number;
   ordersWithMissingCost: number;
@@ -78,7 +80,7 @@ export async function fetchSupplierFinance(from: string | null, to: string | nul
     deliveryFeesBilled: num(t.deliveryFeesBilled), purchaseCosts: num(t.purchaseCosts), supplierPaid: num(t.supplierPaid),
     supplierRemaining: num(t.supplierRemaining), supplierPendingPayouts: num(t.supplierPendingPayouts),
     paymentFeesEntered: num(t.paymentFeesEntered), logisticsCostsEntered: num(t.logisticsCostsEntered),
-    supplierRefunds: num(t.supplierRefunds), grossMargin: num(t.grossMargin), netMargin: num(t.netMargin),
+    supplierRefunds: num(t.supplierRefunds), driverBonuses: num(t.driverBonuses), grossMargin: num(t.grossMargin), netMargin: num(t.netMargin),
     ordersWithMissingCost: num(t.ordersWithMissingCost), ordersWithoutLogisticsCost: num(t.ordersWithoutLogisticsCost),
     ordersWithoutPaymentFee: num(t.ordersWithoutPaymentFee), netMarginIsPartial: Boolean(t.netMarginIsPartial),
   };

@@ -165,6 +165,7 @@ export default function AdminSupplierFinance() {
               <Card label="Frais de paiement saisis" value={t.paymentFeesEntered} />
               <Card label="Coûts logistiques saisis" value={t.logisticsCostsEntered} />
               <Card label="Remboursements fournisseurs" value={t.supplierRefunds} />
+              <Card label="Primes des livreurs" value={t.driverBonuses} />
               <Card label="Marge brute" value={t.grossMargin} />
               <Card label={t.netMarginIsPartial ? 'Marge nette (partielle)' : 'Marge nette'} value={t.netMargin} />
             </div>
