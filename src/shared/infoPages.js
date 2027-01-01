@@ -581,7 +581,7 @@ Les conditions applicables sont détaillées dans la [politique de retours, d’
 - Des frais de retour de ${RETURN_FEE_LABEL} sont retirés du remboursement, sauf si Ezial constate que l’erreur vient d’Ezial ou de la boutique.
 - Le remboursement est envoyé une fois l’article récupéré par le livreur.
 - Un parfum est repris seulement s’il n’est pas ouvert, sauf erreur d’Ezial ou de la boutique.
-- Par hygiène, les cosmétiques et la lingerie ne sont ni repris ni échangés, sauf erreur d’Ezial ou de la boutique. Cette règle est indiquée sur la fiche de chaque article concerné.
+- Par hygiène, les cosmétiques et la lingerie ne sont ni repris ni échangés, sauf erreur d’Ezial ou de la boutique.
 
 Les droits légaux du consommateur prévalent sur toute condition commerciale contraire.
 
@@ -712,7 +712,7 @@ Ce délai constitue une recommandation de service. Il ne supprime pas les droits
 
 ## Cosmétiques et lingerie : peut-on les rendre ?
 
-Non. Par hygiène, les cosmétiques et la lingerie ne sont ni repris ni échangés, sauf si l’erreur vient d’Ezial ou de la boutique : mauvais article, mauvaise taille ou couleur envoyée, article abîmé. Cette règle est indiquée sur la fiche de chaque article concerné. Les appareils de beauté et les pyjamas suivent les règles habituelles.
+Non. Par hygiène, les cosmétiques et la lingerie ne sont ni repris ni échangés, sauf si l’erreur vient d’Ezial ou de la boutique : mauvais article, mauvaise taille ou couleur envoyée, article abîmé. Les appareils de beauté et les pyjamas suivent les règles habituelles.
 
 ## Peut-on rendre un parfum ?
 

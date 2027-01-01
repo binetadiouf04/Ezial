@@ -34,10 +34,10 @@ test('mêmes règles dans la politique de retours, la FAQ et les CGV', () => {
   }
 });
 
-test('cosmétiques et lingerie : ni repris ni échangés, annoncé sur la fiche et dans les règles', () => {
+test('cosmétiques et lingerie : ni repris ni échangés, dit dans les règles et la demande de retour, jamais sur la fiche produit', () => {
   for (const [c, s] of [['beaute', 'maquillage'], ['beaute', 'skincare'], ['lingerie', 'soutiens-gorge'], ['lingerie', 'slips-culottes'], ['enfants', 'cosmetiques']]) assert.equal(isFinalSale(c, s), true, `${c}/${s}`);
   for (const [c, s] of [['beaute', 'appareils-beaute'], ['lingerie', 'pyjamas'], ['vetements', 'femme'], ['enfants', 'habits-filles'], ['parfums', 'parfums']]) assert.equal(isFinalSale(c, s), false, `${c}/${s}`);
-  assert.match(read('../pages/ProductPage.tsx'), /isFinalSale\(product\.category, product\.subcategory\)/);
+  assert.doesNotMatch(read('../pages/ProductPage.tsx'), /returnRules|Ni repris|pas ouvert/);
   for (const slug of ['retours', 'centre-aide', 'conditions-generales']) assert.match(page(slug), /cosmétiques et la lingerie ne sont ni repris ni échangés/, slug);
 });
 
