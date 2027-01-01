@@ -437,6 +437,7 @@ export default function ProductPage({ productId }: { productId: string }) {
             )}
           </div>
           <PriceDisplay price={dynamicPrice.price} oldPrice={dynamicPrice.oldPrice ?? product.oldPrice} size="lg" />
+          <QuantityPriceNote product={product} selected={variants} />
           {product.saleMode && <p className="-mt-3 text-xs text-ink/50">{formatFCFA(dynamicPrice.price)} / {fabricSaleModeUnit[product.saleMode]}</p>}
           {product.availabilityStatus && (
             <span className="inline-flex w-fit items-center gap-1 rounded-md bg-burgundy/10 px-2.5 py-1 text-xs font-semibold text-burgundy">
@@ -551,7 +552,6 @@ export default function ProductPage({ productId }: { productId: string }) {
             </p>
           </div>}
           <FreeDeliveryNote product={product} />
-          <QuantityPriceNote product={product} selected={variants} />
           <LotOfferNote product={{ id: product.id, shopId: product.shopId, category: product.category, subcategory: product.subcategory, price: product.price }} />
           {product.pickup && (
             <div className="rounded-lg border border-ink/10 px-3.5 py-3">

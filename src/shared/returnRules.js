@@ -4,7 +4,7 @@
 export const RETURN_FEE_FCFA = 1000;
 export const RETURN_FEE_LABEL = '1 000 FCFA';
 /** Les demandes faites avant cette date gardent l'ancienne règle (sans frais de retour). */
-export const RETURN_FEE_SINCE = '2027-01-02T00:00:00Z';
+export const RETURN_FEE_SINCE = '2027-01-01T20:00:00Z';
 
 export const RETURN_RULES = [
   { title: 'La livraison n’est pas remboursée', text: 'Dans tous les cas : le livreur s’est déplacé.' },

@@ -12,8 +12,8 @@ export default function QuantityPriceEditor({ drafts, onChange, values, problem,
     <div className="card space-y-4 p-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-ink">Prix par quantité</h2>
-          <p className="mt-0.5 text-xs text-ink/55">Exemple : 3 pour 2 500 FCFA, 12 pour 9 500 FCFA.</p>
+          <h2 className="text-sm font-semibold text-ink">Moins cher par quantité ?</h2>
+          <p className="mt-0.5 text-xs text-ink/55">Facultatif. Exemple : 1 à 1 000 FCFA, 3 pour 2 500, 12 pour 9 500. Vos clientes le voient sous le prix.</p>
         </div>
         <button
           type="button" role="switch" aria-checked={on} aria-label="Vendre moins cher par quantité"

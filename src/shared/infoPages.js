@@ -23,8 +23,8 @@ import {
 import { parseMarkdown } from './markdown.js';
 import { SELLER_RULES_MARKDOWN, SELLER_RULES_HREF, SELLER_RULES_UPDATED, SELLER_RULES_VERSION } from './sellerRules.js';
 
-const LEGAL_UPDATED = '2 janvier 2027';
-const LEGAL_UPDATED_ISO = '2027-01-02';
+const LEGAL_UPDATED = '1er janvier 2027';
+const LEGAL_UPDATED_ISO = '2027-01-01';
 // Pages modifiées pour la politique de résiliation des abonnements vendeurs.
 const SUBSCRIPTION_POLICY_UPDATED = '8 novembre 2026';
 const SUBSCRIPTION_POLICY_UPDATED_ISO = '2026-11-08';
