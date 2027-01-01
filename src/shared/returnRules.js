@@ -11,6 +11,7 @@ export const RETURN_RULES = [
   { title: `${RETURN_FEE_LABEL} de frais de retour`, text: 'Un livreur revient chercher l’article. Ces frais sont retirés de votre remboursement.' },
   { title: 'Pas de frais de retour si l’erreur vient de nous', text: 'Mauvais article, mauvaise taille ou couleur envoyée, article abîmé : Ezial vérifie.' },
   { title: 'Cosmétiques et lingerie : ni repris ni échangés', text: 'Sauf si l’erreur vient de nous.' },
+  { title: 'Parfums : repris s’ils ne sont pas ouverts', text: 'Un parfum ouvert n’est pas repris, sauf si l’erreur vient de nous.' },
   { title: 'Remboursement après récupération', text: 'L’argent part une fois l’article récupéré par le livreur.' },
 ];
 
@@ -29,6 +30,10 @@ export function isFinalSale(category, subcategory) {
   if (category === 'beaute') return subcategory !== 'appareils-beaute';
   if (category === 'lingerie') return subcategory !== 'pyjamas';
   return category === 'enfants' && subcategory === 'cosmetiques';
+}
+/** Parfums, huiles, brumes et encens : repris seulement s'ils ne sont pas ouverts, sauf erreur de notre part. */
+export function isUnopenedOnly(category) {
+  return category === 'parfums';
 }
 export const FINAL_SALE_TITLE = 'Ni repris ni échangé';
 export const FINAL_SALE_TEXT = 'Par hygiène, les cosmétiques et la lingerie ne sont ni repris ni échangés, sauf si l’erreur vient de nous.';

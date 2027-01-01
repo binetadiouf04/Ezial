@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { X, RotateCcw, AlertTriangle, Camera } from 'lucide-react';
 import { getShop } from '@/data/shops';
 import { useApp } from '@/store/AppContext';
-import { FINAL_SALE_TEXT, isFinalSale, isOurFault, RETURN_RULES } from '@/shared/returnRules';
+import { FINAL_SALE_TEXT, isFinalSale, isOurFault, isUnopenedOnly, RETURN_RULES } from '@/shared/returnRules';
 import { createOrderClaim, type ClaimType, type DesiredSolution } from '@/lib/supabaseClaims';
 import type { Order } from '@/store/AppContext';
 
@@ -39,6 +39,7 @@ export default function ClaimModal({
   const [motif, setMotif] = useState<string | null>(null);
   const { catalogProducts } = useApp();
   const [accepted, setAccepted] = useState(false);
+  const [unopened, setUnopened] = useState(false);
   const [solution, setSolution] = useState<DesiredSolution | null>(null);
   const [details, setDetails] = useState('');
   const [photos, setPhotos] = useState<File[]>([]);
@@ -59,10 +60,12 @@ export default function ClaimModal({
   const hasFinalSale = concerned.some((it) => { const p = catalogProducts.find((c) => c.id === it.productId); return p ? isFinalSale(p.category, p.subcategory) : false; });
   const finalSale = hasFinalSale && motif !== null && !isOurFault(motif) && motif !== 'Autre problème';
   const mixed = finalSale && !orderItemId && concerned.length > 1;
-  const canSubmit = Boolean(!finalSale && orderShopId && motif && solution && (!showRules || accepted));
+  // Parfum : la cliente confirme qu'il n'est pas ouvert, sauf erreur de notre part.
+  const askUnopened = motif !== null && !isOurFault(motif) && motif !== 'Autre problème' && concerned.some((it) => isUnopenedOnly(catalogProducts.find((c) => c.id === it.productId)?.category));
+  const canSubmit = Boolean(!finalSale && (!askUnopened || unopened) && orderShopId && motif && solution && (!showRules || accepted));
 
   const submit = async () => {
-    if (!orderShopId || !motif || !solution || (showRules && !accepted)) { setError('Merci de compléter les champs ci-dessus.'); return; }
+    if (!orderShopId || !motif || !solution || (showRules && !accepted) || (askUnopened && !unopened)) { setError('Merci de compléter les champs ci-dessus.'); return; }
     setError('');
     setSubmitting(true);
     const result = await createOrderClaim({
@@ -206,6 +209,12 @@ export default function ClaimModal({
             )}
 
             {claimType !== 'retour_echange' && showRules && rules}
+            {askUnopened && !finalSale && (
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-ink">
+                <input type="checkbox" className="h-5 w-5 flex-shrink-0 rounded border-ink/30 text-burgundy focus:ring-burgundy/30" checked={unopened} onChange={(e) => setUnopened(e.target.checked)} />
+                Le parfum n’a pas été ouvert.
+              </label>
+            )}
             {showRules && (
               <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-ink">
                 <input type="checkbox" className="h-5 w-5 flex-shrink-0 rounded border-ink/30 text-burgundy focus:ring-burgundy/30" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
