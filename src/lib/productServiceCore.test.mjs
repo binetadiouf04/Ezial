@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cartGifts, giftOf, orderItemName, readyText, slowItems } from './productServiceCore.ts';
+import { cartGifts, giftOf, MAX_READY_DAYS, orderItemName, readyText, slowItems } from './productServiceCore.ts';
 import { isNormalDeliveryDay, normalDeliveryDays } from './deliveryDay.ts';
 
 const p = (id, extra = {}) => ({ id, shopId: 's', name: id, stock: 5, ...extra });
@@ -27,6 +27,7 @@ test('cadeau : même boutique, en stock, un seul par commande', () => {
 
 test('serveur : urgence et jour refusés avant le délai ; cadeau à 0 F, jamais bloquant, jamais un arrêt de plus', () => {
   const sql = readFileSync(new URL('../../docs/sql/cadeau-et-delai.sql', import.meta.url), 'utf8');
+  assert.equal(MAX_READY_DAYS, 5); assert.match(sql, /ready_days between 1 and 5\)/);
   assert.match(sql, /Livraison urgente impossible avec/); assert.match(sql, /order_is_collab\(p_order_id\) then return 0/);
   assert.match(sql, /coalesce\(v\.attributes, '\{\}'::jsonb\), 1, 0, 0, 0, 0, 0, 0\)/);
   assert.match(sql, /arrêt supplémentaire/); assert.match(sql, /exception when others then\s+perform ezial_private\.audit/);
