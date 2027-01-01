@@ -27,6 +27,10 @@ export interface Product {
   variantPrices?: VariantPrice[];
   // Prix de lot réglés par la vendeuse (« 3 pour 2 500 ») ; calcul : src/lib/quantityPriceCore.ts.
   quantityPrices?: QuantityTier[];
+  // « Livrable en 4 heures ? » (faux : pas de livraison urgente), délai en jours, article offert (src/lib/productServiceCore.ts).
+  urgentOk?: boolean;
+  readyDays?: number;
+  giftProductId?: string;
   texture?: string;
   hairMaterial?: string;
   gender?: 'femme' | 'homme';

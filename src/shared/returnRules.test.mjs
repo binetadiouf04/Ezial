@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { RETURN_FEE_FCFA, RETURN_FEE_LABEL, RETURN_RULES, suggestedReturnFee } from './returnRules.js';
+import { isFinalSale, RETURN_FEE_FCFA, RETURN_FEE_LABEL, RETURN_RULES, suggestedReturnFee } from './returnRules.js';
 import { getInfoPage } from './infoPages.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -19,8 +19,9 @@ test('frais de retour : 1 000 F, sauf erreur de notre part ou demande antérieur
 test('les règles sont dites avant la demande, et la cliente les accepte', () => {
   const modal = read('../components/ClaimModal.tsx');
   assert.match(modal, /RETURN_RULES\.map/); assert.match(modal, /J’ai compris et j’accepte/);
-  assert.match(modal, /orderShopId && motif && solution && \(!showRules \|\| accepted\)/);
-  assert.equal(RETURN_RULES.length, 4);
+  assert.match(modal, /!finalSale && orderShopId && motif && solution && \(!showRules \|\| accepted\)/);
+  assert.equal(RETURN_RULES.length, 5);
+  assert.match(modal, /canSubmit = Boolean\(!finalSale/);
 });
 
 test('mêmes règles dans la politique de retours, la FAQ et les CGV', () => {
@@ -31,4 +32,11 @@ test('mêmes règles dans la politique de retours, la FAQ et les CGV', () => {
     assert.match(text, /livraison (payés )?[^.]*ne sont (pas|jamais) remboursés/i, `${slug} : livraison`);
     assert.match(text, /récupéré/, `${slug} : récupération`);
   }
+});
+
+test('cosmétiques et lingerie : ni repris ni échangés, annoncé sur la fiche et dans les règles', () => {
+  for (const [c, s] of [['beaute', 'maquillage'], ['beaute', 'skincare'], ['lingerie', 'soutiens-gorge'], ['lingerie', 'slips-culottes'], ['enfants', 'cosmetiques']]) assert.equal(isFinalSale(c, s), true, `${c}/${s}`);
+  for (const [c, s] of [['beaute', 'appareils-beaute'], ['lingerie', 'pyjamas'], ['vetements', 'femme'], ['enfants', 'habits-filles'], ['parfums', 'parfums']]) assert.equal(isFinalSale(c, s), false, `${c}/${s}`);
+  assert.match(read('../pages/ProductPage.tsx'), /isFinalSale\(product\.category, product\.subcategory\)/);
+  for (const slug of ['retours', 'centre-aide', 'conditions-generales']) assert.match(page(slug), /cosmétiques et la lingerie ne sont ni repris ni échangés/, slug);
 });

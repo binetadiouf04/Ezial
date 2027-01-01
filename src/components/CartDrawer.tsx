@@ -1,3 +1,5 @@
+import GiftNote from '@/components/GiftNote';
+import { cartGifts } from '@/lib/productServiceCore';
 import { optionTitle } from '@/lib/variantValues';
 import OrderToPay from './OrderToPay';
 import { X, ShoppingBag, Plus, Minus, Trash2 } from 'lucide-react';
@@ -96,6 +98,7 @@ export default function CartDrawer() {
               })}
             </div>
             <div className="border-t border-line px-5 py-4 space-y-3">
+              {cartGifts(cart, catalogProducts).map((g) => <GiftNote key={g.id} gift={g} />)}
               {cartLotDiscount > 0 && <div className="flex justify-between gap-3 text-sm text-green-700"><span>Prix par quantité</span><span className="font-medium">-{formatFCFA(cartLotDiscount)}</span></div>}
               <div className="flex items-center justify-between"><span className="text-sm text-ink/60">Sous-total</span><span className="text-base font-semibold text-ink">{formatFCFA(cartSubtotal)}</span></div>
               <p className="text-xs text-ink/45">Hors livraison.</p>

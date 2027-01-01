@@ -1,3 +1,5 @@
+import GiftNote from '@/components/GiftNote';
+import { cartGifts } from '@/lib/productServiceCore';
 import { optionTitle } from '@/lib/variantValues';
 import OrderToPay from '@/components/OrderToPay';
 import { useEffect, useRef } from 'react';
@@ -162,6 +164,7 @@ export default function CartPage() {
           <div className="lg:sticky lg:top-[90px] lg:self-start">
             <div className="card p-5 space-y-3">
               <h2 className="font-display text-lg font-semibold">Récapitulatif</h2>
+              {cartGifts(cart, catalogProducts).map((g) => <GiftNote key={g.id} gift={g} />)}
               <div className="flex justify-between text-sm"><span className="text-ink/60">Sous-total</span><span className="font-medium text-ink">{formatFCFA(cartSubtotal + cartLotDiscount)}</span></div>
               {cartLotDiscount > 0 && <div className="flex justify-between gap-3 text-sm text-green-700"><span>Prix par quantité</span><span className="font-medium">-{formatFCFA(cartLotDiscount)}</span></div>}
               <div className="flex justify-between text-sm"><span className="text-ink/60">Livraison</span><span className="text-ink/50">À l'étape suivante</span></div>

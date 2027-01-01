@@ -1,3 +1,5 @@
+import GiftNote from '@/components/GiftNote';
+import { cartGifts, orderItemName, readyText, slowItems } from '@/lib/productServiceCore';
 import { trackCommerce } from '@/lib/tracking';
 import { linesToTrackItems } from '@/lib/trackingItems';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -448,6 +450,10 @@ export default function CheckoutPage() {
   const getShopFulfillment = (shopId: string): 'delivery' | 'pickup' => (isGp ? 'delivery' : shopReception(shopsInCart.find((s) => s.id === shopId), shopFulfillments[shopId]));
 
   const hasDeliveryShops = !isGp && shopsInCart.some((s) => getShopFulfillment(s.id) === 'delivery');
+  // Articles à préparer sur plusieurs jours : pas de livraison urgente, et premier jour proposé selon leur délai.
+  const slow = slowItems(cart.filter((i) => getShopFulfillment(i.shopId) === 'delivery').map((i) => catalogProducts.find((p) => p.id === i.productId)));
+  const urgentOffer = slow.names.length > 0 ? null : urgentOptions;
+  const slowNote = slow.names.length > 0 && hasDeliveryShops ? `${slow.names.join(', ')} : ${slow.readyDays > 1 ? readyText(slow.readyDays) : 'préparation sur quelques jours'}.` : '';
 
   // « Comment recevoir votre commande ? » : le retrait n'apparaît que si la boutique l'accepte.
   const reception = receptionOptions(shopsInCart);
@@ -478,8 +484,8 @@ export default function CheckoutPage() {
   // Elle est plafonnée aux frais de livraison : le supplément urgent n'est jamais offert.
   const deliveryDiscount = hasDeliveryShops && deliveryFeeKnown ? Math.min(appliedPromo?.deliveryDiscount ?? 0, estimatedDeliveryFee) : 0;
   // Urgence seulement avec au moins une boutique livrée (jamais pour un retrait seul).
-  const urgentActive = urgent && hasDeliveryShops && urgentOptions !== null;
-  const estimatedUrgentFee = urgentActive && urgentOptions ? urgentOptions.fee : 0;
+  const urgentActive = urgent && hasDeliveryShops && urgentOffer !== null;
+  const estimatedUrgentFee = urgentActive && urgentOffer ? urgentOffer.fee : 0;
   const estimatedTotal = Math.max(0, cartSubtotal + estimatedDeliveryFee + estimatedUrgentFee - promoDiscount - deliveryDiscount);
   // Retrait GP : produits − remises + frais d'expédition calculés par le serveur (jamais de frais Dakar).
   // Code de test interne : expédition Retrait GP offerte (la base fait de même dans create_international_order).
@@ -494,10 +500,10 @@ export default function CheckoutPage() {
   const intlBlock = isGp ? intl.blockReason : null;
   const todayDakar = new Date().toISOString().slice(0, 10); // Dakar = UTC toute l'année
   const urgentDayLabel = (date: string) => (date === todayDakar ? `Aujourd'hui (${formatDeliveryDay(date)})` : formatDeliveryDay(date));
-  const urgentDay = urgentOptions?.days.find((d) => d.date === preference.date) ?? null;
+  const urgentDay = urgentOffer?.days.find((d) => d.date === preference.date) ?? null;
 
   const chooseUrgent = () => {
-    const first = firstUrgentChoice(urgentOptions);
+    const first = firstUrgentChoice(urgentOffer);
     if (!first) return;
     setUrgent(true);
     setPreference({ type: 'preferred', ...first });
@@ -585,13 +591,13 @@ export default function CheckoutPage() {
       if (!giftRecipientName.trim()) e.giftRecipientName = REQUIRED_FIELD;
       if (!giftRecipientPhone.trim()) e.giftRecipientPhone = REQUIRED_FIELD;
     }
-    if (urgentActive && !isUrgentChoiceOffered(urgentOptions, preference.date, preference.window)) {
+    if (urgentActive && !isUrgentChoiceOffered(urgentOffer, preference.date, preference.window)) {
       e.urgent = 'Créneau plus disponible : choisissez-en un autre.';
     }
     // Page restée ouverte après minuit : le jour choisi n'est plus proposé.
-    if (hasDeliveryShops && preference.type === 'preferred' && !urgentActive && !isNormalDeliveryDay(preference.date)) {
+    if (hasDeliveryShops && preference.type === 'preferred' && !urgentActive && !isNormalDeliveryDay(preference.date, undefined, slow.readyDays)) {
       e.day = 'Ce jour n’est plus disponible : choisissez-en un autre.';
-      setPreference({ ...preference, date: normalDeliveryDays()[0] });
+      setPreference({ ...preference, date: normalDeliveryDays(undefined, undefined, slow.readyDays)[0] });
     }
     setErrors(e);
     showErrors(e);
@@ -669,7 +675,7 @@ export default function CheckoutPage() {
         waistCm: normalizeStoredWaist(it.waist_cm),
         // Snapshotted now, from the live catalog, so this line still shows
         // its real name later even if the product is archived by then.
-        productName: catalogProducts.find((cp) => cp.id === it.product_id)?.name,
+        productName: orderItemName(it.product_name, catalogProducts.find((cp) => cp.id === it.product_id)?.name),
       })),
       subtotal: result.order.products_subtotal,
       discount: result.order.discount_amount ?? 0,
@@ -1179,7 +1185,7 @@ export default function CheckoutPage() {
                       <span className="text-sm font-medium text-ink">Dès que possible</span>
                       <Radio active={preference.type === 'none'} />
                     </button>
-                    <button onClick={() => { setUrgent(false); setPreference({ type: 'preferred', date: normalDeliveryDays()[0], window: deliveryWindows[0] }); }} className={`opt-row items-center ${preference.type === 'preferred' && !urgentActive ? 'opt-row-active' : ''}`}>
+                    <button onClick={() => { setUrgent(false); setPreference({ type: 'preferred', date: normalDeliveryDays(undefined, undefined, slow.readyDays)[0], window: deliveryWindows[0] }); }} className={`opt-row items-center ${preference.type === 'preferred' && !urgentActive ? 'opt-row-active' : ''}`}>
                       <Clock size={16} className={preference.type === 'preferred' && !urgentActive ? 'text-burgundy' : 'text-ink/40'} />
                       <span className="text-left">
                         <span className="block text-sm font-medium text-ink">Créneau souhaité</span>
@@ -1187,18 +1193,21 @@ export default function CheckoutPage() {
                       </span>
                       <Radio active={preference.type === 'preferred' && !urgentActive} />
                     </button>
-                    {urgentOptions && (
+                    {urgentOffer && (
                       <button onClick={chooseUrgent} className={`opt-row items-center sm:col-span-2 ${urgentActive ? 'opt-row-active' : ''}`}>
                         <Zap size={16} className={urgentActive ? 'text-burgundy' : 'text-ink/40'} />
                         <span className="text-left">
-                          <span className="block text-sm font-medium text-ink">Livraison urgente <span className="font-normal text-ink/55">(+{formatFCFA(urgentOptions.fee)})</span></span>
+                          <span className="block text-sm font-medium text-ink">Livraison urgente <span className="font-normal text-ink/55">(+{formatFCFA(urgentOffer.fee)})</span></span>
                           <span className="block text-xs text-ink/55">Prioritaire, au créneau choisi</span>
                         </span>
                         <Radio active={urgentActive} />
                       </button>
                     )}
                   </div>
-                  {urgentActive && urgentOptions && (
+                  {slowNote && urgentOptions && (
+                    <p className="rounded-xl bg-burgundy/5 px-4 py-3 text-sm text-ink/80"><span className="font-semibold text-burgundy">Livraison urgente impossible pour cette commande.</span> {slowNote}</p>
+                  )}
+                  {urgentActive && urgentOffer && (
                     <div data-field="urgent" className="fade-in space-y-3">
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
@@ -1208,11 +1217,11 @@ export default function CheckoutPage() {
                               className="co-input appearance-none pr-10"
                               value={preference.date}
                               onChange={(e) => {
-                                const day = urgentOptions.days.find((d) => d.date === e.target.value);
+                                const day = urgentOffer.days.find((d) => d.date === e.target.value);
                                 if (day) setPreference({ type: 'preferred', date: day.date, window: day.slots[0].label });
                               }}
                             >
-                              {urgentOptions.days.map((d) => <option key={d.date} value={d.date}>{urgentDayLabel(d.date)}</option>)}
+                              {urgentOffer.days.map((d) => <option key={d.date} value={d.date}>{urgentDayLabel(d.date)}</option>)}
                             </select>
                             <ChevronDown size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink/45" aria-hidden="true" />
                           </div>
@@ -1238,7 +1247,7 @@ export default function CheckoutPage() {
                           {/* Liste et non calendrier : sur iPhone, le calendrier laissait choisir aujourd'hui ou un jour passé. */}
                           <div className="relative">
                             <select className="co-input appearance-none pr-10" value={preference.date} onChange={(e) => { setPreference({ ...preference, date: e.target.value }); setErrors((prev) => { const next = { ...prev }; delete next.day; return next; }); }}>
-                              {normalDeliveryDays().map((d) => <option key={d} value={d}>{normalDayLabel(d)}</option>)}
+                              {normalDeliveryDays(undefined, undefined, slow.readyDays).map((d) => <option key={d} value={d}>{normalDayLabel(d)}</option>)}
                             </select>
                             <ChevronDown size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink/45" aria-hidden="true" />
                           </div>
@@ -1257,7 +1266,7 @@ export default function CheckoutPage() {
                       {/* L'heure gratuite reste (les clientes travaillent) mais doit se lire comme un souhait (30 déc. 2026). */}
                       <p className="rounded-xl bg-cream px-4 py-3 text-sm text-ink/75">
                         <span className="font-semibold text-ink">C’est un souhait, pas une heure garantie.</span> Le livreur vous appelle avant de passer.
-                        {urgentOptions && <> Pour être prioritaire à l’heure choisie : livraison urgente (+{formatFCFA(urgentOptions.fee)}).</>}
+                        {urgentOffer && <> Pour être prioritaire à l’heure choisie : livraison urgente (+{formatFCFA(urgentOffer.fee)}).</>}
                       </p>
                     </div>
                   )}
@@ -1309,7 +1318,7 @@ export default function CheckoutPage() {
                   dans la colonne de droite. */}
               <div className="space-y-4 rounded-lg border border-ink/15 p-4 lg:hidden">
                 <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><FileText size={17} className="text-burgundy" aria-hidden="true" /> Récapitulatif</h3>
-                <div className="space-y-4">{summaryLines}</div>
+                <div className="space-y-4">{summaryLines}{cartGifts(cart, catalogProducts).map((g) => <GiftNote key={g.id} gift={g} />)}</div>
                 <div className="border-t border-ink/10 pt-4">{summaryTotals}</div>
               </div>
 
@@ -1435,7 +1444,7 @@ export default function CheckoutPage() {
         <aside className="hidden lg:block lg:sticky lg:top-[90px] lg:self-start">
           <div className="space-y-5 rounded-lg border border-ink/15 bg-cream/40 p-6">
             <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink"><FileText size={17} className="text-burgundy" aria-hidden="true" /> Récapitulatif</h3>
-            <div className="max-h-72 space-y-4 overflow-y-auto pr-1">{summaryLines}</div>
+            <div className="max-h-72 space-y-4 overflow-y-auto pr-1">{summaryLines}{cartGifts(cart, catalogProducts).map((g) => <GiftNote key={g.id} gift={g} />)}</div>
             <div className="border-t border-ink/10 pt-5">{summaryTotals}</div>
           </div>
         </aside>

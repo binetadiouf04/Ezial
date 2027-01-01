@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { X, RotateCcw, AlertTriangle, Camera } from 'lucide-react';
 import { getShop } from '@/data/shops';
-import { RETURN_RULES } from '@/shared/returnRules';
+import { useApp } from '@/store/AppContext';
+import { FINAL_SALE_TEXT, isFinalSale, isOurFault, RETURN_RULES } from '@/shared/returnRules';
 import { createOrderClaim, type ClaimType, type DesiredSolution } from '@/lib/supabaseClaims';
 import type { Order } from '@/store/AppContext';
 
@@ -36,6 +37,7 @@ export default function ClaimModal({
   const [orderShopId, setOrderShopId] = useState<string | null>(shopOptions.length === 1 ? shopOptions[0].orderShopId ?? null : null);
   const [orderItemId, setOrderItemId] = useState<string | null>(null);
   const [motif, setMotif] = useState<string | null>(null);
+  const { catalogProducts } = useApp();
   const [accepted, setAccepted] = useState(false);
   const [solution, setSolution] = useState<DesiredSolution | null>(null);
   const [details, setDetails] = useState('');
@@ -52,7 +54,12 @@ export default function ClaimModal({
 
   // Règles de retour, lues et acceptées avant l'envoi (rien à rendre quand la commande n'est jamais arrivée).
   const showRules = claimType === 'retour_echange' || (motif !== null && motif !== 'Commande non reçue');
-  const canSubmit = Boolean(orderShopId && motif && solution && (!showRules || accepted));
+  // Cosmétiques et lingerie : retour possible seulement si l'erreur vient de nous. Commande mélangée : il faut désigner l'article.
+  const concerned = orderItemId ? itemsForShop.filter((it) => it.orderItemId === orderItemId) : itemsForShop;
+  const hasFinalSale = concerned.some((it) => { const p = catalogProducts.find((c) => c.id === it.productId); return p ? isFinalSale(p.category, p.subcategory) : false; });
+  const finalSale = hasFinalSale && motif !== null && !isOurFault(motif) && motif !== 'Autre problème';
+  const mixed = finalSale && !orderItemId && concerned.length > 1;
+  const canSubmit = Boolean(!finalSale && orderShopId && motif && solution && (!showRules || accepted));
 
   const submit = async () => {
     if (!orderShopId || !motif || !solution || (showRules && !accepted)) { setError('Merci de compléter les champs ci-dessus.'); return; }
@@ -204,6 +211,12 @@ export default function ClaimModal({
                 <input type="checkbox" className="h-5 w-5 flex-shrink-0 rounded border-ink/30 text-burgundy focus:ring-burgundy/30" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
                 J’ai compris et j’accepte ces règles.
               </label>
+            )}
+
+            {finalSale && (
+              <p role="alert" className="rounded-lg border border-burgundy/25 bg-burgundy/5 p-3 text-sm text-burgundy">
+                {FINAL_SALE_TEXT} {mixed ? 'Choisissez ci-dessus l’article à rendre.' : 'Si vous avez reçu le mauvais article ou un article abîmé, choisissez ce motif.'}
+              </p>
             )}
 
             {error && <p className="text-sm text-burgundy">{error}</p>}
