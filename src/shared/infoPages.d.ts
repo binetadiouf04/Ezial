@@ -2,7 +2,7 @@ import type { MarkdownHeading } from './markdown';
 
 /** Icon names understood by the React renderer (ignored by the static build). */
 export type InfoIcon =
-  | 'truck' | 'store' | 'cart' | 'bag' | 'smartphone' | 'package' | 'mail' | 'phone' | 'map' | 'gift'
+  | 'truck' | 'store' | 'cart' | 'bag' | 'smartphone' | 'package' | 'mail' | 'message' | 'map' | 'gift'
   | 'shield' | 'help' | 'shirt' | 'footprints' | 'gem' | 'sparkles' | 'spray' | 'heart' | 'scissors';
 
 export interface InfoCard {

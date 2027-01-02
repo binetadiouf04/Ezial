@@ -7,12 +7,20 @@ import { isNormalDeliveryDay, normalDeliveryDays } from './deliveryDay.ts';
 const p = (id, extra = {}) => ({ id, shopId: 's', name: id, stock: 5, ...extra });
 
 test('délai : un seul article lent bloque l’urgence et repousse le premier jour', () => {
-  assert.deepEqual(slowItems([p('a'), p('b')]), { names: [], readyDays: 1 });
-  assert.deepEqual(slowItems([p('a'), p('b', { urgentOk: false, readyDays: 3 }), p('c', { urgentOk: false }), undefined]), { names: ['b', 'c'], readyDays: 3 });
+  assert.deepEqual(slowItems([p('a'), p('b')]), { names: [], readyDays: 1, text: '' });
+  assert.deepEqual(slowItems([p('a'), p('b', { urgentOk: false, readyDays: 3 }), p('c', { urgentOk: false }), undefined]), { names: ['b', 'c'], readyDays: 3, text: 'prêt sous 3 jours' });
   assert.equal(readyText(1), 'prêt sous 1 jour'); assert.equal(readyText(4), 'prêt sous 4 jours'); assert.equal(readyText(null), '');
   const now = Date.parse('2027-01-01T12:00:00Z');
   assert.equal(normalDeliveryDays(now)[0], '2027-01-02'); assert.equal(normalDeliveryDays(now, 30, 3)[0], '2027-01-04');
   assert.equal(isNormalDeliveryDay('2027-01-02', now, 3), false); assert.equal(isNormalDeliveryDay('2027-01-04', now, 3), true);
+});
+
+test('délai de préparation : dit à l’étape livraison seulement, jamais sur la fiche produit', () => {
+  assert.equal(slowItems([p('a', { urgentOk: false, readyDays: 1 })]).text, 'prêt sous 1 jour');
+  assert.equal(slowItems([p('a', { urgentOk: false })]).text, '');
+  const read = (f) => readFileSync(new URL(`../pages/${f}`, import.meta.url), 'utf8');
+  assert.doesNotMatch(read('ProductPage.tsx'), /readyText|Pas de livraison urgente/);
+  assert.match(read('CheckoutPage.tsx'), /Livraison urgente impossible pour cette commande/);
 });
 
 test('cadeau : même boutique, en stock, un seul par commande', () => {

@@ -12,7 +12,7 @@ import { CONTACT, SOCIAL_LINKS } from '@/shared/siteInfo';
 import { useHasPublishedBlogPosts } from '@/lib/supabaseBlog';
 import { usePublicInternationalInfo } from '@/lib/internationalPublic';
 import { INTERNATIONAL_ROUTE } from '@/shared/internationalLinks';
-import { Instagram, Facebook, Plus, Mail, MapPin, Phone } from 'lucide-react';
+import { Instagram, Facebook, Plus, Mail, MapPin, MessageCircle } from 'lucide-react';
 
 function TikTokIcon({ size = 18, className = '' }: { size?: number; className?: string }) {
   return (
@@ -139,12 +139,14 @@ const ContactRows = () => (
   <ul className="space-y-2.5">
     <li>
       <a href={`mailto:${CONTACT.email}`} className="flex items-center gap-2 text-sm text-white/75 hover:text-white hover:underline transition-colors">
-        <Mail size={14} className="text-white/50 flex-shrink-0" aria-hidden="true" /> {CONTACT.email}
+        <Mail size={14} className="text-white/50 flex-shrink-0" aria-hidden="true" />
+        <span><span className="block text-xs text-white/55">Service client</span>{CONTACT.email}</span>
       </a>
     </li>
     <li>
-      <a href={CONTACT.phoneHref} className="flex items-center gap-2 text-sm text-white/75 hover:text-white hover:underline transition-colors">
-        <Phone size={14} className="text-white/50 flex-shrink-0" aria-hidden="true" /> {CONTACT.phone}
+      <a href={CONTACT.phoneHref} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-white/75 hover:text-white hover:underline transition-colors">
+        <MessageCircle size={14} className="text-white/50 flex-shrink-0" aria-hidden="true" />
+        <span><span className="block text-xs text-white/55">{CONTACT.phoneLabel} : message WhatsApp seulement, pas d’appel</span>{CONTACT.phone}</span>
       </a>
     </li>
     <li className="flex items-center gap-2 text-sm text-white/75">

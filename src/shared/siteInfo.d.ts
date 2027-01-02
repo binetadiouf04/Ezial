@@ -13,7 +13,7 @@ export const COMPANY: {
 };
 export function maskIdentifier(value: string, keepEnd?: number): string;
 export const COMPANY_PUBLIC: { rccm: string; ninea: string; address: string };
-export const CONTACT: { email: string; phone: string; phoneHref: string; city: string };
+export const CONTACT: { email: string; phone: string; phoneLabel: string; phoneNote: string; phoneHref: string; city: string };
 export const SOCIAL_LINKS: { id: 'instagram' | 'tiktok' | 'facebook'; label: string; url: string }[];
 export const DELIVERY: { delay: string; area: string; fromFee: number; fromFeeLabel: string; promise: string; legalNote: string };
 export const SEO: { homeTitle: string; homeDescription: string };

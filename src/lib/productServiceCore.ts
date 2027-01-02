@@ -11,9 +11,10 @@ export function readyText(days: number | null | undefined): string {
 }
 
 /** Articles qui empêchent la livraison urgente, et premier jour possible (1 = demain). */
-export function slowItems(products: (ServiceProduct | undefined)[]): { names: string[]; readyDays: number } {
+export function slowItems(products: (ServiceProduct | undefined)[]): { names: string[]; readyDays: number; text: string } {
   const slow = products.filter((p): p is ServiceProduct => p !== undefined && p.urgentOk === false);
-  return { names: [...new Set(slow.map((p) => p.name))], readyDays: Math.max(1, ...slow.map((p) => p.readyDays ?? 1)) };
+  const longest = Math.max(0, ...slow.map((p) => p.readyDays ?? 0));
+  return { names: [...new Set(slow.map((p) => p.name))], readyDays: Math.max(1, longest), text: readyText(longest) };
 }
 
 /** Cadeau réellement disponible avec cet article (même boutique, en vente, et pas déjà pris par le panier). */

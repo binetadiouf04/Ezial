@@ -54,8 +54,8 @@ const contactCards = (withAddress) => ({
   type: 'cards',
   columns: withAddress ? 3 : 2,
   items: [
-    { icon: 'mail', title: 'Email', text: EMAIL_LINK },
-    { icon: 'phone', title: 'Téléphone', text: PHONE_LINK },
+    { icon: 'mail', title: 'Service client', text: EMAIL_LINK },
+    { icon: 'message', title: CONTACT.phoneLabel, text: `${PHONE_LINK}, par message WhatsApp seulement, pas d’appel. Réservé aux boutiques et aux partenaires : aucune commande n’est traitée à ce numéro.` },
     ...(withAddress ? [{ icon: 'map', title: 'Adresse', text: COMPANY_PUBLIC.address }] : []),
   ],
 });
@@ -130,7 +130,7 @@ Ezial permet aux boutiques de vendre en ligne sans créer leur propre site : cat
 
 ## Nous contacter
 
-Une question, une suggestion ? Écrivez-nous ou appelez-nous.
+Une question sur une commande ? Écrivez au service client. Le numéro WhatsApp est réservé au service commercial.
 
 {{contact}}`,
 };
@@ -317,8 +317,8 @@ const contact = {
   title: 'Nous contacter',
   breadcrumb: 'Contact',
   metaTitle: 'Contact — Ezial',
-  description: `Contacter Ezial : ${CONTACT.email}, ${CONTACT.phone}, Dakar. Une question sur une commande, une livraison ou la vente sur Ezial ? Écrivez-nous.`,
-  intro: 'Une question sur une commande, une livraison ou la vente sur Ezial ? Notre équipe est là pour vous aider.',
+  description: `Contacter Ezial à Dakar. Une question sur une commande ou une livraison ? Écrivez au service client : ${CONTACT.email}.`,
+  intro: 'Une question sur une commande ou une livraison ? Le service client vous répond par e-mail. Le numéro WhatsApp est réservé au service commercial.',
   jsonLdType: 'ContactPage',
   blocks: {
     coordonnees: contactCards(true),
@@ -344,7 +344,7 @@ Si vous nous écrivez, indiquez le numéro de votre commande et décrivez la sit
 
 ## Vous êtes vendeur ?
 
-Pour ouvrir votre boutique, rendez-vous sur [ezial.net/pro](/pro) et consultez nos [tarifs vendeurs](/info/tarifs-vendeurs/). Pour toute question, écrivez-nous à ${EMAIL_LINK}.
+Pour ouvrir votre boutique, rendez-vous sur [ezial.net/pro](/pro) et consultez nos [tarifs vendeurs](/info/tarifs-vendeurs/). Pour vendre sur Ezial ou proposer un partenariat, écrivez au service commercial sur WhatsApp : ${PHONE_LINK}.
 
 ## Données personnelles
 
@@ -516,7 +516,7 @@ Rendez-vous sur [ezial.net/pro](/pro) pour créer votre espace vendeur. Tous les
 
 ## Vous n’avez pas trouvé votre réponse ?
 
-Notre équipe est là pour vous aider : ${EMAIL_LINK} ou ${PHONE_LINK}.
+Écrivez au service client : ${EMAIL_LINK}.
 
 {{contact}}`,
 };
@@ -892,8 +892,8 @@ const mentionsLegales = {
         { label: 'RCCM', value: COMPANY_PUBLIC.rccm },
         { label: 'NINEA', value: COMPANY_PUBLIC.ninea },
         { label: 'Adresse', value: COMPANY_PUBLIC.address },
-        { label: 'Email', value: CONTACT.email, href: `mailto:${CONTACT.email}` },
-        { label: 'Téléphone', value: CONTACT.phone, href: CONTACT.phoneHref },
+        { label: 'Email (service client)', value: CONTACT.email, href: `mailto:${CONTACT.email}` },
+        { label: 'WhatsApp (service commercial)', value: CONTACT.phone, href: CONTACT.phoneHref },
         { label: 'Site internet', value: SITE_URL, href: '/' },
       ],
     },

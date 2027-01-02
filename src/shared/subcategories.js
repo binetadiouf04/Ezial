@@ -7,5 +7,7 @@ export function inSubcategory(product, categoryId, subId) {
   if (product.category !== categoryId) return false;
   if (!subId) return true;
   if (categoryId === 'parfums' && subId === 'parfums') return PERFUME_SUBCATEGORIES.has(product.subcategory ?? '');
+  // Parfum mixte (rubrique « Parfums ») : visible chez Femme et chez Homme (demande de la personne, 2 janv. 2027).
+  if (categoryId === 'parfums' && product.subcategory === 'parfums' && (subId === 'parfums-femme' || subId === 'parfums-homme')) return true;
   return product.subcategory === subId;
 }

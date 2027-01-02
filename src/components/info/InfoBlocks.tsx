@@ -1,5 +1,5 @@
 import {
-  Truck, Store, ShoppingCart, ShoppingBag, Smartphone, Package, Mail, Phone, MapPin, Gift, ShieldCheck, HelpCircle,
+  Truck, Store, ShoppingCart, ShoppingBag, Smartphone, Package, Mail, MessageCircle, MapPin, Gift, ShieldCheck, HelpCircle,
   Shirt, Footprints, Gem, Sparkles, SprayCan, Heart, Scissors, Info, ArrowRight, type LucideIcon,
 } from 'lucide-react';
 import PricingCards from '@/components/PricingCards';
@@ -13,7 +13,7 @@ import InfoInline, { InfoAnchor } from './InfoInline';
 
 const ICONS: Record<InfoIcon, LucideIcon> = {
   truck: Truck, store: Store, cart: ShoppingCart, bag: ShoppingBag, smartphone: Smartphone, package: Package,
-  mail: Mail, phone: Phone, map: MapPin, gift: Gift, shield: ShieldCheck, help: HelpCircle, shirt: Shirt,
+  mail: Mail, message: MessageCircle, map: MapPin, gift: Gift, shield: ShieldCheck, help: HelpCircle, shirt: Shirt,
   footprints: Footprints, gem: Gem, sparkles: Sparkles, spray: SprayCan, heart: Heart, scissors: Scissors,
 };
 

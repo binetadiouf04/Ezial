@@ -1,5 +1,5 @@
 import GiftNote from '@/components/GiftNote';
-import { giftOf, readyText } from '@/lib/productServiceCore';
+import { giftOf } from '@/lib/productServiceCore';
 import { isSoldOut, soldOutLast } from '@/lib/stockBadge';
 import { trackCommerce } from '@/lib/tracking';
 import { productToTrackItem } from '@/lib/trackingItems';
@@ -45,7 +45,7 @@ import LotOfferNote from '@/components/LotOfferNote';
 import { textParagraphs } from '@/shared/seoText';
 import { availableStock } from '@/lib/cartStock';
 import { cannotOrderFrom, isDeliverable } from '@/lib/receptionCore';
-import { ChevronRight, Store, Plus, Minus, Check, Star, Camera, X, ShieldCheck, Loader2, Truck, ShoppingBag, OctagonX, Clock } from 'lucide-react';
+import { ChevronRight, Store, Plus, Minus, Check, Star, Camera, X, ShieldCheck, Loader2, Truck, ShoppingBag, OctagonX } from 'lucide-react';
 import { productPhoto, variantColor } from '@/lib/colorPhotoCore';
 
 const tabs = ['Description', 'Avis'] as const;
@@ -549,9 +549,6 @@ export default function ProductPage({ productId }: { productId: string }) {
             <p className="flex items-start gap-3 rounded-lg border border-ink/10 bg-cream/50 px-3.5 py-3 text-sm text-ink/70"><Store size={18} className="flex-shrink-0 text-burgundy" aria-hidden="true" /> <span><span className="font-semibold text-ink">Retrait en boutique seulement</span>{shop.address ? `, ${shop.address}` : ''}</span></p>
           )}
           {gift && <GiftNote gift={gift} title="Offert avec cet article" />}
-          {product.urgentOk === false && (
-            <p className="flex items-start gap-3 rounded-lg border border-burgundy/20 bg-burgundy/5 px-3.5 py-3 text-sm text-ink/75"><Clock size={18} className="flex-shrink-0 text-burgundy" aria-hidden="true" /> <span><span className="font-semibold text-ink">{readyText(product.readyDays) ? `Article ${readyText(product.readyDays)}` : 'Article préparé sur quelques jours'}.</span> Pas de livraison urgente.</span></p>
-          )}
           {(!shop || isDeliverable(shop)) && <div className="flex items-center gap-3 rounded-lg border border-ink/10 bg-cream/50 px-3.5 py-3">
             <Truck size={18} className="flex-shrink-0 text-burgundy" aria-hidden="true" />
             <p className="text-sm leading-snug text-ink/70">
