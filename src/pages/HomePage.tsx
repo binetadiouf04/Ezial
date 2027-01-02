@@ -399,7 +399,7 @@ export default function HomePage() {
             <HomeProductRow eyebrow="Accessoires" title="Bijoux & accessoires" products={jewelryRow} seeAllRoute="/categorie/bijoux" onNavigate={navigate} band={5} />
 
             {/* Blog sur une bande beige, avant la beauté (demande du 2 janv. 2027) ; rien tant qu'aucun article n'est publié. */}
-            <Suspense fallback={null}><BlogHighlights className={bandClass(4)} /></Suspense>
+            <Suspense fallback={null}><BlogHighlights className={bandClass(4)} fadeFrom={BAND_FADE[4]} /></Suspense>
 
             {beautyProducts.length > 0 && (
               <section className={bandClass(6)}>

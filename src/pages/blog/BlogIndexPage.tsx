@@ -6,6 +6,8 @@ import { fetchBlogCategoriesWithPosts, fetchPublishedBlogPosts, type BlogCategor
 import BlogLink from '@/components/blog/BlogLink';
 import BlogPostCard from '@/components/blog/BlogPostCard';
 import BlogCategoryNav from '@/components/blog/BlogCategoryNav';
+import BlogCategoryRow from '@/components/blog/BlogCategoryRow';
+import { BLOG_SECTIONS_FETCH, buildBlogSections } from '@/components/blog/blogSections';
 import BlogPagination from '@/components/blog/BlogPagination';
 import {
   BLOG_INDEX_DESCRIPTION, BLOG_INDEX_PATH, BLOG_INDEX_TITLE, BLOG_INTRO, BLOG_NAME, BLOG_PAGE_SIZE, pageFromRoute, withPage,
@@ -19,7 +21,8 @@ interface ListState {
   categories: BlogCategory[];
 }
 
-// /blog — every published article, most recent first, 12 per page.
+// /blog — première page : dernier article en grand, puis une ligne à faire glisser par rubrique (blogSections.ts) ;
+// liste simple, 12 par page, tant qu'aucune rubrique n'a 2 articles et sur les pages suivantes.
 export default function BlogIndexPage() {
   const { route } = useApp();
   const page = pageFromRoute(route);
@@ -28,7 +31,7 @@ export default function BlogIndexPage() {
   useEffect(() => {
     let cancelled = false;
     setState((s) => ({ ...s, loading: true, failed: false }));
-    Promise.all([fetchPublishedBlogPosts({ page }), fetchBlogCategoriesWithPosts()]).then(([postsRes, categoriesRes]) => {
+    Promise.all([fetchPublishedBlogPosts(page === 1 ? { page, pageSize: BLOG_SECTIONS_FETCH } : { page }), fetchBlogCategoriesWithPosts()]).then(([postsRes, categoriesRes]) => {
       if (cancelled) return;
       setState({
         loading: false,
@@ -43,6 +46,7 @@ export default function BlogIndexPage() {
 
   const { loading, failed, posts, total, categories } = state;
   const totalPages = Math.max(1, Math.ceil(total / BLOG_PAGE_SIZE));
+  const sections = page === 1 ? buildBlogSections(posts, categories) : null;
   const empty = !loading && !failed && posts.length === 0;
 
   // An empty blog (or a page past the last one) stays out of search engines.
@@ -93,10 +97,23 @@ export default function BlogIndexPage() {
           ) : (
             <p className="py-16 text-center text-sm text-ink/55">Aucun article n'est publié pour le moment.</p>
           )
+        ) : sections ? (
+          <>
+            <div className="max-w-2xl"><BlogPostCard post={sections.featured} priority /></div>
+            {sections.rows.map((r) => <BlogCategoryRow key={r.category.id} category={r.category} posts={r.posts} />)}
+            {sections.others.length > 0 && (
+              <section aria-labelledby="blog-autres" className="mt-10">
+                <h2 id="blog-autres" className="mb-4 font-display text-2xl font-semibold text-ink">À lire aussi</h2>
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {sections.others.map((p) => <BlogPostCard key={p.id} post={p} headingLevel="h3" />)}
+                </div>
+              </section>
+            )}
+          </>
         ) : (
           <>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {posts.map((p, i) => <BlogPostCard key={p.id} post={p} priority={i < 3} />)}
+              {posts.slice(0, BLOG_PAGE_SIZE).map((p, i) => <BlogPostCard key={p.id} post={p} priority={i < 3} />)}
             </div>
             <BlogPagination basePath={BLOG_INDEX_PATH} page={page} totalPages={totalPages} />
           </>

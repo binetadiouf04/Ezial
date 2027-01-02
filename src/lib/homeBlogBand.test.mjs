@@ -11,10 +11,15 @@ test('accueil : le blog est sur une bande, entre les bijoux et la beauté', () =
   const at = home.indexOf('<BlogHighlights');
   assert.ok(at > home.indexOf('title="Bijoux & accessoires"'));
   assert.ok(at < home.indexOf('title="Beauté & parfumerie"'));
-  assert.match(home, /<BlogHighlights className=\{bandClass\(\d\)\}/);
+  assert.match(home, /<BlogHighlights className=\{bandClass\((\d)\)\} fadeFrom=\{BAND_FADE\[\1\]\}/);
   assert.equal(home.split('<BlogHighlights').length, 2);
 });
 
 test('accueil : sans article publié, rien ne s\'affiche', () => {
   assert.match(blog, /if \(posts\.length === 0\) return null;/);
+});
+
+test('accueil : dès 2 articles, une ligne horizontale à faire glisser', () => {
+  assert.match(blog, /posts\.length === 1 \?[\s\S]*<SwipeRow fadeFrom=\{fadeFrom\} auto=\{false\}>[\s\S]*<BlogSwipeCard/);
+  assert.doesNotMatch(blog, /grid-cols-1/);
 });
