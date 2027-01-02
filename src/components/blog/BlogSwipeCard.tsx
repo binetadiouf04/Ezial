@@ -9,7 +9,7 @@ import { blogPostPath } from './blogShared';
 export default function BlogSwipeCard({ post, showCategory = true }: { post: BlogPostSummary; showCategory?: boolean }) {
   const href = blogPostPath(post.slug);
   return (
-    <article className="group flex w-[72vw] max-w-[290px] flex-shrink-0 lg:w-[340px] lg:max-w-none snap-start flex-col overflow-hidden rounded-2xl border border-line bg-white">
+    <article className="group flex w-[72vw] max-w-[290px] flex-shrink-0 lg:w-[calc((100%-3rem)/3.25)] lg:max-w-none snap-start flex-col overflow-hidden rounded-2xl border border-line bg-white">
       <BlogLink href={href} tabIndex={-1} ariaHidden className="block aspect-[16/10] overflow-hidden bg-cream">
         <SmartImage
           src={post.coverImageUrl ?? ''}

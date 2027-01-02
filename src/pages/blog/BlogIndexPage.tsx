@@ -6,6 +6,7 @@ import { fetchBlogCategoriesWithPosts, fetchPublishedBlogPosts, type BlogCategor
 import BlogLink from '@/components/blog/BlogLink';
 import BlogPostCard from '@/components/blog/BlogPostCard';
 import BlogCategoryNav from '@/components/blog/BlogCategoryNav';
+import BlogFeaturedCard from '@/components/blog/BlogFeaturedCard';
 import BlogCategoryRow from '@/components/blog/BlogCategoryRow';
 import { BLOG_SECTIONS_FETCH, buildBlogSections } from '@/components/blog/blogSections';
 import BlogPagination from '@/components/blog/BlogPagination';
@@ -99,7 +100,7 @@ export default function BlogIndexPage() {
           )
         ) : sections ? (
           <>
-            <div className="max-w-2xl"><BlogPostCard post={sections.featured} priority /></div>
+            <BlogFeaturedCard post={sections.featured} />
             {sections.rows.map((r) => <BlogCategoryRow key={r.category.id} category={r.category} posts={r.posts} />)}
             {sections.others.length > 0 && (
               <section aria-labelledby="blog-autres" className="mt-10">
