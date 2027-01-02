@@ -45,7 +45,7 @@ export default function BlogPostPage({ slug: rawSlug }: { slug?: string }) {
     });
   }, [post]);
 
-  if (loading) return <div className="container-pro py-20 text-center text-sm text-ink/45">Chargement de l'article…</div>;
+  if (loading) return <div className="container-pro min-h-screen py-20 text-center text-sm text-ink/45">Chargement de l'article…</div>;
   if (failed) return <div className="container-pro py-20 text-center text-sm text-ink/55">L'article n'a pas pu être chargé. Vérifiez votre connexion puis réessayez.</div>;
   if (!post) {
     return (

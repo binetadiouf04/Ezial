@@ -32,7 +32,7 @@ export default function CollectionPage({ slug }: { slug: string }) {
   }, [collection]);
 
   if (collection === undefined || (collection && catalogLoading)) {
-    return <div className="container-pro py-16 text-center"><p className="text-sm text-ink/45">Chargement…</p></div>;
+    return <div className="container-pro min-h-screen py-16 text-center"><p className="text-sm text-ink/45">Chargement…</p></div>;
   }
   if (collection === null) {
     return (

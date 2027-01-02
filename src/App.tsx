@@ -62,8 +62,11 @@ const BlogCategoryPage = lazy(() => import('@/pages/blog/BlogCategoryPage'));
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-[40vh] items-center justify-center">
-      <Loader2 size={24} className="animate-spin text-ink/30" />
+    // Hauteur d'un écran : le pied de page reste hors de vue pendant le chargement, la page ne « saute » plus.
+    <div className="min-h-screen">
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Loader2 size={24} className="animate-spin text-ink/30" />
+      </div>
     </div>
   );
 }
@@ -366,6 +369,8 @@ function Layout() {
   }
 
   const fullWidth = isCheckout || isOrderConfirm;
+  // Tant que les produits arrivent, le contenu occupe au moins un écran (pied de page hors de vue, aucun saut).
+  const holdHeight = catalogLoading ? ' min-h-screen' : '';
 
   return (
     <div className="min-h-screen bg-white flex flex-col">
@@ -374,7 +379,7 @@ function Layout() {
       <CartDrawer />
 
       {isHome ? (
-        <main className="container-page flex-1 pt-2 pb-6">
+        <main className={`container-page flex-1 pt-2 pb-6${holdHeight}`}>
           <Suspense fallback={<RouteFallback />}><RouteView /></Suspense>
         </main>
       ) : fullWidth ? (
@@ -384,7 +389,7 @@ function Layout() {
       ) : (
         <>
           <BackBar />
-          <main className="flex-1">
+          <main className={`flex-1${holdHeight}`}>
             <Suspense fallback={<RouteFallback />}><RouteView /></Suspense>
           </main>
         </>
