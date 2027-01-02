@@ -67,6 +67,8 @@ test('« Parfums » : tous les parfums, y compris mixtes ou sans rubrique, jamai
   for (const s of ['', undefined, 'parfums', 'parfums-femme', 'parfums-homme']) assert.equal(inSubcategory(p(s), 'parfums', 'parfums'), true);
   for (const s of ['huiles-brumes', 'encens-parfums-maison']) assert.equal(inSubcategory(p(s), 'parfums', 'parfums'), false);
   assert.equal(inSubcategory(p(''), 'parfums', 'parfums-femme'), false);
+  for (const s of ['parfums-femme', 'parfums-homme']) assert.equal(inSubcategory(p('parfums'), 'parfums', s), true); // mixte : des deux côtés
+  assert.equal(inSubcategory(p('parfums-homme'), 'parfums', 'parfums-femme'), false); assert.equal(inSubcategory(p('parfums'), 'parfums', 'huiles-brumes'), false);
   assert.equal(inSubcategory(p(''), 'parfums', undefined), true);
   assert.equal(inSubcategory(p('', 'vetements'), 'parfums', 'parfums'), false);
 });

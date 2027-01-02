@@ -1,5 +1,5 @@
 import GiftNote from '@/components/GiftNote';
-import { cartGifts, orderItemName, readyText, slowItems } from '@/lib/productServiceCore';
+import { cartGifts, orderItemName, slowItems } from '@/lib/productServiceCore';
 import { trackCommerce } from '@/lib/tracking';
 import { linesToTrackItems } from '@/lib/trackingItems';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -458,7 +458,7 @@ export default function CheckoutPage() {
   // Articles à préparer sur plusieurs jours : pas de livraison urgente, et premier jour proposé selon leur délai.
   const slow = slowItems(cart.filter((i) => getShopFulfillment(i.shopId) === 'delivery').map((i) => catalogProducts.find((p) => p.id === i.productId)));
   const urgentOffer = slow.names.length > 0 ? null : urgentOptions;
-  const slowNote = slow.names.length > 0 && hasDeliveryShops ? `${slow.names.join(', ')} : ${slow.readyDays > 1 ? readyText(slow.readyDays) : 'préparation sur quelques jours'}.` : '';
+  const slowNote = slow.names.length > 0 && hasDeliveryShops ? `${slow.names.join(', ')} : ${slow.text || 'préparation sur quelques jours'}.` : '';
 
   // « Comment recevoir votre commande ? » : le retrait n'apparaît que si la boutique l'accepte.
   const reception = receptionOptions(shopsInCart);

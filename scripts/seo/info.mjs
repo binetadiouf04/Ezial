@@ -122,7 +122,7 @@ ${contentHtml}
           ...organizationEntity,
           contactPoint: [
             { '@type': 'ContactPoint', contactType: 'customer service', email: CONTACT.email, areaServed: 'SN', availableLanguage: 'French' },
-            { '@type': 'ContactPoint', contactType: 'sales', telephone: CONTACT.phone, areaServed: 'SN', availableLanguage: 'French' },
+            { '@type': 'ContactPoint', contactType: 'sales', url: CONTACT.phoneHref, areaServed: 'SN', availableLanguage: 'French' },
           ],
         },
       });

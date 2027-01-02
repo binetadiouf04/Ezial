@@ -567,7 +567,7 @@ await buildInternationalPage(seoContext);
       description: SEO.homeDescription,
       areaServed: 'Dakar',
       address: { '@type': 'PostalAddress', addressLocality: 'Dakar', addressCountry: 'SN' },
-      contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer service', email: CONTACT.email, availableLanguage: 'fr' }, { '@type': 'ContactPoint', contactType: 'sales', telephone: CONTACT.phone, availableLanguage: 'fr' }],
+      contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer service', email: CONTACT.email, availableLanguage: 'fr' }, { '@type': 'ContactPoint', contactType: 'sales', url: CONTACT.phoneHref, availableLanguage: 'fr' }],
     },
     { '@context': 'https://schema.org', '@type': 'WebSite', name: COMPANY.name, url: `${SITE_URL}/`, description: SEO.homeDescription, inLanguage: 'fr' },
   ];

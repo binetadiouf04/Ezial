@@ -23,13 +23,14 @@ test("l'identité publique ne contient ni le RCCM ni le NINEA complets ni la rue
 test('téléphone : service commercial partout, jamais service client (demande du 2 janv. 2027)', () => {
   const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
   assert.equal(CONTACT.phoneLabel, 'Service commercial');
+  assert.equal(CONTACT.phoneHref, 'https://wa.me/221711055252'); // jamais un lien d'appel
   assert.match(read('src/components/Footer.tsx'), /CONTACT\.phoneLabel/);
-  assert.match(read('src/shared/infoPages.js'), /Téléphone \(service commercial\)/);
+  assert.match(read('src/shared/infoPages.js'), /WhatsApp \(service commercial\)/);
   assert.doesNotMatch(read('src/shared/infoPages.js'), /title: 'Téléphone'|appelez-nous/);
   assert.doesNotMatch(read('src/lib/useBuildInvoice.ts'), /CONTACT\.phone/);
   for (const f of ['scripts/seo/info.mjs', 'scripts/prerender-seo.mjs']) {
-    assert.doesNotMatch(read(f), /customer service'[^}]*telephone/, f);
-    assert.match(read(f), /contactType: 'sales', telephone: CONTACT\.phone/, f);
+    assert.doesNotMatch(read(f), /telephone: CONTACT/, f); // Google afficherait un bouton « Appeler »
+    assert.match(read(f), /contactType: 'sales', url: CONTACT\.phoneHref/, f);
   }
   assert.doesNotMatch(read('scripts/seo/info.mjs'), /streetAddress: COMPANY\.address/);
 });

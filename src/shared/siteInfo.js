@@ -47,8 +47,9 @@ export const CONTACT = {
   /** Service commercial seulement (boutiques, partenariats), jamais le service client : demande de la personne, 2 janv. 2027. */
   phone: '+221 71 105 52 52',
   phoneLabel: 'Service commercial',
-  phoneNote: 'Boutiques et partenaires seulement',
-  phoneHref: 'tel:+221711055252',
+  phoneNote: 'Sur WhatsApp, boutiques et partenaires seulement',
+  /** WhatsApp, jamais un appel (sa demande du 2 janv. 2027). */
+  phoneHref: 'https://wa.me/221711055252',
   city: 'Dakar, Sénégal',
 };
 
