@@ -398,6 +398,9 @@ export default function HomePage() {
 
             <HomeProductRow eyebrow="Accessoires" title="Bijoux & accessoires" products={jewelryRow} seeAllRoute="/categorie/bijoux" onNavigate={navigate} band={5} />
 
+            {/* Blog sur une bande beige, avant la beauté (demande du 2 janv. 2027) ; rien tant qu'aucun article n'est publié. */}
+            <Suspense fallback={null}><BlogHighlights className={bandClass(4)} /></Suspense>
+
             {beautyProducts.length > 0 && (
               <section className={bandClass(6)}>
                 <HomeProductPreview eyebrow="Beauté" title="Beauté & parfumerie" fadeFrom={BAND_FADE[6]} products={beautyProducts} seeAllRoute="/categorie/beaute" seeAllLabel="Voir la beauté" onNavigate={navigate} keepOrder />
@@ -405,13 +408,6 @@ export default function HomePage() {
             )}
           </>
         )}
-
-        {/* Renders nothing while the international offer is disabled. */}
-        <div className="space-y-16 pt-12 empty:hidden lg:space-y-24 lg:pt-16">
-
-          {/* Renders nothing while no article is published. */}
-          <Suspense fallback={null}><BlogHighlights /></Suspense>
-        </div>
 
       </div>
         {/* Transition vers le pied de page : vague bordeaux soulignée d'un fil champagne (charte Ezial). */}

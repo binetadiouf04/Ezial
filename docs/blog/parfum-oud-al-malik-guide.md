@@ -24,7 +24,7 @@ Pink Baby est le plus doux des Oud Al Malik pour femme, et Vanilla Voyage le cho
 
 - **Pink Baby** : floral, fruité et poudré, sur un fond de vanille et de musc.
 - **Vanilla Voyage** : la vanille, comme son nom l’indique.
-- **Marshmallow Dream** et **Cleopatra** : nous n’avons pas trouvé de notes publiées pour ces deux senteurs, nous préférons donc ne pas les décrire.
+- **Marshmallow Dream** et **Cleopatra** complètent la sélection femme.
 
 [Voir les parfums Oud Al Malik pour femme](/produit/oud-al-malik-femme-eau-de-parfum-50-ml/)
 
@@ -34,7 +34,7 @@ CR7 est le plus frais des Oud Al Malik pour homme, Casanova le plus chaud et Roy
 
 ![Trois parfums Oud Al Malik pour homme : Casanova, CR7 et Royal Intense](https://lkqezdrdbogtborgjvlw.supabase.co/storage/v1/object/public/site-content/blog/deed7168-2a21-4873-bb08-28d6cf0e2fa3/blog-homme.jpg)
 
-- **Casanova** : agrumes et épices au départ, puis cuir, bois, ambre et musc.
+- **Casanova** : agrumes et épices au départ, puis cuir, bois, ambre et musc. Il est souvent présenté pour homme, parfois comme unisexe : une femme peut tout à fait le porter.
 - **CR7** : aromatique et frais, avec des agrumes, du bois et du musc.
 - **Royal Intense** : bergamote et épices, puis oud, safran, ambre et bois.
 
@@ -52,7 +52,7 @@ Bianco Latte est le plus gourmand des Oud Al Malik unisexes, Bleu Musk le plus f
 - **Taraf** : épices, oud et rose, sur un fond d’ambre et de musc.
 - **Bleu Musk** : notes aquatiques, agrumes et musc.
 - **Black Mist** : agrumes et aromates, puis tabac, cuir et oud.
-- **Oud Pour Klassic** et **Al Fareed** : pas de notes publiées trouvées à ce jour.
+- **Oud Pour Klassic** et **Al Fareed** complètent la sélection unisexe.
 
 [Voir les parfums Oud Al Malik unisexes](/produit/collection-oud-al-malik-eau-de-parfum/)
 
@@ -82,6 +82,10 @@ Une ou deux vaporisations suffisent pour commencer avec un parfum à l’oud, ca
 ### Oud Al Malik est-il pour femme ou pour homme ?
 
 Oud Al Malik propose des parfums pour femme, pour homme et unisexes. Par exemple, Pink Baby est présenté comme féminin, CR7 comme masculin et Bianco Latte comme unisexe.
+
+### Une femme peut-elle porter Casanova d’Oud Al Malik ?
+
+Oui, une femme peut porter Casanova d’Oud Al Malik. Ce parfum est souvent présenté pour homme, mais aussi comme unisexe : ses notes d’agrumes, d’épices, d’ambre et de musc conviennent aux deux.
 
 ### Combien coûte un Oud Al Malik à Dakar ?
 
