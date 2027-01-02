@@ -76,6 +76,40 @@ function DiscoverGrid({ tiles, onNavigate }: { tiles: HomeCircleTile[]; onNaviga
   );
 }
 
+// Pendant le chargement du catalogue : mêmes dimensions que les vrais ronds (libellés invisibles), sans image ni lien,
+// pour que la suite de l'accueil ne soit pas poussée vers le bas quand ils arrivent.
+export function DiscoverPlaceholder({ tiles }: { tiles: HomeCircleTile[] }) {
+  const style = { '--cols-md': balancedColumns(tiles.length, 8), '--cols-lg': balancedColumns(tiles.length, 12) } as React.CSSProperties;
+  return (
+    <div aria-hidden="true">
+      <div className="-mx-4 space-y-4 sm:-mx-6 md:hidden">
+        {distributeIntoRows(tiles, 2).map((rowTiles, i) => (
+          <div key={i} className="overflow-hidden">
+            <div className="flex w-max gap-4">
+              {rowTiles.map((tile) => (
+                <div key={tile.id} className="flex w-20 flex-shrink-0 flex-col items-center gap-2">
+                  <div className="aspect-square w-full rounded-full bg-cream" />
+                  <span className="invisible text-center text-[11px] font-medium leading-tight">{tile.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="hidden md:block">
+        <div className="flex flex-wrap justify-center gap-y-5" style={style}>
+          {tiles.map((tile) => (
+            <div key={tile.id} className="flex basis-[calc(100%/var(--cols-md))] flex-col items-center gap-2 px-1.5 lg:basis-[calc(100%/var(--cols-lg))] lg:px-2">
+              <div className="aspect-square w-full max-w-[7.5rem] rounded-full bg-cream" />
+              <span className="invisible line-clamp-2 min-h-[2.5em] text-center text-xs font-medium leading-tight lg:text-[13px]">{tile.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function DiscoverMarquee({ tiles, onNavigate }: { tiles: HomeCircleTile[]; onNavigate: (route: string) => void }) {
   const mobileRows = distributeIntoRows(tiles, 2);
 

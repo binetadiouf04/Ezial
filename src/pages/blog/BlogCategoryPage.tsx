@@ -88,7 +88,7 @@ export default function BlogCategoryPage({ slug: rawSlug }: { slug?: string }) {
       </nav>
 
       {loading ? (
-        <p className="py-16 text-center text-sm text-ink/45">Chargement des articles…</p>
+        <p className="min-h-screen py-16 text-center text-sm text-ink/45">Chargement des articles…</p>
       ) : failed ? (
         <p className="py-16 text-center text-sm text-ink/55">Les articles n'ont pas pu être chargés. Vérifiez votre connexion puis réessayez.</p>
       ) : notFound || !category ? (

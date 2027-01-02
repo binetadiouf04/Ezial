@@ -320,7 +320,7 @@ export default function ProductPage({ productId }: { productId: string }) {
   // missing — never while it loads, never on a network error.
   useNoIndex(!loading && !loadError && !product);
 
-  if (loading) return <div className="container-pro py-20 text-center text-ink/50">Chargement du produit…</div>;
+  if (loading) return <div className="container-pro min-h-screen py-20 text-center text-ink/50">Chargement du produit…</div>;
   if (loadError) return <div className="container-pro py-20 text-center text-ink/50">Une erreur est survenue lors du chargement du produit.</div>;
   if (!product) return (
     <div className="container-pro py-10">

@@ -24,10 +24,11 @@
 //
 // Usage: node scripts/prerender-seo.mjs   (after `vite build`)
 import { inSubcategory } from '../src/shared/subcategories.js';
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { buildInfoPages } from './seo/info.mjs';
+import { addPreloads, chunksFor, pageNameFor } from './seo/page-preload.mjs';
 import { buildBlogPages } from './seo/blog.mjs';
 import { buildBecomeSellerPage } from './seo/become-seller.mjs';
 import { buildInternationalPage } from './seo/international.mjs';
@@ -332,6 +333,21 @@ function breadcrumbJsonLd(items) {
   };
 }
 
+// Code de la page annoncé au navigateur (scripts/seo/page-preload.mjs) ; en cas d'imprévu, la page reste sans cette annonce.
+const ASSET_FILES = existsSync(`${DIST}/assets`) ? readdirSync(`${DIST}/assets`) : [];
+const chunkCache = new Map();
+function pageChunks(relPath) {
+  const name = pageNameFor(relPath);
+  if (!name) return [];
+  if (!chunkCache.has(name)) {
+    let chunks = [];
+    try { chunks = chunksFor(name, ASSET_FILES, (f) => readFileSync(`${DIST}/assets/${f}`, 'utf8')); } catch (e) { console.warn(`prerender-seo: préchargement ignoré pour ${name} —`, e?.message ?? e); }
+    console.log(`prerender-seo: préchargement ${name} — ${chunks.length} fichier(s).`);
+    chunkCache.set(name, chunks);
+  }
+  return chunkCache.get(name);
+}
+
 function writeFile(relPath, html) {
   // Dernier garde-fou, quel que soit le module appelant : jamais d'écriture
   // hors de dist/ ni à un chemin de forme inattendue.
@@ -341,7 +357,7 @@ function writeFile(relPath, html) {
   }
   const full = `${DIST}${relPath}`;
   mkdirSync(full.slice(0, full.lastIndexOf('/')), { recursive: true });
-  writeFileSync(full, html, 'utf8');
+  writeFileSync(full, addPreloads(html, pageChunks(relPath)), 'utf8');
 }
 
 // { loc, lastmod? } — lastmod only where a real change date is known.

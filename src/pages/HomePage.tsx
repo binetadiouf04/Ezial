@@ -13,7 +13,7 @@ import ProductCarousel from '@/components/ProductCarousel';
 import SwipeRow from '@/components/SwipeRow';
 import ShopCard from '@/components/ShopCard';
 import HeroCarousel, { type HeroSlide } from '@/components/HeroCarousel';
-import DiscoverMarquee from '@/components/DiscoverMarquee';
+import DiscoverMarquee, { DiscoverPlaceholder } from '@/components/DiscoverMarquee';
 import { rankForYou, rankForTrendingByPopularity, diversifyBySubcategory, capPerSubcategory, variedByShop, withoutShown, balanceWithOfficial } from '@/lib/productRanking';
 import { fetchHeroSlides, fetchDiscoverTiles } from '@/lib/supabaseHomeContent';
 import { useShoppingSignals } from '@/lib/useShoppingSignals';
@@ -337,10 +337,10 @@ export default function HomePage() {
       <div className="space-y-4 lg:space-y-6">
         <HeroCarousel slides={heroSlides} />
 
-        {visibleTiles.length > 0 && (
+        {(catalogLoading || visibleTiles.length > 0) && (
           <section>
             <div className="mb-5 flex items-end justify-between"><h2 className="section-title">À découvrir</h2></div>
-            <DiscoverMarquee tiles={visibleTiles} onNavigate={navigate} />
+            {catalogLoading ? <DiscoverPlaceholder tiles={discoverTiles} /> : <DiscoverMarquee tiles={visibleTiles} onNavigate={navigate} />}
           </section>
         )}
       </div>
@@ -350,7 +350,7 @@ export default function HomePage() {
           // Never the demo/mock catalog while the real one is still in
           // flight — a plain loading line here instead is what stops an
           // old/fake product from ever flashing on a first visit.
-          <section className="py-16 text-center"><p className="text-sm text-ink/45">Chargement des produits…</p></section>
+          <section className="min-h-screen py-16 text-center"><p className="text-sm text-ink/45">Chargement des produits…</p></section>
         ) : (
           <>
             {/* Collections d'événements activées depuis l'Admin : première section de produits, sur fond blanc, avant « Vous aimerez ». */}
