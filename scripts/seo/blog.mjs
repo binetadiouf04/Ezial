@@ -6,7 +6,7 @@
 // nothing in the sitemap. The blog never breaks the build: a missing table
 // (migration not run yet) or any failed query logs a warning and generates
 // nothing; pages are only written once everything has been rendered.
-import { markdownToHtml } from '../../src/shared/markdown.js';
+import { markdownToHtml, parseMarkdown, inlineToText } from '../../src/shared/markdown.js';
 import {
   BLOG_NAME, BLOG_INDEX_TITLE, BLOG_INDEX_DESCRIPTION, BLOG_INTRO, BLOG_AUTHOR_LABEL, EZIAL_ORGANIZATION,
   BLOG_INDEX_PATH, blogPostPath, blogCategoryPath, marketplaceLinkPath, marketplaceLinkLabel,
@@ -36,6 +36,31 @@ function scriptSafe(value) {
   if (Array.isArray(value)) return value.map(scriptSafe);
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, scriptSafe(v)]));
   return value;
+}
+
+// « ## Questions fréquentes » d'un article : chaque « ### question » suivie de sa réponse devient
+// une donnée FAQPage (schema.org), avec le texte exact affiché dans la page. Sans cette rubrique : null.
+export function blogFaqJsonLd(content) {
+  const questions = [];
+  let inFaq = false;
+  for (const b of parseMarkdown(content ?? '').blocks) {
+    if (b.type === 'heading') {
+      const text = inlineToText(b.children).trim();
+      if (b.level === 2) inFaq = /^questions fréquentes/i.test(text);
+      else if (inFaq) questions.push({ name: text, answer: [] });
+      continue;
+    }
+    const current = questions[questions.length - 1];
+    if (!inFaq || !current) continue;
+    if (b.type === 'paragraph' || b.type === 'quote') current.answer.push(inlineToText(b.children));
+    if (b.type === 'list') current.answer.push(b.items.map((it) => inlineToText(it)).join(' ; '));
+  }
+  const mainEntity = questions.filter((q) => q.answer.length > 0).map((q) => ({
+    '@type': 'Question',
+    name: q.name,
+    acceptedAnswer: { '@type': 'Answer', text: q.answer.join(' ').trim() },
+  }));
+  return mainEntity.length > 0 ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity } : null;
 }
 
 function toIso(value) {
@@ -219,11 +244,13 @@ function renderBlog(ctx, { categories, posts }) {
       isPartOf: { '@type': 'Blog', name: BLOG_NAME, url: indexUrl },
     };
 
+    const faqJsonLd = blogFaqJsonLd(p.content);
+
     files.push({
       path: `/blog/${p.slug}/index.html`,
       html: renderPage({
         title, description, canonical: url, ogImage, bodyHtml, ogType: 'article', extraHead,
-        jsonLd: scriptSafe([postingJsonLd, breadcrumbJsonLd(crumbs)]),
+        jsonLd: scriptSafe([postingJsonLd, breadcrumbJsonLd(crumbs), ...(faqJsonLd ? [faqJsonLd] : [])]),
       }),
     });
     sitemap.push({ loc: url, lastmod: lastModOf(p) });

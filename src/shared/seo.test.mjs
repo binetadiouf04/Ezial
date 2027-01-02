@@ -8,6 +8,7 @@ const INFO_PAGES = Object.fromEntries(INFO_LIST.map((p) => [p.slug, p]));
 import { BECOME_SELLER_META } from './becomeSeller.js';
 import { clipDescription, categoryDescription, productFallbackDescription, shopFallbackDescription, SHOPS_INDEX_DESCRIPTION, UTILITY_DESCRIPTIONS } from './seoText.js';
 import { BLOG_INDEX_TITLE, BLOG_INDEX_DESCRIPTION } from '../components/blog/blogShared.js';
+import { blogFaqJsonLd } from '../../scripts/seo/blog.mjs';
 
 const HOME_TITLE = 'Ezial, mode, beauté et accessoires à Dakar';
 const HOME_DESCRIPTION = 'Ezial, marketplace 100 % en ligne réunissant plusieurs boutiques à Dakar. Mode, beauté, parfumerie et accessoires. Livraison dès 500 FCFA en 4 à 48 h.';
@@ -150,4 +151,12 @@ test('titres de catégorie et de sous-catégorie : 60 caractères au plus', asyn
   assert.equal(categoryPageTitle('Bijoux & Accessoires', 'Accessoires de mode'), 'Accessoires de mode au Sénégal | Ezial');
   assert.equal(categoryPageTitle('Autres articles'), 'Autres articles au Sénégal | Ezial');
   for (const t of [categoryPageTitle('Beauté', 'Hygiène & soins corporels'), categoryPageTitle('Parfums & Senteurs', 'Encens & Parfums de maison')]) assert.ok(t.length <= 60, t);
+});
+
+test('blog : « Questions fréquentes » devient FAQPage, avec le texte affiché, et rien sans cette rubrique', () => {
+  const faq = blogFaqJsonLd('## Avant\n\n### Hors rubrique\n\nNon.\n\n## Questions fréquentes\n\n### Quel **prix** ?\n\n17 000 FCFA, voir [la fiche](/produit/x/).\n\n- Wave\n- Orange Money\n\n### Sans réponse ?\n\n## Après\n\n### Autre ?\n\nNon plus.');
+  assert.equal(faq['@type'], 'FAQPage');
+  assert.deepEqual(faq.mainEntity.map((q) => [q.name, q.acceptedAnswer.text]), [['Quel prix ?', '17 000 FCFA, voir la fiche. Wave ; Orange Money']]);
+  assert.equal(blogFaqJsonLd('## Conseils\n\n### Un titre\n\nTexte.'), null);
+  assert.equal(blogFaqJsonLd(null), null);
 });
