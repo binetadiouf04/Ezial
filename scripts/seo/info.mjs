@@ -8,7 +8,7 @@
 // the main page, whose canonical URL is the only one listed.
 import { INFO_PAGES, getInfoSegments, getInfoHeadings } from '../../src/shared/infoPages.js';
 import { markdownToHtml, safeHref } from '../../src/shared/markdown.js';
-import { COMPANY, CONTACT } from '../../src/shared/siteInfo.js';
+import { COMPANY, COMPANY_PUBLIC, CONTACT } from '../../src/shared/siteInfo.js';
 import {
   FREE_BENEFITS, PLUS_BENEFITS, PLUS_HIGHLIGHTS, PLAN_COMPARISON, PLUS_PLAN_NAME, PLUS_BILLING, formatFcfa,
 } from '../../src/shared/plans.js';
@@ -33,10 +33,9 @@ export async function buildInfoPages(ctx) {
     url: `${SITE_URL}/`,
     logo: `${SITE_URL}/apple-touch-icon.png`,
     email: CONTACT.email,
-    telephone: CONTACT.phone,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: COMPANY.address.replace(/,\s*Dakar,\s*Sénégal$/, ''),
+      streetAddress: COMPANY_PUBLIC.address.replace(/,\s*Dakar,\s*Sénégal$/, ''),
       addressLocality: 'Dakar',
       addressCountry: 'SN',
     },
@@ -121,7 +120,10 @@ ${contentHtml}
         '@context': 'https://schema.org', '@type': 'ContactPage', name: page.title, url: canonical, description: page.description, inLanguage: 'fr',
         mainEntity: {
           ...organizationEntity,
-          contactPoint: { '@type': 'ContactPoint', contactType: 'customer service', email: CONTACT.email, telephone: CONTACT.phone, areaServed: 'SN', availableLanguage: 'French' },
+          contactPoint: [
+            { '@type': 'ContactPoint', contactType: 'customer service', email: CONTACT.email, areaServed: 'SN', availableLanguage: 'French' },
+            { '@type': 'ContactPoint', contactType: 'sales', telephone: CONTACT.phone, areaServed: 'SN', availableLanguage: 'French' },
+          ],
         },
       });
     }

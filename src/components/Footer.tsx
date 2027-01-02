@@ -139,12 +139,14 @@ const ContactRows = () => (
   <ul className="space-y-2.5">
     <li>
       <a href={`mailto:${CONTACT.email}`} className="flex items-center gap-2 text-sm text-white/75 hover:text-white hover:underline transition-colors">
-        <Mail size={14} className="text-white/50 flex-shrink-0" aria-hidden="true" /> {CONTACT.email}
+        <Mail size={14} className="text-white/50 flex-shrink-0" aria-hidden="true" />
+        <span><span className="block text-xs text-white/55">Service client</span>{CONTACT.email}</span>
       </a>
     </li>
     <li>
       <a href={CONTACT.phoneHref} className="flex items-center gap-2 text-sm text-white/75 hover:text-white hover:underline transition-colors">
-        <Phone size={14} className="text-white/50 flex-shrink-0" aria-hidden="true" /> {CONTACT.phone}
+        <Phone size={14} className="text-white/50 flex-shrink-0" aria-hidden="true" />
+        <span><span className="block text-xs text-white/55">{CONTACT.phoneLabel} ({CONTACT.phoneNote.toLowerCase()})</span>{CONTACT.phone}</span>
       </a>
     </li>
     <li className="flex items-center gap-2 text-sm text-white/75">
